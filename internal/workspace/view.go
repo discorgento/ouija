@@ -3,6 +3,7 @@ package workspace
 import (
 	"cmp"
 	"fmt"
+	"hash/fnv"
 	"image/color"
 	"os"
 	"path/filepath"
@@ -52,24 +53,24 @@ var (
 	highlight color.Color = lipgloss.Color("#2c2648")
 	border                = lipgloss.Color("#3d3660")
 	softGreen             = lipgloss.Color("#9ece6a")
-	// kindColors tell the agents apart.
-	kindColors = map[string]color.Color{
-		"claude":   lipgloss.Color("#e8956f"),
-		"codex":    softGreen,
-		"opencode": lipgloss.Color("#7aa2f7"),
-		"gemini":   lipgloss.Color("#5fd3c6"),
+	// agentColors tell the agents apart. The name of each one picks its own, so
+	// a new agent needs none chosen for it.
+	agentColors = []color.Color{
+		lipgloss.Color("#7aa2f7"), lipgloss.Color("#d98cf0"), lipgloss.Color("#7dcfff"),
+		lipgloss.Color("#f7768e"), softGreen, lipgloss.Color("#c9a27e"),
+		lipgloss.Color("#5fd3c6"), lipgloss.Color("#e8956f"),
 	}
 )
 
-// kindColor is the color of what a terminal runs.
+// kindColor is the color of what a terminal runs: an agent's own, always the
+// same one, or the color of everything else.
 func kindColor(command string) color.Color {
-	if c, ok := kindColors[command]; ok {
-		return c
+	if !slices.Contains(agentNames, command) {
+		return theme.Lavender
 	}
-	if slices.Contains(agentNames, command) {
-		return theme.Pink
-	}
-	return theme.Lavender
+	h := fnv.New32a()
+	_, _ = h.Write([]byte(command))
+	return agentColors[h.Sum32()%uint32(len(agentColors))]
 }
 
 // roundTerminal reports whether the terminal draws the Powerline symbols by
