@@ -426,44 +426,46 @@ func (w *workspace) sidebar(width, height int) []string {
 
 // card is the project at index n, in a sidebar of that width: its name with the
 // × that deletes it, its branch and a marker for each of its agents. A rounded
-// border in the color of the focused terminal marks the selected one, and a
-// faint one the one under the mouse.
+// border in the color of the focused terminal marks the selected one; the one
+// under the mouse is lit, as a border would share its rows with the neighbors'.
 func (w *workspace) card(n, y, width int) []string {
 	p := w.projects[n]
 	selected := n+1 == w.cursor
-	hover := w.hovered(Rect{0, y, width, cardRows})
+	hover := !selected && w.hovered(Rect{0, y, width, cardRows})
 	inner := max(width-4, 0) // inside the margins and the border
-	edge, name := paint(border), paint(theme.Silver)
+	var bg color.Color
+	edge, name := paint(border), theme.Silver
 	switch {
 	case selected:
-		edge, name = paint(theme.Lavender), paint(theme.Bright).Bold(true)
+		edge, name = paint(theme.Lavender), theme.Bright
 		if t := p.current().current(); !t.pane.Exited() {
 			edge = paint(kindColor(t.command))
 		}
 	case hover:
-		name = paint(theme.Bright)
+		bg, name = highlight, theme.Bright
 	}
 	across := func(left, right string) string {
-		if !selected && !hover {
+		if !selected {
 			return ""
 		}
 		return " " + edge.Render(left+strings.Repeat("─", inner)+right)
 	}
 	row := func(s string) string {
-		side := " "
-		if selected || hover {
+		side := ink(theme.Text, bg).Render(" ")
+		if selected {
 			side = edge.Render("│")
 		}
-		return " " + side + line(s, inner, nil) + side
+		return " " + side + line(s, inner, bg) + side
 	}
+	space := func(n int) string { return ink(theme.Text, bg).Render(strings.Repeat(" ", n)) }
 
-	dot := paint(theme.Silver).Render("●")
+	dot := ink(theme.Silver, bg).Render("●")
 	if running(p.terms()) == 0 {
-		dot, name = paint(theme.Gray).Render("○"), name.Foreground(theme.Gray)
+		dot, name = ink(theme.Gray, bg).Render("○"), theme.Gray
 	}
 	room := max(inner-closeWidth-3, 0) // beside a space, the dot and a space
 	text := ansi.Truncate(w.name(p), room, "…")
-	title := " " + dot + " " + name.Render(text)
+	title := space(1) + dot + space(1) + ink(name, bg).Bold(selected).Render(text)
 	// How many tabs, where the name leaves room for it.
 	tabs := ""
 	if n := len(p.tabs); n > 1 {
@@ -472,10 +474,10 @@ func (w *workspace) card(n, y, width int) []string {
 			tabs = ""
 		}
 	}
-	title = line(title, inner-closeWidth-len(tabs), nil) + paint(theme.Muted).Render(tabs) +
-		w.cross(deleteButton(width, y), nil)
+	title = line(title, inner-closeWidth-len(tabs), bg) + ink(theme.Muted, bg).Render(tabs) +
+		w.cross(deleteButton(width, y), bg)
 
-	dots := w.agentDots(p.terms())
+	dots := w.agentDots(p.terms(), bg)
 	left := inner // beside the dots and the space after them
 	if dots != "" {
 		left = max(inner-ansi.StringWidth(dots)-1, 0)
@@ -486,23 +488,23 @@ func (w *workspace) card(n, y, width int) []string {
 	}
 	detail := ""
 	if path := w.path(p.dir()); path != w.name(p) { // "~" says it once
-		detail = paint(theme.Muted).Render(tail(path, room))
+		detail = ink(theme.Muted, bg).Render(tail(path, room))
 	}
 	if b := termsafe.Clean(w.branch(p.dir())); b != "" {
-		detail = paint(theme.Muted).Render("⎇ ") + paint(theme.Mauve).Render(ansi.Truncate(b, max(room-2, 0), "…"))
+		detail = ink(theme.Muted, bg).Render("⎇ ") + ink(theme.Mauve, bg).Render(ansi.Truncate(b, max(room-2, 0), "…"))
 	}
 	return []string{
 		across("╭", "╮"),
 		row(title),
-		row(line("   "+detail, left, nil) + dots),
+		row(line(space(3)+detail, left, bg) + dots + space(max(inner-left-ansi.StringWidth(dots), 0))),
 		across("╰", "╯"),
 	}
 }
 
 // agentDots is the marker of each agent of terms, in their order: a dot until
 // its state is known. With more than maxDots, those that say the most are shown,
-// and how many more there are.
-func (w *workspace) agentDots(terms []*terminal) string {
+// and how many more there are. They are drawn on bg.
+func (w *workspace) agentDots(terms []*terminal, bg color.Color) string {
 	agents := slices.DeleteFunc(slices.Clone(terms), func(t *terminal) bool { return !isAgent(t) })
 	pressing := slices.Clone(agents)
 	slices.SortStableFunc(pressing, func(a, b *terminal) int { return cmp.Compare(b.shown(), a.shown()) })
@@ -511,13 +513,16 @@ func (w *workspace) agentDots(terms []*terminal) string {
 	for _, t := range agents {
 		if slices.Contains(pressing, t) {
 			glyph, style := w.marker(t.command, t.shown())
+			if bg != nil {
+				style = style.Background(bg)
+			}
 			signs = append(signs, style.Render(glyph))
 		}
 	}
 	if more := len(agents) - len(pressing); more > 0 {
-		signs = append(signs, paint(theme.Gray).Render(fmt.Sprintf("+%d", more)))
+		signs = append(signs, ink(theme.Gray, bg).Render(fmt.Sprintf("+%d", more)))
 	}
-	return strings.Join(signs, " ")
+	return strings.Join(signs, ink(theme.Text, bg).Render(" "))
 }
 
 // folderRow is the line the agents of a project are listed under.
