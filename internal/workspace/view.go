@@ -33,6 +33,8 @@ const (
 	closeWidth = 3
 	// expandWidth is the width of the button that shows a hidden sidebar.
 	expandWidth = 4
+	// maxDots is how many agents a project card shows one by one.
+	maxDots = 4
 	// maxTabName keeps one long name from taking the tab bar.
 	maxTabName = 24
 	// maxTitle bounds a name the user gives.
@@ -332,8 +334,9 @@ func (w *workspace) sidebar(width, height int) []string {
 }
 
 // card is the project at index n, in a sidebar of that width: its name with the
-// × that deletes it, and its branch. A rounded border marks the selected one,
-// and a faint one the one under the mouse.
+// × that deletes it, its branch and a dot for each of its agents. A rounded
+// border in the color of the focused terminal marks the selected one, and a
+// faint one the one under the mouse.
 func (w *workspace) card(n, y, width int) []string {
 	p := w.projects[n]
 	selected := n+1 == w.cursor
@@ -343,6 +346,9 @@ func (w *workspace) card(n, y, width int) []string {
 	switch {
 	case selected:
 		edge, name = paint(theme.Lavender), paint(theme.Bright).Bold(true)
+		if t := p.current().current(); !t.pane.Exited() {
+			edge = paint(kindColor(t.command))
+		}
 	case hover:
 		name = paint(theme.Bright)
 	}
@@ -360,7 +366,7 @@ func (w *workspace) card(n, y, width int) []string {
 		return " " + side + line(s, inner, nil) + side
 	}
 
-	dot := paint(softGreen).Render("●")
+	dot := paint(theme.Silver).Render("●")
 	if running(p.terms()) == 0 {
 		dot, name = paint(theme.Gray).Render("○"), name.Foreground(theme.Gray)
 	}
@@ -373,7 +379,15 @@ func (w *workspace) card(n, y, width int) []string {
 	if len(p.tabs) > 1 {
 		about = fmt.Sprintf(" · %d tabs", len(p.tabs))
 	}
-	room = max(inner-3-ansi.StringWidth(about), 0)
+	dots := agentDots(p.terms())
+	left := inner // beside the dots and the space after them
+	if dots != "" {
+		left = max(inner-ansi.StringWidth(dots)-1, 0)
+	}
+	room = max(left-3-ansi.StringWidth(about), 0)
+	if dots != "" {
+		room = max(room-1, 0) // a space before them
+	}
 	detail := paint(theme.Muted).Render(tail(w.path(p.dir()), room))
 	if b := termsafe.Clean(w.branch(p.dir())); b != "" {
 		detail = paint(theme.Muted).Render("⎇ ") + paint(theme.Mauve).Render(ansi.Truncate(b, max(room-2, 0), "…"))
@@ -381,9 +395,28 @@ func (w *workspace) card(n, y, width int) []string {
 	return []string{
 		across("╭", "╮"),
 		row(title),
-		row("   " + detail + paint(theme.Muted).Render(about)),
+		row(line("   "+detail+paint(theme.Muted).Render(about), left, nil) + dots),
 		across("╰", "╯"),
 	}
+}
+
+// agentDots is a dot in the color of each agent of terms, in their order, the
+// first maxDots of them, and how many more there are.
+func agentDots(terms []*terminal) string {
+	var signs []string
+	n := 0
+	for _, t := range terms {
+		if !isAgent(t) {
+			continue
+		}
+		if n++; n <= maxDots {
+			signs = append(signs, paint(kindColor(t.command)).Render("●"))
+		}
+	}
+	if n > maxDots {
+		signs = append(signs, paint(theme.Gray).Render(fmt.Sprintf("+%d", n-maxDots)))
+	}
+	return strings.Join(signs, " ")
 }
 
 // agentRow is an agent's line: what runs, and in which project.

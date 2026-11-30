@@ -30,6 +30,11 @@ type terminal struct {
 	pane    paneView
 }
 
+// isAgent reports whether t runs an agent.
+func isAgent(t *terminal) bool {
+	return !t.pane.Exited() && slices.Contains(agentNames, t.command)
+}
+
 // tab is one or more terminals shown together.
 type tab struct {
 	terms []*terminal
@@ -428,7 +433,7 @@ func (w *workspace) agents() (list []agent) {
 	for _, p := range w.projects {
 		for ti, t := range p.tabs {
 			for i, term := range t.terms {
-				if !term.pane.Exited() && slices.Contains(agentNames, term.command) {
+				if isAgent(term) {
 					list = append(list, agent{p, ti, i, term.command})
 				}
 			}
