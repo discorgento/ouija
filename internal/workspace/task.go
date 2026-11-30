@@ -26,6 +26,7 @@ var answers = []string{"yes", "no", "sim", "não"}
 func (t *terminal) typed(k tea.KeyPressMsg, shown string) {
 	switch k.Keystroke() {
 	case "enter":
+		t.asked = true
 		// What answers a question of the agent is not a task.
 		if line := t.sent(shown); t.state != stateWaiting && isTask(line) {
 			t.task = line

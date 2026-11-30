@@ -299,7 +299,7 @@ func TestScreenRules(t *testing.T) {
 }
 
 func TestObserveTellsTheNews(t *testing.T) {
-	term := &terminal{}
+	term := &terminal{asked: true}
 	for i, step := range []struct {
 		at         time.Duration
 		seen, news state
@@ -328,6 +328,7 @@ func TestDoneStaysUntilTheUserIsBack(t *testing.T) {
 	p := (*opened)[0]
 	p.command, p.screen = "claude", "WORKING"
 	read(w, 0)
+	w.projects[0].tabs[0].terms[0].asked = true
 	p.screen = "IDLE"
 	read(w, time.Second)
 	if got := w.readStates(time.Unix(2, 0)); got != stateDone {
@@ -388,6 +389,14 @@ func TestMovingScreenMeansWorking(t *testing.T) {
 	still := func(int) string { return "a prompt" }
 	term := w.projects[0].tabs[0].terms[0]
 
+	// With nothing asked of it, its screen moving says nothing.
+	if news := reads(warmup+2*burst, moving) + reads(2*recent, still); news != stateRunning || term.shown() != stateIdle {
+		t.Fatalf("nothing asked: news %d, shown %d", news, term.shown())
+	}
+	term.forget()
+	read(w, 0) // an agent again
+	term.asked = true
+
 	reads(warmup, moving)
 	if term.state >= stateWorking {
 		t.Fatalf("drawing itself: state %d", term.state)
@@ -436,8 +445,8 @@ func TestEachAgentShowsItsState(t *testing.T) {
 	(*opened)[1].command = "codex"
 	read(w, 0)
 	glyph := spinner[w.spin%len(spinner)]
-	list := []string{"▾ start", "├─ ● claude tab 1 idle", "├─ ● codex idle", "├─ ● claude tab 3 idle",
-		"├─ " + glyph + " claude tab 4 working", "└─ ! claude tab 5 waiting"}
+	list := []string{"▾ start", "├─ ● claude #1 idle", "├─ ● codex idle", "├─ ● claude #3 idle",
+		"├─ " + glyph + " claude #4 working", "└─ ! claude #5 waiting"}
 	if got := listed(w); !slices.Equal(got, list) {
 		t.Errorf("the agents list is %q", got)
 	}
@@ -499,6 +508,7 @@ func TestAttendGoesToWhoNeedsTheUser(t *testing.T) {
 	}
 	set("IDLE", "WORKING", "IDLE", "WAITING")
 	read(w, 0)
+	w.projects[1].tabs[0].terms[0].asked = true
 	set("IDLE", "IDLE", "IDLE", "WAITING") // the second one is done
 	read(w, time.Second)
 	read(w, 2*time.Second)
@@ -533,8 +543,8 @@ func TestAgentsOfANameSayWhereTheyAre(t *testing.T) {
 	}
 	(*opened)[3].dir = "/code/beta"
 	read(w, 0)
-	want := []string{"▾ start", "├─ ● claude tab 1.1 idle", "├─ ● claude tab 1.2 idle",
-		"└─ ● claude tab 2 idle", "▾ beta", "└─ ● claude idle"}
+	want := []string{"▾ start", "├─ ● claude #1.1 idle", "├─ ● claude #1.2 idle",
+		"└─ ● claude #2 idle", "▾ beta", "└─ ● claude idle"}
 	if got := listed(w); !slices.Equal(got, want) {
 		t.Errorf("the agents list is %q", got)
 	}
@@ -568,5 +578,24 @@ func TestNoNewsFromTheWatchedTerminal(t *testing.T) {
 	w, _ := testWorkspace()
 	if !w.View().ReportFocus {
 		t.Error("the focus of the window is not asked for")
+	}
+}
+
+// A bar that moves at the top of the screen is not work.
+func TestMovingHeaderIsNotWork(t *testing.T) {
+	for _, c := range []struct {
+		row  int
+		want bool
+	}{{0, false}, {headerLines - 1, false}, {headerLines, true}, {9, true}} {
+		var a activity
+		moving := false
+		for i := range warmup + 2*recent {
+			screen := make([]string, 10)
+			screen[c.row] = fmt.Sprint(i)
+			moving = a.busy(screen)
+		}
+		if moving != c.want {
+			t.Errorf("changes on row %d: moving %v", c.row, moving)
+		}
 	}
 }

@@ -38,6 +38,7 @@ type terminal struct {
 	draft    []rune // the line being typed to the agent
 	unseen   bool   // the agent pasted into it something ouija did not get
 	task     string // the last one sent to it; never saved
+	asked    bool   // the user sent it something it has not finished
 }
 
 // isAgent reports whether t runs an agent.
@@ -529,9 +530,9 @@ func whereIs(a agent, list []agent) string {
 	}
 	switch {
 	case inTab > 1:
-		return fmt.Sprintf("tab %d.%d", a.tab+1, a.term+1)
+		return fmt.Sprintf("#%d.%d", a.tab+1, a.term+1)
 	case inProject > 1:
-		return fmt.Sprintf("tab %d", a.tab+1)
+		return fmt.Sprintf("#%d", a.tab+1)
 	}
 	return ""
 }

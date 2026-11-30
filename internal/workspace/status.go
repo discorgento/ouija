@@ -37,6 +37,10 @@ const (
 	burst  = 3
 	recent = 10
 	lively = 3
+	// headerLines are the lines at the top of a screen whose changes do not
+	// count: a bar there, of tabs or titles, moves with no work being done in
+	// this terminal.
+	headerLines = 3
 )
 
 // activity is what is known about how an agent's screen moves.
@@ -51,6 +55,9 @@ type activity struct {
 // busy reports whether the screen moves by itself. What follows the user's own
 // typing does not count, and changes nothing.
 func (a *activity) busy(screen []string) bool {
+	if len(screen) > headerLines {
+		screen = screen[headerLines:]
+	}
 	text := strings.Join(screen, "\n")
 	changed := text != a.screen
 	a.screen = text
@@ -150,7 +157,9 @@ func (r rules) lastFailed(lines []string) bool {
 func (t *terminal) see(screen []string) state {
 	said, moving := detect(screen), t.activity.busy(screen)
 	switch {
-	case moving && said < stateWorking:
+	// A screen may move for other reasons, such as what another window of the
+	// same agent is doing: it tells of work only after the user asked for some.
+	case moving && t.asked && said < stateWorking:
 		return stateWorking
 	case said == stateRunning && t.activity.reads >= warmup:
 		return stateIdle
@@ -179,8 +188,8 @@ func (t *terminal) observe(seen state, now time.Time) (news state) {
 		return t.state
 	case t.state == stateWorking:
 		t.done = false
-	case was == stateWorking:
-		t.done = true
+	case was == stateWorking && t.asked:
+		t.done, t.asked = true, false
 		return stateDone
 	}
 	return stateRunning
@@ -198,5 +207,5 @@ func (t *terminal) shown() state {
 // forget drops what was known about the state.
 func (t *terminal) forget() {
 	t.state, t.since, t.done, t.activity = stateRunning, time.Time{}, false, activity{}
-	t.draft, t.task = nil, ""
+	t.draft, t.task, t.asked = nil, "", false
 }
