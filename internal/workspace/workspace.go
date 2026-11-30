@@ -131,6 +131,11 @@ type workspace struct {
 	moving        bool    // the welcome is animating
 	tick          int     // how far the animation went
 	run           int     // which run of the animation this is
+
+	statePath string // where the workspace is saved; "" saves nothing
+	saved     []byte // what the file holds
+	savedAt   time.Time
+	saveErr   error
 }
 
 func newWorkspace(shell []string, dir string, start startFunc) *workspace {
@@ -158,8 +163,10 @@ func (w *workspace) terms() (all []*terminal) {
 	return all
 }
 
-// close ends every terminal.
+// close saves the workspace and ends every terminal.
 func (w *workspace) close() {
+	w.locate() // while the terminals can still tell where they are
+	w.save()
 	for _, t := range w.terms() {
 		t.pane.Close()
 	}
@@ -371,11 +378,29 @@ func (w *workspace) toggleSidebar() {
 	w.resize()
 }
 
-// Update handles the messages, and plays the welcome again when it comes back
-// into sight.
+// saveEvery spaces out the saves that follow the terminals' output, which says
+// where they moved to.
+const saveEvery = time.Second
+
+// Update handles the messages. Then it opens the terminals the user went into,
+// saves what changed, and plays the welcome again when it comes back into
+// sight.
 func (w *workspace) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	away := w.selected() != nil
 	model, cmd := w.update(msg)
+	if w.typing && w.dialog == nil {
+		w.wake()
+	}
+	switch msg.(type) {
+	case animMsg, tea.MouseMotionMsg: // nothing to remember
+	case redrawMsg:
+		if time.Since(w.savedAt) >= saveEvery {
+			w.savedAt = time.Now()
+			w.save()
+		}
+	default:
+		w.save()
+	}
 	if away && w.selected() == nil {
 		cmd = tea.Batch(cmd, w.animate())
 	}

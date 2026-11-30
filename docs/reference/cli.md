@@ -14,7 +14,13 @@
 On a terminal, opens the workspace. When piped or scripted, it prints the help,
 like `ouija help`. The chat is `ouija chat`.
 
-Nothing runs until you ask. **`+ New project`** opens a project with a terminal
+Nothing runs until you ask. The projects of the last run come back with their
+tabs and folders, and a terminal opens in one only when you go in; what ran there
+is not restarted. They are saved in `$XDG_STATE_HOME/ouija/workspace.json`
+(default `~/.local/state/ouija/workspace.json`, mode 0600). With two ouija open
+at once, the last change wins.
+
+**`+ New project`** opens a project with a terminal
 running your shell, in the directory ouija started in: `cd` into the project's
 folder and run what you want there (`claude`, `opencode`, `codex`,
 `ouija chat`…). The terminals run **without** ouija's sandbox, and end when ouija

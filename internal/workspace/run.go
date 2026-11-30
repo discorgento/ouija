@@ -9,7 +9,8 @@ import (
 )
 
 // Run opens the workspace, where each new project is a terminal for the user to
-// work in, and blocks until the user quits. Nothing runs before the user asks.
+// work in, and blocks until the user quits. The projects of the last run come
+// back, and nothing runs in them before the user asks.
 func Run() error {
 	dir, err := os.Getwd()
 	if err != nil {
@@ -17,6 +18,8 @@ func Run() error {
 	}
 	w := newWorkspace(userShell(), dir, startTerminal)
 	w.rounded = roundTerminal()
+	w.statePath = statePath()
+	w.restore()
 	defer w.close()
 	_, err = tea.NewProgram(w).Run()
 	return err

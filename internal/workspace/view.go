@@ -464,7 +464,10 @@ func (w *workspace) paneBox(t *tab, i int, box Rect) []string {
 
 	dot, note := paint(kindColor(term.command)).Render("●"), ""
 	if term.pane.Exited() {
-		dot, note = paint(theme.Gray).Render("○"), " (exited)"
+		dot = paint(theme.Gray).Render("○")
+		if !asleep(term) {
+			note = " (exited)"
+		}
 	}
 	above := ""
 	if s, ok := term.pane.(scrollPane); ok && s.Scrolled() > 0 {
@@ -609,6 +612,9 @@ func (w *workspace) status() string {
 	mode, fill := " MENU ", color.Color(theme.Lavender)
 	keys := [][2]string{{"enter", "type"}, {"n", "project"}, {"t", "tab"}, {"s", "split"}, {"?", "all keys"}}
 	switch {
+	case w.saveErr != nil:
+		mode, fill = " NOT SAVED ", theme.Red
+		keys = [][2]string{{"projects", termsafe.Clean(w.saveErr.Error())}}
 	case w.help:
 		mode, keys = " HELP ", [][2]string{{"any key", "close"}}
 	case w.dialog != nil:
