@@ -40,10 +40,14 @@ does.
 - **Agents.** The sidebar lists, by project, the terminals running `claude`,
   `opencode`, `codex`, `ouija`, `gemini`, `aider`, `copilot`, `cursor-agent`,
   `crush` or `amp`; a click goes to one, or to the project. Two of a name in a
-  project also show their tab (`tab 2`, or `tab 1.2` when they share it).
+  project also show their tab (`#2`, or `#1.2` when they share it). The last
+  line you sent an agent, read from your keys and from its message box on the
+  screen, shows under it, and is not saved; `/` commands, numbers
+  and answers like `y` or `yes` do not replace it. With the sidebar hidden,
+  its button counts the agents that wait.
 - **Agent states.** Each is shown as `idle` (`●`), `working` (spinner), `done`
   (`✓`), `error` (`✗`) or `waiting` (`!`), read from its screen the same way for
-  every agent: a screen that keeps changing means working, and common phrases
+  every agent: after you send something, a screen that keeps changing means working, and common phrases
   tell approvals, questions and errors. It can be wrong. Done, error and waiting
   ring the terminal's bell and play a system sound (`pw-play` or `paplay`,
   `afplay` on macOS, PowerShell on Windows), except for the terminal you are
@@ -76,11 +80,14 @@ the background is listed too. On other systems no agent is listed.
 | Menu | `d` / `Delete` | click a project's `×` | Delete the project |
 | Menu | `a` | | Go to the agent that needs you: waiting, then error, then done |
 | Menu | `b` | click `«` / `»` | Hide or show the sidebar |
+| Menu | `z` | | Show the focused terminal of a split tab alone, or all again |
+| Menu | `Shift+↑` / `↓`, `K` / `J` | | Move the selected project up or down |
 | Menu | `?` | | Show the keys |
 | Menu | `q` | | Quit |
 | Both | `Alt+Shift+←` / `→` | click a tab | Previous or next tab |
 | Both | `Alt+Shift+↑` / `↓` | click a project | Previous or next project |
 | Both | `Alt+Shift+A` | click an agent | Same as `a` |
+| Both | `Alt+Shift+Z` | | Same as `z` |
 | Terminal | `Ctrl+Q` | click the sidebar | Back to the menu; every other key, but those above, goes to the terminal |
 
 Clicks and the wheel over a terminal reach the programs that ask for the mouse.

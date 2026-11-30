@@ -97,6 +97,8 @@ project never touches your files.
 | `n` / `t` / `s` (menu) | **+ New project**, **+**, **split** | New project, tab or split |
 | `x` / `d` (menu) | `×` | Close a terminal / delete the project |
 | `b` (menu) | `«` / `»` | Hide or show the sidebar |
+| `z` (menu) or `Alt+Shift+Z` | | Zoom a terminal of a split tab |
+| `Shift+↑` / `↓` (menu) | | Move the project |
 | `?` (menu) | | Every key |
 | | wheel | Scroll back through the output |
 | | `Shift` + drag | Select text (most terminals) |

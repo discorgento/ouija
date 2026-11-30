@@ -34,6 +34,9 @@ checked out there. Nothing is guessed or scanned: a project is what you open.
 | Another terminal on a screen of its own | **+** on the tab bar, or `t` in the menu |
 | Another terminal beside the current one | **split**, or `s` in the menu |
 
+To give one terminal of a split tab the whole space, press `z` in the menu or
+`Alt+Shift+Z` anywhere, and again to see them all. Splitting ends the zoom.
+
 A tab holds up to four terminals. A new one starts in the folder of the terminal
 it was opened from. Unless you give it a name, the tab is named after what its
 focused terminal runs.
@@ -58,16 +61,30 @@ back the next time. A split tab still shows ` +N` after it, and a tab keeps the
 color of what it runs. To go back to the automatic name, save the field empty.
 A name has at most 40 characters.
 
+## Order your projects
+
+In the menu, `Shift+↑` / `Shift+↓` (or `K` / `J`) move the selected project up
+or down the list. The order comes back the next time.
+
 ## Find your agents
 
 The lower half of the sidebar lists every terminal running a known agent, under
 the name of its project. A click on an agent goes to it, and one on the project
 opens the project. Agents of the same name in a project also say their tab
-(`claude tab 2`), and their place in it when they share one (`tab 1.2`). The names it knows are in the
+(`claude #2`), and their place in it when they share one (`#1.2`). The names it knows are in the
 [CLI reference](../reference/cli.md#ouija).
 
 Each agent has its own color, picked from its name and used on its tab, on the
 border of its terminal and on its project's card.
+
+Under each agent, the list shows the last thing you asked of it, taken from what
+you type or paste, and from its message box on the screen when you press `Enter`, so it works with any of them. Answers like `y`, `yes` or `2` and `/`
+commands do not replace it, and editing in the middle of a line may leave it inexact. It is shown
+only: ouija does not save it. Do not type secrets to an agent with others
+watching.
+
+With the sidebar hidden, the button that brings it back says how many agents
+wait (`» ! 2`).
 
 ### See what each one is doing
 
@@ -95,8 +112,9 @@ menu, or `Alt+Shift+A` anywhere, to go to the one that needs you most: waiting
 first, then error, then done. Press it again for another. `done` clears once you
 type into that terminal, click it or go into it.
 
-> **ouija reads the screen, so it can be wrong.** A screen that keeps changing
-> means working; a few common phrases tell approvals, questions and errors. An
+> **ouija reads the screen, so it can be wrong.** After you send an agent
+> something, a screen that keeps changing means working, and `done` follows once
+> it stops; a few common phrases tell approvals, questions and errors. An
 > agent that works without drawing anything looks done, and an approval or error
 > worded in another way looks done or idle.
 
@@ -105,8 +123,8 @@ type into that terminal, click it or go into it.
 The status line says where your keys go:
 
 - **TERMINAL** — to the program. ouija keeps only `Ctrl+Q`, which returns to the
-  menu, `Alt+Shift+arrows`, which change tab or project, and `Alt+Shift+A`,
-  which goes to the agent that needs you.
+  menu, `Alt+Shift+arrows`, which change tab or project, `Alt+Shift+A`, which
+  goes to the agent that needs you, and `Alt+Shift+Z`, which zooms.
 - **MENU** — to ouija. Move with the arrows, and press `?` for every key.
 
 The mouse works in both. The wheel scrolls back through a terminal's output;
