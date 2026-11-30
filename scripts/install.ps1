@@ -181,16 +181,20 @@ if (-not $NoPath) {
 & (Join-Path $InstallDir "ouija.exe") version
 Write-Host ""
 if ($interactive) {
-    $answer = Read-Host "Set up ouija now (provider, API key, model)? [Y/n]"
-    if ($answer -eq "" -or $answer -match '^(y|yes|s|sim)$') {
+    $answer = Read-Host "Optional: set up ouija's own chat now (provider, API key, model)? [y/N]"
+    if ($answer -match '^(y|yes|s|sim)$') {
         & (Join-Path $InstallDir "ouija.exe") setup
         Write-Host ""
-        Write-Host "Next: open a new terminal, cd into a project and run ``ouija``."
+        Write-Host "Next: open a new terminal, cd into a project and run"
+        Write-Host "  ouija            # your projects and agents, side by side"
+        Write-Host "  ouija chat       # ouija's own chat"
         Write-Host "The bash tool needs Git for Windows (its sh.exe): https://gitforwindows.org"
         return
     }
 }
-Write-Host "Next: open a new terminal, then"
+Write-Host "Next: open a new terminal, cd into a project and run"
+Write-Host "  ouija            # your projects and agents, side by side"
+Write-Host "Optional, for ouija's own chat:"
 Write-Host "  ouija setup      # provider, API key and default model (or Ollama: local and free)"
-Write-Host "  ouija            # in a project folder: the chat"
+Write-Host "  ouija chat"
 Write-Host "The bash tool needs Git for Windows (its sh.exe): https://gitforwindows.org"

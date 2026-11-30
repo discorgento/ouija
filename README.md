@@ -53,13 +53,20 @@ irm https://raw.githubusercontent.com/discorgento/ouija/main/scripts/install.ps1
   <img src="assets/install.gif" alt="A real install: the curl command, the PATH and setup questions, the three setup steps with the model list searched for free models, then ouija opening the chat in a project" width="800">
 </p>
 
-It offers to add ouija to your `PATH` and opens the setup: pick a provider,
-paste its key (checked right away) and pick a model, or pick Ollama or
-`openrouter/free` to start for free. Then, inside any project:
+It offers to add ouija to your `PATH`. Then, inside any project:
 
 ```sh
 cd /path/to/your/project
-ouija                      # the chat: explore and edit code, approve diffs
+ouija                      # your projects, with terminal tabs for your agents
+```
+
+ouija's own chat and totems are optional and need a provider. `ouija setup`
+(the installer offers it too) asks for one: paste its key (checked right away)
+and pick a model, or pick Ollama or `openrouter/free` to start for free.
+
+```sh
+ouija setup                # once
+ouija chat                 # the chat: explore and edit code, approve diffs
 ouija task "describe X"    # one-shot: verified plan (scout → N passes → reconcile)
 ```
 
@@ -125,7 +132,8 @@ Keys, commands and themes: [Chat TUI](docs/how-to/chat.md).
 
 | Command | What it does |
 |---|---|
-| `ouija` / `ouija chat` | The terminal chat: tools, streaming, approvals |
+| `ouija` | The workspace: projects with terminal tabs where you run your agents, without ouija's sandbox |
+| `ouija chat` | The terminal chat: tools, streaming, approvals |
 | `ouija task "..."` | Verified implementation plan: scout → N passes → reconcile → checklist |
 | `ouija review` | Review the branch's changes: find problems → a skeptic verifies each → what holds |
 | `ouija doc "..."` | Code-verified client document — HTML + PDF + technical MD |

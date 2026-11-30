@@ -28,7 +28,8 @@ list and the reason for each.
 
 ## The quick way
 
-One command, then answer two questions (add ouija to `PATH`, run the setup):
+One command, then answer two questions (add ouija to `PATH`; optionally, run
+the setup of ouija's own chat):
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/discorgento/ouija/main/scripts/install.sh | sh   # Linux, macOS
@@ -68,7 +69,7 @@ The script picks the archive for your OS and CPU from the latest stable
 release (pre-releases only with `--prerelease`), checks it against `SHA256SUMS` and puts `ouija` and `ouija-mcp` in
 `~/.local/bin`. In a terminal it then asks two questions: whether to add that
 folder to your `PATH` (in `~/.zshrc`, `~/.bashrc` (`~/.bash_profile` on
-macOS) or `~/.config/fish/conf.d/ouija.fish`) when it is not there yet, and whether to run `ouija setup` now. In CI, or with
+macOS) or `~/.config/fish/conf.d/ouija.fish`) when it is not there yet, and whether to run `ouija setup` now (optional, the default answer is no: only ouija's own chat and totems need it). In CI, or with
 `--no-prompt`, it asks nothing and prints what to do instead. To pass options
 (`--version 0.2.0`, `--prerelease`, `--dir <dir>`, `--no-prompt`,
 `--require-provenance`), put them after `sh -s --`. `--dir` must be an absolute path (`$HOME/...`, not `~`)
@@ -122,8 +123,9 @@ The script downloads the latest stable release's zip, checks it against
 `SHA256SUMS` (and the build provenance, as above) and puts `ouija.exe` and
 `ouija-mcp.exe` in `%LOCALAPPDATA%\Programs\ouija`. In a console it asks
 whether to add that folder to your user's `PATH` (the default answer is no)
-and offers to run `ouija setup` right away. Then open a **new** terminal
-(Windows Terminal or PowerShell) and run `ouija` in a project folder.
+and offers to run `ouija setup` right away (optional, the default answer is no).
+Then open a **new** terminal (Windows Terminal or PowerShell) and run `ouija`
+in a project folder.
 If you save the script as a file, it accepts `-Version 0.2.0`, `-Prerelease`
 (let the latest be a pre-release), `-InstallDir <dir>` (an absolute path, such
 as `C:\tools\ouija`), `-AddToPath` (add the folder without asking), `-NoPath`
