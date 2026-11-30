@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -59,6 +60,17 @@ func (s *stage) term(i int, folder, command string, lines ...string) {
 	p.command, p.screen = command, strings.Join(lines, "\n")
 }
 
+// is shows the agent of the terminal i in a state; the staged terminals have no
+// screen to read it from.
+func (s *stage) is(i int, now state, done bool) {
+	s.w.locate() // a new command would drop the state
+	for _, t := range s.w.terms() {
+		if t.pane == paneView((*s.opened)[i]) {
+			t.state, t.done = now, done
+		}
+	}
+}
+
 func prompt(folder, typed string) string {
 	if folder == "" {
 		folder = "~"
@@ -105,11 +117,14 @@ func busy(t *testing.T) *stage {
 	s := newStage(t)
 	press(s.w, keyEnter, keyCtrlQ, keyS, keyCtrlQ, keyT, keyCtrlQ, keyN, keyCtrlQ)
 	s.term(0, "online-store", "claude", claudeOutput...)
-	s.term(1, "online-store", "codex", codexOutput...)
+	s.term(1, "online-store", "codex", append(slices.Clone(codexOutput), "", "Apply the fix? (y/n)")...)
 	s.term(2, "online-store", "", prompt("~/code/online-store", "npm run dev"), green+"  ready on :3000"+reset)
 	s.term(3, "website", "opencode", opencodeOutput...)
 	press(s.w, keyUp, keyEnter)
 	s.w.projects[0].active, s.w.projects[0].tabs[0].focus = 0, 0
+	s.is(0, stateWorking, false)
+	s.is(1, stateWaiting, false)
+	s.is(3, stateIdle, true)
 	return s
 }
 
@@ -164,10 +179,13 @@ func TestDemo(t *testing.T) {
 	reply := func(i int, folder, command string, lines []string) {
 		for n := 1; n <= len(lines); n++ {
 			s.term(i, folder, command, lines[:n]...)
+			s.is(i, stateWorking, false)
 			if lines[n-1] != "" {
+				w.spin++
 				shoot(300)
 			}
 		}
+		s.is(i, stateIdle, true)
 	}
 
 	w.moving = true

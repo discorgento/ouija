@@ -43,8 +43,9 @@ setup: your agents keep their own logins.
   as you like, with the git branch beside it.
 - **Up to four terminals side by side** in a tab: one agent writes while another
   reviews.
-- **Every agent in one list.** The sidebar shows what runs and where, a color per
-  agent; one click goes there.
+- **Know who needs you.** The sidebar lists every agent by project and says
+  whether it is idle, working, done, stuck on an error or waiting for you, with a
+  sound when it stops. `a` jumps to the one that needs you.
 - **Comes back as you left it.** Projects, tabs and folders are restored, and
   nothing starts until you go in.
 - **Mouse and keyboard.** Click tabs, buttons and `×`; switch tab or project with
@@ -75,7 +76,7 @@ Open more with **+** (a tab), **split** (side by side) or another project. Press
 ## Side by side
 
 <p align="center">
-  <img src="assets/screens/workspace-split.png" alt="Two projects in the sidebar, claude and codex side by side in the first, and the list of the three running agents" width="800">
+  <img src="assets/screens/workspace-split.png" alt="Two projects in the sidebar, claude and codex side by side in the first, and the three running agents listed by project, with what each is doing" width="800">
 </p>
 
 Closing a terminal, a tab or a project that still runs asks first. Deleting a
@@ -92,6 +93,7 @@ project never touches your files.
 | `Ctrl+Q` | click the sidebar | From a terminal to the menu |
 | `Alt+Shift+←` / `→` | click a tab | Previous or next tab |
 | `Alt+Shift+↑` / `↓` | click a project | Previous or next project |
+| `a` (menu) or `Alt+Shift+A` | click an agent | Go to the agent that needs you |
 | `n` / `t` / `s` (menu) | **+ New project**, **+**, **split** | New project, tab or split |
 | `x` / `d` (menu) | `×` | Close a terminal / delete the project |
 | `b` (menu) | `«` / `»` | Hide or show the sidebar |
@@ -107,8 +109,7 @@ The full guide: [Use the workspace](docs/how-to/workspace.md).
   terminal. ouija's sandbox covers only its own harness, below.
 - **Closing ouija ends what runs in it.** The projects come back; the processes
   do not.
-- **The sidebar does not say whether an agent is working or waiting** for you,
-  only that it runs.
+- **Agent states are read from the screen**, so they can be wrong.
 - **Linux is where it is tested.** Following folders, and so naming projects and
   listing agents, needs Linux; the workspace on macOS and Windows is untried.
 
@@ -195,7 +196,7 @@ Full documentation in [`docs/`](docs/index.md):
 
 ## Roadmap
 
-- Agent status: working, waiting for you, done — with a notification.
+- Desktop notifications when an agent needs you.
 - Agents that keep running with the workspace closed.
 - ouija's sandbox around the agents in the workspace.
 

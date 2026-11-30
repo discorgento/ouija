@@ -37,10 +37,14 @@ does.
   stays whatever the folder or the command becomes; a split tab still shows
   ` +N`. Saving the field empty brings the automatic name back. In the box,
   `Enter` saves, `Esc` cancels and every other key is typed.
-- **Agents.** The sidebar lists the terminals running `claude`, `opencode`,
-  `codex`, `ouija`, `gemini`, `aider`, `copilot`, `cursor-agent`, `crush` or
-  `amp`; a click goes to one. The dot says it runs, not whether it is working or
-  waiting for you.
+- **Agents.** The sidebar lists, by project, the terminals running `claude`,
+  `opencode`, `codex`, `ouija`, `gemini`, `aider`, `copilot`, `cursor-agent`,
+  `crush` or `amp`; a click goes to one, or to the project.
+- **Agent states.** Each is shown as `idle` (`●`), `working` (spinner), `done`
+  (`✓`), `error` (`✗`) or `waiting` (`!`), read from its screen the same way for
+  every agent: a screen that keeps changing means working, and common phrases
+  tell approvals, questions and errors. It can be wrong. Done, error and waiting
+  ring the terminal's bell and play a desktop sound with `pw-play` or `paplay`.
 - **Closing.** Projects, tabs and terminals each have a `×`. Closing one that
   still runs, or quitting while any does, asks first: `y` confirms, `Esc`
   cancels, and `←` / `→` then `Enter` choose a button (Cancel is the selected
@@ -65,11 +69,13 @@ starting folder, terminals show the shell's name and no agent is listed.
 | Both | | right click a tab | Rename that tab, without switching to it |
 | Both | | right click a project | Rename that project, without selecting it |
 | Menu | `d` / `Delete` | click a project's `×` | Delete the project |
+| Menu | `a` | | Go to the agent that needs you: waiting, then error, then done |
 | Menu | `b` | click `«` / `»` | Hide or show the sidebar |
 | Menu | `?` | | Show the keys |
 | Menu | `q` | | Quit |
 | Both | `Alt+Shift+←` / `→` | click a tab | Previous or next tab |
 | Both | `Alt+Shift+↑` / `↓` | click a project | Previous or next project |
+| Both | `Alt+Shift+A` | click an agent | Same as `a` |
 | Terminal | `Ctrl+Q` | click the sidebar | Back to the menu; every other key, but those above, goes to the terminal |
 
 Clicks and the wheel over a terminal reach the programs that ask for the mouse.

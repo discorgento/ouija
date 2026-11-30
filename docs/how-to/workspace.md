@@ -39,7 +39,7 @@ it was opened from. Unless you give it a name, the tab is named after what its
 focused terminal runs.
 
 <p align="center">
-  <img src="../../assets/screens/workspace-split.png" alt="Two projects in the sidebar, claude and codex side by side in the first, and the list of the three running agents" width="800">
+  <img src="../../assets/screens/workspace-split.png" alt="Two projects in the sidebar, claude and codex side by side in the first, and the three running agents listed by project, with what each is doing" width="800">
 </p>
 
 ## Rename tabs and projects
@@ -60,20 +60,50 @@ A name has at most 40 characters.
 
 ## Find your agents
 
-The lower half of the sidebar lists every terminal running a known agent, with
-its project. A click goes to it. Each agent has its own color, also used on its
-tab and on the border of its terminal.
-
-The dot means the agent **runs**. ouija does not yet tell whether it is working
-or waiting for your answer. The names it knows are in the
+The lower half of the sidebar lists every terminal running a known agent, under
+the name of its project. A click on an agent goes to it, and one on the project
+opens the project. The names it knows are in the
 [CLI reference](../reference/cli.md#ouija).
+
+Each agent has its own color, picked from its name and used on its tab, on the
+border of its terminal and on its project's card.
+
+### See what each one is doing
+
+| Marker | In the list | The agent |
+|---|---|---|
+| `●` | `idle` | Is quiet |
+| spinner | `working` | Is generating or running tools |
+| `✓` | `done` | Stopped working, and you have not been back |
+| `✗` red | `error` | Ended on an error |
+| `!` amber | `waiting` | Needs an approval or an answer |
+
+A new agent shows `●` and no word for a few seconds. The markers also show on
+the tab, which takes the most pressing one inside it, on the terminal's header
+and on the project's card, one for each agent. A card shows four at most, the
+most pressing first, and how many more there are. With motion turned off, a
+working agent shows a still `⠿`.
+
+When an agent is done, fails or starts waiting, ouija rings the terminal's bell
+and, where `pw-play` or `paplay` is installed, plays a sound of the desktop.
+
+The heading counts the agents that wait (`AGENTS · 1 waiting`). Press `a` in the
+menu, or `Alt+Shift+A` anywhere, to go to the one that needs you most: waiting
+first, then error, then done. Press it again for another. `done` clears once you
+type into that terminal, click it or go into it.
+
+> **ouija reads the screen, so it can be wrong.** A screen that keeps changing
+> means working; a few common phrases tell approvals, questions and errors. An
+> agent that works without drawing anything looks done, and an approval or error
+> worded in another way looks done or idle.
 
 ## Move between menu and terminal
 
 The status line says where your keys go:
 
 - **TERMINAL** — to the program. ouija keeps only `Ctrl+Q`, which returns to the
-  menu, and `Alt+Shift+arrows`, which change tab or project.
+  menu, `Alt+Shift+arrows`, which change tab or project, and `Alt+Shift+A`,
+  which goes to the agent that needs you.
 - **MENU** — to ouija. Move with the arrows, and press `?` for every key.
 
 The mouse works in both. The wheel scrolls back through a terminal's output;
@@ -109,6 +139,7 @@ in the [CLI reference](../reference/cli.md#ouija).
   [Security](../explanation/security.md#the-workspace-is-not-confined).
 - **Linux only** for following folders and commands. Elsewhere, projects keep the
   starting folder and no agent is listed.
+- **Agent states are a reading of the screen**, not something the agents report.
 - **Keys your terminal keeps** never reach ouija. Check your terminal's
   shortcuts if one does nothing.
 - Some emoji built from several characters can shift a terminal's border.
