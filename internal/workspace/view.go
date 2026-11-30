@@ -33,8 +33,6 @@ const (
 	paneRow = 3
 	// closeWidth is the width of " × ", which closes things.
 	closeWidth = 3
-	// expandWidth is the width of the button that shows a hidden sidebar.
-	expandWidth = 4
 	// maxDots is how many agents a project card shows one by one.
 	maxDots = 4
 	// maxTabName keeps one long name from taking the tab bar.
@@ -196,6 +194,18 @@ func (w *workspace) boxes(t *tab) []Rect {
 	boxes[t.focus] = w.paneBoxes(1)[0]
 	return boxes
 }
+
+// expander is the button that shows a hidden sidebar, with how many agents wait,
+// which the sidebar would have told.
+func (w *workspace) expander() string {
+	s := paint(theme.Silver).Render(" » ")
+	if n := w.waiting(); n > 0 {
+		s += paint(theme.Amber).Bold(true).Render(fmt.Sprintf("! %d ", n))
+	}
+	return s
+}
+
+func (w *workspace) expanderWidth() int { return ansi.StringWidth(w.expander()) }
 
 // inside is the screen of a terminal within its box: under the border, the
 // header and its rule, with a column of space at each side.
@@ -579,7 +589,7 @@ func (w *workspace) content() []string {
 		welcome, _ := w.welcome()
 		copy(rows, welcome)
 		if w.collapsed && len(rows) > a.tabs.Y {
-			rows[a.tabs.Y] = paint(theme.Silver).Render(" »  ")
+			rows[a.tabs.Y] = w.expander()
 		}
 	} else {
 		t := p.current()
@@ -696,7 +706,7 @@ func (w *workspace) tabLabels(p *project) []tabLabel {
 	bar := w.layout().tabs
 	x, end := bar.X+1, bar.X+bar.W-1
 	if w.collapsed {
-		x = bar.X + expandWidth
+		x = bar.X + w.expanderWidth() + 1
 	}
 	var split []tabLabel
 	if len(p.current().terms) < maxPanes {
@@ -749,8 +759,8 @@ func (w *workspace) tabBar(p *project) string {
 	var s strings.Builder
 	at := bar.X
 	if w.collapsed {
-		s.WriteString(paint(theme.Silver).Render(" » "))
-		at += closeWidth
+		s.WriteString(w.expander())
+		at += w.expanderWidth()
 	}
 	for _, l := range w.tabLabels(p) {
 		s.WriteString(strings.Repeat(" ", max(l.x-at, 0)))

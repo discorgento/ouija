@@ -60,6 +60,23 @@ func TestZoomShowsOneTerminalAlone(t *testing.T) {
 	}
 }
 
+func TestHiddenSidebarSaysWhoWaits(t *testing.T) {
+	testRules(t)
+	w, opened := statusWorkspace()
+	press(w, keyEnter, keyCtrlQ, keyN, keyCtrlQ, keyB)
+	shows(t, w, " » ")
+	if strings.Contains(text(w), "! 1") {
+		t.Fatal("nobody waits")
+	}
+	(*opened)[0].command, (*opened)[0].screen = "claude", "WAITING"
+	read(w, 0)
+	shows(t, w, "» ! 1", "1 sh ×")
+	clickOn(t, w, "! 1", 1)
+	if w.collapsed {
+		t.Error("a click on the count did not show the sidebar")
+	}
+}
+
 func TestProjectsMove(t *testing.T) {
 	w, opened := testWorkspace()
 	press(w, keyEnter, keyCtrlQ, keyN, keyCtrlQ, keyN, keyCtrlQ)

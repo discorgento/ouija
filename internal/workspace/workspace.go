@@ -872,7 +872,7 @@ func (w *workspace) mouse(msg tea.MouseMsg) tea.Cmd {
 	switch p := w.selected(); {
 	case a.side.has(m.X, m.Y):
 		return w.sidebarMouse(msg)
-	case left && w.collapsed && m.Y == a.tabs.Y && m.X >= a.tabs.X && m.X < a.tabs.X+expandWidth:
+	case left && w.collapsed && m.Y == a.tabs.Y && m.X >= a.tabs.X && m.X <= a.tabs.X+w.expanderWidth():
 		w.toggleSidebar()
 	case p == nil:
 		if _, button := w.welcome(); left && button.has(m.X, m.Y) {
