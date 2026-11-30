@@ -59,6 +59,10 @@ For the others the wheel scrolls back through the output (typing returns to the
 present), or sends arrow keys while they use the whole screen. To select text
 with the mouse, hold `Shift` (in most terminals).
 
+Keys held with `Shift`, `Alt` or `Ctrl` reach the program as xterm sends them;
+`Shift+Enter` arrives as `Alt+Enter`, which agents and shells take as a new line.
+Your terminal has to report them: some keep a few for themselves.
+
 The screen keeps your terminal's background. Buttons and tabs get round ends on
 Ghostty, kitty and WezTerm, which draw them with any font.
 

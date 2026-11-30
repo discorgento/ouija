@@ -178,6 +178,10 @@ func (p *Pane) SendKey(k tea.KeyPressMsg) {
 	}
 	k.Mod &^= lockMods
 	k.IsRepeat = false
+	if seq, ok := modifiedKey(k); ok {
+		p.emu.SendText(seq)
+		return
+	}
 	p.emu.SendKey(uv.KeyPressEvent(k))
 }
 
