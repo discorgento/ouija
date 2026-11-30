@@ -145,11 +145,31 @@ project removes it from the list and ends its terminals; your files stay.
 
 ## Come back later
 
-ouija saves the projects, their tabs, the names you gave them and the folder of
-each terminal as you work.
-The next run brings them back **asleep**: a terminal opens only when you go into
-its tab, in the folder it was in. What ran there is not restarted, so run your
-agent again; most can resume their last conversation themselves.
+ouija saves the projects, their tabs, the names you gave them, the folder of each
+terminal and the agent that ran in it. The next run opens on the project you were
+on and **starts every agent again**, in sight or not, resuming its conversation:
+
+| Agent | Started again with |
+|---|---|
+| `claude` | `claude --resume <id>`, its own conversation; `claude --continue` where ouija cannot tell which |
+| `opencode` | `opencode --continue` |
+| `codex` | `codex resume --last` |
+| `ouija` | `ouija chat --continue` |
+| `aider` | `aider --restore-chat-history` |
+| `copilot` | `copilot --continue` |
+| `cursor-agent` | `cursor-agent resume` |
+| `gemini` | `gemini --resume latest` |
+| `crush` | `crush --continue` |
+| `amp` | `amp`, with no conversation |
+
+An agent you quit before closing ouija is not started again. Flags you started it
+with are not kept. Except for `claude`, two terminals of one agent in the same
+folder resume the same, latest, conversation. The commands for agents other than
+`claude`, `opencode` and `ouija` come from their documentation and have not been
+tried.
+
+The other terminals come back **asleep**: each opens only when you go into its
+tab, in the folder it was in. Other programs are not restarted.
 
 Closing ouija ends every process in it. The file it saves, and its location, are
 in the [CLI reference](../reference/cli.md#ouija).

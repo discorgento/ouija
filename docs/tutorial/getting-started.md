@@ -56,8 +56,8 @@ runs yet.
 1. Press `Ctrl+Q` to reach the menu, then `s`. A second terminal opens beside the
    first, in the same folder. Run another agent in it.
 2. Press `Ctrl+Q`, then `q`, then `y` to quit.
-3. Run `ouija` again. Your project is in the sidebar. Click it: its terminals
-   open in their folders, ready for you to start the agents again.
+3. Run `ouija` again. You are back on your project, and the agents start again
+   in the conversations they were in.
 
 Everything else about the workspace is in
 [Use the workspace](../how-to/workspace.md). You can stop here.
