@@ -95,7 +95,7 @@ func TestWorkspaceFolderGone(t *testing.T) {
 	write(t, path, `{"version":1,"projects":[{"tabs":[{"folders":["`+filepath.ToSlash(gone)+`"]}]}]}`)
 	w, opened := saving(path)
 	press(w, keyDown, keyEnter)
-	if len(*opened) != 1 || (*opened)[0].startDir != "/start" {
+	if len(*opened) != 1 || (*opened)[0].startDir != startDir {
 		t.Errorf("%d terminals", len(*opened))
 	}
 }

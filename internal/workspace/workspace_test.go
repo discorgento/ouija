@@ -52,9 +52,13 @@ func (p *terminalFake) Wheel(m uv.MouseWheelEvent) { p.mouse = append(p.mouse, m
 func (p *terminalFake) Scrolled() int              { return p.scrolled }
 func (p *terminalFake) Location() (string, string) { return p.dir, p.command }
 
+// startDir is where the test workspace opens. It is absolute on every system,
+// as a saved folder must be: "/start" alone is not on Windows.
+var startDir, _ = filepath.Abs("/start")
+
 func testWorkspace() (*workspace, *[]*terminalFake) {
 	opened := &[]*terminalFake{}
-	w := newWorkspace([]string{"sh"}, "/start", func(argv []string, dir string, _, _ int, _ chan<- struct{}) paneView {
+	w := newWorkspace([]string{"sh"}, startDir, func(argv []string, dir string, _, _ int, _ chan<- struct{}) paneView {
 		p := &terminalFake{argv: argv, startDir: dir}
 		p.screen = "a shell"
 		*opened = append(*opened, p)
@@ -158,7 +162,7 @@ func TestWorkspaceNewProjectIsAShell(t *testing.T) {
 		t.Fatalf("%d terminals, typing %v", len(*opened), w.typing)
 	}
 	p := (*opened)[0]
-	if p.startDir != "/start" || !slices.Equal(p.argv, []string{"sh"}) {
+	if p.startDir != startDir || !slices.Equal(p.argv, []string{"sh"}) {
 		t.Errorf("started %q in %s", p.argv, p.startDir)
 	}
 	shows(t, w, "a shell", "TERMINAL")
@@ -169,7 +173,7 @@ func TestWorkspaceNewProjectIsAShell(t *testing.T) {
 func TestWorkspaceFollowsTheFolder(t *testing.T) {
 	w, opened := testWorkspace()
 	press(w, keyEnter)
-	shows(t, w, "● start", "1 sh ×", "● sh  /start")
+	shows(t, w, "● start", "1 sh ×", "● sh  "+startDir)
 	repo := t.TempDir()
 	write(t, filepath.Join(repo, "alpha", ".git", "HEAD"), "ref: refs/heads/main\n")
 	w.home = repo
