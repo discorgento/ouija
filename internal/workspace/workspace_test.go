@@ -175,10 +175,10 @@ func TestWorkspaceFollowsTheFolder(t *testing.T) {
 	w.home = repo
 	p := (*opened)[0]
 	p.dir, p.command = filepath.Join(repo, "alpha"), "claude"
-	shows(t, w, "● alpha", "⎇ main", "1 claude ×", "● claude  ~/alpha")
+	shows(t, w, "● alpha", "⎇ main", "1 claude ×", "● claude  "+filepath.Join("~", "alpha"))
 	// Once ended, it keeps the last folder.
 	p.dir, p.command, p.exited = "", "", true
-	shows(t, w, "○ alpha", "○ sh (exited)  ~/alpha", "1 ○ sh ×")
+	shows(t, w, "○ alpha", "○ sh (exited)  "+filepath.Join("~", "alpha"), "1 ○ sh ×")
 }
 
 func TestWorkspaceTabs(t *testing.T) {

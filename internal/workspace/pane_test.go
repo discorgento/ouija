@@ -292,6 +292,9 @@ func TestProgramName(t *testing.T) {
 }
 
 func TestStartPaneMissingCommand(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("ConPTY words its errors its own way")
+	}
 	for _, name := range []string{"ouija-does-not-exist", "/ouija/does/not/exist"} {
 		_, err := StartPane([]string{name}, t.TempDir(), 80, 24, make(chan struct{}, 1))
 		if err == nil {
