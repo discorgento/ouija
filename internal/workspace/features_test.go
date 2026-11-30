@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	tea "charm.land/bubbletea/v2"
+	"github.com/charmbracelet/x/ansi"
 )
 
 var (
@@ -105,5 +106,165 @@ func TestProjectsMove(t *testing.T) {
 	press(w, keyUp, keyUp, keyShiftUp) // on the button
 	if got := names(); !slices.Equal(got, []string{"a", "c", "b"}) {
 		t.Errorf("from the button: %q", got)
+	}
+}
+
+// The list shows the last thing asked of each agent, whichever it is.
+func TestAgentsShowWhatWasAsked(t *testing.T) {
+	w, opened := testWorkspace()
+	press(w, keyEnter)
+	p := (*opened)[0]
+	say := func(s string) {
+		for _, r := range s {
+			press(w, tea.KeyPressMsg{Code: r, Text: string(r)})
+		}
+	}
+	say("cd /code/my shop") // to the shell: not a task
+	press(w, keyEnter)
+	p.dir, p.command = startDir, "codex"
+	w.View()
+	want := func(task string) {
+		t.Helper()
+		list := []string{"▾ start", "└─ ● codex"}
+		if task != "" {
+			list = append(list, task)
+		}
+		if got := listed(w); !slices.Equal(got, list) {
+			t.Errorf("the agents list is %q, want %q", got, list)
+		}
+	}
+	want("")
+	say("fix the cartt")
+	press(w, tea.KeyPressMsg{Code: tea.KeyBackspace})
+	want("") // not sent yet
+	press(w, keyEnter)
+	want("fix the cart")
+	// Answers and commands to the agent keep the task.
+	for _, line := range []string{"y", "Yes", "12", "/model gpt five"} {
+		say(line)
+		press(w, keyEnter)
+	}
+	say("oi") // short, and still asked of it
+	press(w, keyEnter)
+	want("oi")
+	say("fix the cart")
+	press(w, keyEnter)
+	say("forget this line")
+	press(w, keyEsc, keyEnter)
+	want("fix the cart")
+	w.Update(tea.PasteMsg{Content: "now\nthe header"})
+	press(w, keyEnter)
+	want("now the header")
+	say(strings.Repeat("long ", maxDraft))
+	if got := len(w.focused().draft); got != maxDraft {
+		t.Errorf("a draft of %d", got)
+	}
+	clickOn(t, w, "now the header", 1)
+	if !w.typing {
+		t.Error("a click on the task did not go to the agent")
+	}
+	// Another program in the terminal starts over.
+	p.command = "claude"
+	w.View()
+	if got := listed(w); len(got) != 2 {
+		t.Errorf("the task stayed: %q", got)
+	}
+}
+
+// However the message gets in, by the terminal's paste or by the agent's own,
+// it shows; and so does one that starts with a path.
+func TestPastedMessagesShow(t *testing.T) {
+	w, opened := testWorkspace()
+	press(w, keyEnter)
+	(*opened)[0].command = "claude"
+	w.View()
+	for content, want := range map[string]string{
+		"review this\ndiff\n":            "review this diff",
+		"/home/someone/shop/cart.go bug": "/home/someone/shop/cart.go bug",
+		strings.Repeat("log ", maxDraft): strings.TrimSpace(strings.Repeat("log ", maxDraft/4)),
+	} {
+		w.focused().task = ""
+		w.Update(tea.PasteMsg{Content: content})
+		press(w, keyEnter)
+		if got := w.focused().task; got != want {
+			t.Errorf("pasted %.20q: task %q", content, got)
+		}
+	}
+	w.focused().task = "kept"
+	w.Update(tea.PasteMsg{Content: "/compact now"})
+	press(w, keyEnter)
+	if got := w.focused().task; got != "kept" {
+		t.Errorf("a command replaced the task: %q", got)
+	}
+}
+
+// promptFake is a fake terminal whose screen shows a message being written.
+type promptFake struct {
+	terminalFake
+	prompt string
+}
+
+func (p *promptFake) Prompt() string { return p.prompt }
+
+// A message the agent pasted by itself, which ouija never got, is read from its
+// screen.
+func TestTaskIsReadFromTheScreen(t *testing.T) {
+	w, _ := testWorkspace()
+	p := &promptFake{}
+	w.start = func([]string, string, int, int, chan<- struct{}) paneView { return p }
+	press(w, keyEnter)
+	p.command = "opencode"
+	w.View()
+	paste := tea.KeyPressMsg{Code: 'v', Mod: tea.ModCtrl}
+	send := func(shown string, keys ...tea.KeyPressMsg) string {
+		p.prompt = shown
+		press(w, append(keys, keyEnter)...)
+		return w.focused().task
+	}
+	for _, c := range []struct {
+		name, shown, want string
+		keys              []tea.KeyPressMsg
+	}{
+		{"pasted by a click", "review the cart", "review the cart", nil},
+		{"pasted with ctrl+v", "fix the header", "fix the header", []tea.KeyPressMsg{paste}},
+		{"typed, then pasted", "see this bug", "see this bug", []tea.KeyPressMsg{{Code: 's', Text: "see"}, paste}},
+		{"nothing to read", "", unread, []tea.KeyPressMsg{paste}},
+		{"the screen shows something else", "Ask anything", "hi there", []tea.KeyPressMsg{{Code: 'h', Text: "hi there"}}},
+		{"a command", "/models", "hi there", nil},
+	} {
+		if got := send(c.shown, c.keys...); got != c.want {
+			t.Errorf("%s: task %q, want %q", c.name, got, c.want)
+		}
+	}
+	w.focused().state = stateWaiting
+	if got := send("1. Yes"); got != "hi there" {
+		t.Errorf("an answer became the task: %q", got)
+	}
+}
+
+// These screens are written by hand after what agents show.
+func TestPromptAt(t *testing.T) {
+	for _, c := range []struct {
+		name, screen, want string
+		x                  int
+	}{
+		{"a bar at the side", "  answer\n\n  ┃\n  ┃  fix the cart|\n  ┃\n  ┃  Code · Model", "fix the cart", 0},
+		{"two lines of it", "  ┃\n  ┃  fix the cart\n  ┃  and the header|", "fix the cart and the header", 0},
+		{"a sign", "● Done.\n──────\n❯ run the tests|", "run the tests", 0},
+		{"wrapped after the sign", "──────\n❯ run all of\n  the tests|", "run all of the tests", 0},
+		{"in a box", "╭────╮\n > hi|    │", "hi", 0},
+		{"text far to the right", "  ┃  hi|          Context 3%", "hi", 0},
+		{"nothing written", "  ┃\n  ┃  |Ask anything", "", 0},
+	} {
+		lines := strings.Split(c.screen, "\n")
+		for y, l := range lines {
+			if before, after, ok := strings.Cut(l, "|"); ok {
+				lines[y] = before + after
+				if got := promptAt(lines, ansi.StringWidth(before), y); got != c.want {
+					t.Errorf("%s: %q, want %q", c.name, got, c.want)
+				}
+				break
+			}
+		}
 	}
 }

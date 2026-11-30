@@ -327,6 +327,9 @@ func (w *workspace) sidebarRows() sidebarPlan {
 		s.agentTop = height - rows - 1
 		s.agents = min(total, rows)
 		current := slices.IndexFunc(lines, func(l agentLine) bool { return !l.folder && w.isFocused(l.agent) })
+		if current >= 0 && current+1 < total && lines[current+1].task != "" {
+			current++ // its task is in sight with it
+		}
 		s.agentFirst = min(max(current-rows+1, 0), total-s.agents)
 		end = s.agentTop - 3
 	}
@@ -408,9 +411,12 @@ func (w *workspace) sidebar(width, height int) []string {
 		}
 		for i := range s.agents {
 			l, place := list[s.agentFirst+i], Rect{0, s.agentTop + i, width, 1}
-			if l.folder {
+			switch {
+			case l.folder:
 				set(place.Y, " "+w.folderRow(l.project, place, inner))
-			} else {
+			case l.task != "":
+				set(place.Y, " "+taskRow(l, inner))
+			default:
 				set(place.Y, " "+w.agentRow(l, place, inner))
 			}
 		}
@@ -523,6 +529,16 @@ func (w *workspace) folderRow(p *project, place Rect, width int) string {
 	// The arrow of an open folder, over the branches of its agents.
 	arrow := paint(theme.Lavender).Render("  ▾ ")
 	return line(arrow+name.Render(ansi.Truncate(w.name(p), max(width-5, 0), "…")), width, nil)
+}
+
+// taskRow is the line under an agent's that says what it is on.
+func taskRow(l agentLine, width int) string {
+	branch := " │    "
+	if l.last {
+		branch = "      "
+	}
+	task := ansi.Truncate(l.task, max(width-ansi.StringWidth(branch)-2, 0), "…")
+	return line(" "+paint(theme.Muted).Render(branch)+paint(theme.Gray).Italic(true).Render(task), width, nil)
 }
 
 // agentRow is an agent's line, on a branch of its project's folder: its marker,

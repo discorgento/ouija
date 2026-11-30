@@ -198,4 +198,5 @@ func (t *terminal) shown() state {
 // forget drops what was known about the state.
 func (t *terminal) forget() {
 	t.state, t.since, t.done, t.activity = stateRunning, time.Time{}, false, activity{}
+	t.draft, t.task = nil, ""
 }

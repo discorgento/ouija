@@ -35,6 +35,9 @@ type terminal struct {
 	done  bool      // it stopped working, and the user has not been back
 
 	activity activity
+	draft    []rune // the line being typed to the agent
+	unseen   bool   // the agent pasted into it something ouija did not get
+	task     string // the last one sent to it; never saved
 }
 
 // isAgent reports whether t runs an agent.
@@ -492,6 +495,7 @@ type agentLine struct {
 	agent        // only its project, on a folder's line
 	folder, last bool
 	where        string // tells apart agents of the same name in a project
+	task         string // on a line of its own, under the agent's
 }
 
 // agentLines lists the agents under the folders of their projects.
@@ -503,6 +507,9 @@ func (w *workspace) agentLines() (lines []agentLine) {
 		}
 		last := i == len(list)-1 || list[i+1].project != a.project
 		lines = append(lines, agentLine{agent: a, last: last, where: whereIs(a, list)})
+		if task := a.project.tabs[a.tab].terms[a.term].task; task != "" {
+			lines = append(lines, agentLine{agent: a, last: last, task: task})
+		}
 	}
 	return lines
 }
@@ -684,6 +691,9 @@ func (w *workspace) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		case w.editing():
 			return w, w.edit(msg)
 		case w.typing && w.dialog == nil && !w.help:
+			if t := w.focused(); isAgent(t) {
+				t.write(msg.Content)
+			}
 			w.focused().pane.Paste(msg.Content)
 		}
 	case tea.MouseMsg:
@@ -700,6 +710,13 @@ func (w *workspace) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		case msg.String() == "ctrl+q": // the one key ouija keeps
 			w.typing = false
 		default:
+			if t := w.focused(); isAgent(t) {
+				shown := ""
+				if p, ok := t.pane.(promptPane); ok && msg.Keystroke() == "enter" {
+					shown = p.Prompt() // before the key takes it away
+				}
+				t.typed(msg, shown)
+			}
 			w.focused().pane.SendKey(msg)
 		}
 	default:
