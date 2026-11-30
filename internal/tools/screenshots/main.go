@@ -1,6 +1,7 @@
-// Command screenshots turns the chat scenes written by
-// `go test ./internal/chat -run Screenshots -screens=<dir>` (ANSI, one .ans
-// file per scene) into the README's visuals: each still is drawn as HTML in
+// Command screenshots turns the scenes written by
+// `go test ./internal/chat -run Screenshots -screens=<dir>`, and by the same
+// test of ./internal/workspace (ANSI, one .ans file per scene), into the
+// README's visuals: each still is drawn as HTML in
 // a window frame like assets/install.gif's, and headless Chrome captures it;
 // each animation's frames (a directory of them) become a GIF.
 //

@@ -6,11 +6,36 @@
 
 > High-level design of the ouija project. Audience: developer
 
+## Workspace
+
+Bare `ouija` opens the workspace (`internal/workspace`), which runs other
+programs. It shares nothing with the engine below: no provider, no tools, no
+sandbox.
+
+```
+ouija ─ Bubble Tea program (workspace.go: state and keys; view.go: drawing)
+  └─ project → tab → terminal
+       └─ Pane (pane.go)
+            ├─ x/xpty  a pseudo-terminal, the program's controlling terminal
+            └─ x/vt    an emulator that keeps the screen and the scrollback
+```
+
+- **Output** goes from the pseudo-terminal to the emulator; the program redraws
+  from the emulator's screen. Titles and other string sequences lose their
+  non-ASCII bytes first, which the emulator's parser would print.
+- **Input** goes from keys and mouse to the emulator, then through a queue to the
+  program, so that a program that is not reading never blocks the screen.
+- **Folders and commands** come from `/proc`; branches from the files under
+  `.git`, without running git.
+- **State** (`state.go`) is the list of projects, tabs and folders, written when
+  it changes. Restored terminals start only when the user goes into them.
+
 ## Layers
 
-ouija is a harness: it runs a model in a loop and executes the tool calls the
-model asks for. The engine does that work; each totem is an agent, written in
-Go, that decides which model calls to make and in what order.
+The rest of this page is ouija's own harness, which `ouija chat` and the totems
+use. A harness runs a model in a loop and executes the tool calls the model asks
+for. The engine does that work; each totem is an agent, written in Go, that
+decides which model calls to make and in what order.
 
 ```
 cmd/              → Entry points (ouija CLI + `ouija mcp`, ouija-mcp standalone MCP server)
@@ -26,6 +51,7 @@ bootstrap/        → Config discovery → ready engine (+ MCP) for embedders
 internal/
   ├─ app/         → Orchestration: config discovery, engine setup, totem lifecycle
   ├─ mcp/         → MCP server (stdio) + harness registration (install/status)
+  ├─ workspace/   → The workspace bare `ouija` opens: terminals, projects, tabs
   ├─ chat/        → Bubble Tea TUI (interactive chat)
   ├─ commands/    → CLI commands (setup, init, config, trust, learn, generate, doctor)
   ├─ ouijaconfig/ → XDG-compliant config management

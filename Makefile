@@ -164,7 +164,9 @@ cover: ## Generate a coverage report (coverage.html)
 screens: ## Regenerate the README visuals (assets/screens/*.png and assets/*.gif; needs Chrome/Chromium)
 	@d=$$(mktemp -d); trap 'rm -rf "$$d"' EXIT; \
 	$(GO) test ./internal/chat -run '^Test(Screenshots|Demo|InstallChat)$$' -count=1 -screens="$$d" && \
-	$(GO) run ./internal/tools/screenshots -in "$$d" -out assets/screens -gif-out assets -gif demo
+	$(GO) run ./internal/tools/screenshots -in "$$d" -out assets/screens -gif-out assets -gif demo && \
+	$(GO) test ./internal/workspace -run '^Test(Screenshots|Demo)$$' -count=1 -screens="$$d/ws" && \
+	$(GO) run ./internal/tools/screenshots -in "$$d/ws" -out assets/screens -gif-out assets -gif workspace -title ouija
 
 clean: ## Remove binaries and release artifacts
 	rm -f $(BIN) $(BIN_MCP) coverage.out coverage.html

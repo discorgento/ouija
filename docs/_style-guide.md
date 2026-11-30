@@ -78,8 +78,9 @@ with an `alt` text that says what the image shows:
 </p>
 ```
 
-Screenshots of the chat come from `make screens`, never from a hand-made
-capture, so they share one size, font and frame and show the current version.
+Screenshots of the workspace and of the chat come from `make screens`, never
+from a hand-made capture, so they share one size, font and frame and show the
+current version. Their content is staged by the tests that write the scenes.
 The banner keeps its own width.
 
 ## Links

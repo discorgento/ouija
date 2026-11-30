@@ -10,8 +10,11 @@
 
 - **Go 1.26+**. ouija uses `iter.Seq2`, `log/slog`, `slices`, `errors.Join`,
   `clear` and `range-over-int`.
-- At least one configured provider (the service that runs the model): an API
-  key entered with `ouija setup`, or a local Ollama, which needs no key.
+- For the workspace, only the agents you want to run in it, installed and logged
+  in.
+- For the optional chat and totems, at least one configured provider (the
+  service that runs the model): an API key entered with `ouija setup`, or a local
+  Ollama, which needs no key.
 - `make` (optional). Every target has a plain `go` equivalent.
 - **Windows:** the `bash` tool needs a POSIX shell on `PATH`, such as the
   `sh.exe` that [Git for Windows](https://gitforwindows.org) installs. Without
@@ -22,7 +25,8 @@
 so you install nothing by hand. They are the Charm stack for the TUI,
 `alecthomas/chroma` for syntax highlighting, `atotto/clipboard` for copying,
 `mvdan.cc/sh/v3` for parsing bash, `landlock-lsm/go-landlock` for the Linux
-bash sandbox and `golang.org/x/sync`; everything else is the standard
+bash sandbox, `golang.org/x/sync`, and `charmbracelet/x/xpty` and `x/vt` for the
+workspace's terminals; everything else is the standard
 library. [Conventions](contribute.md#dependencies) gives the full
 list and the reason for each.
 
@@ -35,10 +39,6 @@ the setup of ouija's own chat):
 curl -fsSL https://raw.githubusercontent.com/discorgento/ouija/main/scripts/install.sh | sh   # Linux, macOS
 irm https://raw.githubusercontent.com/discorgento/ouija/main/scripts/install.ps1 | iex       # Windows
 ```
-
-<p align="center">
-  <img src="../../assets/install.gif" alt="A real install: the curl command, the PATH and setup questions, the three setup steps, then ouija opening the chat" width="800">
-</p>
 
 The rest of this page explains what those scripts do, and how to install by
 hand or from source.

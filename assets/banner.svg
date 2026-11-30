@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="6 0 448 200" role="img" aria-label="ouija — AI agents you write in Go">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="6 0 448 200" role="img" aria-label="ouija — your coding agents, side by side">
   <defs>
     <linearGradient id="pg" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0" stop-color="#c39bff"/>
@@ -44,5 +44,5 @@
   </g>
 
   <text x="287" y="190" text-anchor="middle" font-family="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
-        font-size="19" font-weight="600" fill="#8f7cc4" letter-spacing=".3">AI agents you write in Go</text>
+        font-size="19" font-weight="600" fill="#8f7cc4" letter-spacing=".3">Your coding agents, side by side</text>
 </svg>

@@ -1,0 +1,100 @@
+🔮 ouija docs · [Index](../index.md)
+
+---
+
+# Use the workspace
+
+> Running your coding agents side by side with `ouija`: projects, tabs, splits,
+> and what comes back. Audience: user
+
+```sh
+ouija
+```
+
+<p align="center">
+  <img src="../../assets/workspace.gif" alt="The ouija workspace: a new project opens a terminal, claude starts in it, codex joins it side by side, opencode runs in a second project, and a shortcut goes back" width="800">
+</p>
+
+Run it on a terminal. Piped or scripted, `ouija` prints the help instead.
+
+## Open a project
+
+Choose **+ New project** (click it, press `n`, or press `Enter` on the welcome
+screen). A terminal opens with your shell, in the directory ouija started in.
+`cd` into the project's folder and run what you want there.
+
+The sidebar names the project after the folder of its first terminal and shows
+the git branch checked out in it. Nothing is guessed or scanned: a project is
+what you open.
+
+## Add tabs and splits
+
+| You want | Do |
+|---|---|
+| Another terminal on a screen of its own | **+** on the tab bar, or `t` in the menu |
+| Another terminal beside the current one | **split**, or `s` in the menu |
+
+A tab holds up to four terminals. A new one starts in the folder of the terminal
+it was opened from. The tab is named after what its focused terminal runs.
+
+<p align="center">
+  <img src="../../assets/screens/workspace-split.png" alt="Two projects in the sidebar, claude and codex side by side in the first, and the list of the three running agents" width="800">
+</p>
+
+## Find your agents
+
+The lower half of the sidebar lists every terminal running a known agent, with
+its project. A click goes to it. Each agent has its own color, also used on its
+tab and on the border of its terminal.
+
+The dot means the agent **runs**. ouija does not yet tell whether it is working
+or waiting for your answer. The names it knows are in the
+[CLI reference](../reference/cli.md#ouija).
+
+## Move between menu and terminal
+
+The status line says where your keys go:
+
+- **TERMINAL** — to the program. ouija keeps only `Ctrl+Q`, which returns to the
+  menu, and `Alt+Shift+arrows`, which change tab or project.
+- **MENU** — to ouija. Move with the arrows, and press `?` for every key.
+
+The mouse works in both. The wheel scrolls back through a terminal's output;
+programs that ask for the mouse receive it instead. To select text, hold `Shift`
+while you drag (in most terminals).
+
+The full list is in the [CLI reference](../reference/cli.md#ouija).
+
+## Close things
+
+Every project, tab and terminal has a `×`. When something in it still runs,
+ouija asks first, with **Cancel** selected. Press `y` to go ahead. Deleting a
+project removes it from the list and ends its terminals; your files stay.
+
+<p align="center">
+  <img src="../../assets/screens/workspace-delete.png" alt="The question asked before deleting a project: how many terminals end, and that files are not touched" width="800">
+</p>
+
+## Come back later
+
+ouija saves the projects, their tabs and the folder of each terminal as you work.
+The next run brings them back **asleep**: a terminal opens only when you go into
+its tab, in the folder it was in. What ran there is not restarted, so run your
+agent again; most can resume their last conversation themselves.
+
+Closing ouija ends every process in it. The file it saves, and its location, are
+in the [CLI reference](../reference/cli.md#ouija).
+
+## Know the limits
+
+- **No sandbox.** The programs run with your own permissions. See
+  [Security](../explanation/security.md#the-workspace-is-not-confined).
+- **Linux only** for following folders and commands. Elsewhere, projects keep the
+  starting folder and no agent is listed.
+- **Keys your terminal keeps** never reach ouija. Check your terminal's
+  shortcuts if one does nothing.
+- Some emoji built from several characters can shift a terminal's border.
+
+---
+
+🔮 ouija docs — [Index](../index.md) · [CLI](../reference/cli.md)
