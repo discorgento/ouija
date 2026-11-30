@@ -486,10 +486,11 @@ func (w *workspace) card(n, y, width int) []string {
 	if dots != "" {
 		room = max(room-1, 0) // a space before them
 	}
-	detail := ""
-	if path := w.path(p.dir()); path != w.name(p) { // "~" says it once
-		detail = ink(theme.Muted, bg).Render(tail(path, room))
+	path := w.path(p.dir())
+	if path == w.name(p) { // "~" says it once
+		path = "home folder"
 	}
+	detail := ink(theme.Muted, bg).Render(tail(path, room))
 	if b := termsafe.Clean(w.branch(p.dir())); b != "" {
 		detail = ink(theme.Muted, bg).Render("⎇ ") + ink(theme.Mauve, bg).Render(ansi.Truncate(b, max(room-2, 0), "…"))
 	}

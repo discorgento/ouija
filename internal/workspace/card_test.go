@@ -131,7 +131,7 @@ func TestHomeCardSaysItOnce(t *testing.T) {
 	press(w, keyEnter, keyCtrlQ)
 	(*opened)[0].dir = w.home
 	w.View()
-	if got := ansi.Strip(w.card(0, listRow, 30)[2]); strings.Contains(got, "~") {
+	if got := ansi.Strip(w.card(0, listRow, 30)[2]); strings.Contains(got, "~") || !strings.Contains(got, "home folder") {
 		t.Errorf("detail %q", got)
 	}
 }
