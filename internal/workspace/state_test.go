@@ -34,7 +34,7 @@ func TestWorkspaceComesBack(t *testing.T) {
 	w, opened := saving(path)
 	press(w, keyEnter, keyCtrlQ, keyS, keyCtrlQ, keyT, keyCtrlQ, keyN, keyCtrlQ)
 	for i, d := range []string{shop, web, web, site} {
-		(*opened)[i].dir, (*opened)[i].command = d, "claude"
+		(*opened)[i].dir, (*opened)[i].command = d, "vim" // not an agent
 	}
 	w.View() // notes where they are
 	w.projects[0].active = 0
@@ -44,14 +44,15 @@ func TestWorkspaceComesBack(t *testing.T) {
 	if info, err := os.Stat(path); err != nil || runtime.GOOS != "windows" && info.Mode().Perm() != 0o600 {
 		t.Fatalf("the saved file: %v, %v", info, err)
 	}
-	if data, _ := os.ReadFile(path); strings.Contains(string(data), "claude") {
+	if data, _ := os.ReadFile(path); strings.Contains(string(data), "vim") {
 		t.Errorf("what ran is saved:\n%s", data)
 	}
 
 	w, opened = saving(path)
-	if len(*opened) != 0 || w.cursor != 0 || w.typing {
+	if len(*opened) != 0 || w.cursor != 2 || w.typing {
 		t.Fatalf("%d terminals started, cursor %d", len(*opened), w.cursor)
 	}
+	w.cursor = 0
 	shows(t, w, "○ shop", "○ site", "the board is listening", "none running")
 	// Looking at a project starts nothing.
 	press(w, keyDown)

@@ -7,6 +7,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"slices"
 
 	tea "charm.land/bubbletea/v2"
 
@@ -17,11 +18,12 @@ import (
 const stateVersion = 1
 
 // savedState is what is remembered between runs: the projects, their tabs, the
-// names the user gave them and the folders of their terminals. What ran in them
-// is not.
+// names the user gave them, the folders of their terminals and the agents that
+// ran in them. Other programs are not.
 type savedState struct {
 	Version   int            `json:"version"`
 	Collapsed bool           `json:"collapsed,omitempty"`
+	Selected  int            `json:"selected,omitempty"` // as the cursor
 	Projects  []savedProject `json:"projects"`
 }
 
@@ -35,6 +37,8 @@ type savedTab struct {
 	Name    string   `json:"name,omitempty"`
 	Focus   int      `json:"focus,omitempty"`
 	Folders []string `json:"folders"` // one for each terminal
+	// Agents are the ones to start again, in the order of the folders.
+	Agents []savedAgent `json:"agents,omitempty"`
 }
 
 // statePath is where the workspace is saved, or "" with no home folder.
@@ -50,8 +54,8 @@ func statePath() string {
 	return filepath.Join(base, "ouija", "workspace.json")
 }
 
-// asleepPane stands for a restored terminal: nothing runs in it until the user
-// goes in.
+// asleepPane stands for a restored terminal with no agent to start again:
+// nothing runs in it until the user goes in.
 type asleepPane struct{}
 
 func (asleepPane) Resize(int, int)         {}
@@ -68,6 +72,16 @@ func asleep(t *terminal) bool {
 	return ok
 }
 
+// open starts a shell for a terminal that was asleep, to fill box.
+func (w *workspace) open(t *terminal, box Rect) {
+	// The folder may be gone since.
+	if info, err := os.Stat(t.dir); err != nil || !info.IsDir() {
+		t.dir = w.dir
+	}
+	width, height := inside(box).size()
+	t.pane = w.start(w.shell, t.dir, width, height, w.changed)
+}
+
 // wake opens a terminal for each asleep one of the tab the user went into.
 func (w *workspace) wake() {
 	p := w.selected()
@@ -77,27 +91,27 @@ func (w *workspace) wake() {
 	t := p.current()
 	boxes := w.boxes(t)
 	for i, term := range t.terms {
-		if !asleep(term) {
-			continue
+		if asleep(term) {
+			w.open(term, boxes[i])
 		}
-		// The folder may be gone since.
-		if info, err := os.Stat(term.dir); err != nil || !info.IsDir() {
-			term.dir = w.dir
-		}
-		width, height := inside(boxes[i]).size()
-		term.pane = w.start(w.shell, term.dir, width, height, w.changed)
 	}
 }
 
 // snapshot is the workspace as it is saved.
 func (w *workspace) snapshot() savedState {
-	s := savedState{Version: stateVersion, Collapsed: w.collapsed, Projects: []savedProject{}}
+	s := savedState{Version: stateVersion, Collapsed: w.collapsed, Selected: w.cursor,
+		Projects: []savedProject{}}
 	for _, p := range w.projects {
 		saved := savedProject{Name: p.title, Active: p.active}
 		for _, t := range p.tabs {
 			tab := savedTab{Name: t.title, Focus: t.focus}
+			var agents []savedAgent
 			for _, term := range t.terms {
 				tab.Folders = append(tab.Folders, term.dir)
+				agents = append(agents, agentOf(term))
+			}
+			if slices.ContainsFunc(agents, func(a savedAgent) bool { return a.Name != "" }) {
+				tab.Agents = agents
 			}
 			saved.Tabs = append(saved.Tabs, tab)
 		}
@@ -111,6 +125,7 @@ func (w *workspace) save() {
 	if w.statePath == "" {
 		return
 	}
+	w.noteSessions(false)
 	data, err := json.MarshalIndent(w.snapshot(), "", "  ")
 	if err != nil || bytes.Equal(data, w.saved) {
 		return
@@ -146,10 +161,15 @@ func (w *workspace) restore() {
 		p := &project{title: cleanTitle(saved.Name)}
 		for _, st := range saved.Tabs {
 			t := &tab{title: cleanTitle(st.Name)}
-			for _, dir := range st.Folders {
-				if filepath.IsAbs(dir) && len(t.terms) < maxPanes {
-					t.terms = append(t.terms, &terminal{dir: dir, pane: asleepPane{}})
+			for i, dir := range st.Folders {
+				if !filepath.IsAbs(dir) || len(t.terms) >= maxPanes {
+					continue
 				}
+				term := &terminal{dir: dir, pane: asleepPane{}}
+				if i < len(st.Agents) && st.Agents[i].command() != "" {
+					term.reopen = &st.Agents[i]
+				}
+				t.terms = append(t.terms, term)
 			}
 			if len(t.terms) > 0 {
 				t.focus = max(min(st.Focus, len(t.terms)-1), 0)
@@ -161,4 +181,5 @@ func (w *workspace) restore() {
 			w.projects = append(w.projects, p)
 		}
 	}
+	w.cursor = max(min(s.Selected, len(w.projects)), 0)
 }

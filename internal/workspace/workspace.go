@@ -35,10 +35,13 @@ type terminal struct {
 	done  bool      // it stopped working, and the user has not been back
 
 	activity activity
-	draft    []rune // the line being typed to the agent
-	unseen   bool   // the agent pasted into it something ouija did not get
-	task     string // the last one sent to it; never saved
-	asked    bool   // the user sent it something it has not finished
+	reopen   *savedAgent // the agent on its way back, until it is seen
+	record   savedAgent  // the conversation it was last read to be in
+	noted    time.Time   // when
+	draft    []rune      // the line being typed to the agent
+	unseen   bool        // the agent pasted into it something ouija did not get
+	task     string      // the last one sent to it; never saved
+	asked    bool        // the user sent it something it has not finished
 }
 
 // isAgent reports whether t runs an agent.
@@ -150,6 +153,7 @@ type workspace struct {
 	shell    []string
 	dir      string // where a new project's first terminal starts
 	home     string
+	claude   string // where Claude Code keeps its records
 	start    startFunc
 	changed  chan struct{}
 	branches map[string]branch // by folder
@@ -177,7 +181,7 @@ type workspace struct {
 
 func newWorkspace(shell []string, dir string, start startFunc) *workspace {
 	home, _ := os.UserHomeDir()
-	return &workspace{shell: shell, dir: dir, home: home, start: start,
+	return &workspace{shell: shell, dir: dir, home: home, claude: claudeDir(), start: start,
 		changed: make(chan struct{}, 1), branches: map[string]branch{}}
 }
 
@@ -203,6 +207,7 @@ func (w *workspace) terms() (all []*terminal) {
 // close saves the workspace and ends every terminal.
 func (w *workspace) close() {
 	w.locate() // while the terminals can still tell where they are
+	w.noteSessions(true)
 	w.save()
 	for _, t := range w.terms() {
 		t.pane.Close()
@@ -684,6 +689,7 @@ func (w *workspace) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case tea.WindowSizeMsg:
 		w.width, w.height = msg.Width, msg.Height
 		w.resize()
+		w.reopen() // the first time there is a size to give them
 		if w.editing() {
 			w.fitField()
 		}
@@ -711,6 +717,7 @@ func (w *workspace) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		case msg.String() == "ctrl+q": // the one key ouija keeps
 			w.typing = false
 		default:
+			w.focused().reopen = nil // the user has the terminal now
 			if t := w.focused(); isAgent(t) {
 				shown := ""
 				if p, ok := t.pane.(promptPane); ok && msg.Keystroke() == "enter" {
@@ -1033,6 +1040,9 @@ func (w *workspace) locate() {
 			t.forget()
 		}
 		t.command = command
+		if t.reopen != nil && isAgent(t) && t.command == t.reopen.Name {
+			t.record, t.reopen = *t.reopen, nil // it is back
+		}
 	}
 }
 
