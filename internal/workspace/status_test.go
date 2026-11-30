@@ -277,6 +277,7 @@ func TestScreenRules(t *testing.T) {
 		{"Enter to select · ↑/↓ to navigate · Esc to cancel", stateWaiting},
 		{"△ Permission required\n  Allow once   Allow always   Reject", stateWaiting},
 		{"Allow this command? (y/n)", stateWaiting},
+		{"❯ 1. Resume\n  2. Start a new conversation\n\n Enter to confirm · Esc to resume", stateWaiting},
 		{"Type y or n to answer a (y/n) question.", stateRunning},
 		{"✻ Thinking… (esc to interrupt)\n❯ \n", stateWorking},
 		{"❯ \n  ⏵⏵ auto mode on (shift+tab to cycle) · esc to interrupt", stateWorking},
@@ -435,8 +436,8 @@ func TestEachAgentShowsItsState(t *testing.T) {
 	(*opened)[1].command = "codex"
 	read(w, 0)
 	glyph := spinner[w.spin%len(spinner)]
-	list := []string{"▾ start", "├─ ● claude idle", "├─ ● codex idle", "├─ ● claude idle",
-		"├─ " + glyph + " claude working", "└─ ! claude waiting"}
+	list := []string{"▾ start", "├─ ● claude tab 1 idle", "├─ ● codex idle", "├─ ● claude tab 3 idle",
+		"├─ " + glyph + " claude tab 4 working", "└─ ! claude tab 5 waiting"}
 	if got := listed(w); !slices.Equal(got, list) {
 		t.Errorf("the agents list is %q", got)
 	}
@@ -519,5 +520,53 @@ func TestAttendGoesToWhoNeedsTheUser(t *testing.T) {
 	}
 	if len((*opened)[3].keys) != 0 {
 		t.Errorf("the key reached the terminal: %q", (*opened)[3].keys)
+	}
+}
+
+// Two agents of a name in a project say where each one is.
+func TestAgentsOfANameSayWhereTheyAre(t *testing.T) {
+	testRules(t)
+	w, opened := statusWorkspace()
+	press(w, keyEnter, keyCtrlQ, keyS, keyCtrlQ, keyT, keyCtrlQ, keyN, keyCtrlQ)
+	for i := range 4 {
+		(*opened)[i].command, (*opened)[i].screen = "claude", "IDLE"
+	}
+	(*opened)[3].dir = "/code/beta"
+	read(w, 0)
+	want := []string{"▾ start", "├─ ● claude tab 1.1 idle", "├─ ● claude tab 1.2 idle",
+		"└─ ● claude tab 2 idle", "▾ beta", "└─ ● claude idle"}
+	if got := listed(w); !slices.Equal(got, want) {
+		t.Errorf("the agents list is %q", got)
+	}
+}
+
+// The agent being watched makes no sound; one out of sight, or in a window that
+// lost the focus, does.
+func TestNoNewsFromTheWatchedTerminal(t *testing.T) {
+	testRules(t)
+	for _, c := range []struct {
+		name string
+		then []tea.Msg
+		want state
+	}{
+		{"watched", nil, stateRunning},
+		{"on the menu", []tea.Msg{keyCtrlQ}, stateWaiting},
+		{"window left", []tea.Msg{tea.BlurMsg{}}, stateWaiting},
+		{"window back", []tea.Msg{tea.BlurMsg{}, tea.FocusMsg{}}, stateRunning},
+		{"another terminal", []tea.Msg{keyCtrlQ, keyT}, stateWaiting},
+	} {
+		w, opened := statusWorkspace()
+		press(w, keyEnter)
+		for _, msg := range c.then {
+			w.Update(msg)
+		}
+		(*opened)[0].command, (*opened)[0].screen = "claude", "WAITING"
+		if got := w.readStates(time.Unix(0, 0)); got != c.want {
+			t.Errorf("%s: news %d, want %d", c.name, got, c.want)
+		}
+	}
+	w, _ := testWorkspace()
+	if !w.View().ReportFocus {
+		t.Error("the focus of the window is not asked for")
 	}
 }

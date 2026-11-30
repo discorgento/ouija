@@ -267,6 +267,7 @@ func (w *workspace) View() tea.View {
 	}
 	v := tea.NewView(strings.Join(rows, "\n"))
 	v.AltScreen = true
+	v.ReportFocus = true // to ring only for what the user is not watching
 	v.MouseMode = tea.MouseModeAllMotion
 	if w.typing && w.dialog == nil && !w.help {
 		t := w.selected().current()
@@ -517,7 +518,12 @@ func (w *workspace) agentRow(l agentLine, place Rect, width int) string {
 	left := ink(theme.Muted, bg).Render(" "+branch) + style.Render(glyph) + ink(theme.Text, bg).Render(" ")
 	// A space at least before the word.
 	room := max(width-2-ansi.StringWidth(left)-ansi.StringWidth(word)-1, 0)
-	left += name.Render(ansi.Truncate(termsafe.Clean(l.name), room, "…"))
+	where := ""
+	if l.where != "" {
+		where = " " + l.where
+		room = max(room-ansi.StringWidth(where), 0)
+	}
+	left += name.Render(ansi.Truncate(termsafe.Clean(l.name), room, "…")) + ink(theme.Muted, bg).Render(where)
 	gap := max(width-2-ansi.StringWidth(left)-ansi.StringWidth(word), 0)
 	body := line(left+ink(theme.Text, bg).Render(strings.Repeat(" ", gap))+word, max(width-2, 0), bg)
 	if bg == nil {

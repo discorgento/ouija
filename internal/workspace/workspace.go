@@ -161,6 +161,7 @@ type workspace struct {
 	tick          int     // how far the animation went
 	run           int     // which run of the animation this is
 	reading       bool    // the agents' screens are being read, one read after another
+	blurred       bool    // the terminal said its window lost the focus
 	spin          int     // how far the spinner of the working agents went
 
 	statePath string // where the workspace is saved; "" saves nothing
@@ -464,6 +465,7 @@ func (w *workspace) agents() (list []agent) {
 type agentLine struct {
 	agent        // only its project, on a folder's line
 	folder, last bool
+	where        string // tells apart agents of the same name in a project
 }
 
 // agentLines lists the agents under the folders of their projects.
@@ -474,9 +476,37 @@ func (w *workspace) agentLines() (lines []agentLine) {
 			lines = append(lines, agentLine{agent: agent{project: a.project}, folder: true})
 		}
 		last := i == len(list)-1 || list[i+1].project != a.project
-		lines = append(lines, agentLine{agent: a, last: last})
+		lines = append(lines, agentLine{agent: a, last: last, where: whereIs(a, list)})
 	}
 	return lines
+}
+
+// whereIs is the tab of a, as the tab bar numbers it, when its project has
+// other agents of its name, with its place in the tab when one of them shares
+// it. An agent that is the only one of its name needs neither.
+func whereIs(a agent, list []agent) string {
+	inProject, inTab := 0, 0
+	for _, other := range list {
+		if other.project == a.project && other.name == a.name {
+			inProject++
+			if other.tab == a.tab {
+				inTab++
+			}
+		}
+	}
+	switch {
+	case inTab > 1:
+		return fmt.Sprintf("tab %d.%d", a.tab+1, a.term+1)
+	case inProject > 1:
+		return fmt.Sprintf("tab %d", a.tab+1)
+	}
+	return ""
+}
+
+// watching reports whether the user is at t: typing into it, in a window that
+// has the focus for all the terminal tells.
+func (w *workspace) watching(t *terminal) bool {
+	return w.typing && !w.blurred && w.dialog == nil && !w.help && t == w.focused()
 }
 
 // nextRead schedules the next read of the agents' screens.
@@ -485,12 +515,14 @@ func nextRead() tea.Cmd {
 }
 
 // readStates takes note of what each agent is doing, in sight or not, and
-// returns the most pressing news of them; see observe.
+// returns the most pressing news of those the user is not watching; see observe.
 func (w *workspace) readStates(now time.Time) (news state) {
 	w.locate()
 	for _, t := range w.terms() {
 		if p, ok := t.pane.(screenPane); ok && isAgent(t) {
-			news = max(news, t.observe(t.see(p.Screen()), now))
+			if told := t.observe(t.see(p.Screen()), now); !w.watching(t) {
+				news = max(news, told)
+			}
 		} else {
 			t.forget()
 		}
@@ -592,6 +624,10 @@ func (w *workspace) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	switch msg := msg.(type) {
 	case animMsg:
 		return w, w.step(msg)
+	case tea.FocusMsg:
+		w.blurred = false
+	case tea.BlurMsg:
+		w.blurred = true
 	case redrawMsg:
 		w.locate() // an agent may have just started
 		return w, w.waitForChange()

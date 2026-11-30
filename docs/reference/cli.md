@@ -39,12 +39,14 @@ does.
   `Enter` saves, `Esc` cancels and every other key is typed.
 - **Agents.** The sidebar lists, by project, the terminals running `claude`,
   `opencode`, `codex`, `ouija`, `gemini`, `aider`, `copilot`, `cursor-agent`,
-  `crush` or `amp`; a click goes to one, or to the project.
+  `crush` or `amp`; a click goes to one, or to the project. Two of a name in a
+  project also show their tab (`tab 2`, or `tab 1.2` when they share it).
 - **Agent states.** Each is shown as `idle` (`●`), `working` (spinner), `done`
   (`✓`), `error` (`✗`) or `waiting` (`!`), read from its screen the same way for
   every agent: a screen that keeps changing means working, and common phrases
   tell approvals, questions and errors. It can be wrong. Done, error and waiting
-  ring the terminal's bell and play a desktop sound with `pw-play` or `paplay`.
+  ring the terminal's bell and play a desktop sound with `pw-play` or `paplay`,
+  except for the terminal you are typing into while its window has the focus.
 - **Closing.** Projects, tabs and terminals each have a `×`. Closing one that
   still runs, or quitting while any does, asks first: `y` confirms, `Esc`
   cancels, and `←` / `→` then `Enter` choose a button (Cancel is the selected

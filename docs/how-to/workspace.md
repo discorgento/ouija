@@ -62,7 +62,8 @@ A name has at most 40 characters.
 
 The lower half of the sidebar lists every terminal running a known agent, under
 the name of its project. A click on an agent goes to it, and one on the project
-opens the project. The names it knows are in the
+opens the project. Agents of the same name in a project also say their tab
+(`claude tab 2`), and their place in it when they share one (`tab 1.2`). The names it knows are in the
 [CLI reference](../reference/cli.md#ouija).
 
 Each agent has its own color, picked from its name and used on its tab, on the
@@ -85,7 +86,9 @@ most pressing first, and how many more there are. With motion turned off, a
 working agent shows a still `⠿`.
 
 When an agent is done, fails or starts waiting, ouija rings the terminal's bell
-and, where `pw-play` or `paplay` is installed, plays a sound of the desktop.
+and, where `pw-play` or `paplay` is installed, plays a sound of the desktop. It
+stays silent for the terminal you are typing into, unless your terminal reports
+that its window lost the focus.
 
 The heading counts the agents that wait (`AGENTS · 1 waiting`). Press `a` in the
 menu, or `Alt+Shift+A` anywhere, to go to the one that needs you most: waiting
