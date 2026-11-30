@@ -47,6 +47,7 @@ type tab struct {
 	terms []*terminal
 	focus int
 	title string // the name the user gave it; empty is automatic
+	zoom  bool   // the focused terminal takes the whole tab
 }
 
 func (t *tab) current() *terminal { return t.terms[t.focus] }
@@ -236,8 +237,32 @@ func (w *workspace) resize() {
 }
 
 func (w *workspace) resizeTab(t *tab) {
-	for i, box := range w.paneBoxes(len(t.terms)) {
-		t.terms[i].pane.Resize(inside(box).size())
+	for i, box := range w.boxes(t) {
+		// A terminal out of sight keeps its size.
+		if !t.zoomed() || i == t.focus {
+			t.terms[i].pane.Resize(inside(box).size())
+		}
+	}
+}
+
+// zoomed reports whether t shows its focused terminal alone.
+func (t *tab) zoomed() bool { return t.zoom && len(t.terms) > 1 }
+
+// zoom shows the focused terminal of p's tab alone, or all of them again.
+func (w *workspace) zoom(p *project) {
+	t := p.current()
+	if len(t.terms) > 1 {
+		t.zoom = !t.zoom
+		w.resizeTab(t)
+	}
+}
+
+// moveProject takes the selected project d places along the list.
+func (w *workspace) moveProject(d int) {
+	i := w.cursor - 1
+	if j := i + d; i >= 0 && j >= 0 && j < len(w.projects) {
+		w.projects[i], w.projects[j] = w.projects[j], w.projects[i]
+		w.cursor = j + 1
 	}
 }
 
@@ -262,6 +287,7 @@ func (w *workspace) split(p *project) {
 	if len(t.terms) >= maxPanes {
 		return
 	}
+	t.zoom = false // the new one is to be seen beside the others
 	t.terms = append(t.terms, w.startShell(t.current().dir, len(t.terms)+1))
 	t.focus, w.typing = len(t.terms)-1, true
 	w.resizeTab(t)
@@ -585,7 +611,12 @@ const saveEvery = time.Second
 // plays the welcome again when it comes back into sight.
 func (w *workspace) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	away := w.selected() != nil
+	before := w.focused()
 	model, cmd := w.update(msg)
+	// The focus moved within a zoomed tab: the one now in sight takes its size.
+	if p := w.selected(); p != nil && p.current().zoomed() && w.focused() != before {
+		w.resizeTab(p.current())
+	}
 	if w.typing && w.dialog == nil {
 		w.wake()
 	}
@@ -726,6 +757,11 @@ func (w *workspace) jump(k tea.KeyPressMsg) bool {
 	case "alt+shift+a":
 		w.attend()
 		return true
+	case "alt+shift+z":
+		if p := w.selected(); p != nil {
+			w.zoom(p)
+		}
+		return true
 	default:
 		return false
 	}
@@ -787,6 +823,12 @@ func (w *workspace) menuKey(key string) tea.Cmd {
 		w.newTab(p, t.current().dir)
 	case "s":
 		w.split(p)
+	case "z":
+		w.zoom(p)
+	case "shift+up", "K":
+		w.moveProject(-1)
+	case "shift+down", "J":
+		w.moveProject(1)
 	case "x":
 		w.askCloseTerm(p, p.active, t.focus)
 	case "d", "delete":
@@ -926,7 +968,7 @@ func (w *workspace) paneMouse(p *project, msg tea.MouseMsg) {
 	t := p.current()
 	_, click := msg.(tea.MouseClickMsg)
 	_, wheel := msg.(tea.MouseWheelMsg)
-	for i, box := range w.paneBoxes(len(t.terms)) {
+	for i, box := range w.boxes(t) {
 		if !box.has(m.X, m.Y) {
 			continue
 		}

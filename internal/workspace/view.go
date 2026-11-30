@@ -186,6 +186,17 @@ func (w *workspace) paneBoxes(n int) []Rect {
 	return boxes
 }
 
+// boxes are the places of t's terminals. In a zoomed tab the focused one takes
+// them all, and the others have none.
+func (w *workspace) boxes(t *tab) []Rect {
+	if !t.zoomed() {
+		return w.paneBoxes(len(t.terms))
+	}
+	boxes := make([]Rect, len(t.terms))
+	boxes[t.focus] = w.paneBoxes(1)[0]
+	return boxes
+}
+
 // inside is the screen of a terminal within its box: under the border, the
 // header and its rule, with a column of space at each side.
 func inside(box Rect) Rect {
@@ -273,7 +284,7 @@ func (w *workspace) View() tea.View {
 	v.MouseMode = tea.MouseModeAllMotion
 	if w.typing && w.dialog == nil && !w.help {
 		t := w.selected().current()
-		screen := inside(w.paneBoxes(len(t.terms))[t.focus])
+		screen := inside(w.boxes(t)[t.focus])
 		if p, ok := t.current().pane.(cursorPane); ok {
 			if x, y, visible := p.Cursor(); visible && x >= 0 && y >= 0 && x < screen.W && y < screen.H {
 				v.Cursor = tea.NewCursor(screen.X+x, screen.Y+y)
@@ -572,7 +583,7 @@ func (w *workspace) content() []string {
 		}
 	} else {
 		t := p.current()
-		boxes := w.paneBoxes(len(t.terms))
+		boxes := w.boxes(t)
 		drawn := make([][]string, len(boxes))
 		for i, box := range boxes {
 			drawn[i] = w.paneBox(t, i, box)
@@ -631,6 +642,9 @@ func (w *workspace) paneBox(t *tab, i int, box Rect) []string {
 		if !asleep(term) {
 			note = " (exited)"
 		}
+	}
+	if t.zoomed() {
+		note += fmt.Sprintf(" (zoom, +%d)", len(t.terms)-1)
 	}
 	above := ""
 	if s, ok := term.pane.(scrollPane); ok && s.Scrolled() > 0 {
@@ -904,6 +918,8 @@ var shortcuts = [][2]string{
 	{"n", "new project"},
 	{"t", "new tab"},
 	{"s", "split the tab"},
+	{"z", "zoom a terminal (also alt+shift+z)"},
+	{"shift ↑↓", "move the project (or K J)"},
 	{"x", "close the terminal"},
 	{"d", "delete the project"},
 	{"r", "rename the tab (or right-click)"},

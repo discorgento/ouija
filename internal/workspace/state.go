@@ -75,7 +75,7 @@ func (w *workspace) wake() {
 		return
 	}
 	t := p.current()
-	boxes := w.paneBoxes(len(t.terms))
+	boxes := w.boxes(t)
 	for i, term := range t.terms {
 		if !asleep(term) {
 			continue
