@@ -179,7 +179,7 @@ func Setup(args []string) error {
 		rows = append(rows, [2]string{"key", "saved (" + maskKey(key) + ")"})
 	}
 	rows = append(rows, [2]string{"file", displayPath(ouijaconfig.Path())})
-	printDone("Config "+verb, rows, warnings, "cd into a project and run `ouija` (`ouija doctor` checks everything)")
+	printDone("Config "+verb, rows, warnings, "cd into a project and run `ouija chat` (`ouija doctor` checks everything)")
 	return nil
 }
 
@@ -370,7 +370,7 @@ func setupModelByName(out *colorprofile.Writer, existing *ouijaconfig.Config, pr
 	if err := ouijaconfig.Save(buildGlobalConfig(existing, provider, key, strings.TrimSpace(model))); err != nil {
 		return fmt.Errorf("save config: %w", err)
 	}
-	printDone("Config saved", [][2]string{{"provider", name}, {"model", strings.TrimSpace(model)}, {"file", displayPath(ouijaconfig.Path())}}, nil, "cd into a project and run `ouija`")
+	printDone("Config saved", [][2]string{{"provider", name}, {"model", strings.TrimSpace(model)}, {"file", displayPath(ouijaconfig.Path())}}, nil, "cd into a project and run `ouija chat`")
 	return nil
 }
 

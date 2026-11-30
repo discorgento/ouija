@@ -11,9 +11,56 @@
 
 ### `ouija`
 
-On a terminal, opens the chat (`ouija chat`), running `ouija setup` first if
-no global config exists yet. When piped or scripted, it prints the help, like
-`ouija help`.
+On a terminal, opens the workspace. When piped or scripted, it prints the help,
+like `ouija help`. The chat is `ouija chat`.
+
+Nothing runs until you ask. **`+ New project`** opens a project with a terminal
+running your shell, in the directory ouija started in: `cd` into the project's
+folder and run what you want there (`claude`, `opencode`, `codex`,
+`ouija chat`…). The terminals run **without** ouija's sandbox, and end when ouija
+does.
+
+- **Tabs and splits.** A project takes more tabs (**`+`** on the tab bar), and a
+  tab shows up to four terminals side by side (**`split`**). A new one starts in
+  the folder of the terminal it was opened from.
+- **Projects.** The sidebar names each after the folder of its first terminal,
+  with the git branch checked out there.
+- **Agents.** The sidebar lists the terminals running `claude`, `opencode`,
+  `codex`, `ouija`, `gemini`, `aider`, `copilot`, `cursor-agent`, `crush` or
+  `amp`; a click goes to one. The dot says it runs, not whether it is working or
+  waiting for you.
+- **Closing.** Projects, tabs and terminals each have a `×`. Closing one that
+  still runs, or quitting while any does, asks first: `y` confirms, `Esc`
+  cancels, and `←` / `→` then `Enter` choose a button (Cancel is the selected
+  one). Deleting a project does not touch your files.
+
+Folders and commands are followed on Linux only; elsewhere projects keep the
+starting folder, terminals show the shell's name and no agent is listed.
+
+| Where | Key | Mouse | Action |
+|---|---|---|---|
+| Menu | `↑` / `↓` | wheel | Move over the button and the projects |
+| Menu | `←` / `→` | click a tab | Change the project's tab |
+| Menu | `Tab` / `Shift+Tab` | click a terminal | Change the focused terminal of a split tab |
+| Menu | `Enter` | click | On the button: new project. On a project: type into its terminal |
+| Menu | `t` | click `+` | New tab |
+| Menu | `s` | click `split` | Another terminal in the tab |
+| Menu | `x` | click a terminal's `×` | Close the focused terminal; a tab goes with its last one, and a project with its last tab |
+| Menu | | click a tab's `×` | Close the tab |
+| Menu | `n` | click `+ New project` | New project |
+| Menu | `d` / `Delete` | click a project's `×` | Delete the project |
+| Menu | `b` | click `«` / `»` | Hide or show the sidebar |
+| Menu | `?` | | Show the keys |
+| Menu | `q` | | Quit |
+| Terminal | `Ctrl+Q` | click the sidebar | Back to the menu; every other key goes to the terminal |
+
+Clicks and the wheel over a terminal reach the programs that ask for the mouse.
+For the others the wheel scrolls back through the output (typing returns to the
+present), or sends arrow keys while they use the whole screen. To select text
+with the mouse, hold `Shift` (in most terminals).
+
+The screen keeps your terminal's background. Buttons and tabs get round ends on
+Ghostty, kitty and WezTerm, which draw them with any font.
 
 ### `ouija help`
 
