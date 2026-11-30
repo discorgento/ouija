@@ -75,6 +75,44 @@ func kindColor(command string) color.Color {
 	return agentColors[h.Sum32()%uint32(len(agentColors))]
 }
 
+// spinner are the frames of a working agent's marker; stillWorking stands for
+// them with motion turned off.
+var spinner = []string{"⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"}
+
+const stillWorking = "⠿"
+
+// marker is the one cell sign of what a terminal running command is doing, and
+// its style: the color says which agent and the shape says the state. Waiting is
+// always amber, and an error red.
+func (w *workspace) marker(command string, s state) (string, lipgloss.Style) {
+	style := paint(kindColor(command))
+	switch s {
+	case stateWaiting:
+		return "!", paint(theme.Amber).Bold(true)
+	case stateWorking:
+		if theme.NoMotion {
+			return stillWorking, style
+		}
+		return spinner[w.spin%len(spinner)], style
+	case stateFailed:
+		return "✗", paint(theme.Red).Bold(true)
+	case stateDone:
+		return "✓", style.Bold(true)
+	}
+	return "●", style
+}
+
+// foremost is the agent of terms that says the most about them, the first of
+// those in the highest state, or nil with no agent.
+func foremost(terms []*terminal) (found *terminal) {
+	for _, t := range terms {
+		if isAgent(t) && (found == nil || t.shown() > found.shown()) {
+			found = t
+		}
+	}
+	return found
+}
+
 // roundTerminal reports whether the terminal draws the Powerline symbols by
 // itself, whatever the font.
 func roundTerminal() bool {
@@ -245,15 +283,16 @@ func (w *workspace) View() tea.View {
 // sidebarPlan is which projects and agents the sidebar shows, and where.
 type sidebarPlan struct {
 	first, count int // the projects, from listRow
-	agentTop     int // the row of the first agent
+	agentTop     int // the row of the first line of the agents list
 	agentFirst   int
-	agents       int // how many are shown
+	agents       int // how many lines of it are shown
 	showAgents   bool
 }
 
 func (w *workspace) sidebarRows() sidebarPlan {
 	height := w.layout().side.H
-	total := len(w.agents())
+	lines := w.agentLines()
+	total := len(lines)
 	var s sidebarPlan
 	end := height // where the projects' room ends
 	// The agents take what they need at the bottom, up to half the room; the
@@ -263,7 +302,7 @@ func (w *workspace) sidebarRows() sidebarPlan {
 		s.showAgents = true
 		s.agentTop = height - rows - 1
 		s.agents = min(total, rows)
-		current := slices.IndexFunc(w.agents(), func(a agent) bool { return w.isFocused(a) })
+		current := slices.IndexFunc(lines, func(l agentLine) bool { return !l.folder && w.isFocused(l.agent) })
 		s.agentFirst = min(max(current-rows+1, 0), total-s.agents)
 		end = s.agentTop - 3
 	}
@@ -322,19 +361,24 @@ func (w *workspace) sidebar(width, height int) []string {
 	if s.showAgents {
 		set(s.agentTop-3, " "+paint(border).Render(strings.Repeat("─", inner)))
 		set(s.agentTop-2, " "+heading.Render("AGENTS"))
-		list := w.agents()
+		list := w.agentLines()
 		if len(list) == 0 {
 			set(s.agentTop, "   "+paint(theme.Muted).Render("none running"))
 		}
 		for i := range s.agents {
-			set(s.agentTop+i, " "+w.agentRow(list[s.agentFirst+i], Rect{0, s.agentTop + i, width, 1}, inner))
+			l, place := list[s.agentFirst+i], Rect{0, s.agentTop + i, width, 1}
+			if l.folder {
+				set(place.Y, " "+w.folderRow(l.project, place, inner))
+			} else {
+				set(place.Y, " "+w.agentRow(l, place, inner))
+			}
 		}
 	}
 	return rows
 }
 
 // card is the project at index n, in a sidebar of that width: its name with the
-// × that deletes it, its branch and a dot for each of its agents. A rounded
+// × that deletes it, its branch and a marker for each of its agents. A rounded
 // border in the color of the focused terminal marks the selected one, and a
 // faint one the one under the mouse.
 func (w *workspace) card(n, y, width int) []string {
@@ -379,7 +423,7 @@ func (w *workspace) card(n, y, width int) []string {
 	if len(p.tabs) > 1 {
 		about = fmt.Sprintf(" · %d tabs", len(p.tabs))
 	}
-	dots := agentDots(p.terms())
+	dots := w.agentDots(p.terms())
 	left := inner // beside the dots and the space after them
 	if dots != "" {
 		left = max(inner-ansi.StringWidth(dots)-1, 0)
@@ -400,29 +444,43 @@ func (w *workspace) card(n, y, width int) []string {
 	}
 }
 
-// agentDots is a dot in the color of each agent of terms, in their order, the
-// first maxDots of them, and how many more there are.
-func agentDots(terms []*terminal) string {
+// agentDots is the marker of each agent of terms, in their order: a dot until
+// its state is known. With more than maxDots, those that say the most are shown,
+// and how many more there are.
+func (w *workspace) agentDots(terms []*terminal) string {
+	agents := slices.DeleteFunc(slices.Clone(terms), func(t *terminal) bool { return !isAgent(t) })
+	pressing := slices.Clone(agents)
+	slices.SortStableFunc(pressing, func(a, b *terminal) int { return cmp.Compare(b.shown(), a.shown()) })
+	pressing = pressing[:min(len(pressing), maxDots)]
 	var signs []string
-	n := 0
-	for _, t := range terms {
-		if !isAgent(t) {
-			continue
-		}
-		if n++; n <= maxDots {
-			signs = append(signs, paint(kindColor(t.command)).Render("●"))
+	for _, t := range agents {
+		if slices.Contains(pressing, t) {
+			glyph, style := w.marker(t.command, t.shown())
+			signs = append(signs, style.Render(glyph))
 		}
 	}
-	if n > maxDots {
-		signs = append(signs, paint(theme.Gray).Render(fmt.Sprintf("+%d", n-maxDots)))
+	if more := len(agents) - len(pressing); more > 0 {
+		signs = append(signs, paint(theme.Gray).Render(fmt.Sprintf("+%d", more)))
 	}
 	return strings.Join(signs, " ")
 }
 
-// agentRow is an agent's line: what runs, and in which project.
-func (w *workspace) agentRow(a agent, place Rect, width int) string {
+// folderRow is the line the agents of a project are listed under.
+func (w *workspace) folderRow(p *project, place Rect, width int) string {
+	name := paint(theme.Silver).Bold(true)
+	if p == w.selected() || w.hovered(place) {
+		name = paint(theme.Bright).Bold(true)
+	}
+	// The arrow of an open folder, over the branches of its agents.
+	arrow := paint(theme.Lavender).Render("  ▾ ")
+	return line(arrow+name.Render(ansi.Truncate(w.name(p), max(width-5, 0), "…")), width, nil)
+}
+
+// agentRow is an agent's line, on a branch of its project's folder: its marker,
+// what runs and, in a column of its own at the right, what it is doing.
+func (w *workspace) agentRow(l agentLine, place Rect, width int) string {
 	var bg color.Color
-	focused := w.isFocused(a)
+	focused := w.isFocused(l.agent)
 	if focused || w.hovered(place) {
 		bg = highlight
 	}
@@ -430,11 +488,34 @@ func (w *workspace) agentRow(a agent, place Rect, width int) string {
 	if focused {
 		name = ink(theme.Bright, bg).Bold(true)
 	}
-	left := ink(kindColor(a.name), bg).Render("● ") + name.Render(termsafe.Clean(a.name))
-	room := max(width-ansi.StringWidth(left)-4, 0)
-	right := ansi.Truncate(w.name(a.project), room, "…")
-	gap := max(width-2-ansi.StringWidth(left)-ansi.StringWidth(right), 0)
-	body := line(left+ink(theme.Gray, bg).Render(strings.Repeat(" ", gap)+right), max(width-2, 0), bg)
+	s := l.project.tabs[l.tab].terms[l.term].shown()
+	glyph, style := w.marker(l.name, s)
+	if bg != nil {
+		style = style.Background(bg)
+	}
+	branch := "├─ "
+	if l.last {
+		branch = "└─ "
+	}
+	word := ""
+	switch s {
+	case stateIdle:
+		word = ink(theme.Muted, bg).Render("idle")
+	case stateWorking:
+		word = ink(kindColor(l.name), bg).Render("working")
+	case stateDone:
+		word = ink(softGreen, bg).Bold(true).Render("done")
+	case stateFailed:
+		word = ink(theme.Red, bg).Bold(true).Render("error")
+	case stateWaiting:
+		word = ink(theme.Amber, bg).Bold(true).Render("waiting")
+	}
+	left := ink(theme.Muted, bg).Render(" "+branch) + style.Render(glyph) + ink(theme.Text, bg).Render(" ")
+	// A space at least before the word.
+	room := max(width-2-ansi.StringWidth(left)-ansi.StringWidth(word)-1, 0)
+	left += name.Render(ansi.Truncate(termsafe.Clean(l.name), room, "…"))
+	gap := max(width-2-ansi.StringWidth(left)-ansi.StringWidth(word), 0)
+	body := line(left+ink(theme.Text, bg).Render(strings.Repeat(" ", gap))+word, max(width-2, 0), bg)
 	if bg == nil {
 		return " " + body + " "
 	}
@@ -510,7 +591,8 @@ func (w *workspace) paneBox(t *tab, i int, box Rect) []string {
 		return edge.Render(left + strings.Repeat("─", inner) + right)
 	}
 
-	dot, note := paint(kindColor(term.command)).Render("●"), ""
+	glyph, style := w.marker(term.command, term.shown())
+	dot, note := style.Render(glyph), ""
 	if term.pane.Exited() {
 		dot = paint(theme.Gray).Render("○")
 		if !asleep(term) {
@@ -554,6 +636,8 @@ type tabLabel struct {
 	x    int
 	text string
 	tab  int // or addTab, addSplit
+	// agent is the one whose marker the tab shows, if any.
+	agent *terminal
 }
 
 func (l tabLabel) width() int { return ansi.StringWidth(l.text) }
@@ -570,16 +654,22 @@ func (w *workspace) tabLabels(p *project) []tabLabel {
 	var split []tabLabel
 	if len(p.current().terms) < maxPanes {
 		if at := end - ansi.StringWidth(splitLabel); at > x+16 {
-			split = []tabLabel{{at, splitLabel, addSplit}}
+			split = []tabLabel{{x: at, text: splitLabel, tab: addSplit}}
 			end = at - 1
 		}
 	}
 	room := end - x - len(newTabLabel) - 1
 	texts := make([]string, len(p.tabs))
+	agents := make([]*terminal, len(p.tabs))
 	for i, t := range p.tabs {
 		head := fmt.Sprintf(" %d ", i+1)
-		if running(t.terms) == 0 {
+		agents[i] = foremost(t.terms)
+		switch {
+		case running(t.terms) == 0:
 			head += "○ "
+		case agents[i] != nil:
+			glyph, _ := w.marker(agents[i].command, agents[i].shown())
+			head += glyph + " "
 		}
 		name := ansi.Truncate(w.tabName(t), max(min(room-ansi.StringWidth(head)-closeWidth, maxTabName), 0), "…")
 		texts[i] = head + name + " × "
@@ -596,11 +686,11 @@ func (w *workspace) tabLabels(p *project) []tabLabel {
 		if x+size > limit {
 			break
 		}
-		labels = append(labels, tabLabel{x, texts[i], i})
+		labels = append(labels, tabLabel{x, texts[i], i, agents[i]})
 		x += size + 1
 	}
 	if x+len(newTabLabel) <= end {
-		labels = append(labels, tabLabel{x, newTabLabel, addTab})
+		labels = append(labels, tabLabel{x: x, text: newTabLabel, tab: addTab})
 	}
 	return append(labels, split...)
 }
@@ -639,8 +729,20 @@ func (w *workspace) tabBar(p *project) string {
 		} else if over {
 			name = ink(theme.Silver, bg)
 		}
-		body := ink(kindColor(p.tabs[l.tab].current().command), bg).Bold(true).Render(number) +
-			name.Render(" "+rest) + w.cross(Rect{at - closeWidth, bar.Y, closeWidth, 1}, bg)
+		body := ink(kindColor(p.tabs[l.tab].current().command), bg).Bold(true).Render(number)
+		rest = " " + rest
+		if l.agent != nil {
+			glyph, style := w.marker(l.agent.command, l.agent.shown())
+			if bg != nil {
+				style = style.Background(bg)
+			}
+			// A narrow bar may have cut the marker off.
+			if after, ok := strings.CutPrefix(rest, " "+glyph); ok {
+				body += name.Render(" ") + style.Render(glyph)
+				rest = after
+			}
+		}
+		body += name.Render(rest) + w.cross(Rect{at - closeWidth, bar.Y, closeWidth, 1}, bg)
 		switch {
 		case bg == nil:
 			s.WriteString(" " + body)

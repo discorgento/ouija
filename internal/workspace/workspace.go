@@ -28,6 +28,13 @@ type terminal struct {
 	dir     string // where the shell was last seen
 	command string // what it runs in the foreground
 	pane    paneView
+
+	state state     // what the agent it runs is doing
+	next  state     // seen since then, and not shown yet; see observe
+	since time.Time // zero while there is none
+	done  bool      // it stopped working, and the user has not been back
+
+	activity activity
 }
 
 // isAgent reports whether t runs an agent.
@@ -104,6 +111,11 @@ type locatedPane interface {
 	Location() (dir, command string)
 }
 
+// screenPane is a pane that can tell the plain text on its screen.
+type screenPane interface {
+	Screen() []string
+}
+
 // mousePane is a pane that takes mouse events.
 type mousePane interface {
 	SendMouse(uv.MouseEvent)
@@ -114,6 +126,9 @@ type mousePane interface {
 type scrollPane interface {
 	Scrolled() int
 }
+
+// statusMsg says that it is time to read the agents' screens again.
+type statusMsg struct{ at time.Time }
 
 // startFunc starts a command; see startTerminal.
 type startFunc func(argv []string, dir string, w, h int, changed chan<- struct{}) paneView
@@ -145,6 +160,8 @@ type workspace struct {
 	moving        bool    // the welcome is animating
 	tick          int     // how far the animation went
 	run           int     // which run of the animation this is
+	reading       bool    // the agents' screens are being read, one read after another
+	spin          int     // how far the spinner of the working agents went
 
 	statePath string // where the workspace is saved; "" saves nothing
 	saved     []byte // what the file holds
@@ -442,6 +459,45 @@ func (w *workspace) agents() (list []agent) {
 	return list
 }
 
+// agentLine is a line of the agents list: the folder of a project, open, or one
+// of the agents in it.
+type agentLine struct {
+	agent        // only its project, on a folder's line
+	folder, last bool
+}
+
+// agentLines lists the agents under the folders of their projects.
+func (w *workspace) agentLines() (lines []agentLine) {
+	list := w.agents()
+	for i, a := range list {
+		if i == 0 || list[i-1].project != a.project {
+			lines = append(lines, agentLine{agent: agent{project: a.project}, folder: true})
+		}
+		last := i == len(list)-1 || list[i+1].project != a.project
+		lines = append(lines, agentLine{agent: a, last: last})
+	}
+	return lines
+}
+
+// nextRead schedules the next read of the agents' screens.
+func nextRead() tea.Cmd {
+	return tea.Tick(readEvery, func(at time.Time) tea.Msg { return statusMsg{at} })
+}
+
+// readStates takes note of what each agent is doing, in sight or not, and
+// returns the most pressing news of them; see observe.
+func (w *workspace) readStates(now time.Time) (news state) {
+	w.locate()
+	for _, t := range w.terms() {
+		if p, ok := t.pane.(screenPane); ok && isAgent(t) {
+			news = max(news, t.observe(t.see(p.Screen()), now))
+		} else {
+			t.forget()
+		}
+	}
+	return news
+}
+
 // show goes to an agent's terminal.
 func (w *workspace) show(a agent) {
 	w.cursor = slices.Index(w.projects, a.project) + 1
@@ -461,8 +517,8 @@ func (w *workspace) toggleSidebar() {
 const saveEvery = time.Second
 
 // Update handles the messages. Then it opens the terminals the user went into,
-// saves what changed, and plays the welcome again when it comes back into
-// sight.
+// saves what changed, starts reading the agents' screens once there is one, and
+// plays the welcome again when it comes back into sight.
 func (w *workspace) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	away := w.selected() != nil
 	model, cmd := w.update(msg)
@@ -470,7 +526,7 @@ func (w *workspace) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		w.wake()
 	}
 	switch msg.(type) {
-	case animMsg, tea.MouseMotionMsg: // nothing to remember
+	case animMsg, statusMsg, tea.MouseMotionMsg: // nothing to remember
 	case redrawMsg:
 		if time.Since(w.savedAt) >= saveEvery {
 			w.savedAt = time.Now()
@@ -478,6 +534,19 @@ func (w *workspace) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 	default:
 		w.save()
+	}
+	if w.typing && w.dialog == nil && !w.help {
+		switch msg.(type) {
+		case tea.KeyPressMsg, tea.PasteMsg, tea.MouseClickMsg:
+			w.focused().done = false // the user is back
+			w.focused().activity.touched = true
+		case tea.MouseMsg:
+			w.focused().activity.touched = true
+		}
+	}
+	if !w.reading && len(w.agents()) > 0 {
+		w.reading = true
+		cmd = tea.Batch(cmd, nextRead())
 	}
 	if away && w.selected() == nil {
 		cmd = tea.Batch(cmd, w.animate())
@@ -492,7 +561,16 @@ func (w *workspace) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case animMsg:
 		return w, w.step(msg)
 	case redrawMsg:
+		w.locate() // an agent may have just started
 		return w, w.waitForChange()
+	case statusMsg:
+		w.readStates(msg.at)
+		w.spin++
+		if len(w.agents()) == 0 {
+			w.reading = false
+			return w, nil
+		}
+		return w, nextRead()
 	case tea.WindowSizeMsg:
 		w.width, w.height = msg.Width, msg.Height
 		w.resize()
@@ -729,7 +807,11 @@ func (w *workspace) sidebarMouse(msg tea.MouseMsg) tea.Cmd {
 			w.cursor, w.typing = project+1, true
 		}
 	case s.agents > 0 && m.Y >= s.agentTop && agentAt < s.agentFirst+s.agents:
-		w.show(w.agents()[agentAt])
+		if l := w.agentLines()[agentAt]; l.folder {
+			w.cursor, w.typing = slices.Index(w.projects, l.project)+1, true
+		} else {
+			w.show(l.agent)
+		}
 	default:
 		w.typing = false
 	}
@@ -809,6 +891,9 @@ func (w *workspace) locate() {
 		dir, command := l.Location()
 		if dir != "" {
 			t.dir = dir // an ended terminal keeps its last one
+		}
+		if command != t.command {
+			t.forget()
 		}
 		t.command = command
 	}

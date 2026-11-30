@@ -318,6 +318,11 @@ func (p *Pane) Render() string {
 	return strings.Join(lines, "\n")
 }
 
+// Screen is the plain text of the live screen, however far up it is scrolled.
+func (p *Pane) Screen() []string {
+	return strings.Split(ansi.Strip(p.emu.Render()), "\n")
+}
+
 // Cursor returns the cursor's cell and whether it should be shown.
 func (p *Pane) Cursor() (x, y int, visible bool) {
 	pos := p.emu.CursorPosition()

@@ -183,7 +183,7 @@ func TestWorkspaceFollowsTheFolder(t *testing.T) {
 	w.home = repo
 	p := (*opened)[0]
 	p.dir, p.command = filepath.Join(repo, "alpha"), "claude"
-	shows(t, w, "● alpha", "⎇ main", "1 claude ×", "● claude  "+filepath.Join("~", "alpha"))
+	shows(t, w, "● alpha", "⎇ main", "1 ● claude ×", "● claude  "+filepath.Join("~", "alpha"))
 	// Once ended, it keeps the last folder.
 	p.dir, p.command, p.exited = "", "", true
 	shows(t, w, "○ alpha", "○ sh (exited)  "+filepath.Join("~", "alpha"), "1 ○ sh ×")
@@ -203,7 +203,7 @@ func TestWorkspaceTabs(t *testing.T) {
 		t.Errorf("the tab started in %s", got)
 	}
 	(*opened)[1].dir, (*opened)[1].command = "/code/alpha/web", "opencode"
-	shows(t, w, "1 claude ×", "2 opencode ×", "● alpha", "· 2 tabs")
+	shows(t, w, "1 ● claude ×", "2 ● opencode ×", "● alpha", "· 2 tabs")
 	// Keys go to the active tab; the arrows change it from the menu.
 	press(w, keyA, keyCtrlQ, keyLeft, keyEnter, keyQ)
 	if !slices.Equal((*opened)[0].keys, []string{"q"}) || !slices.Equal((*opened)[1].keys, []string{"a"}) {
@@ -229,7 +229,7 @@ func TestWorkspaceSplitsATab(t *testing.T) {
 	}
 	(*opened)[0].screen, (*opened)[1].screen = "left screen", "right screen"
 	(*opened)[1].command = "codex"
-	shows(t, w, "left screen", "right screen", "● claude", "● codex", "1 codex +1 ×")
+	shows(t, w, "left screen", "right screen", "● claude", "● codex", "1 ● codex +1 ×")
 	// Both shrink to share the width.
 	last := func(i int) [2]int { s := (*opened)[i].sizes; return s[len(s)-1] }
 	if last(0) != [2]int{28, 22} || last(1) != [2]int{30, 22} {
@@ -305,12 +305,12 @@ func TestWorkspaceListsTheAgents(t *testing.T) {
 	}
 	// A click goes to its project, tab and terminal.
 	_, button := find(t, w, "AGENTS")
-	click(w, 6, button+2) // the first agent
+	click(w, 6, button+3) // the first agent, under its folder
 	p := w.projects[0]
 	if w.cursor != 1 || p.active != 0 || p.current().focus != 0 || !w.typing {
 		t.Errorf("cursor %d, tab %d, focus %d", w.cursor, p.active, p.current().focus)
 	}
-	click(w, 6, button+3)
+	click(w, 6, button+4)
 	if p.active != 1 {
 		t.Errorf("tab = %d", p.active)
 	}
@@ -880,7 +880,7 @@ func TestWorkspaceRenamesATab(t *testing.T) {
 	typed(w, "hl ?")
 	shows(t, w, "> ynqhl ?")
 	press(w, keyEnter)
-	shows(t, w, "1 ynqhl ? ×", "MENU")
+	shows(t, w, "1 ● ynqhl ? ×", "MENU")
 	if w.dialog != nil || w.typing || len(p.keys) != 0 {
 		t.Errorf("dialog %v, typing %v, keys %q", w.dialog, w.typing, p.keys)
 	}
@@ -916,12 +916,12 @@ func TestWorkspaceGoesBackToTheAutomaticName(t *testing.T) {
 	shows(t, w, "> vim")
 	press(w, keyEnter)
 	p.command = "codex"
-	shows(t, w, "1 codex ×")
+	shows(t, w, "1 ● codex ×")
 	// Spaces alone are empty too.
 	press(w, keyR)
 	typed(w, "   ")
 	press(w, keyEnter)
-	shows(t, w, "1 codex ×")
+	shows(t, w, "1 ● codex ×")
 }
 
 func TestWorkspaceRenamesAProject(t *testing.T) {
@@ -935,7 +935,7 @@ func TestWorkspaceRenamesAProject(t *testing.T) {
 	typed(w, "shop")
 	press(w, keyEnter)
 	p.dir = "/code/beta"
-	shows(t, w, "● shop", "1 claude ×")
+	shows(t, w, "● shop", "1 ● claude ×")
 	if got := agentLines(t, w); !strings.Contains(got, "shop") {
 		t.Errorf("agents:\n%s", got)
 	}
