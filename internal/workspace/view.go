@@ -360,7 +360,11 @@ func (w *workspace) sidebar(width, height int) []string {
 
 	if s.showAgents {
 		set(s.agentTop-3, " "+paint(border).Render(strings.Repeat("─", inner)))
-		set(s.agentTop-2, " "+heading.Render("AGENTS"))
+		title := heading.Render("AGENTS")
+		if n := w.waiting(); n > 0 {
+			title += paint(theme.Amber).Bold(true).Render(fmt.Sprintf(" · %d waiting", n))
+		}
+		set(s.agentTop-2, " "+title)
 		list := w.agentLines()
 		if len(list) == 0 {
 			set(s.agentTop, "   "+paint(theme.Muted).Render("none running"))
@@ -867,6 +871,7 @@ var shortcuts = [][2]string{
 	{"enter", "type into it"},
 	{"ctrl+q", "back to this menu"},
 	{"alt+shift", "with arrows: tab or project, anywhere"},
+	{"a", "who needs you (also alt+shift+a)"},
 	{"n", "new project"},
 	{"t", "new tab"},
 	{"s", "split the tab"},

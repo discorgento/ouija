@@ -506,6 +506,38 @@ func (w *workspace) show(a agent) {
 	w.typing = true
 }
 
+// attend goes to the agent that needs the user the most: one that waits, then
+// one that failed, then one that is done; among equals, the next one down the
+// list. Typing into one of them, it goes to another.
+func (w *workspace) attend() {
+	list := w.agents()
+	current := slices.IndexFunc(list, w.isFocused)
+	best, most := -1, stateWorking
+	for i := range list {
+		j := (current + 1 + i) % len(list)
+		if j == current && w.typing {
+			continue
+		}
+		a := list[j]
+		if s := a.project.tabs[a.tab].terms[a.term].shown(); s > most {
+			best, most = j, s
+		}
+	}
+	if best >= 0 {
+		w.show(list[best])
+	}
+}
+
+// waiting counts the agents that wait for the user.
+func (w *workspace) waiting() (n int) {
+	for _, t := range w.terms() {
+		if isAgent(t) && t.shown() == stateWaiting {
+			n++
+		}
+	}
+	return n
+}
+
 // toggleSidebar hides or shows the sidebar.
 func (w *workspace) toggleSidebar() {
 	w.collapsed = !w.collapsed
@@ -564,13 +596,16 @@ func (w *workspace) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		w.locate() // an agent may have just started
 		return w, w.waitForChange()
 	case statusMsg:
-		w.readStates(msg.at)
+		var sound tea.Cmd
+		if news := w.readStates(msg.at); news != stateRunning {
+			sound = notify(news)
+		}
 		w.spin++
 		if len(w.agents()) == 0 {
 			w.reading = false
-			return w, nil
+			return w, sound
 		}
-		return w, nextRead()
+		return w, tea.Batch(sound, nextRead())
 	case tea.WindowSizeMsg:
 		w.width, w.height = msg.Width, msg.Height
 		w.resize()
@@ -638,8 +673,8 @@ func (w *workspace) dialogKey(msg tea.KeyPressMsg) tea.Cmd {
 // step moves i by d around a list of n items.
 func step(i, d, n int) int { return (i + d + n) % n }
 
-// jump changes tab or project with the keys that work from a terminal too, and
-// reports whether k was one of them.
+// jump changes tab or project, or goes to who needs the user, with the keys that
+// work from a terminal too, and reports whether k was one of them.
 func (w *workspace) jump(k tea.KeyPressMsg) bool {
 	k.Mod &^= lockMods
 	var tabs, projects int
@@ -652,6 +687,9 @@ func (w *workspace) jump(k tea.KeyPressMsg) bool {
 		projects = -1
 	case "alt+shift+down":
 		projects = 1
+	case "alt+shift+a":
+		w.attend()
+		return true
 	default:
 		return false
 	}
@@ -680,6 +718,9 @@ func (w *workspace) menuKey(key string) tea.Cmd {
 		w.cursor = min(w.cursor+1, len(w.projects))
 	case "n":
 		w.newProject()
+	case "a":
+		w.attend()
+		return nil
 	case "b":
 		w.toggleSidebar()
 	case "?":

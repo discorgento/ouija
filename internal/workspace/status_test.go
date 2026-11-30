@@ -8,6 +8,7 @@ import (
 	"testing"
 	"time"
 
+	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/x/ansi"
 
 	"github.com/discorgento/ouija/internal/theme"
@@ -470,5 +471,53 @@ func TestAgentsAreListedByProject(t *testing.T) {
 	clickOn(t, w, "─ ● codex", 5)
 	if w.cursor != 2 || w.focused().command != "codex" {
 		t.Errorf("other project: cursor %d", w.cursor)
+	}
+}
+
+// "a" goes to who waits, then to who failed, then to who is done, and the
+// heading says how many wait.
+func TestAttendGoesToWhoNeedsTheUser(t *testing.T) {
+	testRules(t)
+	w, opened := statusWorkspace()
+	press(w, keyEnter, keyCtrlQ)
+	for range 3 {
+		press(w, keyN, keyCtrlQ)
+	}
+	set := func(screens ...string) {
+		for i, screen := range screens {
+			(*opened)[i].command, (*opened)[i].screen = "claude", screen
+		}
+	}
+	next := tea.KeyPressMsg{Code: 'a', Mod: tea.ModAlt | tea.ModShift}
+	set("IDLE", "IDLE", "IDLE", "IDLE")
+	read(w, 0)
+	w.cursor = 1
+	press(w, keyA)
+	if w.cursor != 1 || w.typing || strings.Contains(text(w), "waiting") {
+		t.Fatalf("nobody needs the user: cursor %d, typing %v", w.cursor, w.typing)
+	}
+	set("IDLE", "WORKING", "IDLE", "WAITING")
+	read(w, 0)
+	set("IDLE", "IDLE", "IDLE", "WAITING") // the second one is done
+	read(w, time.Second)
+	read(w, 2*time.Second)
+	shows(t, w, "AGENTS · 1 waiting")
+	press(w, keyA)
+	if w.cursor != 4 || !w.typing {
+		t.Fatalf("to who waits: cursor %d, typing %v", w.cursor, w.typing)
+	}
+	press(w, next)
+	if w.cursor != 2 {
+		t.Fatalf("to who is done: cursor %d", w.cursor)
+	}
+	if got := w.focused().shown(); got != stateIdle {
+		t.Errorf("visited, it is still %d", got)
+	}
+	press(w, next)
+	if w.cursor != 4 {
+		t.Errorf("back to who waits: cursor %d", w.cursor)
+	}
+	if len((*opened)[3].keys) != 0 {
+		t.Errorf("the key reached the terminal: %q", (*opened)[3].keys)
 	}
 }
