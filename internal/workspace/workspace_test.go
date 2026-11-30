@@ -776,3 +776,41 @@ func TestWorkspaceWelcomePlaysAgain(t *testing.T) {
 		t.Errorf("tick = %d", w.tick)
 	}
 }
+
+// The shortcuts change tab and project without leaving the terminal.
+func TestWorkspaceJumps(t *testing.T) {
+	w, opened := testWorkspace()
+	alt := func(code rune) tea.KeyPressMsg {
+		return tea.KeyPressMsg{Code: code, Mod: tea.ModAlt | tea.ModShift | tea.ModNumLock}
+	}
+	press(w, alt(tea.KeyLeft), alt(tea.KeyDown))       // nothing to go to
+	press(w, keyEnter, keyCtrlQ, keyT, keyCtrlQ, keyN) // 2 tabs, then another project
+	where := func() [2]int { return [2]int{w.cursor, w.selected().active} }
+	for i, tt := range []struct {
+		key  rune
+		want [2]int
+	}{
+		{tea.KeyUp, [2]int{1, 1}}, {tea.KeyLeft, [2]int{1, 0}}, {tea.KeyLeft, [2]int{1, 1}},
+		{tea.KeyRight, [2]int{1, 0}}, {tea.KeyDown, [2]int{2, 0}}, {tea.KeyDown, [2]int{1, 0}},
+	} {
+		press(w, alt(tt.key))
+		if where() != tt.want || !w.typing {
+			t.Fatalf("step %d: %v, typing %v, want %v", i, where(), w.typing, tt.want)
+		}
+	}
+	for i, p := range *opened {
+		if len(p.keys) != 0 {
+			t.Errorf("terminal %d got %q", i, p.keys)
+		}
+	}
+	// Without both modifiers the key is the terminal's.
+	press(w, tea.KeyPressMsg{Code: tea.KeyLeft, Mod: tea.ModAlt})
+	if got := (*opened)[0].keys; !slices.Equal(got, []string{"alt+left"}) {
+		t.Errorf("keys = %q", got)
+	}
+	// They work from the menu too, which stays.
+	press(w, keyCtrlQ, alt(tea.KeyDown))
+	if w.cursor != 2 || w.typing {
+		t.Errorf("cursor %d, typing %v", w.cursor, w.typing)
+	}
+}

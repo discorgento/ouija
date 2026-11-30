@@ -58,7 +58,9 @@ starting folder, terminals show the shell's name and no agent is listed.
 | Menu | `b` | click `«` / `»` | Hide or show the sidebar |
 | Menu | `?` | | Show the keys |
 | Menu | `q` | | Quit |
-| Terminal | `Ctrl+Q` | click the sidebar | Back to the menu; every other key goes to the terminal |
+| Both | `Alt+Shift+←` / `→` | click a tab | Previous or next tab |
+| Both | `Alt+Shift+↑` / `↓` | click a project | Previous or next project |
+| Terminal | `Ctrl+Q` | click the sidebar | Back to the menu; every other key, but those above, goes to the terminal |
 
 Clicks and the wheel over a terminal reach the programs that ask for the mouse.
 For the others the wheel scrolls back through the output (typing returns to the

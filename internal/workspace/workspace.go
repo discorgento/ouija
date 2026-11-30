@@ -430,6 +430,7 @@ func (w *workspace) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			w.help = false
 		case w.dialog != nil:
 			return w, w.dialogKey(msg.String())
+		case w.jump(msg):
 		case !w.typing:
 			return w, w.menuKey(msg.String())
 		case msg.String() == "ctrl+q": // the one key ouija keeps
@@ -457,6 +458,39 @@ func (w *workspace) dialogKey(key string) tea.Cmd {
 
 // step moves i by d around a list of n items.
 func step(i, d, n int) int { return (i + d + n) % n }
+
+// jump changes tab or project with the keys that work from a terminal too, and
+// reports whether k was one of them.
+func (w *workspace) jump(k tea.KeyPressMsg) bool {
+	k.Mod &^= lockMods
+	var tabs, projects int
+	switch k.Keystroke() {
+	case "alt+shift+left":
+		tabs = -1
+	case "alt+shift+right":
+		tabs = 1
+	case "alt+shift+up":
+		projects = -1
+	case "alt+shift+down":
+		projects = 1
+	default:
+		return false
+	}
+	p := w.selected()
+	switch {
+	case tabs != 0 && p != nil:
+		p.active = step(p.active, tabs, len(p.tabs))
+	case projects != 0 && len(w.projects) > 0:
+		at := w.cursor - 1
+		if p == nil && projects > 0 {
+			at = -1
+		} else if p == nil {
+			at = 0
+		}
+		w.cursor = step(at, projects, len(w.projects)) + 1
+	}
+	return true
+}
 
 func (w *workspace) menuKey(key string) tea.Cmd {
 	p := w.selected()

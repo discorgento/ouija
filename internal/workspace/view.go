@@ -610,7 +610,7 @@ func (w *workspace) tabBar(p *project) string {
 // status is the bottom line: where the keys go and the main ones.
 func (w *workspace) status() string {
 	mode, fill := " MENU ", color.Color(theme.Lavender)
-	keys := [][2]string{{"enter", "type"}, {"n", "project"}, {"t", "tab"}, {"s", "split"}, {"?", "all keys"}}
+	keys := [][2]string{{"enter", "type"}, {"n", "project"}, {"t", "tab"}, {"s", "split"}, {"?", "keys"}}
 	switch {
 	case w.saveErr != nil:
 		mode, fill = " NOT SAVED ", theme.Red
@@ -622,7 +622,7 @@ func (w *workspace) status() string {
 		keys = [][2]string{{"y", "confirm"}, {"esc", "cancel"}, {"←→ enter", "choose"}}
 	case w.typing:
 		mode, fill = " TERMINAL ", kindColor(w.focused().command)
-		keys = [][2]string{{"ctrl+q", "menu"}, {"wheel", "scroll"}}
+		keys = [][2]string{{"ctrl+q", "menu"}, {"alt+shift+arrows", "switch"}, {"wheel", "scroll"}}
 		if w.focused().pane.Exited() {
 			keys = append([][2]string{{"○", "this terminal has ended"}}, keys...)
 		}
@@ -702,6 +702,7 @@ var shortcuts = [][2]string{
 	{"tab", "choose a terminal of a split tab"},
 	{"enter", "type into it"},
 	{"ctrl+q", "back to this menu"},
+	{"alt+shift", "with arrows: tab or project, anywhere"},
 	{"n", "new project"},
 	{"t", "new tab"},
 	{"s", "split the tab"},
@@ -718,7 +719,7 @@ func (w *workspace) overlayHelp(rows []string) {
 	box := Rect{(max(w.width, 0) - width) / 2, max((w.height-height)/2, 0), width, height}
 	content := []string{"", "  " + paint(theme.Bright).Bold(true).Render("Keys"), ""}
 	for _, k := range shortcuts {
-		content = append(content, "  "+line(paint(theme.Lavender).Bold(true).Render(k[0]), 9, nil)+
+		content = append(content, "  "+line(paint(theme.Lavender).Bold(true).Render(k[0]), 11, nil)+
 			paint(theme.Silver).Render(k[1]))
 	}
 	w.overlay(rows, box, theme.Lavender, append(content, ""))
