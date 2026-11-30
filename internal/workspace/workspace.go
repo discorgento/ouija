@@ -5,10 +5,16 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"time"
 
+	"charm.land/bubbles/v2/textinput"
 	tea "charm.land/bubbletea/v2"
 	uv "github.com/charmbracelet/ultraviolet"
+	"github.com/charmbracelet/x/ansi"
+
+	"github.com/discorgento/ouija/internal/termsafe"
+	"github.com/discorgento/ouija/internal/theme"
 )
 
 // branchAge is how long a project's branch is shown before it is read again.
@@ -28,14 +34,17 @@ type terminal struct {
 type tab struct {
 	terms []*terminal
 	focus int
+	title string // the name the user gave it; empty is automatic
 }
 
 func (t *tab) current() *terminal { return t.terms[t.focus] }
 
-// project is a set of tabs, named after the folder of its first terminal.
+// project is a set of tabs, named after the folder of its first terminal
+// unless the user gives it a name.
 type project struct {
 	tabs   []*tab
 	active int
+	title  string // the name the user gave it; empty is automatic
 }
 
 func (p *project) current() *tab { return p.tabs[p.active] }
@@ -340,6 +349,70 @@ func (w *workspace) askQuit() tea.Cmd {
 	return nil
 }
 
+// askRenameTab opens the box that renames p's tab i.
+func (w *workspace) askRenameTab(p *project, i int) tea.Cmd {
+	t := p.tabs[i]
+	return w.askName("Rename tab", w.termName(t.current())+others(t), &t.title)
+}
+
+// askRenameProject opens the box that renames p.
+func (w *workspace) askRenameProject(p *project) tea.Cmd {
+	return w.askName("Rename project", w.folderName(p), &p.title)
+}
+
+// askName opens a box with a field for title; automatic is the name shown while
+// there is none. It returns the command that makes the cursor blink.
+func (w *workspace) askName(heading, automatic string, title *string) tea.Cmd {
+	input := textinput.New()
+	input.CharLimit = maxTitle
+	if ansi.StringWidth(automatic) > 0 { // textinput panics on one with no width
+		input.Placeholder = automatic
+	}
+	styles := input.Styles()
+	styles.Focused.Prompt = paint(theme.Lavender)
+	styles.Focused.Text = paint(theme.Bright)
+	styles.Focused.Placeholder = paint(theme.Muted)
+	styles.Cursor.Color = theme.Lavender
+	input.SetStyles(styles)
+	w.dialog = &dialog{
+		title:    heading,
+		input:    &input,
+		body:     []string{"Leave empty for the automatic name."},
+		action:   "Save",
+		onAction: true,
+		act:      func() tea.Cmd { *title = cleanTitle(input.Value()); return nil },
+	}
+	w.fitField()
+	input.SetValue(*title)
+	input.CursorEnd()
+	return input.Focus()
+}
+
+// cleanTitle is a given name fit to be shown: one line, safe, not too long.
+func cleanTitle(s string) string {
+	r := []rune(strings.Join(strings.Fields(termsafe.Clean(s)), " "))
+	// Cleaned again: the cut may leave a joiner with nothing to join.
+	return strings.TrimSpace(termsafe.Clean(string(r[:min(len(r), maxTitle)])))
+}
+
+// editing reports whether a box with a field is open.
+func (w *workspace) editing() bool { return w.dialog != nil && w.dialog.input != nil }
+
+// edit hands a message to the field of the box.
+func (w *workspace) edit(msg tea.Msg) (cmd tea.Cmd) {
+	*w.dialog.input, cmd = w.dialog.input.Update(msg)
+	return cmd
+}
+
+// fitField gives the field of the box the room the box has for it.
+func (w *workspace) fitField() {
+	box, _, _ := w.dialogLayout()
+	input := w.dialog.input
+	// The margins, the border, the prompt and the cursor take their columns.
+	input.SetWidth(max(box.W-7-ansi.StringWidth(input.Prompt), 1))
+	input.SetCursor(input.Position()) // what is in sight depends on the width
+}
+
 // answer closes the dialog, doing what it asked about if yes.
 func (w *workspace) answer(yes bool) tea.Cmd {
 	d := w.dialog
@@ -418,8 +491,14 @@ func (w *workspace) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case tea.WindowSizeMsg:
 		w.width, w.height = msg.Width, msg.Height
 		w.resize()
+		if w.editing() {
+			w.fitField()
+		}
 	case tea.PasteMsg:
-		if w.typing && w.dialog == nil && !w.help {
+		switch {
+		case w.editing():
+			return w, w.edit(msg)
+		case w.typing && w.dialog == nil && !w.help:
 			w.focused().pane.Paste(msg.Content)
 		}
 	case tea.MouseMsg:
@@ -429,7 +508,7 @@ func (w *workspace) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		case w.help: // any key closes it
 			w.help = false
 		case w.dialog != nil:
-			return w, w.dialogKey(msg.String())
+			return w, w.dialogKey(msg)
 		case w.jump(msg):
 		case !w.typing:
 			return w, w.menuKey(msg.String())
@@ -438,11 +517,28 @@ func (w *workspace) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		default:
 			w.focused().pane.SendKey(msg)
 		}
+	default:
+		// The field replies to itself, to paste and to blink its cursor.
+		if w.editing() {
+			return w, w.edit(msg)
+		}
 	}
 	return w, nil
 }
 
-func (w *workspace) dialogKey(key string) tea.Cmd {
+// dialogKey answers the dialog. A box with a field keeps every key but enter
+// and esc for it.
+func (w *workspace) dialogKey(msg tea.KeyPressMsg) tea.Cmd {
+	key := msg.String()
+	if w.editing() {
+		switch key {
+		case "enter":
+			return w.answer(true)
+		case "esc":
+			return w.answer(false)
+		}
+		return w.edit(msg)
+	}
 	switch key {
 	case "y":
 		return w.answer(true)
@@ -535,6 +631,10 @@ func (w *workspace) menuKey(key string) tea.Cmd {
 		w.askCloseTerm(p, p.active, t.focus)
 	case "d", "delete":
 		w.askDelete(p)
+	case "r":
+		return w.askRenameTab(p, p.active)
+	case "R":
+		return w.askRenameProject(p)
 	}
 	return nil
 }
@@ -544,6 +644,7 @@ func (w *workspace) mouse(msg tea.MouseMsg) tea.Cmd {
 	m := msg.Mouse()
 	_, click := msg.(tea.MouseClickMsg)
 	left := click && m.Button == tea.MouseLeft
+	right := click && m.Button == tea.MouseRight
 	w.mouseAt = Rect{m.X, m.Y, 1, 1}
 	// The mouse moving on its own only lights what it is over.
 	if _, motion := msg.(tea.MouseMotionMsg); motion && m.Button == tea.MouseNone {
@@ -568,7 +669,7 @@ func (w *workspace) mouse(msg tea.MouseMsg) tea.Cmd {
 	a := w.layout()
 	switch p := w.selected(); {
 	case a.side.has(m.X, m.Y):
-		w.sidebarMouse(msg)
+		return w.sidebarMouse(msg)
 	case left && w.collapsed && m.Y == a.tabs.Y && m.X >= a.tabs.X && m.X < a.tabs.X+expandWidth:
 		w.toggleSidebar()
 	case p == nil:
@@ -576,8 +677,8 @@ func (w *workspace) mouse(msg tea.MouseMsg) tea.Cmd {
 			w.newProject()
 		}
 	case a.tabs.has(m.X, m.Y):
-		if left {
-			w.barClick(p, m.X)
+		if left || right {
+			return w.barClick(p, m.X, m.Button)
 		}
 	default:
 		w.paneMouse(p, msg)
@@ -585,7 +686,8 @@ func (w *workspace) mouse(msg tea.MouseMsg) tea.Cmd {
 	return nil
 }
 
-func (w *workspace) sidebarMouse(msg tea.MouseMsg) {
+// sidebarMouse acts on the sidebar. The right button only renames projects.
+func (w *workspace) sidebarMouse(msg tea.MouseMsg) tea.Cmd {
 	m := msg.Mouse()
 	if _, wheel := msg.(tea.MouseWheelMsg); wheel {
 		switch {
@@ -595,20 +697,27 @@ func (w *workspace) sidebarMouse(msg tea.MouseMsg) {
 		case m.Button == tea.MouseWheelDown:
 			w.cursor = min(w.cursor+1, len(w.projects))
 		}
-		return
+		return nil
 	}
-	if _, click := msg.(tea.MouseClickMsg); !click || m.Button != tea.MouseLeft {
-		return
+	if _, click := msg.(tea.MouseClickMsg); !click || m.Button != tea.MouseLeft && m.Button != tea.MouseRight {
+		return nil
 	}
 	side := w.layout().side
 	s := w.sidebarRows()
 	project, agentAt := s.first+(m.Y-listRow)/cardRows, s.agentFirst+m.Y-s.agentTop
+	onCard := m.Y >= listRow && project < s.first+s.count
+	if m.Button == tea.MouseRight {
+		if onCard {
+			return w.askRenameProject(w.projects[project])
+		}
+		return nil
+	}
 	switch {
 	case m.Y == logoRow && m.X >= side.W-closeWidth-1:
 		w.toggleSidebar()
 	case m.Y == buttonRow:
 		w.newProject()
-	case m.Y >= listRow && project < s.first+s.count:
+	case onCard:
 		if deleteButton(side.W, listRow+(project-s.first)*cardRows).has(m.X, m.Y) {
 			w.askDelete(w.projects[project])
 		} else {
@@ -619,14 +728,20 @@ func (w *workspace) sidebarMouse(msg tea.MouseMsg) {
 	default:
 		w.typing = false
 	}
+	return nil
 }
 
-// barClick acts on the column x of the tab bar.
-func (w *workspace) barClick(p *project, x int) {
+// barClick acts on a click at the column x of the tab bar. The right button only
+// renames tabs.
+func (w *workspace) barClick(p *project, x int, button tea.MouseButton) tea.Cmd {
 	for _, l := range w.tabLabels(p) {
 		end := l.x + l.width()
 		switch {
 		case x < l.x || x >= end:
+		case button == tea.MouseRight:
+			if l.tab >= 0 {
+				return w.askRenameTab(p, l.tab)
+			}
 		case l.tab == addTab:
 			w.newTab(p, p.current().current().dir)
 		case l.tab == addSplit:
@@ -637,6 +752,7 @@ func (w *workspace) barClick(p *project, x int) {
 			p.active, w.typing = l.tab, true
 		}
 	}
+	return nil
 }
 
 // paneMouse acts on the terminals: a click goes into one, or closes it, and

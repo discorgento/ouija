@@ -15,10 +15,11 @@ On a terminal, opens the workspace. When piped or scripted, it prints the help,
 like `ouija help`. The chat is `ouija chat`.
 
 Nothing runs until you ask. The projects of the last run come back with their
-tabs and folders, and a terminal opens in one only when you go in; what ran there
-is not restarted. They are saved in `$XDG_STATE_HOME/ouija/workspace.json`
-(default `~/.local/state/ouija/workspace.json`, mode 0600). With two ouija open
-at once, the last change wins.
+tabs, folders and the names you gave them, and a terminal opens in one only when
+you go in; what ran there is not restarted. They are saved in
+`$XDG_STATE_HOME/ouija/workspace.json` (default
+`~/.local/state/ouija/workspace.json`, mode 0600). With two ouija open at once,
+the last change wins.
 
 **`+ New project`** opens a project with a terminal
 running your shell, in the directory ouija started in: `cd` into the project's
@@ -29,8 +30,13 @@ does.
 - **Tabs and splits.** A project takes more tabs (**`+`** on the tab bar), and a
   tab shows up to four terminals side by side (**`split`**). A new one starts in
   the folder of the terminal it was opened from.
-- **Projects.** The sidebar names each after the folder of its first terminal,
-  with the git branch checked out there.
+- **Projects.** The sidebar names each after the folder of its first terminal
+  (`~` for the home folder), with the git branch checked out there.
+- **Names.** `r` renames a tab and `R` a project, as does a right click on
+  either, which does not switch to it. A given name (at most 40 characters)
+  stays whatever the folder or the command becomes; a split tab still shows
+  ` +N`. Saving the field empty brings the automatic name back. In the box,
+  `Enter` saves, `Esc` cancels and every other key is typed.
 - **Agents.** The sidebar lists the terminals running `claude`, `opencode`,
   `codex`, `ouija`, `gemini`, `aider`, `copilot`, `cursor-agent`, `crush` or
   `amp`; a click goes to one. The dot says it runs, not whether it is working or
@@ -54,6 +60,10 @@ starting folder, terminals show the shell's name and no agent is listed.
 | Menu | `x` | click a terminal's `×` | Close the focused terminal; a tab goes with its last one, and a project with its last tab |
 | Menu | | click a tab's `×` | Close the tab |
 | Menu | `n` | click `+ New project` | New project |
+| Menu | `r` | | Rename the active tab |
+| Menu | `R` | | Rename the selected project |
+| Both | | right click a tab | Rename that tab, without switching to it |
+| Both | | right click a project | Rename that project, without selecting it |
 | Menu | `d` / `Delete` | click a project's `×` | Delete the project |
 | Menu | `b` | click `«` / `»` | Hide or show the sidebar |
 | Menu | `?` | | Show the keys |

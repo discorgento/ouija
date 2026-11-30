@@ -93,7 +93,11 @@ var (
 func press(w *workspace, keys ...tea.KeyPressMsg) (quit bool) {
 	for _, k := range keys {
 		_, cmd := w.Update(k)
-		quit = quit || quits(cmd)
+		// With a field open nothing quits, and its commands wait for the
+		// cursor to blink.
+		if !w.editing() {
+			quit = quit || quits(cmd)
+		}
 	}
 	return quit
 }
@@ -651,7 +655,8 @@ func TestWorkspaceViewFillsTheScreen(t *testing.T) {
 func TestWorkspaceShowsTheKeys(t *testing.T) {
 	w, opened := testWorkspace()
 	press(w, keyEnter, keyCtrlQ, tea.KeyPressMsg{Code: '?', Text: "?"})
-	shows(t, w, "Keys", "delete the project", "scroll back", "HELP")
+	shows(t, w, "Keys", "delete the project", "scroll back", "HELP",
+		"rename the tab (or right-click)", "rename the project (or right-click)")
 	// Any key closes it, and does nothing else.
 	press(w, keyQ)
 	if w.help || w.dialog != nil || len(w.projects) != 1 {
@@ -816,5 +821,342 @@ func TestWorkspaceJumps(t *testing.T) {
 	press(w, keyCtrlQ, alt(tea.KeyDown))
 	if w.cursor != 2 || w.typing {
 		t.Errorf("cursor %d, typing %v", w.cursor, w.typing)
+	}
+}
+
+var (
+	keyR      = tea.KeyPressMsg{Code: 'r', Text: "r"}
+	keyShiftR = tea.KeyPressMsg{Code: 'r', Text: "R", ShiftedCode: 'R', Mod: tea.ModShift}
+)
+
+// typed sends s key by key.
+func typed(w *workspace, s string) {
+	for _, r := range s {
+		press(w, tea.KeyPressMsg{Code: r, Text: string(r)})
+	}
+}
+
+// erase presses backspace n times.
+func erase(w *workspace, n int) {
+	for range n {
+		press(w, tea.KeyPressMsg{Code: tea.KeyBackspace})
+	}
+}
+
+// rightClickOn right clicks the cell that is offset cells into the first s on
+// the screen.
+func rightClickOn(t *testing.T, w *workspace, s string, offset int) {
+	t.Helper()
+	x, y := find(t, w, s)
+	w.Update(tea.MouseClickMsg{X: x + offset, Y: y, Button: tea.MouseRight})
+	w.Update(tea.MouseReleaseMsg{X: x + offset, Y: y, Button: tea.MouseRight})
+}
+
+// agentLines are the sidebar's lines under the AGENTS heading.
+func agentLines(t *testing.T, w *workspace) string {
+	t.Helper()
+	_, y := find(t, w, "AGENTS")
+	var b strings.Builder
+	for _, line := range strings.Split(text(w), "\n")[y+1:] {
+		b.WriteString(ansi.Truncate(line, w.layout().side.W, "") + "\n")
+	}
+	return b.String()
+}
+
+func TestWorkspaceRenamesATab(t *testing.T) {
+	w, opened := testWorkspace()
+	press(w, keyEnter)
+	p := (*opened)[0]
+	p.command = "claude"
+	w.View()
+	press(w, keyCtrlQ, keyR)
+	// The automatic name is only a placeholder.
+	shows(t, w, "Rename tab", "> claude", "Leave empty for the automatic name.",
+		"Save (enter)", "Cancel (esc)", "RENAME", "enter save", "esc cancel")
+	// The keys that answer a question are letters here.
+	if press(w, keyY, keyN, keyQ) {
+		t.Fatal("quit")
+	}
+	typed(w, "hl ?")
+	shows(t, w, "> ynqhl ?")
+	press(w, keyEnter)
+	shows(t, w, "1 ynqhl ? ×", "MENU")
+	if w.dialog != nil || w.typing || len(p.keys) != 0 {
+		t.Errorf("dialog %v, typing %v, keys %q", w.dialog, w.typing, p.keys)
+	}
+	// It stays whatever runs, and the question to close it uses it.
+	p.command = "vim"
+	shows(t, w, "1 ynqhl ? ×", "● vim")
+	press(w, keyX)
+	shows(t, w, "Close this terminal (vim)?")
+	press(w, keyEsc)
+	closeButton(t, w, "1 ynqhl")
+	shows(t, w, "Close tab 1 (ynqhl ?)?")
+}
+
+func TestWorkspaceGoesBackToTheAutomaticName(t *testing.T) {
+	w, opened := testWorkspace()
+	press(w, keyEnter)
+	p := (*opened)[0]
+	p.command = "claude"
+	w.View()
+	// Saving without typing does not freeze the automatic name.
+	press(w, keyCtrlQ, keyR, keyEnter)
+	p.command = "vim"
+	shows(t, w, "1 vim ×")
+	press(w, keyR)
+	typed(w, "web")
+	press(w, keyEnter, keyR)
+	shows(t, w, "> web") // the field starts with the given name
+	typed(w, "site")
+	press(w, keyEsc)
+	shows(t, w, "1 web ×")
+	press(w, keyR)
+	erase(w, 3)
+	shows(t, w, "> vim")
+	press(w, keyEnter)
+	p.command = "codex"
+	shows(t, w, "1 codex ×")
+	// Spaces alone are empty too.
+	press(w, keyR)
+	typed(w, "   ")
+	press(w, keyEnter)
+	shows(t, w, "1 codex ×")
+}
+
+func TestWorkspaceRenamesAProject(t *testing.T) {
+	w, opened := testWorkspace()
+	press(w, keyEnter)
+	p := (*opened)[0]
+	p.dir, p.command = "/code/alpha", "claude"
+	w.View()
+	press(w, keyCtrlQ, keyShiftR)
+	shows(t, w, "Rename project", "> alpha", "RENAME")
+	typed(w, "shop")
+	press(w, keyEnter)
+	p.dir = "/code/beta"
+	shows(t, w, "● shop", "1 claude ×")
+	if got := agentLines(t, w); !strings.Contains(got, "shop") {
+		t.Errorf("agents:\n%s", got)
+	}
+	press(w, keyD)
+	shows(t, w, "Delete project shop?")
+	press(w, keyEsc, keyShiftR)
+	erase(w, 4)
+	press(w, keyEnter)
+	shows(t, w, "● beta")
+}
+
+func TestWorkspaceRenamesNothingOnTheButton(t *testing.T) {
+	w, _ := testWorkspace()
+	press(w, keyR, keyShiftR) // with no project at all
+	press(w, keyEnter, keyCtrlQ, keyUp, keyR, keyShiftR)
+	if w.cursor != 0 || w.dialog != nil {
+		t.Errorf("cursor %d, dialog %v", w.cursor, w.dialog)
+	}
+}
+
+func TestWorkspaceRenamesAProjectWithoutTheSidebar(t *testing.T) {
+	w, _ := testWorkspace()
+	press(w, keyEnter, keyCtrlQ, keyB, keyShiftR)
+	typed(w, "shop")
+	press(w, keyEnter, keyB)
+	shows(t, w, "● shop")
+}
+
+func TestWorkspaceNamedSplitTab(t *testing.T) {
+	w, _ := testWorkspace()
+	press(w, keyEnter, keyCtrlQ, keyS, keyCtrlQ, keyR)
+	shows(t, w, "> sh +1")
+	typed(w, "pair")
+	press(w, keyEnter)
+	shows(t, w, "1 pair +1 ×")
+}
+
+func TestWorkspaceRenamesATabWithTheMouse(t *testing.T) {
+	for _, collapsed := range []bool{false, true} {
+		w, opened := testWorkspace()
+		press(w, keyEnter, keyCtrlQ, keyT) // typing in the second
+		if collapsed {
+			w.toggleSidebar()
+		}
+		(*opened)[0].command, (*opened)[1].command = "one", "two"
+		rightClickOn(t, w, "1 one", 2)
+		shows(t, w, "Rename tab", "> one")
+		if w.projects[0].active != 1 || !w.typing {
+			t.Fatalf("active %d, typing %v", w.projects[0].active, w.typing)
+		}
+		typed(w, "first")
+		clickOn(t, w, "Save (enter)", 2)
+		shows(t, w, "1 first ×", "2 two ×", "TERMINAL")
+		if w.dialog != nil || w.projects[0].active != 1 || !w.typing {
+			t.Errorf("dialog %v, active %d, typing %v", w.dialog, w.projects[0].active, w.typing)
+		}
+		// The × is part of the tab: it renames too, and closes nothing.
+		x, y := find(t, w, "2 two ×")
+		w.Update(tea.MouseClickMsg{X: x + 6, Y: y, Button: tea.MouseRight})
+		shows(t, w, "Rename tab", "> two")
+		typed(w, "second")
+		clickOn(t, w, "Cancel (esc)", 2)
+		shows(t, w, "2 two ×", "TERMINAL")
+		// The buttons of the bar take only the left click.
+		rightClickOn(t, w, newTabLabel, 1)
+		rightClickOn(t, w, splitLabel, 2)
+		if w.dialog != nil || len(*opened) != 2 {
+			t.Errorf("dialog %v, %d terminals", w.dialog, len(*opened))
+		}
+		for i, p := range *opened {
+			if len(p.keys)+len(p.mouse) != 0 || p.closed != 0 {
+				t.Errorf("terminal %d got %q %v", i, p.keys, p.mouse)
+			}
+		}
+	}
+}
+
+func TestWorkspaceRenamesAProjectWithTheMouse(t *testing.T) {
+	for _, typing := range []bool{false, true} {
+		w, opened := testWorkspace()
+		press(w, keyEnter, keyCtrlQ, keyN) // the second is selected
+		if !typing {
+			press(w, keyCtrlQ)
+		}
+		(*opened)[0].dir, (*opened)[1].dir = "/code/alpha", "/code/beta"
+		rightClickOn(t, w, "● alpha", 3)
+		shows(t, w, "Rename project", "> alpha")
+		if w.cursor != 2 || w.typing != typing {
+			t.Fatalf("cursor %d, typing %v", w.cursor, w.typing)
+		}
+		typed(w, "shop")
+		press(w, keyEnter)
+		shows(t, w, "● shop", "● beta")
+		if w.cursor != 2 || w.typing != typing {
+			t.Errorf("cursor %d, typing %v", w.cursor, w.typing)
+		}
+		// Elsewhere in the sidebar the right button does nothing.
+		rightClickOn(t, w, newProjectLabel, 2)
+		rightClickOn(t, w, "«", 0)
+		rightClickOn(t, w, "AGENTS", 0)
+		if w.dialog != nil || w.collapsed || len(w.projects) != 2 || w.typing != typing {
+			t.Errorf("dialog %v, collapsed %v, typing %v", w.dialog, w.collapsed, w.typing)
+		}
+	}
+}
+
+// A card is renamed from the welcome too.
+func TestWorkspaceRenamesFromTheWelcome(t *testing.T) {
+	w, _ := testWorkspace()
+	press(w, keyEnter, keyCtrlQ, keyUp)
+	rightClickOn(t, w, "● start", 3)
+	typed(w, "shop")
+	press(w, keyEnter)
+	shows(t, w, "● shop")
+	if w.cursor != 0 {
+		t.Errorf("cursor = %d", w.cursor)
+	}
+}
+
+func TestWorkspaceRightClickInATerminal(t *testing.T) {
+	w, opened := testWorkspace()
+	press(w, keyEnter)
+	screen := inside(w.paneBoxes(1)[0])
+	w.Update(tea.MouseClickMsg{X: screen.X, Y: screen.Y, Button: tea.MouseRight})
+	if p := (*opened)[0]; w.dialog != nil || len(p.mouse) != 1 {
+		t.Errorf("dialog %v, mouse %v", w.dialog, p.mouse)
+	}
+}
+
+func TestWorkspaceRenameBoxKeepsTheInput(t *testing.T) {
+	w, opened := testWorkspace()
+	press(w, keyEnter, keyCtrlQ, keyT, keyCtrlQ, keyEnter) // typing in the second
+	rightClickOn(t, w, "1 sh", 2)
+	alt := tea.KeyPressMsg{Code: tea.KeyLeft, Mod: tea.ModAlt | tea.ModShift}
+	press(w, keyA, keyCtrlQ, keyCtrlC, alt, keyTab)
+	w.Update(tea.PasteMsg{Content: " pasted\nname"})
+	x, y := find(t, w, "a shell")
+	w.Update(tea.MouseWheelMsg{X: x, Y: y, Button: tea.MouseWheelUp})
+	click(w, x, y)
+	shows(t, w, "> a pasted name", "RENAME")
+	if w.dialog == nil || w.projects[0].active != 1 || !w.typing || w.View().Cursor != nil {
+		t.Fatalf("dialog %v, active %d, typing %v", w.dialog, w.projects[0].active, w.typing)
+	}
+	for i, p := range *opened {
+		if len(p.keys)+len(p.pastes)+len(p.mouse) != 0 {
+			t.Errorf("terminal %d got %q %q %v", i, p.keys, p.pastes, p.mouse)
+		}
+	}
+}
+
+// The field's own messages, such as its cursor's blink, reach it.
+func TestWorkspaceRenameCursorBlinks(t *testing.T) {
+	w, _ := testWorkspace()
+	press(w, keyEnter, keyCtrlQ)
+	_, cmd := w.Update(keyR)
+	if cmd == nil {
+		t.Fatal("the cursor does not start")
+	}
+	lit := w.View().Content
+	if _, next := w.Update(cmd()); next == nil || w.View().Content == lit {
+		t.Error("the cursor did not blink")
+	}
+	press(w, keyEsc)
+	x, y := find(t, w, "1 sh")
+	if _, cmd := w.Update(tea.MouseClickMsg{X: x, Y: y, Button: tea.MouseRight}); cmd == nil {
+		t.Error("the cursor does not start after a right click")
+	}
+}
+
+func TestWorkspaceLimitsAName(t *testing.T) {
+	w, _ := testWorkspace()
+	press(w, keyEnter, keyCtrlQ, keyShiftR)
+	w.Update(tea.PasteMsg{Content: strings.Repeat("a", 39) + "bc"})
+	press(w, keyEnter)
+	if got, want := w.name(w.projects[0]), strings.Repeat("a", 39)+"b"; got != want {
+		t.Errorf("name = %q", got)
+	}
+}
+
+// The box fits any screen, and follows it when it changes size.
+func TestWorkspaceRenameBoxFitsTheScreen(t *testing.T) {
+	w, _ := testWorkspace()
+	press(w, keyEnter, keyCtrlQ, keyShiftR)
+	typed(w, "abcdefghijklmnopqrstuvwxyz0123456789END")
+	shows(t, w, "> abcdefghij", "6789END")
+	w.Update(tea.WindowSizeMsg{Width: 30, Height: 20})
+	shows(t, w, "6789END")
+	w.Update(tea.WindowSizeMsg{Width: 100, Height: 31})
+	shows(t, w, "> abcdefghij", "6789END")
+	for _, size := range [][2]int{{80, 24}, {40, 12}, {20, 9}, {9, 6}, {5, 3}, {1, 1}, {0, 0}} {
+		w, _ := testWorkspace()
+		w.Update(tea.WindowSizeMsg{Width: size[0], Height: size[1]})
+		press(w, keyEnter, keyCtrlQ, keyR)
+		w.View() // the placeholder, without panicking
+		typed(w, strings.Repeat("ç✅", 30))
+		click(w, size[0]/2, size[1]/2)
+		view := w.View().Content
+		if size[0] == 0 {
+			continue
+		}
+		lines := strings.Split(view, "\n")
+		for i, line := range lines {
+			if got := ansi.StringWidth(line); got != size[0] {
+				t.Fatalf("%v: line %d is %d wide", size, i, got)
+			}
+		}
+		press(w, keyEsc)
+	}
+}
+
+// A folder's name is the placeholder, whatever it is made of.
+func TestWorkspaceRenameBoxWithAnOddFolder(t *testing.T) {
+	for _, name := range []string{"项目", "\u0301"} {
+		w, opened := testWorkspace()
+		press(w, keyEnter)
+		(*opened)[0].dir = filepath.Join(startDir, name)
+		w.View()
+		press(w, keyCtrlQ, keyShiftR)
+		if view := w.View().Content; strings.Contains(view, "\x00") {
+			t.Errorf("%q: the screen holds a NUL", name)
+		}
+		shows(t, w, "Rename project", "> "+strings.Trim(name, "\u0301"))
 	}
 }

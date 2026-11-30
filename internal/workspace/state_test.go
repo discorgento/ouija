@@ -165,3 +165,68 @@ func TestStatePath(t *testing.T) {
 		t.Errorf("statePath = %q, want %q", got, want)
 	}
 }
+
+func TestWorkspaceNamesComeBack(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "workspace.json")
+	w, _ := saving(path)
+	press(w, keyEnter, keyCtrlQ)
+	if data, _ := os.ReadFile(path); strings.Contains(string(data), `"name"`) {
+		t.Errorf("automatic names are saved:\n%s", data)
+	}
+	press(w, keyShiftR)
+	typed(w, "shop")
+	press(w, keyEnter, keyR)
+	typed(w, "server")
+	press(w, keyEnter)
+	if !press(w, keyQ, keyY) {
+		t.Fatal("did not quit")
+	}
+	w, opened := saving(path)
+	shows(t, w, "○ shop")
+	press(w, keyDown)
+	shows(t, w, "1 ○ server ×")
+	// Renaming an asleep project starts nothing.
+	press(w, keyR)
+	typed(w, "!")
+	press(w, keyEnter, keyShiftR)
+	typed(w, "!")
+	press(w, keyEnter)
+	rightClickOn(t, w, "shop!", 0)
+	press(w, keyEnter)
+	if len(*opened) != 0 {
+		t.Fatalf("started %d terminals", len(*opened))
+	}
+	w, _ = saving(path)
+	press(w, keyDown)
+	shows(t, w, "○ shop!", "1 ○ server! ×")
+}
+
+// A file from before the names still opens, and a name in one is not trusted.
+func TestWorkspaceReadsNames(t *testing.T) {
+	long := strings.Repeat("é", 50)
+	for _, tt := range []struct{ saved, want string }{
+		{"", ""},
+		{`"name":"shop",`, "shop"},
+		{`"name":"  \u001b]0;own\u0007a\nb\tc \u202ed  ",`, "]0;owna b c d"},
+		{`"name":"` + long + `",`, strings.Repeat("é", 40)},
+		{`"name":"` + strings.Repeat("a", 39) + ` b",`, strings.Repeat("a", 39)},
+		// Cutting must not leave a joiner with nothing to join.
+		{`"name":"` + strings.Repeat("é", 39) + `\u200dé",`, strings.Repeat("é", 39)},
+		{`"name":" \u001b\n ",`, ""},
+	} {
+		path := filepath.Join(t.TempDir(), "workspace.json")
+		abs := filepath.ToSlash(startDir)
+		write(t, path, `{"version":1,"projects":[{`+tt.saved+`"tabs":[{`+tt.saved+`"folders":["`+abs+`"]}]}]}`)
+		w, _ := saving(path)
+		if len(w.projects) != 1 {
+			t.Fatalf("%q: %d projects", tt.saved, len(w.projects))
+		}
+		project, tab := tt.want, tt.want
+		if tt.want == "" {
+			project, tab = "start", "sh"
+		}
+		if p := w.projects[0]; w.name(p) != project || w.tabName(p.tabs[0]) != tab {
+			t.Errorf("%q: names %q and %q", tt.saved, w.name(p), w.tabName(p.tabs[0]))
+		}
+	}
+}

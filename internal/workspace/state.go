@@ -16,8 +16,9 @@ import (
 // stateVersion is the format of the saved workspace.
 const stateVersion = 1
 
-// savedState is what is remembered between runs: the projects, their tabs and
-// the folders of their terminals. What ran in them is not.
+// savedState is what is remembered between runs: the projects, their tabs, the
+// names the user gave them and the folders of their terminals. What ran in them
+// is not.
 type savedState struct {
 	Version   int            `json:"version"`
 	Collapsed bool           `json:"collapsed,omitempty"`
@@ -25,11 +26,13 @@ type savedState struct {
 }
 
 type savedProject struct {
+	Name   string     `json:"name,omitempty"`
 	Active int        `json:"active,omitempty"`
 	Tabs   []savedTab `json:"tabs"`
 }
 
 type savedTab struct {
+	Name    string   `json:"name,omitempty"`
 	Focus   int      `json:"focus,omitempty"`
 	Folders []string `json:"folders"` // one for each terminal
 }
@@ -90,9 +93,9 @@ func (w *workspace) wake() {
 func (w *workspace) snapshot() savedState {
 	s := savedState{Version: stateVersion, Collapsed: w.collapsed, Projects: []savedProject{}}
 	for _, p := range w.projects {
-		saved := savedProject{Active: p.active}
+		saved := savedProject{Name: p.title, Active: p.active}
 		for _, t := range p.tabs {
-			tab := savedTab{Focus: t.focus}
+			tab := savedTab{Name: t.title, Focus: t.focus}
 			for _, term := range t.terms {
 				tab.Folders = append(tab.Folders, term.dir)
 			}
@@ -140,9 +143,9 @@ func (w *workspace) restore() {
 	}
 	w.saved, w.collapsed = data, s.Collapsed
 	for _, saved := range s.Projects {
-		p := &project{}
+		p := &project{title: cleanTitle(saved.Name)}
 		for _, st := range saved.Tabs {
-			t := &tab{}
+			t := &tab{title: cleanTitle(st.Name)}
 			for _, dir := range st.Folders {
 				if filepath.IsAbs(dir) && len(t.terms) < maxPanes {
 					t.terms = append(t.terms, &terminal{dir: dir, pane: asleepPane{}})

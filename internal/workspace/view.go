@@ -1,6 +1,7 @@
 package workspace
 
 import (
+	"cmp"
 	"fmt"
 	"image/color"
 	"os"
@@ -8,6 +9,7 @@ import (
 	"slices"
 	"strings"
 
+	"charm.land/bubbles/v2/textinput"
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/x/ansi"
@@ -31,7 +33,9 @@ const (
 	// expandWidth is the width of the button that shows a hidden sidebar.
 	expandWidth = 4
 	// maxTabName keeps one long name from taking the tab bar.
-	maxTabName      = 24
+	maxTabName = 24
+	// maxTitle bounds a name the user gives.
+	maxTitle        = 40
 	newTabLabel     = " + "
 	splitLabel      = " ◫ split "
 	newProjectLabel = "+ New project"
@@ -75,13 +79,23 @@ func roundTerminal() bool {
 		os.Getenv("WEZTERM_PANE") != ""
 }
 
-// dialog is a yes or no question over the screen.
+// dialog is a question over the screen: a yes or no one, or one answered in a
+// field.
 type dialog struct {
 	title    string
+	input    *textinput.Model // the field, if any
 	body     []string
 	action   string // the label of the button that goes ahead
 	onAction bool   // that button is selected, rather than Cancel
 	act      func() tea.Cmd
+}
+
+// button is the label of the button that goes ahead, with its key.
+func (d *dialog) button() string {
+	if d.input != nil {
+		return d.action + " (enter)"
+	}
+	return d.action + " (y)"
 }
 
 // has reports whether the cell at x, y is inside r.
@@ -617,6 +631,9 @@ func (w *workspace) status() string {
 		keys = [][2]string{{"projects", termsafe.Clean(w.saveErr.Error())}}
 	case w.help:
 		mode, keys = " HELP ", [][2]string{{"any key", "close"}}
+	case w.editing():
+		mode, fill = " RENAME ", theme.Amber
+		keys = [][2]string{{"enter", "save"}, {"esc", "cancel"}}
 	case w.dialog != nil:
 		mode, fill = " CONFIRM ", theme.Amber
 		keys = [][2]string{{"y", "confirm"}, {"esc", "cancel"}, {"←→ enter", "choose"}}
@@ -643,9 +660,12 @@ func (w *workspace) status() string {
 func (w *workspace) dialogLayout() (box, yes, no Rect) {
 	width := min(dialogWidth, max(w.width, 0))
 	height := len(w.dialog.body) + 8
+	if w.dialog.input != nil {
+		height++
+	}
 	box = Rect{(max(w.width, 0) - width) / 2, max((w.height-height)/2, 0), width, height}
 	y := box.Y + height - 3
-	yes = Rect{box.X + 3, y, ansi.StringWidth(w.dialog.action) + 6, 1}
+	yes = Rect{box.X + 3, y, ansi.StringWidth(w.dialog.button()) + 2, 1}
 	no = Rect{yes.X + yes.W + 2, y, len(" Cancel (esc) "), 1}
 	return box, yes, no
 }
@@ -685,11 +705,19 @@ func (w *workspace) overlayDialog(rows []string) {
 		return w.pill(" "+label+" ", resting, highlight)
 	}
 	content := []string{"", text(paint(theme.Bright).Bold(true), d.title), ""}
+	// Going ahead is red where it ends something; saving a name does not.
+	accent, resting := color.Color(theme.RedDeep), color.Color(theme.Red)
+	if d.input != nil {
+		// textinput pads a placeholder of wide characters with NULs.
+		field := strings.ReplaceAll(d.input.View(), "\x00", "")
+		content = append(content, "  "+ansi.Truncate(field, room, ""))
+		accent, resting = theme.Purple, theme.Silver
+	}
 	for _, s := range d.body {
 		content = append(content, text(paint(theme.Silver), s))
 	}
 	content = append(content, "",
-		"  "+button(d.action+" (y)", d.onAction || w.hovered(yes), theme.RedDeep, theme.Red)+
+		"  "+button(d.button(), d.onAction || w.hovered(yes), accent, resting)+
 			"  "+button("Cancel (esc)", !d.onAction || w.hovered(no), theme.Purple, theme.Silver),
 		"")
 	w.overlay(rows, box, theme.Amber, content)
@@ -708,6 +736,8 @@ var shortcuts = [][2]string{
 	{"s", "split the tab"},
 	{"x", "close the terminal"},
 	{"d", "delete the project"},
+	{"r", "rename the tab (or right-click)"},
+	{"R", "rename the project (or right-click)"},
 	{"b", "hide or show the sidebar"},
 	{"q", "quit"},
 	{"wheel", "scroll back through the output"},
@@ -733,17 +763,25 @@ func (w *workspace) termName(t *terminal) string {
 	return termsafe.Clean(filepath.Base(w.shell[0]))
 }
 
-// tabName is the focused terminal's name, and how many more share the tab.
+// tabName is the tab's given name, or else the focused terminal's, and how many
+// more share the tab.
 func (w *workspace) tabName(t *tab) string {
-	name := w.termName(t.current())
-	if n := len(t.terms) - 1; n > 0 {
-		name += fmt.Sprintf(" +%d", n)
-	}
-	return name
+	return cmp.Or(t.title, w.termName(t.current())) + others(t)
 }
 
-// name is the folder of a project's first terminal.
-func (w *workspace) name(p *project) string {
+// others says how many terminals share the tab with the focused one.
+func others(t *tab) string {
+	if n := len(t.terms) - 1; n > 0 {
+		return fmt.Sprintf(" +%d", n)
+	}
+	return ""
+}
+
+// name is the project's given name, or else its folder's.
+func (w *workspace) name(p *project) string { return cmp.Or(p.title, w.folderName(p)) }
+
+// folderName is the folder of a project's first terminal.
+func (w *workspace) folderName(p *project) string {
 	dir := p.dir()
 	if dir == w.home {
 		return "~"

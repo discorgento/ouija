@@ -23,9 +23,9 @@ Choose **+ New project** (click it, press `n`, or press `Enter` on the welcome
 screen). A terminal opens with your shell, in the directory ouija started in.
 `cd` into the project's folder and run what you want there.
 
-The sidebar names the project after the folder of its first terminal and shows
-the git branch checked out in it. Nothing is guessed or scanned: a project is
-what you open.
+Unless you [give it a name](#rename-tabs-and-projects), the sidebar names the
+project after the folder of its first terminal. It also shows the git branch
+checked out there. Nothing is guessed or scanned: a project is what you open.
 
 ## Add tabs and splits
 
@@ -35,11 +35,28 @@ what you open.
 | Another terminal beside the current one | **split**, or `s` in the menu |
 
 A tab holds up to four terminals. A new one starts in the folder of the terminal
-it was opened from. The tab is named after what its focused terminal runs.
+it was opened from. Unless you give it a name, the tab is named after what its
+focused terminal runs.
 
 <p align="center">
   <img src="../../assets/screens/workspace-split.png" alt="Two projects in the sidebar, claude and codex side by side in the first, and the list of the three running agents" width="800">
 </p>
+
+## Rename tabs and projects
+
+| You want to rename | Do |
+|---|---|
+| A tab | Right click it, or press `r` in the menu for the active one |
+| A project | Right click its card, or press `R` (`Shift+R`) in the menu for the selected one |
+
+Type the name, then press `Enter` or click **Save**. `Esc` or **Cancel** keeps
+the old one. Right click does not switch to what you rename. With the sidebar
+hidden, rename a project with `R`.
+
+A name you give stays, whatever the folder or the command becomes, and comes
+back the next time. A split tab still shows ` +N` after it, and a tab keeps the
+color of what it runs. To go back to the automatic name, save the field empty.
+A name has at most 40 characters.
 
 ## Find your agents
 
@@ -77,7 +94,8 @@ project removes it from the list and ends its terminals; your files stay.
 
 ## Come back later
 
-ouija saves the projects, their tabs and the folder of each terminal as you work.
+ouija saves the projects, their tabs, the names you gave them and the folder of
+each terminal as you work.
 The next run brings them back **asleep**: a terminal opens only when you go into
 its tab, in the folder it was in. What ran there is not restarted, so run your
 agent again; most can resume their last conversation themselves.
