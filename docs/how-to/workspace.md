@@ -86,9 +86,9 @@ most pressing first, and how many more there are. With motion turned off, a
 working agent shows a still `⠿`.
 
 When an agent is done, fails or starts waiting, ouija rings the terminal's bell
-and, where `pw-play` or `paplay` is installed, plays a sound of the desktop. It
-stays silent for the terminal you are typing into, unless your terminal reports
-that its window lost the focus.
+and plays a sound of the system: with `pw-play` or `paplay` on Linux, `afplay` on
+macOS and PowerShell on Windows. It stays silent for the terminal you are typing
+into, unless your terminal reports that its window lost the focus.
 
 The heading counts the agents that wait (`AGENTS · 1 waiting`). Press `a` in the
 menu, or `Alt+Shift+A` anywhere, to go to the one that needs you most: waiting
@@ -140,8 +140,11 @@ in the [CLI reference](../reference/cli.md#ouija).
 
 - **No sandbox.** The programs run with your own permissions. See
   [Security](../explanation/security.md#the-workspace-is-not-confined).
-- **Linux only** for following folders and commands. Elsewhere, projects keep the
-  starting folder and no agent is listed.
+- **Following folders is Linux only.** Elsewhere, projects keep the starting
+  folder.
+- **Agents on macOS and Windows are untried.** ouija looks for them there too,
+  but only Linux has been used with real agents. Windows does not say which
+  program is in the foreground, so one left in the background is listed too.
 - **Agent states are a reading of the screen**, not something the agents report.
 - **Keys your terminal keeps** never reach ouija. Check your terminal's
   shortcuts if one does nothing.

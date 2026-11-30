@@ -45,15 +45,18 @@ does.
   (`✓`), `error` (`✗`) or `waiting` (`!`), read from its screen the same way for
   every agent: a screen that keeps changing means working, and common phrases
   tell approvals, questions and errors. It can be wrong. Done, error and waiting
-  ring the terminal's bell and play a desktop sound with `pw-play` or `paplay`,
-  except for the terminal you are typing into while its window has the focus.
+  ring the terminal's bell and play a system sound (`pw-play` or `paplay`,
+  `afplay` on macOS, PowerShell on Windows), except for the terminal you are
+  typing into while its window has the focus.
 - **Closing.** Projects, tabs and terminals each have a `×`. Closing one that
   still runs, or quitting while any does, asks first: `y` confirms, `Esc`
   cancels, and `←` / `→` then `Enter` choose a button (Cancel is the selected
   one). Deleting a project does not touch your files.
 
-Folders and commands are followed on Linux only; elsewhere projects keep the
-starting folder, terminals show the shell's name and no agent is listed.
+Folders are followed on Linux only; elsewhere projects keep the starting folder.
+Commands, and so agents, are also followed on macOS and Windows, untried with
+real agents there; on Windows, which has no foreground command, an agent left in
+the background is listed too. On other systems no agent is listed.
 
 | Where | Key | Mouse | Action |
 |---|---|---|---|

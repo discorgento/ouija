@@ -110,8 +110,8 @@ The full guide: [Use the workspace](docs/how-to/workspace.md).
 - **Closing ouija ends what runs in it.** The projects come back; the processes
   do not.
 - **Agent states are read from the screen**, so they can be wrong.
-- **Linux is where it is tested.** Following folders, and so naming projects and
-  listing agents, needs Linux; the workspace on macOS and Windows is untried.
+- **Linux is where it is tested.** The workspace on macOS and Windows is untried
+  with real agents, and naming projects after the folder you go to needs Linux.
 
 ## Optional: ouija's own harness
 

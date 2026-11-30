@@ -194,8 +194,8 @@ func TestStringFilter(t *testing.T) {
 }
 
 func TestPaneLocation(t *testing.T) {
-	if runtime.GOOS != "linux" {
-		t.Skip("needs /proc")
+	if runtime.GOOS != "linux" && runtime.GOOS != "darwin" {
+		t.Skip("needs a foreground command") // see location_windows_test.go
 	}
 	dir, err := filepath.EvalSymlinks(t.TempDir())
 	if err != nil {
@@ -209,7 +209,8 @@ func TestPaneLocation(t *testing.T) {
 			t.Fatalf("location = %q, %q", at, command)
 		}
 	}
-	if at != dir {
+	// Only Linux follows the folder.
+	if runtime.GOOS == "linux" && at != dir {
 		t.Errorf("dir = %q, want %q", at, dir)
 	}
 	p.Close()
