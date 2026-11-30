@@ -203,7 +203,7 @@ func TestWorkspaceTabs(t *testing.T) {
 		t.Errorf("the tab started in %s", got)
 	}
 	(*opened)[1].dir, (*opened)[1].command = "/code/alpha/web", "opencode"
-	shows(t, w, "1 ● claude ×", "2 ● opencode ×", "● alpha", "· 2 tabs")
+	shows(t, w, "1 ● claude ×", "2 ● opencode ×", "● alpha", "2 tabs")
 	// Keys go to the active tab; the arrows change it from the menu.
 	press(w, keyA, keyCtrlQ, keyLeft, keyEnter, keyQ)
 	if !slices.Equal((*opened)[0].keys, []string{"q"}) || !slices.Equal((*opened)[1].keys, []string{"a"}) {

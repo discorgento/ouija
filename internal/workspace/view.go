@@ -25,7 +25,9 @@ const (
 	logoRow   = 1
 	buttonRow = 3
 	listRow   = 6
-	cardRows  = 4 // a project: its border's top, name, branch and bottom
+	// A project takes the top of its border, its name and its branch. The bottom
+	// of the border goes over the top of the next one.
+	cardRows = 3
 	// The rows of the tab bar and of the first terminal.
 	tabRow  = 1
 	paneRow = 3
@@ -307,7 +309,8 @@ func (w *workspace) sidebarRows() sidebarPlan {
 		s.agentFirst = min(max(current-rows+1, 0), total-s.agents)
 		end = s.agentTop - 3
 	}
-	s.count = min(len(w.projects), max(end-listRow, 0)/cardRows)
+	// One more row is for the bottom of the last border.
+	s.count = min(len(w.projects), max(end-listRow-1, 0)/cardRows)
 	if s.count > 0 {
 		s.first = min(max(w.cursor-s.count, 0), len(w.projects)-s.count)
 	}
@@ -352,11 +355,23 @@ func (w *workspace) sidebar(width, height int) []string {
 	if len(w.projects) == 0 {
 		set(listRow+1, "   "+paint(theme.Muted).Render("none yet"))
 	}
-	for i := range s.count {
+	// The selected card is drawn last: its border goes over its neighbors'.
+	draw := func(i int) {
 		y := listRow + i*cardRows
 		for j, text := range w.card(s.first+i, y, width) {
-			set(y+j, text)
+			if text != "" {
+				set(y+j, text)
+			}
 		}
+	}
+	selected := w.cursor - 1 - s.first
+	for i := range s.count {
+		if i != selected {
+			draw(i)
+		}
+	}
+	if selected >= 0 && selected < s.count {
+		draw(selected)
 	}
 
 	if s.showAgents {
@@ -422,29 +437,37 @@ func (w *workspace) card(n, y, width int) []string {
 	room := max(inner-closeWidth-3, 0) // beside a space, the dot and a space
 	text := ansi.Truncate(w.name(p), room, "…")
 	title := " " + dot + " " + name.Render(text)
-	title = line(title, inner-closeWidth, nil) + w.cross(deleteButton(width, y), nil)
-
-	about := ""
-	if len(p.tabs) > 1 {
-		about = fmt.Sprintf(" · %d tabs", len(p.tabs))
+	// How many tabs, where the name leaves room for it.
+	tabs := ""
+	if n := len(p.tabs); n > 1 {
+		tabs = fmt.Sprintf("%d tabs", n)
+		if ansi.StringWidth(text)+len(tabs)+1 > room {
+			tabs = ""
+		}
 	}
+	title = line(title, inner-closeWidth-len(tabs), nil) + paint(theme.Muted).Render(tabs) +
+		w.cross(deleteButton(width, y), nil)
+
 	dots := w.agentDots(p.terms())
 	left := inner // beside the dots and the space after them
 	if dots != "" {
 		left = max(inner-ansi.StringWidth(dots)-1, 0)
 	}
-	room = max(left-3-ansi.StringWidth(about), 0)
+	room = max(left-3, 0)
 	if dots != "" {
 		room = max(room-1, 0) // a space before them
 	}
-	detail := paint(theme.Muted).Render(tail(w.path(p.dir()), room))
+	detail := ""
+	if path := w.path(p.dir()); path != w.name(p) { // "~" says it once
+		detail = paint(theme.Muted).Render(tail(path, room))
+	}
 	if b := termsafe.Clean(w.branch(p.dir())); b != "" {
 		detail = paint(theme.Muted).Render("⎇ ") + paint(theme.Mauve).Render(ansi.Truncate(b, max(room-2, 0), "…"))
 	}
 	return []string{
 		across("╭", "╮"),
 		row(title),
-		row(line("   "+detail+paint(theme.Muted).Render(about), left, nil) + dots),
+		row(line("   "+detail, left, nil) + dots),
 		across("╰", "╯"),
 	}
 }

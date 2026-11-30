@@ -76,8 +76,11 @@ func TestCardShowsADotForEachAgent(t *testing.T) {
 		t.Errorf("dots with no agent: %q", got)
 	}
 	(*opened)[0].command, (*opened)[1].command = "claude", "codex"
-	if got := about(); !strings.Contains(got, "… · 5 tabs ● ● ") {
+	if got := about(); !strings.Contains(got, "… ● ● ") {
 		t.Errorf("two agents: %q", got)
+	}
+	if name := ansi.Strip(w.card(0, listRow, 30)[1]); !strings.Contains(name, "5 tabs × ") {
+		t.Errorf("name line: %q", name)
 	}
 	row := w.card(0, listRow, 30)[2]
 	if want := paint(kindColor("claude")).Render("●") + " " + paint(kindColor("codex")).Render("●"); !strings.Contains(row, want) {
@@ -92,5 +95,43 @@ func TestCardShowsADotForEachAgent(t *testing.T) {
 	w.cursor, w.typing = 0, false
 	if got := about(); !strings.Contains(got, "● ● ● ● +1") {
 		t.Errorf("unselected: %q", got)
+	}
+}
+
+// The cards sit close together, and the border of the selected one goes over
+// the rows it shares with its neighbors.
+func TestCardsShareTheRowsBetweenThem(t *testing.T) {
+	w, _ := testWorkspace()
+	press(w, keyEnter, keyCtrlQ, keyN, keyCtrlQ, keyN, keyCtrlQ, keyUp)
+	rows := strings.Split(text(w), "\n")
+	for row, want := range map[int]string{
+		listRow + 1:              "● start",
+		listRow + cardRows:       "╭", // the second one is selected
+		listRow + cardRows + 1:   "│ ● start",
+		listRow + 2*cardRows:     "╰",
+		listRow + 2*cardRows + 1: "● start",
+	} {
+		if !strings.Contains(rows[row], want) {
+			t.Errorf("row %d misses %q:\n%s", row, want, text(w))
+		}
+	}
+	// The mouse over the next one does not take the shared row.
+	w.mouseAt = Rect{3, listRow + 2*cardRows + 1, 1, 1}
+	if got := strings.Split(text(w), "\n")[listRow+2*cardRows]; !strings.Contains(got, "╰") {
+		t.Errorf("shared row %q", got)
+	}
+	click(w, 6, listRow+2*cardRows+1)
+	if w.cursor != 3 {
+		t.Errorf("cursor %d", w.cursor)
+	}
+}
+
+func TestHomeCardSaysItOnce(t *testing.T) {
+	w, opened := testWorkspace()
+	press(w, keyEnter, keyCtrlQ)
+	(*opened)[0].dir = w.home
+	w.View()
+	if got := ansi.Strip(w.card(0, listRow, 30)[2]); strings.Contains(got, "~") {
+		t.Errorf("detail %q", got)
 	}
 }
