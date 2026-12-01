@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.10.1](https://github.com/discorgento/ouija/compare/v0.10.0...v0.10.1) (2026-12-01)
+
+
+### Bug Fixes
+
+* describe ouija as an agent workspace in the help ([#53](https://github.com/discorgento/ouija/issues/53)) ([091c67e](https://github.com/discorgento/ouija/commit/091c67e53fb448758eaea0233f4018c963cd191c))
+
 ## [0.10.0](https://github.com/discorgento/ouija/compare/v0.9.1...v0.10.0) (2026-12-01)
 
 
