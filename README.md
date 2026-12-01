@@ -124,7 +124,8 @@ project never touches your files.
 | `u` (menu) | the update card | Restart into a new version, once installed |
 | `?` (menu) | | Every key |
 | | wheel | Scroll back through the output |
-| | `Shift` + drag | Select text (most terminals) |
+| | drag over a terminal | Copy its text |
+| | `Shift` + drag | Select with your terminal instead (most terminals) |
 
 The full guide: [Use the workspace](docs/how-to/workspace.md).
 

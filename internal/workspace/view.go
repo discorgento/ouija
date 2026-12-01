@@ -302,7 +302,7 @@ func (w *workspace) View() tea.View {
 	v.AltScreen = true
 	v.ReportFocus = true // to ring only for what the user is not watching
 	v.MouseMode = tea.MouseModeAllMotion
-	if w.typing && w.dialog == nil && !w.help {
+	if w.typing && w.dialog == nil && !w.help && (w.selecting == nil || !w.selecting.moved) {
 		t := w.selected().current()
 		screen := inside(w.boxes(t)[t.focus])
 		if p, ok := t.current().pane.(cursorPane); ok {
@@ -822,7 +822,11 @@ func (w *workspace) paneBox(t *tab, i int, box Rect) []string {
 	screen := inside(box)
 	var output []string
 	if screen.W > 0 && screen.H > 0 {
-		output = strings.Split(fit(term.pane.Render(), screen.W, screen.H), "\n")
+		if s := w.selecting; s != nil && s.moved && s.term == term {
+			output = strings.Split(fit(strings.Join(s.marked(), "\n"), screen.W, screen.H), "\n")
+		} else {
+			output = strings.Split(fit(term.pane.Render(), screen.W, screen.H), "\n")
+		}
 	}
 	for y := range screen.H {
 		lines = append(lines, side+" "+output[y]+" "+side)
@@ -1002,6 +1006,9 @@ func (w *workspace) status() string {
 			keys = append([][2]string{{"○", "this terminal has ended"}}, keys...)
 		}
 	}
+	if w.note != "" && w.saveErr == nil && !w.help && w.dialog == nil {
+		keys = append([][2]string{{"✓", w.note}}, keys...)
+	}
 	// A hidden sidebar cannot tell about a new version.
 	if note := w.updateNote(); note != "" && w.collapsed && w.saveErr == nil && !w.help && w.dialog == nil {
 		keys = append([][2]string{{"↑", note}}, keys...)
@@ -1117,7 +1124,8 @@ var shortcuts = [][2]string{
 	{"u", "restart into an update, or see why not"},
 	{"q", "quit"},
 	{"wheel", "scroll back through the output"},
-	{"shift", "hold it to select text"},
+	{"drag", "copy text from a terminal"},
+	{"shift", "select with your terminal instead"},
 }
 
 func (w *workspace) overlayHelp(rows []string) {

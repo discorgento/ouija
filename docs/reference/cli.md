@@ -90,6 +90,7 @@ followed and no agent is listed.
 | Menu | `Shift+↑` / `↓`, `K` / `J` | drag a project | Move the selected project up or down |
 | Menu | `Shift+←` / `→`, `H` / `L` | drag a tab | Move the active tab left or right |
 | Menu | `u` | click the update card | Restart into a new version, once [installed](../how-to/install.md#updates) (not on Windows), or see why it was not |
+| Both | | drag over a terminal | Copy its text |
 | Menu | `?` | | Show the keys |
 | Menu | `q` | | Quit |
 | Both | `Alt+Shift+←` / `→` | click a tab | Previous or next tab |
@@ -100,8 +101,13 @@ followed and no agent is listed.
 
 Clicks and the wheel over a terminal reach the programs that ask for the mouse.
 For the others the wheel scrolls back through the output (typing returns to the
-present), or sends arrow keys while they use the whole screen. To select text
-with the mouse, hold `Shift` (in most terminals).
+present), or sends arrow keys while they use the whole screen.
+
+Dragging over a terminal selects its text, and releasing copies it, through the
+system's clipboard and the terminal (OSC 52). Only what is on the screen can be
+selected. An agent still gets the clicks; other programs that ask for the mouse
+keep the drag too. `Shift`+drag selects with your own terminal instead (in most
+terminals).
 
 Keys held with `Shift`, `Alt` or `Ctrl` reach the program as xterm sends them;
 `Shift+Enter` arrives as `Alt+Enter`, which agents and shells take as a new line.

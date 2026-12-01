@@ -179,7 +179,7 @@ the CLI commands, lives in `internal/` and cannot be imported from outside.
 - Runtime: Bubble Tea (`charm.land/bubbletea/v2`, `bubbles/v2`, `lipgloss/v2`,
   `glamour/v2`) and `huh/v2` for the interactive chat TUI and commands,
   `alecthomas/chroma/v2` for syntax highlighting in the chat,
-  `atotto/clipboard` for copying a reply or a code block,
+  `atotto/clipboard` for copying a reply, a code block or a terminal's text,
   `charmbracelet/x/ansi` for terminal styling, `charmbracelet/x/term` for
   terminal detection and `charmbracelet/colorprofile` for the terminal's color
   support. The engine uses `golang.org/x/sync` (errgroup), `mvdan.cc/sh/v3`

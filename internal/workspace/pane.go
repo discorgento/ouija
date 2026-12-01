@@ -200,6 +200,9 @@ func (p *Pane) SendMouse(m uv.MouseEvent) {
 	}
 }
 
+// TakesMouse reports whether a running program asked for the mouse.
+func (p *Pane) TakesMouse() bool { return !p.Exited() && p.mouse.Load() != 0 }
+
 // Wheel turns the mouse wheel over the screen. A program that asked for the
 // mouse gets it; on the alternate screen the others get arrow keys, as in most
 // terminals; otherwise the screen scrolls through what has left it.

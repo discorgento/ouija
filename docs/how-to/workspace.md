@@ -139,8 +139,27 @@ The status line says where your keys go:
 - **MENU** — to ouija. Move with the arrows, and press `?` for every key.
 
 The mouse works in both. The wheel scrolls back through a terminal's output;
-programs that ask for the mouse receive it instead. To select text, hold `Shift`
-while you drag (in most terminals).
+programs that ask for the mouse receive it instead.
+
+## Copy text
+
+Drag over a terminal's text and release: what is marked is copied. The selection
+stays inside that terminal, and its screen holds still while you drag. To copy
+earlier output, scroll to it with the wheel first.
+
+- Only what is on the screen can be selected at once. To fit more, zoom the
+  terminal (`Alt+Shift+Z`), hide the sidebar (`b` in the menu) or enlarge the
+  window.
+- Lines break where they do on the screen.
+- Agents get your clicks as before, but a drag over them selects. Other programs
+  that ask for the mouse, such as editors, keep the drag too: use theirs, or
+  hold `Shift`.
+- `Shift`+drag selects with your own terminal (in most terminals), across
+  everything on the screen.
+
+ouija copies through the system's clipboard (on Linux, `wl-clipboard`, `xclip`
+or `xsel`) and through the terminal (OSC 52), which also works over SSH where the
+terminal allows it.
 
 The full list is in the [CLI reference](../reference/cli.md#ouija).
 

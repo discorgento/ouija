@@ -7,6 +7,7 @@ import (
 	"runtime"
 
 	tea "charm.land/bubbletea/v2"
+	"github.com/atotto/clipboard"
 
 	"github.com/discorgento/ouija/internal/update"
 )
@@ -37,6 +38,7 @@ func run(u *update.Updater) (again bool, err error) {
 	}
 	w := newWorkspace(userShell(), dir, startTerminal)
 	w.rounded = roundTerminal()
+	w.clipboard = clipboard.WriteAll
 	w.statePath = statePath()
 	release, err := lockState(w.statePath)
 	if err != nil {

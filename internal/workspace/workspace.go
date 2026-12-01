@@ -178,21 +178,25 @@ type workspace struct {
 	branches map[string]branch // by folder
 
 	width, height int
-	cursor        int     // 0 is the button, then the projects
-	top           int     // the first project in sight, while the cursor allows
-	held          *drag   // what the left button is dragging, if anything
-	typing        bool    // keys go to the focused terminal of the selected project
-	collapsed     bool    // the sidebar is hidden
-	dialog        *dialog // the question that waits for an answer, if any
-	help          bool    // the list of keys is shown
-	mouseAt       Rect    // the cell the mouse is over; empty until it moves
-	rounded       bool    // the terminal draws the round ends of the pills
-	moving        bool    // the welcome is animating
-	tick          int     // how far the animation went
-	run           int     // which run of the animation this is
-	reading       bool    // the agents' screens are being read, one read after another
-	blurred       bool    // the terminal said its window lost the focus
-	spin          int     // how far the spinner of the working agents went
+	cursor        int   // 0 is the button, then the projects
+	top           int   // the first project in sight, while the cursor allows
+	held          *drag // what the left button is dragging, if anything
+	selecting     *selection
+	note          string // what was just done, on the status line until the next key or click
+	// clipboard writes to the system's clipboard; nil leaves it to the terminal.
+	clipboard func(string) error
+	typing    bool    // keys go to the focused terminal of the selected project
+	collapsed bool    // the sidebar is hidden
+	dialog    *dialog // the question that waits for an answer, if any
+	help      bool    // the list of keys is shown
+	mouseAt   Rect    // the cell the mouse is over; empty until it moves
+	rounded   bool    // the terminal draws the round ends of the pills
+	moving    bool    // the welcome is animating
+	tick      int     // how far the animation went
+	run       int     // which run of the animation this is
+	reading   bool    // the agents' screens are being read, one read after another
+	blurred   bool    // the terminal said its window lost the focus
+	spin      int     // how far the spinner of the working agents went
 
 	statePath string // where the workspace is saved; "" saves nothing
 	saved     []byte // what the file holds
@@ -709,6 +713,10 @@ func (w *workspace) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return w, w.noteUpdate(msg)
 	case checkDueMsg:
 		return w, w.checkIfDue(msg.seq)
+	case copiedMsg:
+		if msg.err != nil {
+			w.note = "to paste, you may need wl-clipboard or xclip"
+		}
 	case tea.FocusMsg:
 		w.blurred = false
 	case tea.BlurMsg:
@@ -729,6 +737,7 @@ func (w *workspace) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return w, tea.Batch(sound, nextRead())
 	case tea.WindowSizeMsg:
 		w.width, w.height = msg.Width, msg.Height
+		w.selecting = nil // its terminal is not where it was
 		w.resize()
 		w.reopen() // the first time there is a size to give them
 		if w.editing() {
@@ -747,7 +756,7 @@ func (w *workspace) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case tea.MouseMsg:
 		return w, w.mouse(msg)
 	case tea.KeyPressMsg:
-		w.held = nil
+		w.held, w.selecting, w.note = nil, nil, ""
 		switch {
 		case w.help: // any key closes it
 			w.help = false
@@ -926,9 +935,15 @@ func (w *workspace) mouse(msg tea.MouseMsg) tea.Cmd {
 	if w.dragMouse(msg) {
 		return nil
 	}
+	if cmd, taken := w.selectMouse(msg); taken {
+		return cmd
+	}
 	// The mouse moving on its own only lights what it is over.
 	if _, motion := msg.(tea.MouseMotionMsg); motion && m.Button == tea.MouseNone {
 		return nil
+	}
+	if click {
+		w.note = ""
 	}
 	if w.help {
 		if click {
@@ -1043,8 +1058,8 @@ func (w *workspace) barClick(p *project, x int, button tea.MouseButton) tea.Cmd 
 	return nil
 }
 
-// paneMouse acts on the terminals: a click goes into one, or closes it, and
-// what happens over its screen is passed on.
+// paneMouse acts on the terminals: a click goes into one, or closes it, a drag
+// may select its text, and what else happens over its screen is passed on.
 func (w *workspace) paneMouse(p *project, msg tea.MouseMsg) {
 	m := msg.Mouse()
 	t := p.current()
@@ -1062,6 +1077,10 @@ func (w *workspace) paneMouse(p *project, msg tea.MouseMsg) {
 			t.focus, w.typing = i, true
 		}
 		screen := inside(box)
+		if click && m.Button == tea.MouseLeft && screen.has(m.X, m.Y) && selectable(t.terms[i]) {
+			w.selecting = startSelection(t.terms[i], screen, m.X, m.Y)
+			return
+		}
 		pane, ok := t.terms[i].pane.(mousePane)
 		// Only the wheel reaches a terminal the keys do not go to.
 		if !ok || !screen.has(m.X, m.Y) || !(wheel || w.typing && i == t.focus) {
