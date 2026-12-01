@@ -82,7 +82,7 @@ func TestPaneFollowsTheAgentsFolder(t *testing.T) {
 		}
 	})
 	if runtime.GOOS != "windows" {
-		p.Paste("(cd '" + agentDir + "' && exec '" + codex + "' " + only + ")\r")
+		enter(p, "(cd '"+agentDir+"' && exec '"+codex+"' "+only+")")
 	}
 
 	var at, command string
