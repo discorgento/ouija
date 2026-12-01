@@ -125,10 +125,20 @@ func TestDragAndTheProgramsMouse(t *testing.T) {
 	}
 }
 
-func TestCopySaysWhenTheSystemCannot(t *testing.T) {
-	w, _, _ := selecting(t, "", "text", false)
-	w.Update(copiedMsg{errors.New("no tool")})
-	shows(t, w, "wl-clipboard")
+// With no clipboard tool, a terminal that may not copy gets a hint; one that
+// does is left to it.
+func TestCopySaysWhenItMayNotPaste(t *testing.T) {
+	for _, copies := range []bool{false, true} {
+		w, _, screen := selecting(t, "", "text", false)
+		w.copies = copies
+		dragOver(w, screen, cell{0, 0}, cell{3, 0})
+		w.Update(copiedMsg{errors.New("no tool")})
+		if copies {
+			shows(t, w, "copied 1 line")
+		} else {
+			shows(t, w, "wl-clipboard")
+		}
+	}
 }
 
 func TestSelectionEnds(t *testing.T) {

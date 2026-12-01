@@ -185,6 +185,7 @@ type workspace struct {
 	note          string // what was just done, on the status line until the next key or click
 	// clipboard writes to the system's clipboard; nil leaves it to the terminal.
 	clipboard func(string) error
+	copies    bool    // the terminal is known to take what is copied through it
 	typing    bool    // keys go to the focused terminal of the selected project
 	collapsed bool    // the sidebar is hidden
 	dialog    *dialog // the question that waits for an answer, if any
@@ -714,7 +715,7 @@ func (w *workspace) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case checkDueMsg:
 		return w, w.checkIfDue(msg.seq)
 	case copiedMsg:
-		if msg.err != nil {
+		if msg.err != nil && !w.copies {
 			w.note = "to paste, you may need wl-clipboard or xclip"
 		}
 	case tea.FocusMsg:
