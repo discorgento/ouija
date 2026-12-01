@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.12.0](https://github.com/discorgento/ouija/compare/v0.11.0...v0.12.0) (2026-12-01)
+
+
+### Features
+
+* **workspace:** pin projects and tabs ([#57](https://github.com/discorgento/ouija/issues/57)) ([c4fb39d](https://github.com/discorgento/ouija/commit/c4fb39df8062baf9c9ff8c68ce498fd90156d30b))
+* **workspace:** start agents from the welcome screen and bring back closed tabs ([#58](https://github.com/discorgento/ouija/issues/58)) ([847405d](https://github.com/discorgento/ouija/commit/847405d33b60055543ed26f330aa0f7b48eedabb))
+
 ## [0.11.0](https://github.com/discorgento/ouija/compare/v0.10.1...v0.11.0) (2026-12-01)
 
 
