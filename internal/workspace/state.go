@@ -29,12 +29,14 @@ type savedState struct {
 
 type savedProject struct {
 	Name   string     `json:"name,omitempty"`
+	Pinned bool       `json:"pinned,omitempty"`
 	Active int        `json:"active,omitempty"`
 	Tabs   []savedTab `json:"tabs"`
 }
 
 type savedTab struct {
 	Name    string   `json:"name,omitempty"`
+	Pinned  bool     `json:"pinned,omitempty"`
 	Focus   int      `json:"focus,omitempty"`
 	Folders []string `json:"folders"` // one for each terminal
 	// Names says that the first folder names the project, though its tab is no
@@ -107,7 +109,7 @@ func (w *workspace) wake() {
 
 // savedTabOf is t as it is saved: its folders and the agents to start again.
 func savedTabOf(t *tab) savedTab {
-	tab := savedTab{Name: t.title, Focus: t.focus}
+	tab := savedTab{Name: t.title, Pinned: t.pinned, Focus: t.focus}
 	var agents []savedAgent
 	for _, term := range t.terms {
 		tab.Folders = append(tab.Folders, term.dir)
@@ -122,7 +124,7 @@ func savedTabOf(t *tab) savedTab {
 // restoredTab is the tab that st saved, asleep, or nil with no terminal to give
 // it. first is its first terminal, if it has one at the first folder.
 func restoredTab(st savedTab) (t *tab, first *terminal) {
-	t = &tab{title: cleanTitle(st.Name)}
+	t = &tab{title: cleanTitle(st.Name), pinned: st.Pinned}
 	for i, dir := range st.Folders {
 		if !filepath.IsAbs(dir) || len(t.terms) >= maxPanes {
 			continue
@@ -148,7 +150,7 @@ func (w *workspace) snapshot() savedState {
 	s := savedState{Version: stateVersion, Collapsed: w.collapsed, Selected: w.cursor,
 		Projects: []savedProject{}}
 	for _, p := range w.projects {
-		saved := savedProject{Name: p.title, Active: p.active}
+		saved := savedProject{Name: p.title, Pinned: p.pinned, Active: p.active}
 		for _, t := range p.tabs {
 			tab := savedTabOf(t)
 			tab.Names = t != p.tabs[0] && t.terms[0] == p.named
@@ -197,7 +199,7 @@ func (w *workspace) restore() {
 	}
 	w.saved, w.collapsed = data, s.Collapsed
 	for _, saved := range s.Projects {
-		p := &project{title: cleanTitle(saved.Name)}
+		p := &project{title: cleanTitle(saved.Name), pinned: saved.Pinned}
 		for _, st := range saved.Tabs {
 			if t, first := restoredTab(st); t != nil {
 				if st.Names {
@@ -208,8 +210,24 @@ func (w *workspace) restore() {
 		}
 		if len(p.tabs) > 0 {
 			p.active = max(min(saved.Active, len(p.tabs)-1), 0)
+			// A file edited by hand may not have the pinned ones first.
+			active := p.current()
+			slices.SortStableFunc(p.tabs, func(a, b *tab) int { return b2i(b.pinned) - b2i(a.pinned) })
+			p.active = slices.Index(p.tabs, active)
 			w.projects = append(w.projects, p)
 		}
 	}
 	w.cursor = max(min(s.Selected, len(w.projects)), 0)
+	selected := w.selected()
+	slices.SortStableFunc(w.projects, func(a, b *project) int { return b2i(b.pinned) - b2i(a.pinned) })
+	if selected != nil {
+		w.cursor = slices.Index(w.projects, selected) + 1
+	}
+}
+
+func b2i(b bool) int {
+	if b {
+		return 1
+	}
+	return 0
 }

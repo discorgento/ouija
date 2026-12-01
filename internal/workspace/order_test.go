@@ -141,6 +141,7 @@ func TestDragScrollsTheProjects(t *testing.T) {
 
 func TestDragMovesATab(t *testing.T) {
 	w, opened := testWorkspace()
+	w.Update(tea.WindowSizeMsg{Width: 130, Height: 30}) // room for each tab's buttons
 	// A narrow one among wide ones.
 	p := withTabs(w, opened, "a", "bbbbbbbbbbbbbbbb", "cccccccc")
 	a, b := labelAt(t, w, 0), labelAt(t, w, 1)

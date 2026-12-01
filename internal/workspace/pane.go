@@ -62,6 +62,11 @@ type Pane struct {
 	// back is how many lines up the screen is scrolled, when the scrollback
 	// had length lines. Both belong to whoever draws and types.
 	back, length int
+
+	// The program is told the size once it has stopped changing: see Resize.
+	sizeMu       sync.Mutex
+	sizeTimer    *time.Timer
+	sizeW, sizeH int // the last size the program was given
 }
 
 // StartPane starts argv in dir on a w×h terminal. changed is signalled
@@ -90,7 +95,7 @@ func StartPane(argv []string, dir string, w, h int, changed chan<- struct{}) (*P
 	}
 	pane := &Pane{Title: strings.Join(argv, " "), cmd: cmd, pty: p,
 		emu: vt.NewSafeEmulator(w, h), done: make(chan struct{}),
-		outputDone: make(chan struct{}), inputDone: make(chan struct{})}
+		outputDone: make(chan struct{}), inputDone: make(chan struct{}), sizeW: w, sizeH: h}
 
 	// Set before anything is written: the emulator calls these from Write.
 	pane.emu.SetCallbacks(vt.Callbacks{
@@ -163,10 +168,29 @@ func StartPane(argv []string, dir string, w, h int, changed chan<- struct{}) (*P
 	return pane, nil
 }
 
-// Resize changes the size of the emulator and of the terminal.
+// resizeDelay is how long the size must hold still before the program is told.
+const resizeDelay = 150 * time.Millisecond
+
+// Resize changes the size of the emulator at once, so that the screen fits its
+// place, and tells the program once the size has held still for resizeDelay.
+// While a window is dragged it takes many sizes in a row, and a program that
+// hears each one draws its text again at widths that are gone a moment later.
+// It is not told of a size it already has.
 func (p *Pane) Resize(w, h int) {
 	p.emu.Resize(w, h)
-	_ = p.pty.Resize(w, h) // fails only once the terminal is gone
+	p.sizeMu.Lock()
+	defer p.sizeMu.Unlock()
+	if p.sizeTimer != nil {
+		p.sizeTimer.Stop()
+	}
+	p.sizeTimer = time.AfterFunc(resizeDelay, func() {
+		p.sizeMu.Lock()
+		defer p.sizeMu.Unlock()
+		if w != p.sizeW || h != p.sizeH {
+			p.sizeW, p.sizeH = w, h
+			_ = p.pty.Resize(w, h) // fails only once the terminal is gone
+		}
+	})
 }
 
 // SendKey types a key into the program.
@@ -316,6 +340,11 @@ func (p *Pane) Exited() bool {
 // Close kills the process if it still runs and frees the terminal.
 func (p *Pane) Close() {
 	p.closeOnce.Do(func() {
+		p.sizeMu.Lock()
+		if p.sizeTimer != nil {
+			p.sizeTimer.Stop()
+		}
+		p.sizeMu.Unlock()
 		if !p.Exited() && p.cmd.Process != nil {
 			_ = p.cmd.Process.Kill()
 			wait(p.done, closeTimeout+drainTimeout)
