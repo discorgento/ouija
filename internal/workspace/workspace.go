@@ -26,6 +26,7 @@ var agentNames = []string{"claude", "opencode", "codex", "ouija", "gemini", "aid
 // terminal is a shell, and whatever the user runs in it.
 type terminal struct {
 	dir     string // where the shell was last seen
+	located bool   // dir is where its program is, not only where it started
 	command string // what it runs in the foreground
 	pane    paneView
 
@@ -1035,15 +1036,17 @@ func (w *workspace) locate() {
 			continue
 		}
 		dir, command := l.Location()
-		if dir != "" {
-			t.dir = dir // an ended terminal keeps its last one
-		}
 		if command != t.command {
 			t.forget()
+			t.located = false
+		}
+		if dir != "" {
+			t.dir, t.located = dir, true // an ended terminal keeps its last one
 		}
 		t.command = command
 		if t.reopen != nil && isAgent(t) && t.command == t.reopen.Name {
-			t.record, t.reopen = *t.reopen, nil // it is back
+			// It is back, in the folder it was saved with.
+			t.record, t.reopen, t.located = *t.reopen, nil, true
 		}
 	}
 }

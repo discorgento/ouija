@@ -74,12 +74,17 @@ func asleep(t *terminal) bool {
 
 // open starts a shell for a terminal that was asleep, to fill box.
 func (w *workspace) open(t *terminal, box Rect) {
-	// The folder may be gone since.
-	if info, err := os.Stat(t.dir); err != nil || !info.IsDir() {
-		t.dir = w.dir
+	// The folder may be gone since. What ran there is not for another one.
+	if !isDir(t.dir) {
+		t.dir, t.reopen = w.dir, nil
 	}
 	width, height := inside(box).size()
 	t.pane = w.start(w.shell, t.dir, width, height, w.changed)
+}
+
+func isDir(path string) bool {
+	info, err := os.Stat(path)
+	return err == nil && info.IsDir()
 }
 
 // wake opens a terminal for each asleep one of the tab the user went into.

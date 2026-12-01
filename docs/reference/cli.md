@@ -15,9 +15,10 @@ On a terminal, opens the workspace. When piped or scripted, it prints the help,
 like `ouija help`. The chat is `ouija chat`.
 
 The projects of the last run come back with their tabs, folders and the names
-you gave them. The agents that ran in them are started again, resuming their
-conversations where they can ([which command](../how-to/workspace.md#come-back-later));
-the other terminals open only when you go in. All this is saved in
+you gave them. The agents that ran in them are started again where ouija knows
+their folder, resuming their conversations where they can
+([which command, and where](../how-to/workspace.md#come-back-later)); the other
+terminals open only when you go in. All this is saved in
 `$XDG_STATE_HOME/ouija/workspace.json` (default
 `~/.local/state/ouija/workspace.json`, mode 0600). Only one workspace is open at
 a time, held by `workspace.json.lock` beside it: a second `ouija` says so and

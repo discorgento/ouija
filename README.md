@@ -47,7 +47,7 @@ setup: your agents keep their own logins.
   whether it is idle, working, done, stuck on an error or waiting for you, with a
   sound when it stops. `a` jumps to the one that needs you.
 - **Comes back as you left it.** Projects, tabs and folders are restored, and
-  your agents start again in the conversations they were in.
+  on Linux your agents start again in the conversations they were in.
 - **Mouse and keyboard.** Click tabs, buttons and `×`; switch tab or project with
   `Alt+Shift+arrows` without leaving the agent.
 - **A real terminal.** Colors, scrollback with the wheel, paste, `Shift+Enter`,
@@ -113,7 +113,8 @@ The full guide: [Use the workspace](docs/how-to/workspace.md).
   run; a task they were in the middle of, and other programs, are not.
 - **Agent states are read from the screen**, so they can be wrong.
 - **Linux is where it is tested.** The workspace on macOS and Windows is untried
-  with real agents, and naming projects after the folder you go to needs Linux.
+  with real agents. Naming projects after the folder you go to needs Linux, and
+  so does starting agents again, except `claude` on macOS.
 
 ## Optional: ouija's own harness
 

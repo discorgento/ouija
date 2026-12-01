@@ -113,19 +113,19 @@ func (w *workspace) noteSessions(atOnce bool) {
 			t.record = a
 			// Where the folder is not followed, the record says it.
 			if runtime.GOOS != "linux" && filepath.IsAbs(folder) {
-				t.dir = folder
+				t.dir, t.located = folder, true
 			}
 		}
 	}
 }
 
-// agentOf is the agent to start again in t, if any: the one it runs, or the one
-// that is still on its way back.
+// agentOf is the agent to start again in t, if any: the one it runs, where its
+// folder is known, or the one that is still on its way back.
 func agentOf(t *terminal) savedAgent {
 	switch {
 	case t.reopen != nil:
 		return *t.reopen
-	case !isAgent(t):
+	case !isAgent(t) || !t.located: // started elsewhere, it would resume another's work
 		return savedAgent{}
 	case t.record.Name == t.command:
 		return t.record
@@ -134,13 +134,14 @@ func agentOf(t *terminal) savedAgent {
 }
 
 // reopen starts again the agents of the terminals restored with one, in sight or
-// not. The others stay asleep until the user goes in.
+// not. The others stay asleep until the user goes in, as do those whose folder is
+// gone: it may be back by the next run.
 func (w *workspace) reopen() {
 	for _, p := range w.projects {
 		for _, t := range p.tabs {
 			boxes := w.boxes(t)
 			for i, term := range t.terms {
-				if !asleep(term) || term.reopen == nil {
+				if !asleep(term) || term.reopen == nil || !isDir(term.dir) {
 					continue
 				}
 				w.open(term, boxes[i])

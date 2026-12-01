@@ -117,6 +117,63 @@ func TestQuittingKeepsTheAgents(t *testing.T) {
 	}
 }
 
+// An agent whose folder is gone is not started somewhere else.
+func TestNoAgentComesBackToAnotherFolder(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "workspace.json")
+	gone := filepath.Join(t.TempDir(), "gone")
+	write(t, path, `{"version":1,"projects":[{"tabs":[{"folders":["`+filepath.ToSlash(gone)+
+		`"],"agents":[{"name":"codex"}]}]}]}`)
+	w, opened := savedWorkspace(path, t.TempDir())
+	w.restore()
+	w.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
+	if len(*opened) != 0 {
+		t.Fatalf("started in %q", (*opened)[0].startDir)
+	}
+	// It waits for the folder to be back.
+	w.close()
+	w, opened = savedWorkspace(path, t.TempDir())
+	w.restore()
+	if err := os.MkdirAll(gone, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	w.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
+	if len(*opened) != 1 || !slices.Equal((*opened)[0].pastes, []string{"codex resume --last"}) {
+		t.Fatalf("%d came back with the folder", len(*opened))
+	}
+	// Going in without it opens a shell elsewhere, with nothing typed into it.
+	w.close()
+	if err := os.Remove(gone); err != nil {
+		t.Fatal(err)
+	}
+	w, opened = savedWorkspace(path, t.TempDir())
+	w.restore()
+	w.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
+	press(w, keyDown, keyEnter)
+	if len(*opened) != 1 || (*opened)[0].startDir != startDir || len((*opened)[0].pastes) != 0 {
+		t.Fatalf("%d opened", len(*opened))
+	}
+}
+
+// Where the folder of a terminal is not followed, as on macOS and Windows, an
+// agent that does not tell it is not started again: it could be anywhere.
+func TestNoAgentComesBackWithoutItsFolder(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "workspace.json")
+	w, opened := savedWorkspace(path, t.TempDir())
+	w.dir = t.TempDir()
+	w.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
+	press(w, keyEnter, keyCtrlQ)
+	(*opened)[0].dir, (*opened)[0].command = "", "codex"
+	w.View()
+	w.close()
+
+	w, opened = savedWorkspace(path, t.TempDir())
+	w.restore()
+	w.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
+	if len(*opened) != 0 {
+		t.Fatalf("started in %q", (*opened)[0].startDir)
+	}
+}
+
 // The saved file only chooses among the known commands.
 func TestOnlyKnownCommandsAreTyped(t *testing.T) {
 	for _, c := range []struct {

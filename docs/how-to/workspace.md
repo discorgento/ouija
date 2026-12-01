@@ -168,6 +168,13 @@ folder resume the same, latest, conversation. The commands for agents other than
 `claude`, `opencode` and `ouija` come from their documentation and have not been
 tried.
 
+An agent is started again only in the folder it ran in. On macOS ouija knows
+that folder for `claude` alone, and on Windows for none, so the others are not
+started again there. If a folder is gone, its terminal comes back asleep, and the
+agent starts on a later run once the folder is back. Going into that terminal
+before then opens a shell in the directory ouija started in, and forgets the
+agent.
+
 The other terminals come back **asleep**: each opens only when you go into its
 tab, in the folder it was in. Other programs are not restarted.
 
@@ -182,7 +189,8 @@ in the [CLI reference](../reference/cli.md#ouija).
 - **No sandbox.** The programs run with your own permissions. See
   [Security](../explanation/security.md#the-workspace-is-not-confined).
 - **Following folders is Linux only.** Elsewhere, projects keep the starting
-  folder.
+  folder, apart from where `claude` on macOS tells its own, and
+  [agents may not come back](#come-back-later).
 - **Agents on macOS and Windows are untried.** ouija looks for them there too,
   but only Linux has been used with real agents. Windows does not say which
   program is in the foreground, so one left in the background is listed too.
