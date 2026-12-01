@@ -79,10 +79,10 @@ Open more with **+** (a tab), **split** (side by side) or another project. Press
 
 An ouija installed from a release keeps itself on the latest one: it looks when
 the workspace opens and every few hours after, installs the new version in the
-background and shows **ready: press u** in the sidebar. Installing touches
-nothing that runs: the new version applies when you press `u` (or click the
-notice), which asks first, or the next time you start ouija. On Windows, quit and
-open ouija again.
+background and shows an **Update ready** card at the foot of the sidebar.
+Installing touches nothing that runs: the new version applies when you press `u`
+(or click the card), which shows what is new and asks first, or the next time you
+start ouija. On Windows, quit and open ouija again.
 
 ```sh
 ouija update           # install the latest release now
@@ -119,7 +119,7 @@ project never touches your files.
 | `b` (menu) | `«` / `»` | Hide or show the sidebar |
 | `z` (menu) or `Alt+Shift+Z` | | Zoom a terminal of a split tab |
 | `Shift+↑` / `↓` (menu) | | Move the project |
-| `u` (menu) | the update notice | Restart into a new version, once installed |
+| `u` (menu) | the update card | Restart into a new version, once installed |
 | `?` (menu) | | Every key |
 | | wheel | Scroll back through the output |
 | | `Shift` + drag | Select text (most terminals) |

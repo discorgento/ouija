@@ -2,12 +2,17 @@ package workspace
 
 import (
 	"fmt"
+	"strings"
 	"time"
 
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/discorgento/ouija/internal/termsafe"
 	"github.com/discorgento/ouija/internal/update"
 )
+
+// maxChanges is how many changes of a new version the question lists.
+const maxChanges = 4
 
 // updateMsg is what a look for a new release found, and when to look again.
 type updateMsg struct {
@@ -76,15 +81,58 @@ func (w *workspace) askRestart() tea.Cmd {
 	if n == 0 {
 		return restart()
 	}
-	w.dialog = &dialog{
+	d := &dialog{
 		title: "Restart into ouija " + w.newer.Version + "?",
 		body: []string{
 			fmt.Sprintf("Ends %s and what runs there.", count(n)),
 			"Agents come back in their conversations;",
 			"work under way and other programs do not.",
 		},
-		action: "Restart",
-		act:    restart,
+		warning: busyWarning(w.terms()),
+		action:  "Restart",
+		act:     restart,
+	}
+	w.dialog = d
+	// What is new goes first, where the screen has the height for it.
+	if news := whatIsNew(w.newer.Notes); len(news) > 0 {
+		short := d.body
+		d.body = append(news, short...)
+		if box, _, _ := w.dialogLayout(); box.H > w.height {
+			d.body = short
+		}
 	}
 	return nil
+}
+
+// whatIsNew is the lines that tell the changes of notes, a change a line.
+func whatIsNew(notes string) []string {
+	if notes == "" {
+		return nil
+	}
+	changes := strings.Split(notes, "\n")
+	lines := []string{"What's new:"}
+	for _, c := range changes[:min(len(changes), maxChanges)] {
+		lines = append(lines, "• "+termsafe.Clean(c))
+	}
+	if more := len(changes) - maxChanges; more > 0 {
+		lines = append(lines, fmt.Sprintf("  and %d more", more))
+	}
+	return append(lines, "")
+}
+
+// busyWarning says how many agents of terms a restart would cut off, or "".
+func busyWarning(terms []*terminal) string {
+	busy := 0
+	for _, t := range terms {
+		if isAgent(t) && (t.shown() == stateWorking || t.shown() == stateWaiting) {
+			busy++
+		}
+	}
+	switch busy {
+	case 0:
+		return ""
+	case 1:
+		return "! 1 agent is busy: restarting stops it."
+	}
+	return fmt.Sprintf("! %d agents are busy: restarting stops them.", busy)
 }

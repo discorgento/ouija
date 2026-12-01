@@ -8,12 +8,16 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/discorgento/ouija/internal/update"
+	"github.com/discorgento/ouija/internal/version"
 )
 
 var keyU = tea.KeyPressMsg{Code: 'u', Text: "u"}
 
 // installed is a look that found a version installed.
 var installed = updateMsg{update.Status{Version: "9.0.0", Installed: true}, time.Hour}
+
+// resize gives w a screen that high.
+func resize(w *workspace, height int) { w.Update(tea.WindowSizeMsg{Width: 100, Height: height}) }
 
 func TestWorkspaceTellsAboutANewVersion(t *testing.T) {
 	w, _ := testWorkspace()
@@ -28,21 +32,50 @@ func TestWorkspaceTellsAboutANewVersion(t *testing.T) {
 	if _, next := w.Update(msg); next == nil {
 		t.Fatal("the next look was not scheduled")
 	}
-	shows(t, w, "9.0.0 out: ouija update")
+	shows(t, w, "New version", "v"+version.Version+" → v9.0.0", "run ouija update")
 
 	w.Update(installed) // where ouija cannot restart itself
-	shows(t, w, "9.0.0 ready: restart")
+	shows(t, w, "Update ready", "quit and open ouija again")
 
 	w.Update(updateMsg{next: time.Hour}) // a look that found nothing
-	shows(t, w, "9.0.0 ready: restart")
+	shows(t, w, "Update ready")
 
-	// The hidden sidebar leaves it to the status line.
+	// A short sidebar has room for a line only.
+	resize(w, updateCardFrom-1)
+	shows(t, w, "↑ 9.0.0 ready: restart")
+	if _, y := find(t, w, "9.0.0 ready"); y != noteRow {
+		t.Fatalf("the line is at row %d; want %d", y, noteRow)
+	}
+
+	// A hidden one leaves a mark on its button, and the rest to the status line.
 	press(w, tea.KeyPressMsg{Code: 'b', Text: "b"})
-	shows(t, w, "9.0.0 ready: restart")
+	shows(t, w, "» ↑", "9.0.0 ready: restart")
 
 	if _, again := w.Update(checkDueMsg{}); again == nil {
 		t.Fatal("the due look did not start")
 	}
+}
+
+func TestWorkspaceUpdateCardLeavesRoomForTheRest(t *testing.T) {
+	w, panes := testWorkspace()
+	w.restartable = true
+	resize(w, updateCardFrom)
+	for range 4 {
+		w.newProject()
+	}
+	for _, p := range *panes {
+		p.command = "claude"
+	}
+	w.locate()
+	w.Update(installed)
+	card := w.updatePlace()
+	if card.H != updateRows || card.Y+card.H != updateCardFrom {
+		t.Fatalf("card at %+v; want at the foot", card)
+	}
+	if s := w.sidebarRows(); s.agentTop+s.agents >= card.Y {
+		t.Fatalf("the agents list, to row %d, runs into the card at %d", s.agentTop+s.agents, card.Y)
+	}
+	shows(t, w, "AGENTS", "claude", "Update ready", "↻ Restart  ctrl+q u")
 }
 
 func TestWorkspaceRestartsOnlyIntoAnInstalledVersion(t *testing.T) {
@@ -64,7 +97,7 @@ func TestWorkspaceRestartsAtOnceWithNothingRunning(t *testing.T) {
 	w, _ := testWorkspace()
 	w.restartable = true
 	w.Update(installed)
-	shows(t, w, "9.0.0 ready: press u")
+	shows(t, w, "Update ready", "↻ Restart  u")
 	if !press(w, keyU) || !w.restarting {
 		t.Fatal("u did not quit to restart")
 	}
@@ -77,7 +110,7 @@ func TestWorkspaceAsksBeforeRestarting(t *testing.T) {
 	w.Update(installed)
 
 	// In a terminal the key is the program's.
-	shows(t, w, "9.0.0 ready: ctrl+q u")
+	shows(t, w, "↻ Restart  ctrl+q u")
 	if press(w, keyU) || w.dialog != nil {
 		t.Fatal("u in a terminal did not reach it alone")
 	}
@@ -91,12 +124,56 @@ func TestWorkspaceAsksBeforeRestarting(t *testing.T) {
 		t.Fatal("Cancel is not the selected button")
 	}
 
-	// The notice can be clicked too.
-	_, y := find(t, w, "9.0.0 ready")
-	if y != noteRow || click(w, 6, y) || w.dialog == nil {
-		t.Fatalf("a click on the notice, at row %d, did not ask", y)
+	// The card can be clicked too, anywhere on it.
+	if clickOn(t, w, "Update ready", 0) || w.dialog == nil {
+		t.Fatal("a click on the card did not ask")
 	}
 	if !press(w, tea.KeyPressMsg{Code: 'y', Text: "y"}) || !w.restarting || (*panes)[0].closed == 0 {
 		t.Fatal("y did not end the terminals and quit to restart")
+	}
+}
+
+func TestWorkspaceRestartTellsWhatIsNewAndWhoIsBusy(t *testing.T) {
+	w, panes := testWorkspace()
+	w.restartable = true
+	w.newProject()
+	(*panes)[0].command = "claude"
+	w.locate()
+	w.terms()[0].state = stateWorking
+	w.typing = false
+	w.Update(updateMsg{update.Status{Version: "9.0.0", Installed: true,
+		Notes: "one\ntwo\nthree\nfour\nfive\nsix"}, time.Hour})
+
+	press(w, keyU)
+	shows(t, w, "What's new:", "• one", "• four", "and 2 more", "1 agent is busy", "Restart (y)")
+	if strings.Contains(text(w), "• five") {
+		t.Error("more changes are listed than there is room for")
+	}
+	press(w, keyEsc)
+
+	// A short screen keeps the question and its buttons.
+	resize(w, 16)
+	press(w, keyU)
+	shows(t, w, "Ends 1 terminal", "1 agent is busy", "Restart (y)")
+	if strings.Contains(text(w), "What's new") {
+		t.Error("the changes push the buttons off a short screen")
+	}
+}
+
+func TestBusyWarning(t *testing.T) {
+	w, panes := testWorkspace()
+	w.newProject()
+	w.split(w.projects[0])
+	for _, p := range *panes {
+		p.command = "claude"
+	}
+	w.locate()
+	terms := w.terms()
+	if got := busyWarning(terms); got != "" {
+		t.Errorf("idle agents: %q", got)
+	}
+	terms[0].state, terms[1].state = stateWorking, stateWaiting
+	if got := busyWarning(terms); !strings.Contains(got, "2 agents are busy") {
+		t.Errorf("two busy: %q", got)
 	}
 }

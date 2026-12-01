@@ -969,7 +969,7 @@ func (w *workspace) sidebarMouse(msg tea.MouseMsg) tea.Cmd {
 	switch {
 	case m.Y == logoRow && m.X >= side.W-closeWidth-1:
 		w.toggleSidebar()
-	case m.Y == noteRow && w.canApply():
+	case w.canApply() && w.updatePlace().has(m.X, m.Y):
 		return w.askRestart()
 	case m.Y == buttonRow:
 		w.newProject()

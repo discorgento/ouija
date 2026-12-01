@@ -22,10 +22,14 @@ import (
 
 const (
 	// The sidebar's rows.
-	logoRow   = 1
-	noteRow   = 2 // what there is to tell about a new version
-	buttonRow = 3
-	listRow   = 6
+	logoRow = 1
+	// What there is to tell about a new version takes a card at the foot of a
+	// sidebar at least updateCardFrom rows high, and else the line under the logo.
+	noteRow        = 2
+	updateRows     = 5
+	updateCardFrom = 24
+	buttonRow      = 3
+	listRow        = 6
 	// A project takes the top of its border, its name and its branch. The bottom
 	// of the border goes over the top of the next one.
 	cardRows = 3
@@ -130,6 +134,7 @@ type dialog struct {
 	action   string // the label of the button that goes ahead
 	onAction bool   // that button is selected, rather than Cancel
 	act      func() tea.Cmd
+	warning  string // a line after the body that must not be missed
 }
 
 // button is the label of the button that goes ahead, with its key.
@@ -200,6 +205,9 @@ func (w *workspace) boxes(t *tab) []Rect {
 // which the sidebar would have told.
 func (w *workspace) expander() string {
 	s := paint(theme.Silver).Render(" » ")
+	if w.newer.Version != "" {
+		s += paint(softGreen).Bold(true).Render("↑ ")
+	}
 	if n := w.waiting(); n > 0 {
 		s += paint(theme.Amber).Bold(true).Render(fmt.Sprintf("! %d ", n))
 	}
@@ -316,6 +324,9 @@ type sidebarPlan struct {
 
 func (w *workspace) sidebarRows() sidebarPlan {
 	height := w.layout().side.H
+	if card := w.updatePlace(); card.H == updateRows {
+		height -= card.H
+	}
 	lines := w.agentLines()
 	total := len(lines)
 	var s sidebarPlan
@@ -366,13 +377,6 @@ func (w *workspace) sidebar(width, height int) []string {
 		hide = paint(theme.Pink).Bold(true)
 	}
 	set(logoRow, line(ansi.Truncate(title, room, "…"), room, nil)+hide.Render(" « "))
-	if note := w.updateNote(); note != "" {
-		style := paint(softGreen)
-		if w.canApply() && w.hovered(Rect{0, noteRow, width, 1}) {
-			style = paint(theme.Bright).Bold(true) // it can be clicked
-		}
-		set(noteRow, "    "+style.Render(ansi.Truncate("↑ "+note, max(width-5, 0), "…")))
-	}
 
 	fg, bg := theme.Lavender, color.Color(highlight)
 	if w.cursor == 0 || w.hovered(Rect{0, buttonRow, width, 1}) {
@@ -429,7 +433,77 @@ func (w *workspace) sidebar(width, height int) []string {
 			}
 		}
 	}
+	switch place := w.updatePlace(); place.H {
+	case 1:
+		style := paint(softGreen)
+		if w.canApply() && w.hovered(place) {
+			style = paint(theme.Bright).Bold(true) // it can be clicked
+		}
+		set(place.Y, "    "+style.Render(ansi.Truncate("↑ "+w.updateNote(), max(width-5, 0), "…")))
+	case updateRows:
+		for i, s := range w.updateCard(place) {
+			set(place.Y+i, s)
+		}
+	}
 	return rows
+}
+
+// updatePlace is where the sidebar tells about a new version, or nowhere.
+func (w *workspace) updatePlace() Rect {
+	side := w.layout().side
+	switch {
+	case w.newer.Version == "" || side.W == 0:
+		return Rect{}
+	case side.H >= updateCardFrom:
+		return Rect{0, side.H - updateRows, side.W, updateRows}
+	}
+	return Rect{0, noteRow, side.W, 1}
+}
+
+// updateCard draws the card of a new version: what it is, from which version to
+// which, and what to do. Once installed it is a button, where ouija can restart.
+func (w *workspace) updateCard(place Rect) []string {
+	inner := max(place.W-4, 0)
+	hover := w.canApply() && w.hovered(place)
+	edge, title := paint(theme.Lavender), "↑ New version"
+	if w.newer.Installed {
+		edge, title = paint(softGreen), "✦ Update ready"
+	}
+	if hover {
+		edge = paint(theme.Bright)
+	}
+	room := max(inner-2, 0) // with a space at each side
+	var action string
+	switch {
+	case w.canApply():
+		label := "↻ Restart  u"
+		if w.typing {
+			label = "↻ Restart  ctrl+q u" // in a terminal the keys are its own
+		}
+		label = ansi.Truncate(label, max(room-2, 0), "…")
+		pad := max(room-ansi.StringWidth(label), 0)
+		bg := color.Color(highlight)
+		if hover {
+			bg = theme.Purple
+		}
+		action = w.pill(" "+strings.Repeat(" ", max(pad/2-1, 0))+label+strings.Repeat(" ", max(pad-pad/2-1, 0))+" ", theme.Bright, bg)
+	case w.newer.Installed:
+		action = paint(theme.Gray).Render("quit and open ouija again")
+	default:
+		action = paint(theme.Gray).Render("run ") + paint(theme.Lavender).Bold(true).Render("ouija update")
+	}
+	row := func(s string) string {
+		return " " + edge.Render("│") + line(" "+s, inner, nil) + edge.Render("│")
+	}
+	versions := paint(theme.Muted).Render("v"+version.Version+" → ") +
+		paint(softGreen).Bold(true).Render("v"+w.newer.Version)
+	return []string{
+		" " + edge.Render("╭"+strings.Repeat("─", inner)+"╮"),
+		row(paint(theme.Bright).Bold(true).Render(title)),
+		row(versions),
+		row(action),
+		" " + edge.Render("╰"+strings.Repeat("─", inner)+"╯"),
+	}
 }
 
 // card is the project at index n, in a sidebar of that width: its name with the
@@ -898,6 +972,9 @@ func (w *workspace) dialogLayout() (box, yes, no Rect) {
 	if w.dialog.input != nil {
 		height++
 	}
+	if w.dialog.warning != "" {
+		height++
+	}
 	box = Rect{(max(w.width, 0) - width) / 2, max((w.height-height)/2, 0), width, height}
 	y := box.Y + height - 3
 	yes = Rect{box.X + 3, y, ansi.StringWidth(w.dialog.button()) + 2, 1}
@@ -950,6 +1027,9 @@ func (w *workspace) overlayDialog(rows []string) {
 	}
 	for _, s := range d.body {
 		content = append(content, text(paint(theme.Silver), s))
+	}
+	if d.warning != "" {
+		content = append(content, text(paint(theme.Amber).Bold(true), d.warning))
 	}
 	content = append(content, "",
 		"  "+button(d.button(), d.onAction || w.hovered(yes), accent, resting)+
