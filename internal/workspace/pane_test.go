@@ -336,3 +336,24 @@ func TestStartPaneMissingCommand(t *testing.T) {
 		}
 	}
 }
+
+// A window dragged to a size takes many in a row: the program hears only the one
+// that holds still, and not at all a size it already had.
+func TestPaneResizeTellsTheProgramOnce(t *testing.T) {
+	p := startPane(t, "bash", "-c", `trap 'echo size $(stty size)' WINCH; echo ready; while :; do sleep 0.05; done`)
+	waitScreen(t, p, contains("ready"))
+	for w := 60; w <= 100; w += 10 {
+		p.Resize(w, 30)
+		time.Sleep(10 * time.Millisecond)
+	}
+	waitScreen(t, p, contains("size 30 100"))
+	time.Sleep(3 * resizeDelay) // room for a size that would come late
+	if n := strings.Count(screen(p), "size "); n != 1 {
+		t.Errorf("the program heard %d sizes:\n%s", n, screen(p))
+	}
+	p.Resize(100, 30) // the same
+	time.Sleep(3 * resizeDelay)
+	if n := strings.Count(screen(p), "size "); n != 1 {
+		t.Errorf("a size it had was told again:\n%s", screen(p))
+	}
+}
