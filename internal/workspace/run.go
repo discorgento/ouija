@@ -2,33 +2,55 @@ package workspace
 
 import (
 	"cmp"
+	"fmt"
 	"os"
 	"runtime"
 
 	tea "charm.land/bubbletea/v2"
+
+	"github.com/discorgento/ouija/internal/update"
 )
 
 // Run opens the workspace, where each new project is a terminal for the user to
 // work in, and blocks until the user quits. The projects of the last run come
 // back, with the agents that ran in them; nothing else runs before the user
-// asks. Only one workspace is open at a time.
+// asks. Only one workspace is open at a time. Asked to restart into a new
+// version, it does not return: the process becomes the new ouija.
 func Run() error {
+	u := update.New() // before an update can move the binary
+	again, err := run(u)
+	if err != nil || !again {
+		return err
+	}
+	// run has saved the workspace, ended the agents and let go of the lock.
+	if err := restartSelf(u.Executable()); err != nil {
+		return fmt.Errorf("could not restart, run ouija again: %w", err)
+	}
+	return nil
+}
+
+// run is one workspace, from start to quit; again says to start ouija anew.
+func run(u *update.Updater) (again bool, err error) {
 	dir, err := os.Getwd()
 	if err != nil {
-		return err
+		return false, err
 	}
 	w := newWorkspace(userShell(), dir, startTerminal)
 	w.rounded = roundTerminal()
 	w.statePath = statePath()
 	release, err := lockState(w.statePath)
 	if err != nil {
-		return err
+		return false, err
 	}
 	defer release() // after close, which saves and ends the agents
 	w.restore()
+	w.restartable = canRestart
+	var stop func()
+	w.check, stop = u.Watch()
+	defer stop() // after close: an installation under way is waited for
 	defer w.close()
 	_, err = tea.NewProgram(w).Run()
-	return err
+	return w.restarting, err
 }
 
 // userShell is the command a new terminal runs.

@@ -138,6 +138,83 @@ add the folder that holds `ouija.exe` to your `PATH` under *Settings → System
 also needs [Git for Windows](https://gitforwindows.org), as the requirements
 above explain.
 
+## Updates
+
+An ouija installed from a release (by either script, or by hand from an archive)
+updates itself. The workspace looks for a new release when it opens and every
+four hours after. Finding one, it downloads it, checks it and puts `ouija` and
+`ouija-mcp` over the installed ones, and a card at the foot of the sidebar says
+**Update ready**, with the version you run and the new one (a short terminal gets
+one line under the logo instead). Installing touches nothing that runs. In the
+menu, `u` or a click on the card restarts ouija into the new version. While
+terminals run it asks first, listing what is new and warning when an agent is
+busy; otherwise it applies the next time you start ouija. Either way
+[your projects and agents come back](workspace.md#come-back-later), but not the
+work under way. On Windows there is no restart from inside: quit and open ouija
+again.
+
+When a new version is found but cannot be installed (a download that does not
+check out, a folder you cannot write in), the card says **Update failed**: `u` or
+a click shows why, and offers to try again.
+
+A look that fails (no connection, a download that does not check out) is tried
+again after 15 minutes, waiting twice as long each time it fails again, up to
+four hours. A release whose files are not attached yet is passed over for the one
+before it.
+
+To update now, or from a machine where only the chat or the totems are used:
+
+```sh
+ouija update           # install the latest release
+ouija update --check   # only say whether there is one
+ouija update --rollback   # put back the version the last update replaced
+```
+
+`ouija chat` and the totems install nothing on their own: run at a terminal, they
+end by saying that a newer release is out, looking at most once a day.
+
+### Go back to an earlier version
+
+An update keeps the binaries it replaces beside the new ones, as
+`.previous-ouija` and `.previous-ouija-mcp`. `ouija update --rollback` puts them
+back. The version you leave is then neither installed nor announced on its own;
+the next release after it is. `ouija update` installs the latest anyway. If the
+new `ouija` does not run at all, put the kept one back by hand:
+
+```sh
+cd ~/.local/bin && cp .previous-ouija ouija && cp .previous-ouija-mcp ouija-mcp
+```
+
+Only one earlier version is kept. For an older one, ask the install script for it
+(`--version 1.2.0`, `-Version` on Windows). A version chosen that way stays:
+ouija only tells about new releases until `ouija update`, or an install of the
+latest, lets go of it.
+
+To change what happens on its own, set `"update"` in the
+[global config](../reference/config-schema.md#global-config-configouijaconfigjson),
+or `OUIJA_UPDATE` for one run:
+
+| Value | When there is a new release |
+|---|---|
+| `auto` (default) | Installs it |
+| `notify` | The card says **New version** and to run `ouija update` |
+| `off` | Nothing: ouija does not look |
+
+It also only says so, without installing, when the folder of the binaries is not
+writable. It does not look at all when `CI` is set, or in a build from source
+(`make install`, `go install`), which you update as you built it:
+`git pull && make install`. Only stable releases are installed.
+
+A download is checked as the install scripts check it: against the release's
+`SHA256SUMS`, and, with the GitHub CLI installed and logged in, for its
+[build provenance](#build-provenance). A failed check installs nothing. Without
+`gh` only the checksum is checked; see
+[the risk this leaves](../explanation/security.md#accepted-risks).
+
+Releases up to `v0.9.1` have no updater: run the install script once to get one
+that does. On Windows the old program is renamed aside while it runs, and removed
+by a later update.
+
 ## Install the CLI
 
 ```sh

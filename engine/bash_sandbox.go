@@ -144,19 +144,20 @@ var gitIdentity = sync.OnceValues(func() (string, string) {
 	return get("user.name"), get("user.email")
 })
 
+// selfExe is the running program on Linux, even once its file is replaced: by
+// its path, an update would hand the policy to another version, which may not
+// read all of it.
+const selfExe = "/proc/self/exe"
+
 // reexecShell is the Linux confinement: the command runs in a re-executed
 // copy of this binary that applies the policy (passed in the environment) to
 // itself, then execs the shell.
 func reexecShell(ctx context.Context, policy sandboxPolicy, command string) (*exec.Cmd, error) {
-	self, err := os.Executable()
-	if err != nil {
-		return nil, fmt.Errorf("locate the ouija binary: %w", err)
-	}
 	b, err := json.Marshal(policy)
 	if err != nil {
 		return nil, err
 	}
-	cmd := exec.CommandContext(ctx, self, sandboxExecArg, "/bin/sh", "-c", command)
+	cmd := exec.CommandContext(ctx, selfExe, sandboxExecArg, "/bin/sh", "-c", command)
 	cmd.Env = append(sanitizeEnv(), sandboxPolicyEnv+"="+string(b))
 	return cmd, nil
 }

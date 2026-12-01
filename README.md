@@ -48,6 +48,8 @@ setup: your agents keep their own logins.
   sound when it stops. `a` jumps to the one that needs you.
 - **Comes back as you left it.** Projects, tabs and folders are restored, and
   your agents start again in the conversations they were in.
+- **Stays up to date.** An installed release fetches the next one on its own and
+  restarts into it when you press `u`; `ouija update` does it on demand.
 - **Mouse and keyboard.** Click tabs, buttons and `×`; switch tab or project with
   `Alt+Shift+arrows` without leaving the agent.
 - **A real terminal.** Colors, scrollback with the wheel, paste, `Shift+Enter`,
@@ -72,6 +74,25 @@ Open more with **+** (a tab), **split** (side by side) or another project. Press
 <p align="center">
   <img src="assets/screens/workspace-welcome.png" alt="The welcome screen: the ouija logo and the New project button, beside an empty sidebar" width="800">
 </p>
+
+## Updates
+
+An ouija installed from a release keeps itself on the latest one: it looks when
+the workspace opens and every few hours after, installs the new version in the
+background and shows an **Update ready** card at the foot of the sidebar.
+Installing touches nothing that runs: the new version applies when you press `u`
+(or click the card), which shows what is new and asks first, or the next time you
+start ouija. On Windows, quit and open ouija again.
+
+```sh
+ouija update           # install the latest release now
+ouija update --check   # only look
+ouija update --rollback   # go back to the version before
+```
+
+Set `"update"` in the global config to `"notify"` or `"off"` to change that. The
+first version with this has to be installed with the command at the top of this
+page. Details, and what is verified: [Updates](docs/how-to/install.md#updates).
 
 ## Side by side
 
@@ -99,6 +120,7 @@ project never touches your files.
 | `b` (menu) | `«` / `»` | Hide or show the sidebar |
 | `z` (menu) or `Alt+Shift+Z` | | Zoom a terminal of a split tab |
 | `Shift+↑` / `↓` (menu) | | Move the project |
+| `u` (menu) | the update card | Restart into a new version, once installed |
 | `?` (menu) | | Every key |
 | | wheel | Scroll back through the output |
 | | `Shift` + drag | Select text (most terminals) |

@@ -23,6 +23,7 @@ import (
 	"github.com/discorgento/ouija/internal/ouijaconfig"
 	"github.com/discorgento/ouija/internal/termsafe"
 	"github.com/discorgento/ouija/internal/theme"
+	"github.com/discorgento/ouija/internal/update"
 	"github.com/discorgento/ouija/internal/version"
 	"github.com/discorgento/ouija/registry"
 )
@@ -127,6 +128,8 @@ func (r *report) binary() {
 	if exe != "" {
 		r.ok("binary", exe)
 	}
+	u := update.New()
+	r.updates(u.Managed(), u.Restraint)
 
 	if p, err := exec.LookPath("ouija"); err == nil {
 		// Harnesses run the one on PATH: a different, older binary there
@@ -139,6 +142,23 @@ func (r *report) binary() {
 		}
 	} else {
 		r.warn("on PATH", "`ouija` is not on PATH — harnesses spawn it by name")
+	}
+}
+
+// updates says what ouija does about new releases; unmanaged is why this one
+// does not update itself, if it does not, and restraint what else holds it back.
+func (r *report) updates(unmanaged error, restraint func() string) {
+	mode, err := update.CurrentMode()
+	switch {
+	case err != nil:
+		r.warn("updates", err.Error()+" — nothing is installed on its own until fixed")
+	case unmanaged != nil:
+		r.info("updates", "not by itself: not an installed release build")
+	default:
+		r.info("updates", string(mode))
+		if why := restraint(); why != "" {
+			r.detail(why)
+		}
 	}
 }
 

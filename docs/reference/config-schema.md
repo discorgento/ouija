@@ -34,6 +34,7 @@ print the path in use.
 | `defaults.provider` | `string` | Yes (if defaults block) | Default provider name |
 | `defaults.model` | `string` | Yes (if defaults block) | Default model ID |
 | `theme` | `string` | No | UI color theme: `ouija` (default), `catppuccin`, `dracula`, `mono`. Set by `/theme` in the chat; `OUIJA_THEME` overrides it |
+| `update` | `string` | No | What ouija does about a new release: `auto` (default) installs it, `notify` only tells, `off` does not look. `OUIJA_UPDATE` overrides it, and `ouija update` ignores it. Only this file sets it, never a project's. A value that is none of the three, or a file that cannot be read, installs nothing. See [Updates](../how-to/install.md#updates) |
 | `sandbox` | `object` | No | The bash sandbox for **every** project, same keys as [`tools.bash.sandbox`](#toolsbashsandbox). Set, a project cannot turn it off; a trusted one may add paths and ports. `{"enabled": false}` turns the default sandbox off |
 | `trustedProjects` | `map[string]string` | No | Written by `ouija trust`: each trusted project config's absolute path → the SHA-256 of the contents you trusted. Do not edit it by hand |
 

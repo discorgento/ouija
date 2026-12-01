@@ -146,6 +146,16 @@ try {
 } finally {
     Remove-Item -Recurse -Force $tmp -ErrorAction SilentlyContinue
 }
+# A version asked for by number stays: ouija then only tells about new releases
+# (internal/update). Installing the latest lets it update itself again. Either
+# way, a rollback made before no longer says anything.
+Remove-Item -Force (Join-Path $InstallDir ".ouija-skip") -ErrorAction SilentlyContinue
+if ($Version -eq "latest") {
+    Remove-Item -Force (Join-Path $InstallDir ".ouija-pin") -ErrorAction SilentlyContinue
+} else {
+    Set-Content -Path (Join-Path $InstallDir ".ouija-pin") -Value $tag
+    Write-Host "kept at ${tag}: ouija will only tell about new releases (``ouija update`` installs the latest)"
+}
 if ($provenance) {
     Write-Host "installed in $InstallDir"
 } else {

@@ -15,6 +15,7 @@ import (
 
 	"github.com/discorgento/ouija/internal/termsafe"
 	"github.com/discorgento/ouija/internal/theme"
+	"github.com/discorgento/ouija/internal/update"
 )
 
 // branchAge is how long a project's branch is shown before it is read again.
@@ -184,6 +185,14 @@ type workspace struct {
 	saved     []byte // what the file holds
 	savedAt   time.Time
 	saveErr   error
+
+	// check looks for a new release and says when to look again; nil does not.
+	check       func() (update.Status, time.Duration)
+	newer       update.Status // what it found
+	checkAt     time.Time     // when to look again
+	checkSeq    int           // which wait for it is in force
+	restartable bool          // ouija can start itself again here
+	restarting  bool          // it is quitting to do that
 }
 
 func newWorkspace(shell []string, dir string, start startFunc) *workspace {
@@ -192,8 +201,11 @@ func newWorkspace(shell []string, dir string, start startFunc) *workspace {
 		changed: make(chan struct{}, 1), branches: map[string]branch{}}
 }
 
-// Init starts waiting for the terminals, and the welcome's animation.
-func (w *workspace) Init() tea.Cmd { return tea.Batch(w.waitForChange(), w.animate()) }
+// Init starts waiting for the terminals, the welcome's animation and the first
+// look for a new release.
+func (w *workspace) Init() tea.Cmd {
+	return tea.Batch(w.waitForChange(), w.animate(), w.checkUpdate())
+}
 
 func (w *workspace) waitForChange() tea.Cmd {
 	changed := w.changed
@@ -643,7 +655,7 @@ func (w *workspace) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		w.wake()
 	}
 	switch msg.(type) {
-	case animMsg, statusMsg, tea.MouseMotionMsg: // nothing to remember
+	case animMsg, statusMsg, updateMsg, checkDueMsg, tea.MouseMotionMsg: // nothing to remember
 	case redrawMsg:
 		if time.Since(w.savedAt) >= saveEvery {
 			w.savedAt = time.Now()
@@ -677,6 +689,10 @@ func (w *workspace) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	switch msg := msg.(type) {
 	case animMsg:
 		return w, w.step(msg)
+	case updateMsg:
+		return w, w.noteUpdate(msg)
+	case checkDueMsg:
+		return w, w.checkIfDue(msg.seq)
 	case tea.FocusMsg:
 		w.blurred = false
 	case tea.BlurMsg:
@@ -833,6 +849,8 @@ func (w *workspace) menuKey(key string) tea.Cmd {
 		w.toggleSidebar()
 	case "?":
 		w.help = true
+	case "u":
+		return w.actOnUpdate()
 	case "q", "ctrl+q", "ctrl+c":
 		return w.askQuit()
 	case "enter":
@@ -953,6 +971,8 @@ func (w *workspace) sidebarMouse(msg tea.MouseMsg) tea.Cmd {
 	switch {
 	case m.Y == logoRow && m.X >= side.W-closeWidth-1:
 		w.toggleSidebar()
+	case (w.canApply() || w.hasProblem()) && w.updatePlace().has(m.X, m.Y):
+		return w.actOnUpdate()
 	case m.Y == buttonRow:
 		w.newProject()
 	case onCard:

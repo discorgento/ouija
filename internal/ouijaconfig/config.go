@@ -38,6 +38,11 @@ type Config struct {
 	// Theme is the UI's color theme (internal/theme; "" is ouija's own).
 	Theme string `json:"theme,omitempty"`
 
+	// Update is what ouija does about a new release on its own: "auto" (the
+	// default), "notify" or "off" (internal/update). Only the user's config
+	// says it, never a project's.
+	Update string `json:"update,omitempty"`
+
 	// Sandbox, when enabled, confines bash in every project, trusted or not:
 	// a repository's own config cannot turn it off, only add the paths and
 	// ports it needs once trusted (see internal/app).
