@@ -193,7 +193,7 @@ func TestDemo(t *testing.T) {
 		shoot(int(animStep.Milliseconds()))
 	}
 	w.moving = false
-	_, button := w.welcome()
+	_, button, _ := w.welcome()
 	w.mouseAt = Rect{button.X + 6, button.Y, 1, 1}
 	shoot(700)
 	w.mouseAt = Rect{}

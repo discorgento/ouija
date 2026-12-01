@@ -23,6 +23,12 @@ Choose **+ New project** (click it, press `n`, or press `Enter` on the welcome
 screen). A terminal opens with your shell, in the directory ouija started in.
 `cd` into the project's folder and run what you want there.
 
+The welcome screen also has a button for each agent ouija finds on your `PATH`
+(up to four: `claude`, `codex`, `opencode`…). Clicking one opens a project in
+the same directory and starts the agent in it, as if you had typed its name.
+The ones your projects already run come first, and ouija looks at the `PATH`
+again every few seconds, so an agent you install while it runs shows up.
+
 Unless you [give it a name](#rename-tabs-and-projects), the sidebar names the
 project after the folder of its first terminal. It also shows the git branch
 checked out there. Nothing is guessed or scanned: a project is what you open.
