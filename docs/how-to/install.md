@@ -148,6 +148,11 @@ four hours after. Finding one, it downloads it, checks it and puts `ouija` and
 next time you start ouija, which brings
 [your projects and agents back](workspace.md#come-back-later).
 
+A look that fails (no connection, a download that does not check out) is tried
+again after 15 minutes, waiting twice as long each time it fails again, up to
+four hours. A release whose files are not attached yet is passed over for the one
+before it.
+
 To update now, or from a machine where only the chat or the totems are used:
 
 ```sh

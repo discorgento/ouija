@@ -8,8 +8,11 @@ import (
 	"github.com/discorgento/ouija/internal/update"
 )
 
-// updateMsg is what a look for a new release found.
-type updateMsg struct{ status update.Status }
+// updateMsg is what a look for a new release found, and when to look again.
+type updateMsg struct {
+	status update.Status
+	next   time.Duration
+}
 
 // checkDueMsg says that it is time to look again.
 type checkDueMsg struct{}
@@ -20,16 +23,19 @@ func (w *workspace) checkUpdate() tea.Cmd {
 	if check == nil {
 		return nil
 	}
-	return func() tea.Msg { return updateMsg{check()} }
+	return func() tea.Msg {
+		status, next := check()
+		return updateMsg{status, next}
+	}
 }
 
 // noteUpdate takes what a look found and schedules the next one. A look that
 // found nothing, offline for one, keeps what an earlier one told.
-func (w *workspace) noteUpdate(s update.Status) tea.Cmd {
-	if s.Version != "" {
-		w.newer = s
+func (w *workspace) noteUpdate(msg updateMsg) tea.Cmd {
+	if msg.status.Version != "" {
+		w.newer = msg.status
 	}
-	return tea.Tick(update.Every, func(time.Time) tea.Msg { return checkDueMsg{} })
+	return tea.Tick(msg.next, func(time.Time) tea.Msg { return checkDueMsg{} })
 }
 
 // updateNote is what to tell about a newer version, or "".

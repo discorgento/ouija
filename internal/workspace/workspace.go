@@ -186,8 +186,9 @@ type workspace struct {
 	savedAt   time.Time
 	saveErr   error
 
-	check func() update.Status // looks for a new release; nil does not
-	newer update.Status        // what it found
+	// check looks for a new release and says when to look again; nil does not.
+	check func() (update.Status, time.Duration)
+	newer update.Status // what it found
 }
 
 func newWorkspace(shell []string, dir string, start startFunc) *workspace {
@@ -685,7 +686,7 @@ func (w *workspace) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case animMsg:
 		return w, w.step(msg)
 	case updateMsg:
-		return w, w.noteUpdate(msg.status)
+		return w, w.noteUpdate(msg)
 	case checkDueMsg:
 		return w, w.checkUpdate()
 	case tea.FocusMsg:

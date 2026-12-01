@@ -29,8 +29,11 @@ const (
 	repo = "discorgento/ouija"
 	// apiURL is the repository in GitHub's API.
 	apiURL = "https://api.github.com/repos/" + repo
-	// maxRelease bounds the description of a release read from the API.
-	maxRelease = 4 << 20
+	// listed is how many of the latest releases are looked through for one with
+	// files, as the install scripts do.
+	listed = 10
+	// maxListing bounds the description of the releases read from the API.
+	maxListing = 4 << 20
 	// requestTimeout bounds one request, the download of an archive included.
 	requestTimeout = 5 * time.Minute
 	maxRedirects   = 10
@@ -159,35 +162,70 @@ func (u *Updater) writable() bool {
 // Release is a published version and its files.
 type Release struct {
 	Version string
+	// Pending is a later version that has no files for this machine yet, or "".
+	Pending string
 	assets  map[string]string // name → download URL
 }
 
-// Latest is the newest release that is not a pre-release.
+// archiveName is what the release pipeline calls this machine's archive of a
+// version (`make dist`).
+func (u *Updater) archiveName(version string) string {
+	ext := ".tar.gz"
+	if u.system == "windows" {
+		ext = ".zip"
+	}
+	return fmt.Sprintf("ouija_%s_%s_%s%s", version, u.system, u.arch, ext)
+}
+
+// Latest is the newest release, pre-releases aside, that has this machine's
+// files. A release is published minutes before CI attaches them, and one whose
+// build failed never gets them.
 func (u *Updater) Latest(ctx context.Context) (Release, error) {
-	body, err := u.get(ctx, u.api+"/releases/latest", "application/vnd.github+json")
+	body, err := u.get(ctx, fmt.Sprintf("%s/releases?per_page=%d", u.api, listed), "application/vnd.github+json")
 	if err != nil {
 		return Release{}, fmt.Errorf("look for the latest release: %w", err)
 	}
 	defer body.Close()
-	var listed struct {
-		Tag    string `json:"tag_name"`
-		Assets []struct {
+	var releases []struct {
+		Tag        string `json:"tag_name"`
+		Draft      bool   `json:"draft"`
+		Prerelease bool   `json:"prerelease"`
+		Assets     []struct {
 			Name string `json:"name"`
 			URL  string `json:"browser_download_url"`
 		} `json:"assets"`
 	}
-	if err := json.NewDecoder(io.LimitReader(body, maxRelease)).Decode(&listed); err != nil {
-		return Release{}, fmt.Errorf("read the latest release: %w", err)
+	if err := json.NewDecoder(io.LimitReader(body, maxListing)).Decode(&releases); err != nil {
+		return Release{}, fmt.Errorf("read the releases: %w", err)
 	}
-	r := Release{Version: strings.TrimPrefix(listed.Tag, "v"), assets: map[string]string{}}
-	// The version names files and is shown on the terminal.
-	if _, ok := parseVersion(r.Version); !ok {
-		return Release{}, fmt.Errorf("the latest release has an unexpected tag %q", listed.Tag)
+	var best Release
+	newest := ""
+	for _, listed := range releases {
+		r := Release{Version: strings.TrimPrefix(listed.Tag, "v"), assets: map[string]string{}}
+		// The version names files and is shown on the terminal.
+		if _, ok := parseVersion(r.Version); !ok || listed.Draft || listed.Prerelease {
+			continue
+		}
+		if newest == "" || Newer(r.Version, newest) {
+			newest = r.Version
+		}
+		for _, a := range listed.Assets {
+			r.assets[a.Name] = a.URL
+		}
+		if r.assets[u.archiveName(r.Version)] == "" || r.assets[sumsName] == "" {
+			continue
+		}
+		if best.Version == "" || Newer(r.Version, best.Version) {
+			best = r
+		}
 	}
-	for _, a := range listed.Assets {
-		r.assets[a.Name] = a.URL
+	if best.Version == "" {
+		return Release{}, fmt.Errorf("no recent release has %s_%s files and %s", u.system, u.arch, sumsName)
 	}
-	return r, nil
+	if Newer(newest, best.Version) {
+		best.Pending = newest
+	}
+	return best, nil
 }
 
 // get requests an HTTPS URL and returns the body of a successful answer.
@@ -259,7 +297,7 @@ type Status struct {
 
 // Check does what mode asks about a new release: it looks for one and, in Auto,
 // installs it. The status says what there is to tell even when it also returns
-// an error.
+// an error, which means that it is worth checking again soon.
 func (u *Updater) Check(ctx context.Context, mode Mode) (Status, error) {
 	if mode == Off || u.Managed() != nil {
 		return Status{}, nil
@@ -273,6 +311,16 @@ func (u *Updater) Check(ctx context.Context, mode Mode) (Status, error) {
 	if err != nil {
 		return s, err
 	}
+	s, err = u.apply(ctx, mode, latest, s, disk, diskErr)
+	if err == nil && Newer(latest.Pending, u.current) {
+		err = fmt.Errorf("ouija %s has no files for this machine yet", latest.Pending)
+	}
+	return s, err
+}
+
+// apply is Check once the latest release is known: s is what there was to tell
+// before, and disk the installed version.
+func (u *Updater) apply(ctx context.Context, mode Mode, latest Release, s Status, disk string, diskErr error) (Status, error) {
 	_, onRelease := parseVersion(disk)
 	onRelease = onRelease && diskErr == nil
 	if !Newer(latest.Version, u.current) || onRelease && !Newer(latest.Version, disk) {

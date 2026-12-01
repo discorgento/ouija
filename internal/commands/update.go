@@ -52,6 +52,9 @@ func runUpdate(ctx context.Context, u updater, check bool, w io.Writer) error {
 		fmt.Fprintf(w, "latest release: ouija %s (running %s)\n%v\n", latest.Version, u.Current(), unmanaged)
 		return nil
 	}
+	if latest.Pending != "" {
+		fmt.Fprintf(w, "ouija %s is published, but its files for this machine are not ready: try again in a few minutes\n", latest.Pending)
+	}
 	have, err := u.OnDisk(ctx)
 	if err != nil {
 		return fmt.Errorf("ask the installed ouija its version: %w", err)

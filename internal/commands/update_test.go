@@ -12,6 +12,7 @@ import (
 
 type fakeUpdater struct {
 	current, disk, latest string
+	pending               string
 	unmanaged             error
 	verified              bool
 	installed             int
@@ -22,7 +23,7 @@ func (f *fakeUpdater) Dir() string                            { return "/bin" }
 func (f *fakeUpdater) Managed() error                         { return f.unmanaged }
 func (f *fakeUpdater) OnDisk(context.Context) (string, error) { return f.disk, nil }
 func (f *fakeUpdater) Latest(context.Context) (update.Release, error) {
-	return update.Release{Version: f.latest}, nil
+	return update.Release{Version: f.latest, Pending: f.pending}, nil
 }
 func (f *fakeUpdater) Install(context.Context, update.Release) (bool, error) {
 	f.installed++
@@ -47,6 +48,9 @@ func TestRunUpdate(t *testing.T) {
 			want: []string{"1.1.0 is available"}},
 		{name: "up to date", u: fakeUpdater{current: "1.1.0", disk: "1.1.0", latest: "1.1.0"},
 			want: []string{"1.1.0 is up to date"}},
+		{name: "a release still being built",
+			u:    fakeUpdater{current: "1.1.0", disk: "1.1.0", latest: "1.1.0", pending: "1.2.0"},
+			want: []string{"1.2.0 is published", "1.1.0 is up to date"}},
 		{name: "waiting for a restart", u: fakeUpdater{current: "1.0.0", disk: "1.1.0", latest: "1.1.0"},
 			want: []string{"still 1.0.0"}},
 		{name: "build from source", u: fakeUpdater{current: "1.0.0-dirty", latest: "1.1.0", unmanaged: local},

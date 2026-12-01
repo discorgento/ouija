@@ -26,6 +26,7 @@ const (
 	maxArchive = 200 << 20
 	maxBinary  = 200 << 20
 	maxSums    = 1 << 20
+	sumsName   = "SHA256SUMS"
 	// stagePrefix starts the name of a binary on its way in, and oldMark is in
 	// the name of one that was moved aside.
 	stagePrefix = ".ouija-new-"
@@ -52,15 +53,12 @@ func (u *Updater) Install(ctx context.Context, r Release) (verified bool, err er
 	}
 	u.cleanUp()
 
-	// The names the release pipeline gives (`make dist`).
-	dir := fmt.Sprintf("ouija_%s_%s_%s", r.Version, u.system, u.arch)
-	name := dir + ".tar.gz"
-	if u.system == "windows" {
-		name = dir + ".zip"
-	}
-	archiveURL, sumsURL := r.assets[name], r.assets["SHA256SUMS"]
+	name := u.archiveName(r.Version)
+	// The folder inside the archive has its name.
+	dir := strings.TrimSuffix(strings.TrimSuffix(name, ".tar.gz"), ".zip")
+	archiveURL, sumsURL := r.assets[name], r.assets[sumsName]
 	if archiveURL == "" || sumsURL == "" {
-		return false, fmt.Errorf("release %s has no %s or no SHA256SUMS (just published? it may still be building)", r.Version, name)
+		return false, fmt.Errorf("release %s has no %s or no %s", r.Version, name, sumsName)
 	}
 
 	tmp, err := os.MkdirTemp("", "ouija-update-*")

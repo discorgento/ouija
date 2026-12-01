@@ -28,6 +28,8 @@ type release struct {
 	t        *testing.T
 	files    map[string][]byte // what the release serves, by name
 	requests []string
+	// others are listed beside the release, with no files.
+	others []map[string]any
 }
 
 func newRelease(t *testing.T, system, latest string) *release {
@@ -35,14 +37,15 @@ func newRelease(t *testing.T, system, latest string) *release {
 	r := &release{t: t, files: map[string][]byte{}}
 	server := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
 		r.requests = append(r.requests, req.URL.Path)
-		if req.URL.Path == "/releases/latest" {
+		if req.URL.Path == "/releases" {
 			var assets []map[string]string
 			for name := range r.files {
 				assets = append(assets, map[string]string{
 					"name": name, "browser_download_url": "https://" + req.Host + "/files/" + name,
 				})
 			}
-			_ = json.NewEncoder(w).Encode(map[string]any{"tag_name": "v" + latest, "assets": assets})
+			listing := append(slices.Clone(r.others), map[string]any{"tag_name": "v" + latest, "assets": assets})
+			_ = json.NewEncoder(w).Encode(listing)
 			return
 		}
 		data, ok := r.files[strings.TrimPrefix(req.URL.Path, "/files/")]
@@ -196,8 +199,6 @@ func TestInstallLeavesOuijaAloneWhenSomethingIsWrong(t *testing.T) {
 			r.files["ouija_1.1.0_linux_amd64.tar.gz"] = append(r.files["ouija_1.1.0_linux_amd64.tar.gz"], 0)
 		}, "checksum mismatch"},
 		{"not in SHA256SUMS", func(r *release) { r.files["SHA256SUMS"] = []byte("abc  other.tar.gz\n") }, "not listed"},
-		{"no SHA256SUMS", func(r *release) { delete(r.files, "SHA256SUMS") }, "no SHA256SUMS"},
-		{"no archive for this machine", func(r *release) { r.arch = "riscv64" }, "riscv64"},
 		{"provenance refused", func(r *release) {
 			r.verify = func(context.Context, string) (bool, error) { return false, errors.New("provenance check failed") }
 		}, "provenance"},
@@ -345,10 +346,78 @@ func TestInstallCleansWhatEarlierOnesLeft(t *testing.T) {
 	r.holds("1.1.0")
 }
 
-func TestLatestRefusesAStrangeTag(t *testing.T) {
-	r := newRelease(t, "linux", "1.1.0-rc.1")
-	if _, err := r.Latest(t.Context()); err == nil {
-		t.Fatal("a tag that is not vX.Y.Z was accepted")
+func TestLatestNeedsARelease(t *testing.T) {
+	tests := []struct {
+		name  string
+		spoil func(*release)
+	}{
+		{"no SHA256SUMS", func(r *release) { delete(r.files, "SHA256SUMS") }},
+		{"no archive for this machine", func(r *release) { r.arch = "riscv64" }},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			r := newRelease(t, "linux", "1.1.0")
+			tt.spoil(r)
+			if s, err := r.Check(t.Context(), Auto); err == nil || s != (Status{}) || r.downloaded() {
+				t.Fatalf("Check = %+v, %v; want only an error", s, err)
+			}
+		})
+	}
+	t.Run("a tag that is not vX.Y.Z", func(t *testing.T) {
+		r := newRelease(t, "linux", "1.1.0-rc.1")
+		if _, err := r.Latest(t.Context()); err == nil {
+			t.Fatal("accepted")
+		}
+	})
+}
+
+func TestLatestSkipsWhatCannotBeInstalled(t *testing.T) {
+	r := newRelease(t, "linux", "1.1.0")
+	r.others = []map[string]any{
+		{"tag_name": "v3.0.0", "prerelease": true},
+		{"tag_name": "v2.0.0", "draft": true},
+		{"tag_name": "v1.2.0"}, // CI is still building it
+	}
+	latest, err := r.Latest(t.Context())
+	if err != nil || latest.Version != "1.1.0" || latest.Pending != "1.2.0" {
+		t.Fatalf("Latest = %q pending %q, %v; want 1.1.0 pending 1.2.0", latest.Version, latest.Pending, err)
+	}
+	// The one that has files goes in, and the check asks to be done again soon.
+	s, err := r.Check(t.Context(), Auto)
+	if err == nil || !strings.Contains(err.Error(), "1.2.0") || s != (Status{Version: "1.1.0", Installed: true}) {
+		t.Fatalf("Check = %+v, %v; want 1.1.0 ready and 1.2.0 awaited", s, err)
+	}
+	r.holds("1.1.0")
+}
+
+func TestPause(t *testing.T) {
+	want := []time.Duration{every, retry, 2 * retry, 4 * retry, 8 * retry, every, every}
+	for failures, d := range want {
+		if got := pause(failures); got != d {
+			t.Errorf("pause(%d) = %v; want %v", failures, got, d)
+		}
+	}
+	if got := pause(1000); got != every {
+		t.Errorf("pause(1000) = %v; want %v", got, every)
+	}
+}
+
+func TestWatchLooksAgainSoonAfterAFailure(t *testing.T) {
+	r := newRelease(t, "linux", "1.1.0")
+	t.Setenv("OUIJA_UPDATE", "notify")
+	t.Setenv("CI", "")
+	check, stop := r.Watch()
+	defer stop()
+	api := r.api
+	r.api = "https://127.0.0.1:1"
+	for _, want := range []time.Duration{retry, 2 * retry} {
+		if _, next := check(); next != want {
+			t.Fatalf("after a failure: next in %v; want %v", next, want)
+		}
+	}
+	r.api = api
+	if _, next := check(); next != every {
+		t.Fatalf("once it works: next in %v; want %v", next, every)
 	}
 }
 
@@ -430,15 +499,15 @@ func TestWatchDoesNothingInCIOrOnceStopped(t *testing.T) {
 	t.Setenv("OUIJA_UPDATE", "notify")
 	t.Setenv("CI", "true")
 	check, stop := r.Watch()
-	if s := check(); s != (Status{}) || len(r.requests) != 0 {
+	if s, _ := check(); s != (Status{}) || len(r.requests) != 0 {
 		t.Fatalf("in CI: %+v, requests %v", s, r.requests)
 	}
 	t.Setenv("CI", "")
-	if s := check(); s != (Status{Version: "1.1.0"}) {
+	if s, _ := check(); s != (Status{Version: "1.1.0"}) {
 		t.Fatalf("check = %+v; want 1.1.0 available", s)
 	}
 	stop()
-	if s := check(); s != (Status{}) {
+	if s, _ := check(); s != (Status{}) {
 		t.Fatalf("after stop: %+v", s)
 	}
 }
