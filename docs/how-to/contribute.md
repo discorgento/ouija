@@ -53,6 +53,7 @@ make help                     # every target
 
 | Area | Read first |
 |---|---|
+| The workspace (`internal/workspace`) | [Architecture](../explanation/architecture.md#workspace) |
 | Anything that gates tool execution | [Architecture](../explanation/architecture.md) — permission rules, protected paths, bash denylist |
 | The security model | [Security](../explanation/security.md) |
 | A new totem | [Adding a totem](add-totem.md) |
@@ -182,7 +183,9 @@ the CLI commands, lives in `internal/` and cannot be imported from outside.
   terminal detection and `charmbracelet/colorprofile` for the terminal's color
   support. The engine uses `golang.org/x/sync` (errgroup), `mvdan.cc/sh/v3`
   (shell parsing for the bash tool) and `landlock-lsm/go-landlock` (the Linux
-  bash sandbox).
+  bash sandbox). The workspace runs its terminals with `charmbracelet/x/xpty`
+  (pseudo-terminals) and `charmbracelet/x/vt` (the terminal emulator), and draws
+  with `charmbracelet/ultraviolet`, the cell library under them.
 - Everything else comes from the Go standard library.
 - Vendor nothing; `go.mod` manages every dependency.
 

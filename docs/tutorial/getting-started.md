@@ -4,11 +4,11 @@
 
 # Getting started
 
-> From zero to your first verified plan in about 10 minutes. Audience: user
+> From zero to your agents running side by side in a few minutes. Audience: user
 
 Follow this guide from top to bottom. Each step tells you what to run and what
-you should see. If you already have ouija installed, jump to
-[Configure a provider](#3-configure-a-provider).
+you should see. Steps 1 to 4 are the workspace. Step 5 onwards sets up ouija's
+own harness, which is **optional**.
 
 ## 1. Install
 
@@ -26,20 +26,45 @@ ouija version
 ```
 
 Not on your `PATH` yet? [Install](../how-to/install.md) explains where the
-binary landed and how to fix it for your shell.
+binary landed and how to fix it for your shell. You also need the agent you
+want to run, such as Claude Code, Codex or OpenCode, installed and logged in.
 
-## 2. Understand what you installed
+## 2. Open the workspace
 
-Two binaries, one engine:
+```sh
+ouija
+```
 
-| Binary | What it is for |
-|---|---|
-| `ouija` | The CLI: totems (`task`, `review`, `doc`, `sticker`), `chat`, `setup`, `mcp`, … |
-| `ouija-mcp` | The same MCP server, as a standalone binary for hosts that launch it by name |
+You see the ouija logo, an empty sidebar and a **+ New project** button. Nothing
+runs yet.
 
-You almost always use `ouija`.
+## 3. Open a project and run an agent
 
-## 3. Configure a provider
+1. Click **+ New project**, or press `Enter`. A terminal opens with your shell.
+2. Go to your project:
+
+   ```sh
+   cd /path/to/your/project
+   ```
+
+   The sidebar now names the project after that folder.
+3. Start your agent, for example `claude`. It appears in the sidebar under
+   **AGENTS**.
+
+## 4. Add a second one and come back
+
+1. Press `Ctrl+Q` to reach the menu, then `s`. A second terminal opens beside the
+   first, in the same folder. Run another agent in it.
+2. Press `Ctrl+Q`, then `q`, then `y` to quit.
+3. Run `ouija` again. You are back on your project, and the agents start again
+   in the conversations they were in.
+
+Everything else about the workspace is in
+[Use the workspace](../how-to/workspace.md). You can stop here.
+
+## 5. (Optional) Configure a provider
+
+ouija's chat and totems call a model themselves, so they need a provider.
 
 ```sh
 ouija setup
@@ -66,7 +91,7 @@ on, the registered totems (the agents ouija ships), and whether your editor's
 harness knows about ouija. Each line is
 marked ✓ for ok, · for information, ! for a warning, or ✗ for a problem.
 
-## 4. Run your first task
+## 6. (Optional) Run your first task
 
 Go to **your own project**, because ouija analyzes the directory it runs in:
 
@@ -90,7 +115,7 @@ For raw data instead of formatted output, add `--json`. To see where the time
 and tokens went, add `--trace-file run.json` and open the file in
 [ui.perfetto.dev](https://ui.perfetto.dev).
 
-## 5. Open the chat
+## 7. (Optional) Open the chat
 
 ```sh
 ouija chat
@@ -112,7 +137,7 @@ talk to it. Three behaviors are worth knowing on day one:
 Type `/help` inside the chat for every command and shortcut. The full workflow
 is in [Use the chat TUI](../how-to/chat.md).
 
-## 6. (Optional) Plug ouija into your editor
+## 8. (Optional) Plug ouija into your editor
 
 ```sh
 ouija mcp install   # detect OpenCode / Claude Code / Cursor and register ouija
@@ -128,6 +153,7 @@ Restart your editor afterwards, and the totems appear as tools named
 
 | If you want to… | Read |
 |---|---|
+| Know the workspace well | [Use the workspace](../how-to/workspace.md) |
 | Know every command and flag | [CLI reference](../reference/cli.md) |
 | Tune budgets, permissions, allowlists | [Configure](../how-to/configure.md) |
 | Understand the pipeline you just ran | [Architecture](../explanation/architecture.md) |
@@ -137,4 +163,4 @@ Restart your editor afterwards, and the totems appear as tools named
 
 ---
 
-🔮 ouija docs — [Index](../index.md) · [Configure](../how-to/configure.md)
+🔮 ouija docs — [Index](../index.md) · [Use the workspace](../how-to/workspace.md)

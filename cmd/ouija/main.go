@@ -24,10 +24,10 @@ import (
 	"github.com/discorgento/ouija/internal/commands"
 	"github.com/discorgento/ouija/internal/knowledge"
 	"github.com/discorgento/ouija/internal/mcp"
-	"github.com/discorgento/ouija/internal/ouijaconfig"
 	"github.com/discorgento/ouija/internal/progress"
 	"github.com/discorgento/ouija/internal/termsafe"
 	"github.com/discorgento/ouija/internal/version"
+	"github.com/discorgento/ouija/internal/workspace"
 	"github.com/discorgento/ouija/registry"
 
 	_ "github.com/discorgento/ouija/totems"
@@ -75,7 +75,7 @@ func help() string {
 	b.WriteString("      Any command: --help shows its usage\n")
 
 	b.WriteString("\n  ◆ Start\n")
-	b.WriteString("      ouija              On a terminal: open the chat (the setup first, the first time)\n")
+	b.WriteString("      ouija              On a terminal: your projects, with terminal tabs to run agents in\n")
 
 	b.WriteString("\n  ◆ Info\n")
 	b.WriteString("      version            Print the version\n")
@@ -99,19 +99,13 @@ func interactive(stdout io.Writer) bool {
 // os.Exit, and writes to the given streams instead of the process globals.
 func run(args []string, stdout, stderr io.Writer) int {
 	if len(args) < 2 {
-		// On a terminal, bare `ouija` opens the chat — after the setup, the
-		// first time. Piped or scripted, it prints the help as it always did.
+		// On a terminal, bare `ouija` opens the workspace. Piped or
+		// scripted, it prints the help as it always did.
 		if !interactive(stdout) {
 			fmt.Fprint(stdout, help())
 			return 0
 		}
-		if global, err := ouijaconfig.Load(); err == nil && global == nil {
-			fmt.Fprintln(stdout, "First run: let's set ouija up (the same as `ouija setup`).")
-			if code := runCommand(commands.Setup, nil, stderr); code != 0 {
-				return code
-			}
-		}
-		return cmdChat(nil, stderr)
+		return cmdWorkspace(stderr)
 	}
 	switch args[1] {
 	case "help", "-h", "--help":
@@ -294,6 +288,15 @@ func cmdChat(args []string, stderr io.Writer) int {
 	// The whole session's span tree (each turn was also shown in the chat).
 	app.FinishTrace(eng.Tracer(), stderr, *traceFile)
 	eng.Close()
+	return 0
+}
+
+// cmdWorkspace opens the workspace and returns the process exit code.
+func cmdWorkspace(stderr io.Writer) int {
+	if err := workspace.Run(); err != nil {
+		fmt.Fprintf(stderr, "error: %v\n", err)
+		return 1
+	}
 	return 0
 }
 

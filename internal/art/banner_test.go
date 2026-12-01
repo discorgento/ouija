@@ -67,3 +67,23 @@ func TestRenderArt_AllShiftsAreStable(t *testing.T) {
 		}
 	}
 }
+
+// A screen centers the frame as a block: the logo's rows are all one width in
+// every frame, and the frames all have the same height.
+func TestFrame(t *testing.T) {
+	for _, reveal := range []int{0, LogoWidth() / 2, LogoWidth() + 5, -1} {
+		lines := Frame(3, reveal)
+		if len(lines) != len(OuijaArt)+2 {
+			t.Fatalf("reveal %d: %d lines", reveal, len(lines))
+		}
+		for i := range OuijaArt {
+			if got := len(stripANSI(lines[i])); got != LogoWidth()+2 {
+				t.Errorf("reveal %d: row %d is %d wide", reveal, i, got)
+			}
+		}
+		under := stripANSI(lines[len(lines)-2] + lines[len(lines)-1])
+		if (reveal < 0) != (under == "") || reveal >= 0 && !strings.Contains(under, "◉") {
+			t.Errorf("reveal %d: under the logo %q", reveal, under)
+		}
+	}
+}

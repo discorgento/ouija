@@ -14,6 +14,18 @@ environment for subprocesses.
 Every layer **fails closed**: when a check cannot reach a clear answer, the
 answer is no. Each layer below is a hard rule first and a preference second.
 
+## The workspace is not confined
+
+Everything on this page protects ouija's **own harness**: `ouija chat`, the
+totems and the MCP server. None of it applies to the
+[workspace](../how-to/workspace.md) that bare `ouija` opens. The shells and
+agents there run with your permissions, can reach the network and any file you
+can, and are bound only by their own safeguards.
+
+What the workspace does with their output: it draws it through a terminal
+emulator into its own screen. It saves the folders of your terminals, never what
+ran or was printed in them, in a file only you can read.
+
 ## Layer 1: Filesystem sandbox
 
 Every file tool stays inside the project root. `SafeJoin()` checks the path

@@ -14,8 +14,9 @@
 #                     provenance is verified (needs gh, logged in)
 #
 # Nothing needs root: the folder is your user's. In a terminal it offers to
-# add the folder to your PATH and to run `ouija setup`; anywhere else (CI, a
-# pipe without a terminal) it only prints what to do.
+# add the folder to your PATH and, optionally, to run `ouija setup` (only
+# ouija's own chat and totems need it); anywhere else (CI, a pipe without a
+# terminal) it only prints what to do.
 set -eu
 
 repo="discorgento/ouija"
@@ -199,6 +200,12 @@ ask() {
     read -r answer </dev/tty || answer=n
     case "$answer" in ""|y|Y|yes|s|S|sim) return 0 ;; *) return 1 ;; esac
 }
+# For an optional step: only an explicit yes accepts it.
+ask_optional() {
+    printf '%s [y/N] ' "$1" >/dev/tty
+    read -r answer </dev/tty || answer=n
+    case "$answer" in y|Y|yes|s|S|sim) return 0 ;; *) return 1 ;; esac
+}
 
 on_path=yes
 case ":${PATH}:" in *":${dir}:"*) ;; *) on_path=no ;; esac
@@ -221,12 +228,16 @@ if [ "$on_path" = no ]; then
 fi
 
 say ""
-if [ "$interactive" = yes ] && ask "Set up ouija now (provider, API key, model)?"; then
+if [ "$interactive" = yes ] && ask_optional "Optional: set up ouija's own chat now (provider, API key, model)?"; then
     "$dir/ouija" setup </dev/tty >/dev/tty 2>&1 || say "setup did not finish: run \`ouija setup\` to try again"
     say ""
-    say "Next: cd into a project and run \`ouija\`."
+    say "Next, in a project folder:"
+    say "  ouija            # your projects and agents, side by side"
+    say "  ouija chat       # ouija's own chat"
 else
-    say "Next:"
+    say "Next, in a project folder:"
+    say "  ouija            # your projects and agents, side by side"
+    say "Optional, for ouija's own chat:"
     say "  ouija setup      # provider, API key and default model (or Ollama: local and free)"
-    say "  ouija            # in a project folder: the chat"
+    say "  ouija chat"
 fi

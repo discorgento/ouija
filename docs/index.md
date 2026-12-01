@@ -4,14 +4,16 @@
 
 # ouija docs
 
-Documentation for [ouija](https://github.com/discorgento/ouija), a harness for
-AI agents you write in Go. A harness runs a model in a loop and executes the
-tool calls it asks for; each agent you write for it is called a *totem*. ouija
-works with any project and with several LLM providers.
+Documentation for [ouija](https://github.com/discorgento/ouija), an agent
+workspace for the terminal: projects with tabs and splits, where you run Claude
+Code, Codex, OpenCode or any other agent side by side.
+
+ouija also ships an **optional** harness of its own: a chat, and agents written
+in Go (*totems*) that work with several LLM providers. The workspace needs none
+of it.
 
 New to ouija? Read the [README](../README.md) for an overview, or go straight
-to [Getting started](tutorial/getting-started.md) and run your first task in 10
-minutes.
+to [Getting started](tutorial/getting-started.md).
 
 The docs are grouped by **what you are trying to do**, following the Diátaxis
 scheme: learn, accomplish a task, look something up, or understand a design.
@@ -22,13 +24,19 @@ Every page follows
 
 | Doc | What it covers |
 |---|---|
-| [Getting started](tutorial/getting-started.md) | Install → configure → first task → chat, step by step |
+| [Getting started](tutorial/getting-started.md) | Install → open a project → run your agents; then the optional harness |
 
 ## How-to — "how do I do X"
 
 | Doc | What it covers |
 |---|---|
+| [Use the workspace](how-to/workspace.md) | Projects, tabs, splits, the agent list, what comes back |
 | [Install](how-to/install.md) | The install script, release archives and their provenance, building from source, `PATH` |
+
+For the optional harness:
+
+| Doc | What it covers |
+|---|---|
 | [Configure](how-to/configure.md) | `ouija setup`, `ouija init`, config layers, API keys |
 | [Run a totem](how-to/run-totems.md) | `task`, `review`, `doc`, `sticker`, `learn`, per-run stats |
 | [Use the chat TUI](how-to/chat.md) | Approvals, permissions, queueing, sessions |

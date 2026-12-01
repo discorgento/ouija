@@ -1,0 +1,1080 @@
+package workspace
+
+import (
+	"fmt"
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+	"time"
+
+	"charm.land/bubbles/v2/textinput"
+	tea "charm.land/bubbletea/v2"
+	uv "github.com/charmbracelet/ultraviolet"
+	"github.com/charmbracelet/x/ansi"
+
+	"github.com/discorgento/ouija/internal/termsafe"
+	"github.com/discorgento/ouija/internal/theme"
+)
+
+// branchAge is how long a project's branch is shown before it is read again.
+const branchAge = 2 * time.Second
+
+// agentNames are the commands listed as agents.
+var agentNames = []string{"claude", "opencode", "codex", "ouija", "gemini", "aider", "copilot", "cursor-agent", "crush", "amp"}
+
+// terminal is a shell, and whatever the user runs in it.
+type terminal struct {
+	dir     string // where the shell was last seen
+	located bool   // dir is where its program is, not only where it started
+	command string // what it runs in the foreground
+	pane    paneView
+
+	entered      string // the line last given to the shell; never saved
+	launcher     string // the name on it that started the agent it runs
+	otherAccount bool   // that agent keeps its records outside the usual folder
+
+	skipPermissions bool // it was started with skipFlag
+
+	state state     // what the agent it runs is doing
+	next  state     // seen since then, and not shown yet; see observe
+	since time.Time // zero while there is none
+	done  bool      // it stopped working, and the user has not been back
+
+	activity activity
+	reopen   *savedAgent // the agent on its way back, until it is seen
+	record   savedAgent  // the conversation it was last read to be in
+	noted    time.Time   // when
+	draft    []rune      // the line being typed to the agent
+	unseen   bool        // the agent pasted into it something ouija did not get
+	task     string      // the last one sent to it; never saved
+	asked    bool        // the user sent it something it has not finished
+}
+
+// isAgent reports whether t runs an agent.
+func isAgent(t *terminal) bool {
+	return !t.pane.Exited() && slices.Contains(agentNames, t.command)
+}
+
+// tab is one or more terminals shown together.
+type tab struct {
+	terms []*terminal
+	focus int
+	title string // the name the user gave it; empty is automatic
+	zoom  bool   // the focused terminal takes the whole tab
+}
+
+func (t *tab) current() *terminal { return t.terms[t.focus] }
+
+// project is a set of tabs, named after the folder of its first terminal
+// unless the user gives it a name.
+type project struct {
+	tabs   []*tab
+	active int
+	title  string // the name the user gave it; empty is automatic
+}
+
+func (p *project) current() *tab { return p.tabs[p.active] }
+
+func (p *project) dir() string { return p.tabs[0].terms[0].dir }
+
+// terms lists the terminals of every tab.
+func (p *project) terms() (all []*terminal) {
+	for _, t := range p.tabs {
+		all = append(all, t.terms...)
+	}
+	return all
+}
+
+// running counts the terminals that have not ended.
+func running(terms []*terminal) (n int) {
+	for _, t := range terms {
+		if !t.pane.Exited() {
+			n++
+		}
+	}
+	return n
+}
+
+// agent is a terminal that runs one, and where it is.
+type agent struct {
+	project   *project
+	tab, term int
+	name      string
+}
+
+// paneView is what the screen needs from a pane.
+type paneView interface {
+	Resize(w, h int)
+	SendKey(tea.KeyPressMsg)
+	Paste(string)
+	Render() string
+	Exited() bool
+	Close()
+}
+
+// cursorPane is a pane with a cursor to show.
+type cursorPane interface {
+	Cursor() (x, y int, visible bool)
+}
+
+// redrawMsg says that some pane's screen may have changed.
+type redrawMsg struct{}
+
+// locatedPane is a pane that knows where its program is.
+type locatedPane interface {
+	Location() (dir, command string)
+}
+
+// screenPane is a pane that can tell the plain text on its screen.
+type screenPane interface {
+	Screen() []string
+}
+
+// mousePane is a pane that takes mouse events.
+type mousePane interface {
+	SendMouse(uv.MouseEvent)
+	Wheel(uv.MouseWheelEvent)
+}
+
+// scrollPane is a pane that can look back at its output.
+type scrollPane interface {
+	Scrolled() int
+}
+
+// statusMsg says that it is time to read the agents' screens again.
+type statusMsg struct{ at time.Time }
+
+// startFunc starts a command; see startTerminal.
+type startFunc func(argv []string, dir string, w, h int, changed chan<- struct{}) paneView
+
+type branch struct {
+	name string
+	read time.Time
+}
+
+// workspace is the home screen: a sidebar with the projects and the agents and,
+// beside it, the selected project's tabs and the terminals of the active one.
+type workspace struct {
+	projects []*project
+	shell    []string
+	dir      string // where a new project's first terminal starts
+	home     string
+	claude   string // where Claude Code keeps its records
+	start    startFunc
+	changed  chan struct{}
+	branches map[string]branch // by folder
+
+	width, height int
+	cursor        int     // 0 is the button, then the projects
+	typing        bool    // keys go to the focused terminal of the selected project
+	collapsed     bool    // the sidebar is hidden
+	dialog        *dialog // the question that waits for an answer, if any
+	help          bool    // the list of keys is shown
+	mouseAt       Rect    // the cell the mouse is over; empty until it moves
+	rounded       bool    // the terminal draws the round ends of the pills
+	moving        bool    // the welcome is animating
+	tick          int     // how far the animation went
+	run           int     // which run of the animation this is
+	reading       bool    // the agents' screens are being read, one read after another
+	blurred       bool    // the terminal said its window lost the focus
+	spin          int     // how far the spinner of the working agents went
+
+	statePath string // where the workspace is saved; "" saves nothing
+	saved     []byte // what the file holds
+	savedAt   time.Time
+	saveErr   error
+}
+
+func newWorkspace(shell []string, dir string, start startFunc) *workspace {
+	home, _ := os.UserHomeDir()
+	return &workspace{shell: shell, dir: dir, home: home, claude: claudeDir(), start: start,
+		changed: make(chan struct{}, 1), branches: map[string]branch{}}
+}
+
+// Init starts waiting for the terminals, and the welcome's animation.
+func (w *workspace) Init() tea.Cmd { return tea.Batch(w.waitForChange(), w.animate()) }
+
+func (w *workspace) waitForChange() tea.Cmd {
+	changed := w.changed
+	return func() tea.Msg {
+		<-changed
+		return redrawMsg{}
+	}
+}
+
+// terms lists every terminal.
+func (w *workspace) terms() (all []*terminal) {
+	for _, p := range w.projects {
+		all = append(all, p.terms()...)
+	}
+	return all
+}
+
+// close saves the workspace, for the last time, and ends every terminal.
+func (w *workspace) close() {
+	w.locate() // while the terminals can still tell where they are
+	w.noteSessions(true)
+	w.save()
+	// A save with the terminals ended would forget their agents.
+	w.statePath = ""
+	for _, t := range w.terms() {
+		t.pane.Close()
+	}
+}
+
+// selected returns the project under the cursor, or nil on the button.
+func (w *workspace) selected() *project {
+	if w.cursor >= 1 && w.cursor <= len(w.projects) {
+		return w.projects[w.cursor-1]
+	}
+	return nil
+}
+
+// focused returns the terminal in sight that has the focus, or nil.
+func (w *workspace) focused() *terminal {
+	if p := w.selected(); p != nil {
+		return p.current().current()
+	}
+	return nil
+}
+
+// startShell opens a terminal in dir; resize gives it its size.
+func (w *workspace) startShell(dir string, splits int) *terminal {
+	width, height := inside(w.paneBoxes(splits)[splits-1]).size()
+	return &terminal{dir: dir, pane: w.start(w.shell, dir, width, height, w.changed)}
+}
+
+// resize gives each terminal the size of its place.
+func (w *workspace) resize() {
+	for _, p := range w.projects {
+		for _, t := range p.tabs {
+			w.resizeTab(t)
+		}
+	}
+}
+
+func (w *workspace) resizeTab(t *tab) {
+	for i, box := range w.boxes(t) {
+		// A terminal out of sight keeps its size.
+		if !t.zoomed() || i == t.focus {
+			t.terms[i].pane.Resize(inside(box).size())
+		}
+	}
+}
+
+// zoomed reports whether t shows its focused terminal alone.
+func (t *tab) zoomed() bool { return t.zoom && len(t.terms) > 1 }
+
+// zoom shows the focused terminal of p's tab alone, or all of them again.
+func (w *workspace) zoom(p *project) {
+	t := p.current()
+	if len(t.terms) > 1 {
+		t.zoom = !t.zoom
+		w.resizeTab(t)
+	}
+}
+
+// moveProject takes the selected project d places along the list.
+func (w *workspace) moveProject(d int) {
+	i := w.cursor - 1
+	if j := i + d; i >= 0 && j >= 0 && j < len(w.projects) {
+		w.projects[i], w.projects[j] = w.projects[j], w.projects[i]
+		w.cursor = j + 1
+	}
+}
+
+// newProject opens a project with one terminal and goes into it.
+func (w *workspace) newProject() {
+	p := &project{}
+	w.projects = append(w.projects, p)
+	w.cursor = len(w.projects)
+	w.newTab(p, w.dir)
+}
+
+// newTab opens a tab with a terminal in dir and goes into it.
+func (w *workspace) newTab(p *project, dir string) {
+	p.tabs = append(p.tabs, &tab{terms: []*terminal{w.startShell(dir, 1)}})
+	p.active, w.typing = len(p.tabs)-1, true
+}
+
+// split adds a terminal beside the others of p's tab, in the focused one's
+// folder, and goes into it.
+func (w *workspace) split(p *project) {
+	t := p.current()
+	if len(t.terms) >= maxPanes {
+		return
+	}
+	t.zoom = false // the new one is to be seen beside the others
+	t.terms = append(t.terms, w.startShell(t.current().dir, len(t.terms)+1))
+	t.focus, w.typing = len(t.terms)-1, true
+	w.resizeTab(t)
+}
+
+// closeTerm ends the terminal i of p's tab ti; a tab goes with its last one.
+func (w *workspace) closeTerm(p *project, ti, i int) {
+	t := p.tabs[ti]
+	if len(t.terms) == 1 {
+		w.closeTab(p, ti)
+		return
+	}
+	t.terms[i].pane.Close()
+	t.terms = slices.Delete(t.terms, i, i+1)
+	t.focus = after(t.focus, i, len(t.terms))
+	w.resizeTab(t)
+}
+
+// closeTab ends p's tab i; a project goes with its last one.
+func (w *workspace) closeTab(p *project, i int) {
+	if len(p.tabs) == 1 {
+		w.deleteProject(p)
+		return
+	}
+	for _, t := range p.tabs[i].terms {
+		t.pane.Close()
+	}
+	p.tabs = slices.Delete(p.tabs, i, i+1)
+	p.active = after(p.active, i, len(p.tabs))
+}
+
+// after is where an index into a list of what is now n items points once the
+// item at deleted is gone: at the same item, or at a neighbor of it.
+func after(index, deleted, n int) int {
+	if deleted < index {
+		index--
+	}
+	return max(min(index, n-1), 0)
+}
+
+// deleteProject ends p's terminals and takes it off the list, keeping the
+// cursor on what it was on.
+func (w *workspace) deleteProject(p *project) {
+	selected := w.selected()
+	for _, t := range p.terms() {
+		t.pane.Close()
+	}
+	w.projects = slices.DeleteFunc(w.projects, func(other *project) bool { return other == p })
+	switch {
+	case selected == p:
+		w.cursor, w.typing = min(w.cursor, len(w.projects)), false
+	case selected != nil:
+		w.cursor = slices.Index(w.projects, selected) + 1
+	}
+}
+
+// ask runs do, asking first while any of the terminals it ends runs.
+func (w *workspace) ask(ends []*terminal, title, action string, notes []string, do func()) {
+	n := running(ends)
+	if n == 0 {
+		do()
+		return
+	}
+	w.dialog = &dialog{
+		title:  title,
+		body:   append([]string{fmt.Sprintf("Ends %s and what runs there.", count(n))}, notes...),
+		action: action,
+		act:    func() tea.Cmd { do(); return nil },
+	}
+}
+
+func count(n int) string {
+	if n == 1 {
+		return "1 terminal"
+	}
+	return fmt.Sprintf("%d terminals", n)
+}
+
+func (w *workspace) askCloseTerm(p *project, ti, i int) {
+	t := p.tabs[ti].terms[i]
+	w.ask([]*terminal{t}, "Close this terminal ("+w.termName(t)+")?", "Close", nil,
+		func() { w.closeTerm(p, ti, i) })
+}
+
+func (w *workspace) askCloseTab(p *project, i int) {
+	w.ask(p.tabs[i].terms, fmt.Sprintf("Close tab %d (%s)?", i+1, w.tabName(p.tabs[i])), "Close tab", nil,
+		func() { w.closeTab(p, i) })
+}
+
+func (w *workspace) askDelete(p *project) {
+	w.ask(p.terms(), "Delete project "+w.name(p)+"?", "Delete project", []string{"Your files are not touched."},
+		func() { w.deleteProject(p) })
+}
+
+// askQuit quits, asking first while any terminal runs.
+func (w *workspace) askQuit() tea.Cmd {
+	quit := func() tea.Cmd { w.close(); return tea.Quit }
+	n := running(w.terms())
+	if n == 0 {
+		return quit()
+	}
+	w.dialog = &dialog{
+		title:  "Quit ouija?",
+		body:   []string{fmt.Sprintf("Ends %s and what runs there.", count(n))},
+		action: "Quit",
+		act:    quit,
+	}
+	return nil
+}
+
+// askRenameTab opens the box that renames p's tab i.
+func (w *workspace) askRenameTab(p *project, i int) tea.Cmd {
+	t := p.tabs[i]
+	return w.askName("Rename tab", w.termName(t.current())+others(t), &t.title)
+}
+
+// askRenameProject opens the box that renames p.
+func (w *workspace) askRenameProject(p *project) tea.Cmd {
+	return w.askName("Rename project", w.folderName(p), &p.title)
+}
+
+// askName opens a box with a field for title; automatic is the name shown while
+// there is none. It returns the command that makes the cursor blink.
+func (w *workspace) askName(heading, automatic string, title *string) tea.Cmd {
+	input := textinput.New()
+	input.CharLimit = maxTitle
+	if ansi.StringWidth(automatic) > 0 { // textinput panics on one with no width
+		input.Placeholder = automatic
+	}
+	styles := input.Styles()
+	styles.Focused.Prompt = paint(theme.Lavender)
+	styles.Focused.Text = paint(theme.Bright)
+	styles.Focused.Placeholder = paint(theme.Muted)
+	styles.Cursor.Color = theme.Lavender
+	input.SetStyles(styles)
+	w.dialog = &dialog{
+		title:    heading,
+		input:    &input,
+		body:     []string{"Leave empty for the automatic name."},
+		action:   "Save",
+		onAction: true,
+		act:      func() tea.Cmd { *title = cleanTitle(input.Value()); return nil },
+	}
+	w.fitField()
+	input.SetValue(*title)
+	input.CursorEnd()
+	return input.Focus()
+}
+
+// cleanTitle is a given name fit to be shown: one line, safe, not too long.
+func cleanTitle(s string) string {
+	r := []rune(strings.Join(strings.Fields(termsafe.Clean(s)), " "))
+	// Cleaned again: the cut may leave a joiner with nothing to join.
+	return strings.TrimSpace(termsafe.Clean(string(r[:min(len(r), maxTitle)])))
+}
+
+// editing reports whether a box with a field is open.
+func (w *workspace) editing() bool { return w.dialog != nil && w.dialog.input != nil }
+
+// edit hands a message to the field of the box.
+func (w *workspace) edit(msg tea.Msg) (cmd tea.Cmd) {
+	*w.dialog.input, cmd = w.dialog.input.Update(msg)
+	return cmd
+}
+
+// fitField gives the field of the box the room the box has for it.
+func (w *workspace) fitField() {
+	box, _, _ := w.dialogLayout()
+	input := w.dialog.input
+	// The margins, the border, the prompt and the cursor take their columns.
+	input.SetWidth(max(box.W-7-ansi.StringWidth(input.Prompt), 1))
+	input.SetCursor(input.Position()) // what is in sight depends on the width
+}
+
+// answer closes the dialog, doing what it asked about if yes.
+func (w *workspace) answer(yes bool) tea.Cmd {
+	d := w.dialog
+	w.dialog = nil
+	if yes {
+		return d.act()
+	}
+	return nil
+}
+
+// agents lists the terminals running one, in the order of the projects.
+func (w *workspace) agents() (list []agent) {
+	for _, p := range w.projects {
+		for ti, t := range p.tabs {
+			for i, term := range t.terms {
+				if isAgent(term) {
+					list = append(list, agent{p, ti, i, term.command})
+				}
+			}
+		}
+	}
+	return list
+}
+
+// agentLine is a line of the agents list: the folder of a project, open, or one
+// of the agents in it.
+type agentLine struct {
+	agent        // only its project, on a folder's line
+	folder, last bool
+	where        string // tells apart agents of the same name in a project
+	task         string // on a line of its own, under the agent's
+}
+
+// agentLines lists the agents under the folders of their projects.
+func (w *workspace) agentLines() (lines []agentLine) {
+	list := w.agents()
+	for i, a := range list {
+		if i == 0 || list[i-1].project != a.project {
+			lines = append(lines, agentLine{agent: agent{project: a.project}, folder: true})
+		}
+		last := i == len(list)-1 || list[i+1].project != a.project
+		lines = append(lines, agentLine{agent: a, last: last, where: whereIs(a, list)})
+		if task := a.project.tabs[a.tab].terms[a.term].task; task != "" {
+			lines = append(lines, agentLine{agent: a, last: last, task: task})
+		}
+	}
+	return lines
+}
+
+// whereIs is the tab of a, as the tab bar numbers it, when its project has
+// other agents of its name, with its place in the tab when one of them shares
+// it. An agent that is the only one of its name needs neither.
+func whereIs(a agent, list []agent) string {
+	inProject, inTab := 0, 0
+	for _, other := range list {
+		if other.project == a.project && other.name == a.name {
+			inProject++
+			if other.tab == a.tab {
+				inTab++
+			}
+		}
+	}
+	switch {
+	case inTab > 1:
+		return fmt.Sprintf("#%d.%d", a.tab+1, a.term+1)
+	case inProject > 1:
+		return fmt.Sprintf("#%d", a.tab+1)
+	}
+	return ""
+}
+
+// watching reports whether the user is at t: typing into it, in a window that
+// has the focus for all the terminal tells.
+func (w *workspace) watching(t *terminal) bool {
+	return w.typing && !w.blurred && w.dialog == nil && !w.help && t == w.focused()
+}
+
+// nextRead schedules the next read of the agents' screens.
+func nextRead() tea.Cmd {
+	return tea.Tick(readEvery, func(at time.Time) tea.Msg { return statusMsg{at} })
+}
+
+// readStates takes note of what each agent is doing, in sight or not, and
+// returns the most pressing news of those the user is not watching; see observe.
+func (w *workspace) readStates(now time.Time) (news state) {
+	w.locate()
+	for _, t := range w.terms() {
+		if p, ok := t.pane.(screenPane); ok && isAgent(t) {
+			if told := t.observe(t.see(p.Screen()), now); !w.watching(t) {
+				news = max(news, told)
+			}
+		} else {
+			t.forget()
+		}
+	}
+	return news
+}
+
+// show goes to an agent's terminal.
+func (w *workspace) show(a agent) {
+	w.cursor = slices.Index(w.projects, a.project) + 1
+	a.project.active = a.tab
+	a.project.tabs[a.tab].focus = a.term
+	w.typing = true
+}
+
+// attend goes to the agent that needs the user the most: one that waits, then
+// one that failed, then one that is done; among equals, the next one down the
+// list. Typing into one of them, it goes to another.
+func (w *workspace) attend() {
+	list := w.agents()
+	current := slices.IndexFunc(list, w.isFocused)
+	best, most := -1, stateWorking
+	for i := range list {
+		j := (current + 1 + i) % len(list)
+		if j == current && w.typing {
+			continue
+		}
+		a := list[j]
+		if s := a.project.tabs[a.tab].terms[a.term].shown(); s > most {
+			best, most = j, s
+		}
+	}
+	if best >= 0 {
+		w.show(list[best])
+	}
+}
+
+// waiting counts the agents that wait for the user.
+func (w *workspace) waiting() (n int) {
+	for _, t := range w.terms() {
+		if isAgent(t) && t.shown() == stateWaiting {
+			n++
+		}
+	}
+	return n
+}
+
+// toggleSidebar hides or shows the sidebar.
+func (w *workspace) toggleSidebar() {
+	w.collapsed = !w.collapsed
+	w.resize()
+}
+
+// saveEvery spaces out the saves that follow the terminals' output, which says
+// where they moved to.
+const saveEvery = time.Second
+
+// Update handles the messages. Then it opens the terminals the user went into,
+// saves what changed, starts reading the agents' screens once there is one, and
+// plays the welcome again when it comes back into sight.
+func (w *workspace) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
+	away := w.selected() != nil
+	before := w.focused()
+	model, cmd := w.update(msg)
+	// The focus moved within a zoomed tab: the one now in sight takes its size.
+	if p := w.selected(); p != nil && p.current().zoomed() && w.focused() != before {
+		w.resizeTab(p.current())
+	}
+	if w.typing && w.dialog == nil {
+		w.wake()
+	}
+	switch msg.(type) {
+	case animMsg, statusMsg, tea.MouseMotionMsg: // nothing to remember
+	case redrawMsg:
+		if time.Since(w.savedAt) >= saveEvery {
+			w.savedAt = time.Now()
+			w.save()
+		}
+	default:
+		w.save()
+	}
+	if w.typing && w.dialog == nil && !w.help {
+		switch msg.(type) {
+		case tea.KeyPressMsg, tea.PasteMsg, tea.MouseClickMsg:
+			w.focused().done = false // the user is back
+			w.focused().activity.touched = true
+		case tea.MouseMsg:
+			w.focused().activity.touched = true
+		}
+	}
+	if !w.reading && len(w.agents()) > 0 {
+		w.reading = true
+		cmd = tea.Batch(cmd, nextRead())
+	}
+	if away && w.selected() == nil {
+		cmd = tea.Batch(cmd, w.animate())
+	}
+	return model, cmd
+}
+
+// update handles the keys, the mouse, the screen size and the terminals'
+// changes.
+func (w *workspace) update(msg tea.Msg) (tea.Model, tea.Cmd) {
+	switch msg := msg.(type) {
+	case animMsg:
+		return w, w.step(msg)
+	case tea.FocusMsg:
+		w.blurred = false
+	case tea.BlurMsg:
+		w.blurred = true
+	case redrawMsg:
+		w.locate() // an agent may have just started
+		return w, w.waitForChange()
+	case statusMsg:
+		var sound tea.Cmd
+		if news := w.readStates(msg.at); news != stateRunning {
+			sound = notify(news)
+		}
+		w.spin++
+		if len(w.agents()) == 0 {
+			w.reading = false
+			return w, sound
+		}
+		return w, tea.Batch(sound, nextRead())
+	case tea.WindowSizeMsg:
+		w.width, w.height = msg.Width, msg.Height
+		w.resize()
+		w.reopen() // the first time there is a size to give them
+		if w.editing() {
+			w.fitField()
+		}
+	case tea.PasteMsg:
+		switch {
+		case w.editing():
+			return w, w.edit(msg)
+		case w.typing && w.dialog == nil && !w.help:
+			if t := w.focused(); isAgent(t) {
+				t.write(msg.Content)
+			}
+			w.focused().pane.Paste(msg.Content)
+		}
+	case tea.MouseMsg:
+		return w, w.mouse(msg)
+	case tea.KeyPressMsg:
+		switch {
+		case w.help: // any key closes it
+			w.help = false
+		case w.dialog != nil:
+			return w, w.dialogKey(msg)
+		case w.jump(msg):
+		case !w.typing:
+			return w, w.menuKey(msg.String())
+		case msg.String() == "ctrl+q": // the one key ouija keeps
+			w.typing = false
+		default:
+			w.focused().reopen = nil // the user has the terminal now
+			if t := w.focused(); isAgent(t) {
+				shown := ""
+				if p, ok := t.pane.(promptPane); ok && msg.Keystroke() == "enter" {
+					shown = p.Prompt() // before the key takes it away
+				}
+				t.typed(msg, shown)
+			} else if p, ok := t.pane.(linePane); ok && t.command == "" && msg.Keystroke() == "enter" {
+				t.entered = p.Line() // before the shell takes it
+			}
+			w.focused().pane.SendKey(msg)
+		}
+	default:
+		// The field replies to itself, to paste and to blink its cursor.
+		if w.editing() {
+			return w, w.edit(msg)
+		}
+	}
+	return w, nil
+}
+
+// dialogKey answers the dialog. A box with a field keeps every key but enter
+// and esc for it.
+func (w *workspace) dialogKey(msg tea.KeyPressMsg) tea.Cmd {
+	key := msg.String()
+	if w.editing() {
+		switch key {
+		case "enter":
+			return w.answer(true)
+		case "esc":
+			return w.answer(false)
+		}
+		return w.edit(msg)
+	}
+	switch key {
+	case "y":
+		return w.answer(true)
+	case "n", "esc":
+		return w.answer(false)
+	case "left", "right", "tab", "h", "l":
+		w.dialog.onAction = !w.dialog.onAction
+	case "enter":
+		return w.answer(w.dialog.onAction)
+	}
+	return nil
+}
+
+// step moves i by d around a list of n items.
+func step(i, d, n int) int { return (i + d + n) % n }
+
+// jump changes tab or project, or goes to who needs the user, with the keys that
+// work from a terminal too, and reports whether k was one of them.
+func (w *workspace) jump(k tea.KeyPressMsg) bool {
+	k.Mod &^= lockMods
+	var tabs, projects int
+	switch k.Keystroke() {
+	case "alt+shift+left":
+		tabs = -1
+	case "alt+shift+right":
+		tabs = 1
+	case "alt+shift+up":
+		projects = -1
+	case "alt+shift+down":
+		projects = 1
+	case "alt+shift+a":
+		w.attend()
+		return true
+	case "alt+shift+z":
+		if p := w.selected(); p != nil {
+			w.zoom(p)
+		}
+		return true
+	default:
+		return false
+	}
+	p := w.selected()
+	switch {
+	case tabs != 0 && p != nil:
+		p.active = step(p.active, tabs, len(p.tabs))
+	case projects != 0 && len(w.projects) > 0:
+		at := w.cursor - 1
+		if p == nil && projects > 0 {
+			at = -1
+		} else if p == nil {
+			at = 0
+		}
+		w.cursor = step(at, projects, len(w.projects)) + 1
+	}
+	return true
+}
+
+func (w *workspace) menuKey(key string) tea.Cmd {
+	p := w.selected()
+	switch key {
+	case "up", "k":
+		w.cursor = max(w.cursor-1, 0)
+	case "down", "j":
+		w.cursor = min(w.cursor+1, len(w.projects))
+	case "n":
+		w.newProject()
+	case "a":
+		w.attend()
+		return nil
+	case "b":
+		w.toggleSidebar()
+	case "?":
+		w.help = true
+	case "q", "ctrl+q", "ctrl+c":
+		return w.askQuit()
+	case "enter":
+		if p == nil {
+			w.newProject()
+		} else {
+			w.typing = true
+		}
+	}
+	if p == nil {
+		return nil
+	}
+	t := p.current()
+	switch key {
+	case "left", "h":
+		p.active = step(p.active, -1, len(p.tabs))
+	case "right", "l":
+		p.active = step(p.active, 1, len(p.tabs))
+	case "tab":
+		t.focus = step(t.focus, 1, len(t.terms))
+	case "shift+tab":
+		t.focus = step(t.focus, -1, len(t.terms))
+	case "t":
+		w.newTab(p, t.current().dir)
+	case "s":
+		w.split(p)
+	case "z":
+		w.zoom(p)
+	case "shift+up", "K":
+		w.moveProject(-1)
+	case "shift+down", "J":
+		w.moveProject(1)
+	case "x":
+		w.askCloseTerm(p, p.active, t.focus)
+	case "d", "delete":
+		w.askDelete(p)
+	case "r":
+		return w.askRenameTab(p, p.active)
+	case "R":
+		return w.askRenameProject(p)
+	}
+	return nil
+}
+
+// mouse acts on the dialog, the sidebar, the tab bar and the terminals.
+func (w *workspace) mouse(msg tea.MouseMsg) tea.Cmd {
+	m := msg.Mouse()
+	_, click := msg.(tea.MouseClickMsg)
+	left := click && m.Button == tea.MouseLeft
+	right := click && m.Button == tea.MouseRight
+	w.mouseAt = Rect{m.X, m.Y, 1, 1}
+	// The mouse moving on its own only lights what it is over.
+	if _, motion := msg.(tea.MouseMotionMsg); motion && m.Button == tea.MouseNone {
+		return nil
+	}
+	if w.help {
+		if click {
+			w.help = false
+		}
+		return nil
+	}
+	if w.dialog != nil {
+		_, yes, no := w.dialogLayout()
+		switch {
+		case left && yes.has(m.X, m.Y):
+			return w.answer(true)
+		case left && no.has(m.X, m.Y):
+			return w.answer(false)
+		}
+		return nil
+	}
+	a := w.layout()
+	switch p := w.selected(); {
+	case a.side.has(m.X, m.Y):
+		return w.sidebarMouse(msg)
+	case left && w.collapsed && m.Y == a.tabs.Y && m.X >= a.tabs.X && m.X <= a.tabs.X+w.expanderWidth():
+		w.toggleSidebar()
+	case p == nil:
+		if _, button := w.welcome(); left && button.has(m.X, m.Y) {
+			w.newProject()
+		}
+	case a.tabs.has(m.X, m.Y):
+		if left || right {
+			return w.barClick(p, m.X, m.Button)
+		}
+	default:
+		w.paneMouse(p, msg)
+	}
+	return nil
+}
+
+// sidebarMouse acts on the sidebar. The right button only renames projects.
+func (w *workspace) sidebarMouse(msg tea.MouseMsg) tea.Cmd {
+	m := msg.Mouse()
+	if _, wheel := msg.(tea.MouseWheelMsg); wheel {
+		switch {
+		case w.typing:
+		case m.Button == tea.MouseWheelUp:
+			w.cursor = max(w.cursor-1, 0)
+		case m.Button == tea.MouseWheelDown:
+			w.cursor = min(w.cursor+1, len(w.projects))
+		}
+		return nil
+	}
+	if _, click := msg.(tea.MouseClickMsg); !click || m.Button != tea.MouseLeft && m.Button != tea.MouseRight {
+		return nil
+	}
+	side := w.layout().side
+	s := w.sidebarRows()
+	project, agentAt := s.first+(m.Y-listRow)/cardRows, s.agentFirst+m.Y-s.agentTop
+	onCard := m.Y >= listRow && project < s.first+s.count
+	if m.Button == tea.MouseRight {
+		if onCard {
+			return w.askRenameProject(w.projects[project])
+		}
+		return nil
+	}
+	switch {
+	case m.Y == logoRow && m.X >= side.W-closeWidth-1:
+		w.toggleSidebar()
+	case m.Y == buttonRow:
+		w.newProject()
+	case onCard:
+		if deleteButton(side.W, listRow+(project-s.first)*cardRows).has(m.X, m.Y) {
+			w.askDelete(w.projects[project])
+		} else {
+			w.cursor, w.typing = project+1, true
+		}
+	case s.agents > 0 && m.Y >= s.agentTop && agentAt < s.agentFirst+s.agents:
+		if l := w.agentLines()[agentAt]; l.folder {
+			w.cursor, w.typing = slices.Index(w.projects, l.project)+1, true
+		} else {
+			w.show(l.agent)
+		}
+	default:
+		w.typing = false
+	}
+	return nil
+}
+
+// barClick acts on a click at the column x of the tab bar. The right button only
+// renames tabs.
+func (w *workspace) barClick(p *project, x int, button tea.MouseButton) tea.Cmd {
+	for _, l := range w.tabLabels(p) {
+		end := l.x + l.width()
+		switch {
+		case x < l.x || x >= end:
+		case button == tea.MouseRight:
+			if l.tab >= 0 {
+				return w.askRenameTab(p, l.tab)
+			}
+		case l.tab == addTab:
+			w.newTab(p, p.current().current().dir)
+		case l.tab == addSplit:
+			w.split(p)
+		case x >= end-closeWidth:
+			w.askCloseTab(p, l.tab)
+		default:
+			p.active, w.typing = l.tab, true
+		}
+	}
+	return nil
+}
+
+// paneMouse acts on the terminals: a click goes into one, or closes it, and
+// what happens over its screen is passed on.
+func (w *workspace) paneMouse(p *project, msg tea.MouseMsg) {
+	m := msg.Mouse()
+	t := p.current()
+	_, click := msg.(tea.MouseClickMsg)
+	_, wheel := msg.(tea.MouseWheelMsg)
+	for i, box := range w.boxes(t) {
+		if !box.has(m.X, m.Y) {
+			continue
+		}
+		if click {
+			if m.Button == tea.MouseLeft && headerButton(box).has(m.X, m.Y) {
+				w.askCloseTerm(p, p.active, i)
+				return
+			}
+			t.focus, w.typing = i, true
+		}
+		screen := inside(box)
+		pane, ok := t.terms[i].pane.(mousePane)
+		// Only the wheel reaches a terminal the keys do not go to.
+		if !ok || !screen.has(m.X, m.Y) || !(wheel || w.typing && i == t.focus) {
+			return
+		}
+		event := uv.Mouse{X: m.X - screen.X, Y: m.Y - screen.Y, Button: m.Button, Mod: m.Mod}
+		switch msg.(type) {
+		case tea.MouseClickMsg:
+			pane.SendMouse(uv.MouseClickEvent(event))
+		case tea.MouseReleaseMsg:
+			pane.SendMouse(uv.MouseReleaseEvent(event))
+		case tea.MouseWheelMsg:
+			pane.Wheel(uv.MouseWheelEvent(event))
+		case tea.MouseMotionMsg:
+			pane.SendMouse(uv.MouseMotionEvent(event))
+		}
+		return
+	}
+}
+
+// locate notes where each terminal is now and what it runs.
+func (w *workspace) locate() {
+	for _, t := range w.terms() {
+		l, ok := t.pane.(locatedPane)
+		if !ok {
+			continue
+		}
+		dir, command := l.Location()
+		if command != t.command {
+			t.forget()
+			t.located, t.otherAccount = false, false
+			if slices.Contains(agentNames, command) {
+				t.launcher = launcherIn(t.entered, command)
+				t.skipPermissions = skipsPermissions(t.entered, t.launcher)
+			}
+		}
+		if dir != "" {
+			t.dir, t.located = dir, true // an ended terminal keeps its last one
+		}
+		t.command = command
+		if t.reopen != nil && isAgent(t) && t.command == t.reopen.Name {
+			// It is back, in the folder it was saved with.
+			t.record, t.reopen, t.located = *t.reopen, nil, true
+		}
+	}
+}
+
+// branch is the git branch of dir, read again once it is old.
+func (w *workspace) branch(dir string) string {
+	b, ok := w.branches[dir]
+	if !ok || time.Since(b.read) > branchAge {
+		b = branch{gitBranch(dir), time.Now()}
+		w.branches[dir] = b
+	}
+	return b.name
+}
+
+// within reports whether path is dir or inside it.
+func within(path, dir string) bool {
+	rel, err := filepath.Rel(dir, path)
+	return err == nil && filepath.IsLocal(rel)
+}

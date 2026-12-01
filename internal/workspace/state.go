@@ -1,0 +1,190 @@
+package workspace
+
+import (
+	"bytes"
+	"encoding/json"
+	"errors"
+	"io/fs"
+	"os"
+	"path/filepath"
+	"slices"
+
+	tea "charm.land/bubbletea/v2"
+
+	"github.com/discorgento/ouija/internal/atomicfile"
+)
+
+// stateVersion is the format of the saved workspace.
+const stateVersion = 1
+
+// savedState is what is remembered between runs: the projects, their tabs, the
+// names the user gave them, the folders of their terminals and the agents that
+// ran in them. Other programs are not.
+type savedState struct {
+	Version   int            `json:"version"`
+	Collapsed bool           `json:"collapsed,omitempty"`
+	Selected  int            `json:"selected,omitempty"` // as the cursor
+	Projects  []savedProject `json:"projects"`
+}
+
+type savedProject struct {
+	Name   string     `json:"name,omitempty"`
+	Active int        `json:"active,omitempty"`
+	Tabs   []savedTab `json:"tabs"`
+}
+
+type savedTab struct {
+	Name    string   `json:"name,omitempty"`
+	Focus   int      `json:"focus,omitempty"`
+	Folders []string `json:"folders"` // one for each terminal
+	// Agents are the ones to start again, in the order of the folders.
+	Agents []savedAgent `json:"agents,omitempty"`
+}
+
+// statePath is where the workspace is saved, or "" with no home folder.
+func statePath() string {
+	base := os.Getenv("XDG_STATE_HOME")
+	if !filepath.IsAbs(base) {
+		home, err := os.UserHomeDir()
+		if err != nil {
+			return ""
+		}
+		base = filepath.Join(home, ".local", "state")
+	}
+	return filepath.Join(base, "ouija", "workspace.json")
+}
+
+// asleepPane stands for a restored terminal with no agent to start again:
+// nothing runs in it until the user goes in.
+type asleepPane struct{}
+
+func (asleepPane) Resize(int, int)         {}
+func (asleepPane) SendKey(tea.KeyPressMsg) {}
+func (asleepPane) Paste(string)            {}
+func (asleepPane) Exited() bool            { return true }
+func (asleepPane) Close()                  {}
+func (asleepPane) Render() string          { return asleepText }
+
+const asleepText = "\n Press enter, or click here, to open a terminal in this folder."
+
+func asleep(t *terminal) bool {
+	_, ok := t.pane.(asleepPane)
+	return ok
+}
+
+// open starts a shell for a terminal that was asleep, to fill box.
+func (w *workspace) open(t *terminal, box Rect) {
+	// The folder may be gone since. What ran there is not for another one.
+	if !isDir(t.dir) {
+		t.dir, t.reopen = w.dir, nil
+	}
+	width, height := inside(box).size()
+	t.pane = w.start(w.shell, t.dir, width, height, w.changed)
+}
+
+func isDir(path string) bool {
+	info, err := os.Stat(path)
+	return err == nil && info.IsDir()
+}
+
+// wake opens a terminal for each asleep one of the tab the user went into.
+func (w *workspace) wake() {
+	p := w.selected()
+	if p == nil {
+		return
+	}
+	t := p.current()
+	boxes := w.boxes(t)
+	for i, term := range t.terms {
+		if asleep(term) {
+			w.open(term, boxes[i])
+		}
+	}
+}
+
+// snapshot is the workspace as it is saved.
+func (w *workspace) snapshot() savedState {
+	s := savedState{Version: stateVersion, Collapsed: w.collapsed, Selected: w.cursor,
+		Projects: []savedProject{}}
+	for _, p := range w.projects {
+		saved := savedProject{Name: p.title, Active: p.active}
+		for _, t := range p.tabs {
+			tab := savedTab{Name: t.title, Focus: t.focus}
+			var agents []savedAgent
+			for _, term := range t.terms {
+				tab.Folders = append(tab.Folders, term.dir)
+				agents = append(agents, agentOf(term))
+			}
+			if slices.ContainsFunc(agents, func(a savedAgent) bool { return a.Name != "" }) {
+				tab.Agents = agents
+			}
+			saved.Tabs = append(saved.Tabs, tab)
+		}
+		s.Projects = append(s.Projects, saved)
+	}
+	return s
+}
+
+// save writes the workspace if it changed since it was last written or read.
+func (w *workspace) save() {
+	if w.statePath == "" {
+		return
+	}
+	w.noteSessions(false)
+	data, err := json.MarshalIndent(w.snapshot(), "", "  ")
+	if err != nil || bytes.Equal(data, w.saved) {
+		return
+	}
+	if err = os.MkdirAll(filepath.Dir(w.statePath), 0o700); err == nil {
+		// The folders tell what the user works on: private.
+		err = atomicfile.Write(w.statePath, data, 0o600, false)
+	}
+	if w.saveErr = err; err == nil {
+		w.saved = data
+	}
+}
+
+// restore brings back the saved projects, asleep. A file that cannot be read
+// as one is set aside, not overwritten.
+func (w *workspace) restore() {
+	if w.statePath == "" {
+		return
+	}
+	data, err := os.ReadFile(w.statePath)
+	if errors.Is(err, fs.ErrNotExist) {
+		return
+	}
+	var s savedState
+	if err != nil || json.Unmarshal(data, &s) != nil || s.Version != stateVersion {
+		if err := os.Rename(w.statePath, w.statePath+".bad"); err != nil {
+			w.statePath = "" // better to save nothing than to lose it
+		}
+		return
+	}
+	w.saved, w.collapsed = data, s.Collapsed
+	for _, saved := range s.Projects {
+		p := &project{title: cleanTitle(saved.Name)}
+		for _, st := range saved.Tabs {
+			t := &tab{title: cleanTitle(st.Name)}
+			for i, dir := range st.Folders {
+				if !filepath.IsAbs(dir) || len(t.terms) >= maxPanes {
+					continue
+				}
+				term := &terminal{dir: dir, pane: asleepPane{}}
+				if i < len(st.Agents) && st.Agents[i].command() != "" {
+					term.reopen = &st.Agents[i]
+				}
+				t.terms = append(t.terms, term)
+			}
+			if len(t.terms) > 0 {
+				t.focus = max(min(st.Focus, len(t.terms)-1), 0)
+				p.tabs = append(p.tabs, t)
+			}
+		}
+		if len(p.tabs) > 0 {
+			p.active = max(min(saved.Active, len(p.tabs)-1), 0)
+			w.projects = append(w.projects, p)
+		}
+	}
+	w.cursor = max(min(s.Selected, len(w.projects)), 0)
+}

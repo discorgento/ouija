@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ouija — AI agents you write in Go</title>
-<meta name="description" content="Write AI agents as Go code instead of prompt files. A shared engine gives them model providers, a sandbox, a cost budget, tracing and editor integration (MCP), and a terminal chat shows every tool, diff and cent.">
-<meta property="og:title" content="ouija — AI agents you write in Go">
-<meta property="og:description" content="Write AI agents as real Go code, with types and tests, instead of prompt files. A shared engine handles the rest.">
+<title>ouija — your coding agents, side by side</title>
+<meta name="description" content="An agent workspace for the terminal: projects with tabs and splits, where Claude Code, Codex, OpenCode or any other agent run side by side. One small binary, no account and no setup.">
+<meta property="og:title" content="ouija — your coding agents, side by side">
+<meta property="og:description" content="Run Claude Code, Codex, OpenCode or any agent side by side, in one terminal: projects, tabs, splits and a list of every agent running.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://discorgento.github.io/ouija/">
 <meta property="og:image" content="https://discorgento.github.io/ouija/assets/social.png">
@@ -396,18 +396,18 @@ footer a { color: var(--muted); text-decoration: none; }
       <img class="planchette" src="assets/logo.svg" alt="ouija planchette">
       <div class="hero-text">
         <h1 class="wordmark g">ouija</h1>
-        <p class="tagline">AI agents you <span class="o">write in Go</span> — not prompt files.</p>
-        <p class="lede">You write each agent, called a <b>totem</b>, as Go code in your own repo, with types, tests and golden files. A shared engine gives every totem <b>model providers, a sandbox, a cost budget, tracing and editor integration (MCP)</b>. A terminal chat shows every tool, every diff and every cent.</p>
+        <p class="tagline">Your coding agents, <span class="o">side by side</span>, in one terminal.</p>
+        <p class="lede">ouija is an <b>agent workspace</b>. Each project gets its own <b>tabs and splits</b>, you run <b>whatever agent you like</b> in them, and a sidebar shows every agent that is running and takes you to it. No account, no API key, no setup: your agents keep their own logins.</p>
         <div class="badges">
           <span class="badge live" id="ver">latest release</span>
           <span class="badge" id="stars" hidden></span>
           <span class="badge">MIT</span>
           <span class="badge">Go 1.26+</span>
-          <span class="badge">linux · macos · windows</span>
+          <span class="badge">linux · macos and windows untried</span>
         </div>
         <div class="actions">
           <a class="key-btn primary" href="#install"><kbd>i</kbd> install</a>
-          <a class="key-btn" href="#chat"><kbd>c</kbd> see the chat</a>
+          <a class="key-btn" href="#workspace"><kbd>w</kbd> see the workspace</a>
           <a class="key-btn" href="https://github.com/discorgento/ouija">★ star on github</a>
         </div>
       </div>
@@ -415,16 +415,177 @@ footer a { color: var(--muted); text-decoration: none; }
 
 
     <div class="window shot demo reveal">
-      <img src="assets/demo.gif" width="800" height="554" alt="The ouija chat: a question about a failing test, the tools it runs, the fix shown as a diff and approved, and the test passing">
+      <img src="assets/workspace.gif" width="800" height="554" alt="The ouija workspace: a new project opens a terminal, claude starts in it, codex joins it side by side, opencode runs in a second project, and a shortcut goes back">
     </div>
   </div>
 </header>
 
+<section id="features" data-win="features">
+  <div class="wrap">
+    <div class="prompt reveal"><span class="path">~/ouija</span><span class="sym">❯</span><span class="cmd">cat FEATURES.md</span></div>
+    <h2 class="reveal">One window for every agent at work</h2>
+    <p class="sub reveal">Stop hunting for the terminal where an agent is running. Everything sits in one place, with the projects on the left.</p>
+    <div class="grid">
+      <fieldset class="pane reveal"><legend>agents <span class="d">· any</span></legend>
+        <p class="lead">As you already use them</p>
+        <p>A terminal is a terminal: <code>claude</code>, <code>codex</code>, <code>opencode</code>, <code>gemini</code>, <code>aider</code>, a dev server or a plain shell.</p>
+      </fieldset>
+      <fieldset class="pane reveal"><legend>projects <span class="d">· workspaces</span></legend>
+        <p class="lead">Each with its own tabs</p>
+        <p>A project is named after its folder, with the git branch beside it. Nothing is scanned: a project is what you open.</p>
+      </fieldset>
+      <fieldset class="pane reveal"><legend>splits <span class="d">· up to 4</span></legend>
+        <p class="lead">Side by side</p>
+        <p>One agent writes while another reviews, in the same tab and the same folder.</p>
+      </fieldset>
+      <fieldset class="pane reveal"><legend>sidebar <span class="d">· agents</span></legend>
+        <p class="lead">Who needs you</p>
+        <p>Every agent listed by project: idle, working, done, error or waiting, with a sound when it stops. One key takes you there.</p>
+      </fieldset>
+      <fieldset class="pane reveal"><legend>restore <span class="d">· resume</span></legend>
+        <p class="lead">Comes back as you left it</p>
+        <p>Projects, tabs and folders return on the next run, and your agents start again in the conversations they were in.</p>
+      </fieldset>
+      <fieldset class="pane reveal"><legend>terminal <span class="d">· real</span></legend>
+        <p class="lead">Mouse and keyboard</p>
+        <p>Colors, scrollback with the wheel, paste, <code>Shift+Enter</code>, shortcuts that work from inside the agent, and your own terminal background.</p>
+      </fieldset>
+    </div>
+  </div>
+</section>
+
+<section id="workspace" data-win="workspace">
+  <div class="wrap">
+    <div class="prompt reveal"><span class="path">~/code</span><span class="sym">❯</span><span class="cmd">ouija</span></div>
+    <h2 class="reveal">Open a project. Run your agent. Open another.</h2>
+    <p class="sub reveal">Choose <b>+ New project</b>: a terminal opens with your shell. <code>cd</code> into the folder and run the agent you want. Add a tab with <b>+</b>, or <b>split</b> to put a second one beside it.</p>
+    <div class="gallery">
+      <figure class="wide reveal">
+        <div class="window shot"><img src="assets/screens/workspace-split.png" width="1600" height="1108" alt="Two projects in the sidebar, claude and codex side by side in the first, and the three running agents listed by project, with what each is doing" loading="lazy"></div>
+        <figcaption>two projects, two agents side by side, and the three that are running listed below</figcaption>
+      </figure>
+      <figure class="reveal">
+        <div class="window shot"><img src="assets/screens/workspace-welcome.png" width="1600" height="1108" alt="The welcome screen: the ouija logo and the New project button, beside an empty sidebar" loading="lazy"></div>
+        <figcaption>nothing runs until you ask</figcaption>
+      </figure>
+      <figure class="reveal">
+        <div class="window shot"><img src="assets/screens/workspace-delete.png" width="1600" height="1108" alt="The question asked before deleting a project: how many terminals end, and that files are not touched" loading="lazy"></div>
+        <figcaption>closing what runs asks first; your files are never touched</figcaption>
+      </figure>
+    </div>
+    <div class="keys reveal">
+      <div><kbd>Ctrl+Q</kbd>menu</div>
+      <div><kbd>Alt+Shift+←→</kbd>tab</div>
+      <div><kbd>Alt+Shift+↑↓</kbd>project</div>
+      <div><kbd>?</kbd>every key</div>
+    </div>
+    <p class="note reveal">not yet: agent states are read from the screen and can be wrong, closing ouija ends what runs in it, and your agents run without ouija's sandbox</p>
+  </div>
+</section>
+
+<section id="install" data-win="install">
+  <div class="wrap">
+    <div class="prompt reveal"><span class="path">~</span><span class="sym">❯</span><span class="cmd">ouija</span></div>
+    <h2 class="reveal">One command, then open your first project</h2>
+    <p class="sub reveal">ouija is a terminal program: "installed" means <code>ouija</code> is on your <code>PATH</code>.</p>
+    <div class="install">
+      <fieldset class="pane hi reveal"><legend>install</legend>
+        <div class="tabs" role="tablist">
+          <button role="tab" aria-selected="true" data-tab="win">windows</button>
+          <button role="tab" aria-selected="false" data-tab="nix">macos · linux</button>
+          <button role="tab" aria-selected="false" data-tab="go">from source</button>
+        </div>
+        <div class="panel" data-panel="win">
+<pre class="code"><button class="copy">copy</button><span class="cm"># PowerShell, no administrator rights needed</span>
+<span class="p">PS&gt; </span>irm https://raw.githubusercontent.com/discorgento/ouija/main/scripts/install.ps1 | iex
+
+<span class="cm"># then, in a new terminal</span>
+<span class="cm"># the setup it offers is optional</span>
+<span class="p">PS&gt; </span>ouija</pre>
+          <p class="note">installs to %LOCALAPPDATA%\Programs\ouija and adds it to PATH · the agent's bash tool needs <a href="https://gitforwindows.org">Git for Windows</a></p>
+        </div>
+        <div class="panel" data-panel="nix" hidden>
+<pre class="code"><button class="copy">copy</button><span class="cm"># no sudo: it goes to ~/.local/bin</span>
+<span class="p">$ </span>curl -fsSL https://raw.githubusercontent.com/discorgento/ouija/main/scripts/install.sh | sh
+
+<span class="cm"># the setup it offers is optional</span>
+<span class="p">$ </span>ouija</pre>
+          <p class="note">checks the archive against SHA256SUMS · linux and macos, amd64 and arm64 · to install by hand, download an archive from the latest <a href="https://github.com/discorgento/ouija/releases/latest">GitHub Release</a></p>
+        </div>
+        <div class="panel" data-panel="go" hidden>
+<pre class="code"><button class="copy">copy</button><span class="cm"># Go 1.26+</span>
+<span class="p">$ </span>git clone https://github.com/discorgento/ouija.git
+<span class="p">$ </span>cd ouija
+<span class="p">$ </span>make install   <span class="cm"># ouija + ouija-mcp into $GOBIN</span>
+
+<span class="p">$ </span>ouija</pre>
+          <p class="note">without make: go install ./cmd/ouija ./cmd/ouija-mcp · <a href="https://github.com/discorgento/ouija/blob/main/docs/how-to/install.md">install guide</a></p>
+        </div>
+      </fieldset>
+      <fieldset class="pane reveal"><legend>3 steps</legend>
+        <ol class="steps">
+          <li><span class="n">1</span><b>run the command</b> for your platform</li>
+          <li><span class="n">2</span><b>type ouija</b> and choose + New project</li>
+          <li><span class="n">3</span><b>cd your-project &amp;&amp; claude</b>, or any agent you use</li>
+        </ol>
+        <ul class="check">
+          <li>bring your agents installed and logged in</li>
+          <li>no provider or API key for the workspace</li>
+          <li>release archives ship with <code>SHA256SUMS</code> checksums and build provenance</li>
+        </ul>
+      </fieldset>
+    </div>
+  </div>
+</section>
+
+<section id="first" data-win="first">
+  <div class="wrap">
+    <div class="prompt reveal"><span class="path">~/code</span><span class="sym">❯</span><span class="cmd">history | head -6</span></div>
+    <h2 class="reveal">Your first five minutes</h2>
+    <p class="sub reveal">From a fresh install to two agents on your own code.</p>
+    <fieldset class="pane timeline reveal"><legend>history</legend>
+      <div class="tl"><span class="at">0:00</span><span class="cmd">ouija</span><span>the welcome screen: nothing runs yet</span></div>
+      <div class="tl"><span class="at">0:10</span><span class="cmd">+ New project</span><span>a terminal opens with your shell</span></div>
+      <div class="tl"><span class="at">0:30</span><span class="cmd">cd your-project &amp;&amp; claude</span><span>the project takes the folder's name, and claude joins the agent list</span></div>
+      <div class="tl"><span class="at">2:00</span><span class="cmd">split, then codex</span><span>a second agent reviews beside the first</span></div>
+      <div class="tl"><span class="at">3:30</span><span class="cmd">+ New project</span><span>another repository, its own tabs; Alt+Shift+↑ goes back</span></div>
+      <div class="tl"><span class="at">5:00</span><span class="cmd">q, then ouija again</span><span>your projects are back, ready when you go in</span></div>
+      <p class="note">the full guide: <a href="https://github.com/discorgento/ouija/blob/main/docs/how-to/workspace.md">use the workspace</a> · <a href="https://github.com/discorgento/ouija/blob/main/docs/tutorial/getting-started.md">getting started</a></p>
+    </fieldset>
+  </div>
+</section>
+
+<section id="commands" data-win="help">
+  <div class="wrap">
+    <div class="prompt reveal"><span class="path">~</span><span class="sym">❯</span><span class="cmd">ouija --help</span></div>
+    <fieldset class="pane help reveal"><legend>usage: ouija &lt;command&gt; [flags]</legend>
+      <div class="head">Workspace</div>
+      <div class="row"><span>ouija</span><span>projects with tabs and splits where your agents run</span></div>
+      <div class="head">Optional: ouija's own harness</div>
+      <div class="row"><span>ouija chat</span><span>interactive terminal chat: tools, streaming, diffs, approvals</span></div>
+      <div class="row"><span>ouija chat -c</span><span>resume the last conversation</span></div>
+      <div class="head">Totems</div>
+      <div class="row"><span>ouija task "…"</span><span>verified plan: scout → N passes → reconcile → checklist</span></div>
+      <div class="row"><span>ouija review</span><span>review the branch: find problems → a skeptic verifies each → what holds</span></div>
+      <div class="row"><span>ouija doc "…"</span><span>client-facing document checked against the code — HTML + PDF + technical Markdown</span></div>
+      <div class="row"><span>ouija sticker</span><span>laptop sticker SVG from real project metrics</span></div>
+      <div class="row"><span>ouija generate totem</span><span>scaffold a new totem</span></div>
+      <div class="head">Project</div>
+      <div class="row"><span>ouija setup · ouija init</span><span>global defaults · per-project config</span></div>
+      <div class="row"><span>ouija learn "fact"</span><span>save project knowledge for the chat and the task totem</span></div>
+      <div class="row"><span>ouija trust</span><span>apply a project config you did not write: permissions, tools, apiKey, provider/model, budget…</span></div>
+      <div class="row"><span>ouija mcp install</span><span>register ouija in Claude Code, Cursor or OpenCode</span></div>
+      <div class="row"><span>ouija doctor</span><span>check the config, the provider key, the bash sandbox and which editors are connected</span></div>
+      <p class="note">flags, slash commands, shortcuts and exit codes: <a href="https://github.com/discorgento/ouija/blob/main/docs/reference/cli.md">CLI reference</a></p>
+    </fieldset>
+  </div>
+</section>
+
 <section id="why" data-win="why">
   <div class="wrap">
-    <div class="prompt reveal"><span class="path">~/ouija</span><span class="sym">❯</span><span class="cmd">cat WHY.md</span></div>
-    <h2 class="reveal">Write your workflow as code the model cannot skip</h2>
-    <p class="sub reveal">Write "do A, then check B, then merge the results" in a prompt, and the model may skip a step. Write it in Go, and each step is the next line of code: it always runs, and you can test it.</p>
+    <div class="prompt reveal"><span class="path">~/ouija</span><span class="sym">❯</span><span class="cmd">cat OPTIONAL.md</span></div>
+    <h2 class="reveal">Optional: ouija's own harness</h2>
+    <p class="sub reveal">The workspace needs none of this. ouija also ships a coding agent of its own, for models you pay by the token or run for free: a chat, and agents you write in Go, where each step is code the model cannot skip. Its sandbox, budget and tracing cover this harness only.</p>
     <div class="grid">
       <fieldset class="pane reveal"><legend>totems <span class="d">· go</span></legend>
         <p class="lead">Agents are Go types</p>
@@ -450,6 +611,42 @@ footer a { color: var(--muted); text-decoration: none; }
         <p class="lead">Plugs into your editor</p>
         <p>MCP is the protocol editors use to call outside tools. <code>ouija mcp install</code> registers every totem as a tool in Claude Code, Cursor or OpenCode.</p>
       </fieldset>
+    </div>
+  </div>
+</section>
+
+<section id="chat" data-win="chat">
+  <div class="wrap">
+    <div class="prompt reveal"><span class="path">~/your-project</span><span class="sym">❯</span><span class="cmd">ouija chat</span></div>
+    <h2 class="reveal">Every reply says what it did</h2>
+    <p class="sub reveal">Each reply lists its tools on one line, with the last output lines of any command that failed, followed by its time, tokens and cost. Every file change appears as a diff.</p>
+    <fieldset class="pane reveal" style="margin-bottom: 22px;"><legend>last turn</legend>
+      <div class="turn"><span class="tool">✓ read</span> cache.go · <span class="tool">✓ grep</span> "Client" · <span class="e">✗ bash</span> go test ./... · <span class="tool">✓ edit</span> client.go <span class="d">+18 −4</span></div>
+      <div class="turn d">  12s · 8.4k tokens · $0.02 · /undo to take it back</div>
+    </fieldset>
+    <div class="gallery">
+      <figure class="reveal">
+        <div class="window shot"><img src="assets/screens/chat-welcome.png" width="1600" height="1108" alt="The welcome screen: the logo and four places to start" loading="lazy"></div>
+        <figcaption>four places to start: <code>@file</code> <code>/task</code> <code>/learn</code> <code>/help</code></figcaption>
+      </figure>
+      <figure class="reveal">
+        <div class="window shot"><img src="assets/screens/chat-conversation.png" width="1600" height="1108" alt="A reply with its tools, a failed test's output and the diff it applied" loading="lazy"></div>
+        <figcaption>the tools, the end of a failed test's output and the diff it applied</figcaption>
+      </figure>
+      <figure class="wide reveal">
+        <div class="window shot"><img src="assets/screens/chat-diff.png" width="1600" height="982" alt="A diff side by side, syntax-highlighted" loading="lazy"></div>
+        <figcaption>on a wide terminal, diffs appear side by side with syntax highlighting; you approve each one before it is written</figcaption>
+      </figure>
+      <figure class="wide reveal">
+        <div class="window shot"><img src="assets/screens/chat-task.png" width="1600" height="1108" alt="/task in the chat: the scout and the passes drawn live" loading="lazy"></div>
+        <figcaption>run totems from the chat: <code>/task "add a cache"</code> draws the scout and the passes live</figcaption>
+      </figure>
+    </div>
+    <div class="keys reveal">
+      <div><kbd>@file</kbd>attach a file</div>
+      <div><kbd>/undo</kbd>take a change back</div>
+      <div><kbd>Ctrl+F</kbd>search</div>
+      <div><kbd>-c</kbd>resume last chat</div>
     </div>
   </div>
 </section>
@@ -523,142 +720,6 @@ g, ctx := errgroup.<span class="f">WithContext</span>(ctx)
       <fieldset class="pane"><legend>03 reconcile</legend><p>Merges the passes into one <span class="ok">verified plan</span> and a checklist.</p></fieldset>
     </div>
     <p class="note reveal">the engine knows nothing about tasks or documents; each totem defines its own steps and shares the engine's budget, sandbox and tracing</p>
-  </div>
-</section>
-
-<section id="chat" data-win="chat">
-  <div class="wrap">
-    <div class="prompt reveal"><span class="path">~/your-project</span><span class="sym">❯</span><span class="cmd">ouija</span></div>
-    <h2 class="reveal">Every reply says what it did</h2>
-    <p class="sub reveal">Each reply lists its tools on one line, with the last output lines of any command that failed, followed by its time, tokens and cost. Every file change appears as a diff.</p>
-    <fieldset class="pane reveal" style="margin-bottom: 22px;"><legend>last turn</legend>
-      <div class="turn"><span class="tool">✓ read</span> cache.go · <span class="tool">✓ grep</span> "Client" · <span class="e">✗ bash</span> go test ./... · <span class="tool">✓ edit</span> client.go <span class="d">+18 −4</span></div>
-      <div class="turn d">  12s · 8.4k tokens · $0.02 · /undo to take it back</div>
-    </fieldset>
-    <div class="gallery">
-      <figure class="reveal">
-        <div class="window shot"><img src="assets/screens/chat-welcome.png" width="1600" height="1108" alt="The welcome screen: the logo and four places to start" loading="lazy"></div>
-        <figcaption>four places to start: <code>@file</code> <code>/task</code> <code>/learn</code> <code>/help</code></figcaption>
-      </figure>
-      <figure class="reveal">
-        <div class="window shot"><img src="assets/screens/chat-conversation.png" width="1600" height="1108" alt="A reply with its tools, a failed test's output and the diff it applied" loading="lazy"></div>
-        <figcaption>the tools, the end of a failed test's output and the diff it applied</figcaption>
-      </figure>
-      <figure class="wide reveal">
-        <div class="window shot"><img src="assets/screens/chat-diff.png" width="1600" height="982" alt="A diff side by side, syntax-highlighted" loading="lazy"></div>
-        <figcaption>on a wide terminal, diffs appear side by side with syntax highlighting; you approve each one before it is written</figcaption>
-      </figure>
-      <figure class="wide reveal">
-        <div class="window shot"><img src="assets/screens/chat-task.png" width="1600" height="1108" alt="/task in the chat: the scout and the passes drawn live" loading="lazy"></div>
-        <figcaption>run totems from the chat: <code>/task "add a cache"</code> draws the scout and the passes live</figcaption>
-      </figure>
-    </div>
-    <div class="keys reveal">
-      <div><kbd>@file</kbd>attach a file</div>
-      <div><kbd>/undo</kbd>take a change back</div>
-      <div><kbd>Ctrl+F</kbd>search</div>
-      <div><kbd>-c</kbd>resume last chat</div>
-    </div>
-  </div>
-</section>
-
-<section id="install" data-win="install">
-  <div class="wrap">
-    <div class="prompt reveal"><span class="path">~</span><span class="sym">❯</span><span class="cmd">ouija setup</span></div>
-    <h2 class="reveal">From zero to a séance in a minute</h2>
-    <p class="sub reveal">ouija is a terminal program: "installed" means <code>ouija</code> is on your <code>PATH</code>.</p>
-    <img class="reveal" src="assets/install.gif" width="800" height="711" loading="lazy" style="width:100%;max-width:800px;height:auto;margin:0 auto 28px;border-radius:12px;box-shadow:0 40px 100px rgba(0,0,0,.55),0 0 0 1px rgba(139,92,246,.18)" alt="A real install: the curl command, the PATH and setup questions, the three setup steps with the model list searched for free models, then ouija opening the chat in a project">
-    <div class="install">
-      <fieldset class="pane hi reveal"><legend>install</legend>
-        <div class="tabs" role="tablist">
-          <button role="tab" aria-selected="true" data-tab="win">windows</button>
-          <button role="tab" aria-selected="false" data-tab="nix">macos · linux</button>
-          <button role="tab" aria-selected="false" data-tab="go">from source</button>
-        </div>
-        <div class="panel" data-panel="win">
-<pre class="code"><button class="copy">copy</button><span class="cm"># PowerShell, no administrator rights needed</span>
-<span class="p">PS&gt; </span>irm https://raw.githubusercontent.com/discorgento/ouija/main/scripts/install.ps1 | iex
-
-<span class="cm"># then, in a new terminal</span>
-<span class="cm"># it offers to open the setup</span>
-<span class="p">PS&gt; </span>ouija</pre>
-          <p class="note">installs to %LOCALAPPDATA%\Programs\ouija and adds it to PATH · the agent's bash tool needs <a href="https://gitforwindows.org">Git for Windows</a></p>
-        </div>
-        <div class="panel" data-panel="nix" hidden>
-<pre class="code"><button class="copy">copy</button><span class="cm"># no sudo: it goes to ~/.local/bin</span>
-<span class="p">$ </span>curl -fsSL https://raw.githubusercontent.com/discorgento/ouija/main/scripts/install.sh | sh
-
-<span class="cm"># it asks two questions, then opens the setup</span>
-<span class="p">$ </span>ouija</pre>
-          <p class="note">checks the archive against SHA256SUMS · linux and macos, amd64 and arm64 · to install by hand, download an archive from the latest <a href="https://github.com/discorgento/ouija/releases/latest">GitHub Release</a></p>
-        </div>
-        <div class="panel" data-panel="go" hidden>
-<pre class="code"><button class="copy">copy</button><span class="cm"># Go 1.26+</span>
-<span class="p">$ </span>git clone https://github.com/discorgento/ouija.git
-<span class="p">$ </span>cd ouija
-<span class="p">$ </span>make install   <span class="cm"># ouija + ouija-mcp into $GOBIN</span>
-
-<span class="p">$ </span>ouija setup
-<span class="p">$ </span>ouija</pre>
-          <p class="note">without make: go install ./cmd/ouija ./cmd/ouija-mcp · <a href="https://github.com/discorgento/ouija/blob/main/docs/how-to/install.md">install guide</a></p>
-        </div>
-      </fieldset>
-      <fieldset class="pane reveal"><legend>3 steps</legend>
-        <ol class="steps">
-          <li><span class="n">1</span><b>run the command</b> for your platform</li>
-          <li><span class="n">2</span><b>answer two questions</b>: add ouija to your PATH, and open the setup (provider, key, model)</li>
-          <li><span class="n">3</span><b>cd your-project &amp;&amp; ouija</b> and start chatting</li>
-        </ol>
-        <ul class="check">
-          <li>pick <code>ollama</code> to run fully local and free</li>
-          <li>if something is wrong, <code>ouija doctor</code> tells you what</li>
-          <li>release archives ship with <code>SHA256SUMS</code> checksums and build provenance</li>
-        </ul>
-        <div class="chips"><span>anthropic</span><span>openai</span><span>openrouter</span><span>opencode</span><span class="free">ollama (local)</span></div>
-      </fieldset>
-    </div>
-  </div>
-</section>
-
-<section id="first" data-win="first">
-  <div class="wrap">
-    <div class="prompt reveal"><span class="path">~/your-project</span><span class="sym">❯</span><span class="cmd">history | head -7</span></div>
-    <h2 class="reveal">Your first five minutes</h2>
-    <p class="sub reveal">From a fresh install to a verified plan for your own code.</p>
-    <fieldset class="pane timeline reveal"><legend>history</legend>
-      <div class="tl"><span class="at">0:00</span><span class="cmd">ouija setup</span><span>pick a provider and a model — <code>ollama</code> runs local and free</span></div>
-      <div class="tl"><span class="at">0:40</span><span class="cmd">cd your-project &amp;&amp; ouija</span><span>the chat opens on the welcome screen</span></div>
-      <div class="tl"><span class="at">1:00</span><span class="cmd">@internal/api/client.go why is this slow?</span><span>it reads and searches the code, then answers, with the tools, time and cost on one line</span></div>
-      <div class="tl"><span class="at">2:30</span><span class="cmd">add a cache there</span><span>it proposes a diff and writes nothing until you approve it</span></div>
-      <div class="tl"><span class="at">3:30</span><span class="cmd">/undo</span><span>changed your mind? it reverts the change</span></div>
-      <div class="tl"><span class="at">4:00</span><span class="cmd">/task "add a cache"</span><span>independent passes agree on one verified plan</span></div>
-      <div class="tl"><span class="at">4:45</span><span class="cmd">ouija learn "we use sqlc"</span><span>it saves the fact and uses it in later chats</span></div>
-      <p class="note">every key and slash command: <a href="https://github.com/discorgento/ouija/blob/main/docs/how-to/chat.md">chat guide</a> · <a href="https://github.com/discorgento/ouija/blob/main/docs/tutorial/getting-started.md">getting started</a></p>
-    </fieldset>
-  </div>
-</section>
-
-<section id="commands" data-win="help">
-  <div class="wrap">
-    <div class="prompt reveal"><span class="path">~</span><span class="sym">❯</span><span class="cmd">ouija --help</span></div>
-    <fieldset class="pane help reveal"><legend>usage: ouija &lt;command&gt; [flags]</legend>
-      <div class="head">Talk</div>
-      <div class="row"><span>ouija · ouija chat</span><span>interactive terminal chat: tools, streaming, diffs, approvals</span></div>
-      <div class="row"><span>ouija chat -c</span><span>resume the last conversation</span></div>
-      <div class="head">Totems</div>
-      <div class="row"><span>ouija task "…"</span><span>verified plan: scout → N passes → reconcile → checklist</span></div>
-      <div class="row"><span>ouija review</span><span>review the branch: find problems → a skeptic verifies each → what holds</span></div>
-      <div class="row"><span>ouija doc "…"</span><span>client-facing document checked against the code — HTML + PDF + technical Markdown</span></div>
-      <div class="row"><span>ouija sticker</span><span>laptop sticker SVG from real project metrics</span></div>
-      <div class="row"><span>ouija generate totem</span><span>scaffold a new totem</span></div>
-      <div class="head">Project</div>
-      <div class="row"><span>ouija setup · ouija init</span><span>global defaults · per-project config</span></div>
-      <div class="row"><span>ouija learn "fact"</span><span>save project knowledge for the chat and the task totem</span></div>
-      <div class="row"><span>ouija trust</span><span>apply a project config you did not write: permissions, tools, apiKey, provider/model, budget…</span></div>
-      <div class="row"><span>ouija mcp install</span><span>register ouija in Claude Code, Cursor or OpenCode</span></div>
-      <div class="row"><span>ouija doctor</span><span>check the config, the provider key, the bash sandbox and which editors are connected</span></div>
-      <p class="note">flags, slash commands, shortcuts and exit codes: <a href="https://github.com/discorgento/ouija/blob/main/docs/reference/cli.md">CLI reference</a></p>
-    </fieldset>
   </div>
 </section>
 
@@ -777,7 +838,7 @@ g, ctx := errgroup.<span class="f">WithContext</span>(ctx)
     <fieldset class="pane hi final reveal"><legend>the board</legend>
       <img class="planchette" src="assets/logo.svg" alt="">
       <h3 class="g">Ask the board.</h3>
-      <p>Install ouija, run it in a project and watch it spell out the answer, with every tool, diff and cent on screen.</p>
+      <p>Install ouija, open your projects and put every agent you use in one window.</p>
       <div class="actions">
         <a class="key-btn primary" href="#install"><kbd>i</kbd> install ouija</a>
         <a class="key-btn" href="https://github.com/discorgento/ouija/tree/main/docs"><kbd>d</kbd> read the docs</a>
@@ -804,16 +865,16 @@ g, ctx := errgroup.<span class="f">WithContext</span>(ctx)
   <span class="sess">ouija</span>
   <div class="wins">
     <a href="#top" data-for="top">0:home</a>
-    <a href="#why" data-for="why">1:why</a>
-    <a href="#vs" data-for="vs">2:vs</a>
-    <a href="#seance" data-for="seance">3:séance</a>
-    <a href="#chat" data-for="chat">4:chat</a>
-    <a href="#install" data-for="install">5:install</a>
-    <a href="#first" data-for="first">6:5min</a>
-    <a href="#commands" data-for="commands">7:help</a>
-    <a href="#agent" data-for="agent">8:agent</a>
+    <a href="#features" data-for="features">1:features</a>
+    <a href="#workspace" data-for="workspace">2:workspace</a>
+    <a href="#install" data-for="install">3:install</a>
+    <a href="#first" data-for="first">4:5min</a>
+    <a href="#commands" data-for="commands">5:help</a>
+    <a href="#why" data-for="why">6:harness</a>
+    <a href="#chat" data-for="chat">7:chat</a>
+    <a href="#agent" data-for="agent">8:totems</a>
   </div>
-  <div class="right"><span class="hide-sm">press <span class="o">i</span> install · <span class="o">c</span> chat · <span class="o">a</span> agent</span><span class="ok">● online</span><span id="clock">--:--</span></div>
+  <div class="right"><span class="hide-sm">press <span class="o">i</span> install</span><span class="ok">● online</span><span id="clock">--:--</span></div>
 </div>
 
 <script>
@@ -880,8 +941,8 @@ g, ctx := errgroup.<span class="f">WithContext</span>(ctx)
     });
   });
 
-  // keys, like the TUI: i install · c chat · a agent
-  var jump = { i: 'install', c: 'chat', a: 'agent', h: 'commands', g: 'top' };
+  // keys, like the TUI: i install · w workspace · c chat · a totems
+  var jump = { i: 'install', w: 'workspace', c: 'chat', a: 'agent', h: 'commands', g: 'top' };
   document.addEventListener('keydown', function (e) {
     if (e.ctrlKey || e.metaKey || e.altKey || /input|textarea/i.test(e.target.tagName)) return;
     var id = jump[e.key]; if (id) go(id);
@@ -892,7 +953,7 @@ g, ctx := errgroup.<span class="f">WithContext</span>(ctx)
   function mark(id) { links.forEach(function (a) { a.classList.toggle('on', a.dataset.for === id); }); }
   mark('top');
   if ('IntersectionObserver' in window) {
-    var secs = ['top', 'why', 'vs', 'seance', 'chat', 'install', 'first', 'commands', 'agent'].map(function (id) { return document.getElementById(id); });
+    var secs = ['top', 'features', 'workspace', 'install', 'first', 'commands', 'why', 'chat', 'vs', 'seance', 'agent'].map(function (id) { return document.getElementById(id); });
     var so = new IntersectionObserver(function (es) {
       es.forEach(function (e) { if (e.isIntersecting) mark(e.target.id); });
     }, { rootMargin: '-45% 0px -50% 0px' });

@@ -1,0 +1,1043 @@
+package workspace
+
+import (
+	"cmp"
+	"fmt"
+	"hash/fnv"
+	"image/color"
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+
+	"charm.land/bubbles/v2/textinput"
+	tea "charm.land/bubbletea/v2"
+	"charm.land/lipgloss/v2"
+	"github.com/charmbracelet/x/ansi"
+
+	"github.com/discorgento/ouija/internal/termsafe"
+	"github.com/discorgento/ouija/internal/theme"
+	"github.com/discorgento/ouija/internal/version"
+)
+
+const (
+	// The sidebar's rows.
+	logoRow   = 1
+	buttonRow = 3
+	listRow   = 6
+	// A project takes the top of its border, its name and its branch. The bottom
+	// of the border goes over the top of the next one.
+	cardRows = 3
+	// The rows of the tab bar and of the first terminal.
+	tabRow  = 1
+	paneRow = 3
+	// closeWidth is the width of " × ", which closes things.
+	closeWidth = 3
+	// maxDots is how many agents a project card shows one by one.
+	maxDots = 4
+	// maxTabName keeps one long name from taking the tab bar.
+	maxTabName = 24
+	// maxTitle bounds a name the user gives.
+	maxTitle        = 40
+	newTabLabel     = " + "
+	splitLabel      = " ◫ split "
+	newProjectLabel = "+ New project"
+	dialogWidth     = 50
+	// The round ends of a pill, from the Powerline symbols.
+	leftCap, rightCap = "", ""
+	// What a label of the tab bar does when it is not a tab.
+	addTab   = -1
+	addSplit = -2
+)
+
+// The screen keeps the terminal's own background; these go over it.
+var (
+	highlight color.Color = lipgloss.Color("#2c2648")
+	border                = lipgloss.Color("#3d3660")
+	softGreen             = lipgloss.Color("#9ece6a")
+	// agentColors tell the agents apart. The name of each one picks its own, so
+	// a new agent needs none chosen for it.
+	agentColors = []color.Color{
+		lipgloss.Color("#7aa2f7"), lipgloss.Color("#d98cf0"), lipgloss.Color("#7dcfff"),
+		lipgloss.Color("#f7768e"), softGreen, lipgloss.Color("#c9a27e"),
+		lipgloss.Color("#5fd3c6"), lipgloss.Color("#e8956f"),
+	}
+)
+
+// kindColor is the color of what a terminal runs: an agent's own, always the
+// same one, or the color of everything else.
+func kindColor(command string) color.Color {
+	if !slices.Contains(agentNames, command) {
+		return theme.Lavender
+	}
+	h := fnv.New32a()
+	_, _ = h.Write([]byte(command))
+	return agentColors[h.Sum32()%uint32(len(agentColors))]
+}
+
+// spinner are the frames of a working agent's marker; stillWorking stands for
+// them with motion turned off.
+var spinner = []string{"⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"}
+
+const stillWorking = "⠿"
+
+// marker is the one cell sign of what a terminal running command is doing, and
+// its style: the color says which agent and the shape says the state. Waiting is
+// always amber, and an error red.
+func (w *workspace) marker(command string, s state) (string, lipgloss.Style) {
+	style := paint(kindColor(command))
+	switch s {
+	case stateWaiting:
+		return "!", paint(theme.Amber).Bold(true)
+	case stateWorking:
+		if theme.NoMotion {
+			return stillWorking, style
+		}
+		return spinner[w.spin%len(spinner)], style
+	case stateFailed:
+		return "✗", paint(theme.Red).Bold(true)
+	case stateDone:
+		return "✓", style.Bold(true)
+	}
+	return "●", style
+}
+
+// foremost is the agent of terms that says the most about them, the first of
+// those in the highest state, or nil with no agent.
+func foremost(terms []*terminal) (found *terminal) {
+	for _, t := range terms {
+		if isAgent(t) && (found == nil || t.shown() > found.shown()) {
+			found = t
+		}
+	}
+	return found
+}
+
+// roundTerminal reports whether the terminal draws the Powerline symbols by
+// itself, whatever the font.
+func roundTerminal() bool {
+	return os.Getenv("GHOSTTY_RESOURCES_DIR") != "" || os.Getenv("KITTY_WINDOW_ID") != "" ||
+		os.Getenv("WEZTERM_PANE") != ""
+}
+
+// dialog is a question over the screen: a yes or no one, or one answered in a
+// field.
+type dialog struct {
+	title    string
+	input    *textinput.Model // the field, if any
+	body     []string
+	action   string // the label of the button that goes ahead
+	onAction bool   // that button is selected, rather than Cancel
+	act      func() tea.Cmd
+}
+
+// button is the label of the button that goes ahead, with its key.
+func (d *dialog) button() string {
+	if d.input != nil {
+		return d.action + " (enter)"
+	}
+	return d.action + " (y)"
+}
+
+// has reports whether the cell at x, y is inside r.
+func (r Rect) has(x, y int) bool { return x >= r.X && x < r.X+r.W && y >= r.Y && y < r.Y+r.H }
+
+// size is r's size, never smaller than 1×1.
+func (r Rect) size() (w, h int) { return max(r.W, 1), max(r.H, 1) }
+
+// hovered reports whether the mouse is over r.
+func (w *workspace) hovered(r Rect) bool {
+	return w.mouseAt.W > 0 && r.has(w.mouseAt.X, w.mouseAt.Y)
+}
+
+// areas are the places of the screen's parts. A divider separates the sidebar
+// from the rest; rules separate the tab bar, the terminals and the status line.
+type areas struct{ side, tabs, panes, status Rect }
+
+func (w *workspace) layout() areas {
+	width, height := max(w.width, 0), max(w.height, 0)
+	sw, x := 0, 0
+	if !w.collapsed {
+		sw = min(max(width/6, 30), 36, width/2)
+		x = min(sw+1, width)
+	}
+	rest := width - x
+	return areas{
+		side:   Rect{0, 0, sw, height},
+		tabs:   Rect{x, min(tabRow, max(height-1, 0)), rest, min(height, 1)},
+		panes:  Rect{min(x+1, width), min(paneRow, height), max(rest-2, 0), max(height-paneRow-2, 0)},
+		status: Rect{x, max(height-1, 0), rest, min(height, 1)},
+	}
+}
+
+// paneBoxes are the places, border included, of the n terminals of a tab.
+func (w *workspace) paneBoxes(n int) []Rect {
+	panes := w.layout().panes
+	boxes := Layout(panes.W, panes.H, n)
+	for i := range boxes {
+		if boxes[i].X+boxes[i].W < panes.W {
+			boxes[i].W = max(boxes[i].W-1, 0) // a gap between columns
+		}
+		boxes[i].X += panes.X
+		boxes[i].Y += panes.Y
+	}
+	return boxes
+}
+
+// boxes are the places of t's terminals. In a zoomed tab the focused one takes
+// them all, and the others have none.
+func (w *workspace) boxes(t *tab) []Rect {
+	if !t.zoomed() {
+		return w.paneBoxes(len(t.terms))
+	}
+	boxes := make([]Rect, len(t.terms))
+	boxes[t.focus] = w.paneBoxes(1)[0]
+	return boxes
+}
+
+// expander is the button that shows a hidden sidebar, with how many agents wait,
+// which the sidebar would have told.
+func (w *workspace) expander() string {
+	s := paint(theme.Silver).Render(" » ")
+	if n := w.waiting(); n > 0 {
+		s += paint(theme.Amber).Bold(true).Render(fmt.Sprintf("! %d ", n))
+	}
+	return s
+}
+
+func (w *workspace) expanderWidth() int { return ansi.StringWidth(w.expander()) }
+
+// inside is the screen of a terminal within its box: under the border, the
+// header and its rule, with a column of space at each side.
+func inside(box Rect) Rect {
+	return Rect{box.X + 2, box.Y + 3, max(box.W-4, 0), max(box.H-4, 0)}
+}
+
+// headerButton is the × of a terminal's box.
+func headerButton(box Rect) Rect {
+	return Rect{box.X + box.W - closeWidth - 1, box.Y + 1, closeWidth, 1}
+}
+
+// deleteButton is the × of the project card that starts at row y of a sidebar
+// of that width.
+func deleteButton(width, y int) Rect { return Rect{width - closeWidth - 2, y + 1, closeWidth, 1} }
+
+func paint(fg color.Color) lipgloss.Style { return lipgloss.NewStyle().Foreground(fg) }
+
+func ink(fg, bg color.Color) lipgloss.Style {
+	if bg == nil {
+		return paint(fg)
+	}
+	return paint(fg).Background(bg)
+}
+
+// pill paints s, which starts and ends with a space, on bg. Where the terminal
+// can, those two cells round its ends.
+func (w *workspace) pill(s string, fg, bg color.Color) string {
+	if !w.rounded || len(s) < 2 {
+		return ink(fg, bg).Bold(true).Render(s)
+	}
+	return paint(bg).Render(leftCap) + ink(fg, bg).Bold(true).Render(s[1:len(s)-1]) + paint(bg).Render(rightCap)
+}
+
+// cross draws the × at r, red under the mouse.
+func (w *workspace) cross(r Rect, bg color.Color) string {
+	if w.hovered(r) {
+		return ink(theme.Red, bg).Bold(true).Render(" × ")
+	}
+	return ink(theme.Gray, bg).Render(" × ")
+}
+
+// line pads or cuts s to width cells, painting the padding with bg.
+func line(s string, width int, bg color.Color) string {
+	s = ansi.Truncate(s, max(width, 0), "")
+	return s + ink(theme.Text, bg).Render(strings.Repeat(" ", max(width-ansi.StringWidth(s), 0)))
+}
+
+// tail cuts the start of s so that it fits width: the end of a path says more.
+func tail(s string, width int) string {
+	if over := ansi.StringWidth(s) - max(width, 0); over > 0 {
+		return ansi.TruncateLeft(s, over+1, "…")
+	}
+	return s
+}
+
+// View draws the screen.
+func (w *workspace) View() tea.View {
+	w.locate()
+	a := w.layout()
+	var left []string
+	if a.side.W > 0 {
+		left = w.sidebar(a.side.W, a.side.H)
+	}
+	right := w.content()
+	rows := make([]string, len(right))
+	for y := range rows {
+		if left != nil {
+			divider := "│"
+			if w.selected() != nil && y == tabRow+1 || y == len(rows)-2 {
+				divider = "├"
+			}
+			rows[y] = fit(left[y], a.side.W, 1) + paint(border).Render(divider)
+		}
+		rows[y] = fit(rows[y]+right[y], w.width, 1)
+	}
+	switch {
+	case w.help:
+		w.overlayHelp(rows)
+	case w.dialog != nil:
+		w.overlayDialog(rows)
+	}
+	v := tea.NewView(strings.Join(rows, "\n"))
+	v.AltScreen = true
+	v.ReportFocus = true // to ring only for what the user is not watching
+	v.MouseMode = tea.MouseModeAllMotion
+	if w.typing && w.dialog == nil && !w.help {
+		t := w.selected().current()
+		screen := inside(w.boxes(t)[t.focus])
+		if p, ok := t.current().pane.(cursorPane); ok {
+			if x, y, visible := p.Cursor(); visible && x >= 0 && y >= 0 && x < screen.W && y < screen.H {
+				v.Cursor = tea.NewCursor(screen.X+x, screen.Y+y)
+			}
+		}
+	}
+	return v
+}
+
+// sidebarPlan is which projects and agents the sidebar shows, and where.
+type sidebarPlan struct {
+	first, count int // the projects, from listRow
+	agentTop     int // the row of the first line of the agents list
+	agentFirst   int
+	agents       int // how many lines of it are shown
+	showAgents   bool
+}
+
+func (w *workspace) sidebarRows() sidebarPlan {
+	height := w.layout().side.H
+	lines := w.agentLines()
+	total := len(lines)
+	var s sidebarPlan
+	end := height // where the projects' room ends
+	// The agents take what they need at the bottom, up to half the room; the
+	// rule, the heading, a blank line and a margin go with them.
+	if room := (height-listRow)/2 - 4; room > 0 {
+		rows := max(min(total, room), 1)
+		s.showAgents = true
+		s.agentTop = height - rows - 1
+		s.agents = min(total, rows)
+		current := slices.IndexFunc(lines, func(l agentLine) bool { return !l.folder && w.isFocused(l.agent) })
+		if current >= 0 && current+1 < total && lines[current+1].task != "" {
+			current++ // its task is in sight with it
+		}
+		s.agentFirst = min(max(current-rows+1, 0), total-s.agents)
+		end = s.agentTop - 3
+	}
+	// One more row is for the bottom of the last border.
+	s.count = min(len(w.projects), max(end-listRow-1, 0)/cardRows)
+	if s.count > 0 {
+		s.first = min(max(w.cursor-s.count, 0), len(w.projects)-s.count)
+	}
+	return s
+}
+
+// isFocused reports whether a is the terminal in sight that has the focus.
+func (w *workspace) isFocused(a agent) bool {
+	p := w.selected()
+	return p == a.project && p.active == a.tab && p.current().focus == a.term
+}
+
+// sidebar returns the sidebar's lines.
+func (w *workspace) sidebar(width, height int) []string {
+	rows := make([]string, height)
+	set := func(y int, s string) {
+		if y >= 0 && y < len(rows) {
+			rows[y] = s
+		}
+	}
+	inner := max(width-2, 0)
+	heading := paint(theme.Gray).Bold(true)
+
+	title := " 🔮 " + theme.GradientText("ouija", w.tick) + "  " + paint(theme.Muted).Render("v"+version.Version)
+	room := max(width-closeWidth-1, 0)
+	hide := paint(theme.Gray)
+	if w.hovered(Rect{width - closeWidth - 1, logoRow, closeWidth + 1, 1}) {
+		hide = paint(theme.Pink).Bold(true)
+	}
+	set(logoRow, line(ansi.Truncate(title, room, "…"), room, nil)+hide.Render(" « "))
+
+	fg, bg := theme.Lavender, color.Color(highlight)
+	if w.cursor == 0 || w.hovered(Rect{0, buttonRow, width, 1}) {
+		fg, bg = theme.Bright, theme.Purple
+	}
+	label := ansi.Truncate(newProjectLabel, max(inner-2, 0), "")
+	pad := max(inner-ansi.StringWidth(label), 0)
+	set(buttonRow, " "+w.pill(strings.Repeat(" ", pad/2)+label+strings.Repeat(" ", pad-pad/2), fg, bg))
+
+	set(listRow-1, " "+heading.Render("PROJECTS"))
+	s := w.sidebarRows()
+	if len(w.projects) == 0 {
+		set(listRow+1, "   "+paint(theme.Muted).Render("none yet"))
+	}
+	// The selected card is drawn last: its border goes over its neighbors'.
+	draw := func(i int) {
+		y := listRow + i*cardRows
+		for j, text := range w.card(s.first+i, y, width) {
+			if text != "" {
+				set(y+j, text)
+			}
+		}
+	}
+	selected := w.cursor - 1 - s.first
+	for i := range s.count {
+		if i != selected {
+			draw(i)
+		}
+	}
+	if selected >= 0 && selected < s.count {
+		draw(selected)
+	}
+
+	if s.showAgents {
+		set(s.agentTop-3, " "+paint(border).Render(strings.Repeat("─", inner)))
+		title := heading.Render("AGENTS")
+		if n := w.waiting(); n > 0 {
+			title += paint(theme.Amber).Bold(true).Render(fmt.Sprintf(" · %d waiting", n))
+		}
+		set(s.agentTop-2, " "+title)
+		list := w.agentLines()
+		if len(list) == 0 {
+			set(s.agentTop, "   "+paint(theme.Muted).Render("none running"))
+		}
+		for i := range s.agents {
+			l, place := list[s.agentFirst+i], Rect{0, s.agentTop + i, width, 1}
+			switch {
+			case l.folder:
+				set(place.Y, " "+w.folderRow(l.project, place, inner))
+			case l.task != "":
+				set(place.Y, " "+taskRow(l, inner))
+			default:
+				set(place.Y, " "+w.agentRow(l, place, inner))
+			}
+		}
+	}
+	return rows
+}
+
+// card is the project at index n, in a sidebar of that width: its name with the
+// × that deletes it, its branch and a marker for each of its agents. A rounded
+// border in the color of the focused terminal marks the selected one, and a gray
+// one the one under the mouse. Where the two are neighbors, the row they share
+// joins them.
+func (w *workspace) card(n, y, width int) []string {
+	p := w.projects[n]
+	selected := n+1 == w.cursor
+	hover := !selected && w.hovered(Rect{0, y, width, cardRows})
+	inner := max(width-4, 0) // inside the margins and the border
+	edge, name := paint(theme.Muted), theme.Silver
+	switch {
+	case selected:
+		edge, name = paint(theme.Lavender), theme.Bright
+		if t := p.current().current(); !t.pane.Exited() {
+			edge = paint(kindColor(t.command))
+		}
+	case hover:
+		name = theme.Bright
+	}
+	// The corners join the neighbor under the mouse, where there is one.
+	top, bottom := [2]string{"╭", "╮"}, [2]string{"╰", "╯"}
+	if selected {
+		s := w.sidebarRows()
+		if n > s.first && w.hovered(Rect{0, y - cardRows, width, cardRows}) {
+			top = [2]string{"├", "┤"}
+		}
+		if n+1 < s.first+s.count && w.hovered(Rect{0, y + cardRows, width, cardRows}) {
+			bottom = [2]string{"├", "┤"}
+		}
+	}
+	across := func(corners [2]string) string {
+		if !selected && !hover {
+			return ""
+		}
+		return " " + edge.Render(corners[0]+strings.Repeat("─", inner)+corners[1])
+	}
+	row := func(s string) string {
+		side := " "
+		if selected || hover {
+			side = edge.Render("│")
+		}
+		return " " + side + line(s, inner, nil) + side
+	}
+	space := func(n int) string { return strings.Repeat(" ", n) }
+
+	dot := paint(theme.Silver).Render("●")
+	if running(p.terms()) == 0 {
+		dot, name = paint(theme.Gray).Render("○"), theme.Gray
+	}
+	room := max(inner-closeWidth-3, 0) // beside a space, the dot and a space
+	text := ansi.Truncate(w.name(p), room, "…")
+	title := space(1) + dot + space(1) + paint(name).Bold(selected).Render(text)
+	// How many tabs, where the name leaves room for it.
+	tabs := ""
+	if n := len(p.tabs); n > 1 {
+		tabs = fmt.Sprintf("%d tabs", n)
+		if ansi.StringWidth(text)+len(tabs)+1 > room {
+			tabs = ""
+		}
+	}
+	title = line(title, inner-closeWidth-len(tabs), nil) + paint(theme.Muted).Render(tabs) +
+		w.cross(deleteButton(width, y), nil)
+
+	dots := w.agentDots(p.terms())
+	left := inner // beside the dots and the space after them
+	if dots != "" {
+		left = max(inner-ansi.StringWidth(dots)-1, 0)
+	}
+	room = max(left-3, 0)
+	if dots != "" {
+		room = max(room-1, 0) // a space before them
+	}
+	path := w.path(p.dir())
+	if path == w.name(p) { // "~" says it once
+		path = "home folder"
+	}
+	detail := paint(theme.Muted).Render(tail(path, room))
+	if b := termsafe.Clean(w.branch(p.dir())); b != "" {
+		detail = paint(theme.Muted).Render("⎇ ") + paint(theme.Mauve).Render(ansi.Truncate(b, max(room-2, 0), "…"))
+	}
+	return []string{
+		across(top),
+		row(title),
+		row(line(space(3)+detail, left, nil) + dots + space(max(inner-left-ansi.StringWidth(dots), 0))),
+		across(bottom),
+	}
+}
+
+// agentDots is the marker of each agent of terms, in their order: a dot until
+// its state is known. With more than maxDots, those that say the most are shown,
+// and how many more there are.
+func (w *workspace) agentDots(terms []*terminal) string {
+	agents := slices.DeleteFunc(slices.Clone(terms), func(t *terminal) bool { return !isAgent(t) })
+	pressing := slices.Clone(agents)
+	slices.SortStableFunc(pressing, func(a, b *terminal) int { return cmp.Compare(b.shown(), a.shown()) })
+	pressing = pressing[:min(len(pressing), maxDots)]
+	var signs []string
+	for _, t := range agents {
+		if slices.Contains(pressing, t) {
+			glyph, style := w.marker(t.command, t.shown())
+			signs = append(signs, style.Render(glyph))
+		}
+	}
+	if more := len(agents) - len(pressing); more > 0 {
+		signs = append(signs, paint(theme.Gray).Render(fmt.Sprintf("+%d", more)))
+	}
+	return strings.Join(signs, " ")
+}
+
+// folderRow is the line the agents of a project are listed under.
+func (w *workspace) folderRow(p *project, place Rect, width int) string {
+	name := paint(theme.Silver).Bold(true)
+	if p == w.selected() || w.hovered(place) {
+		name = paint(theme.Bright).Bold(true)
+	}
+	// The arrow of an open folder, over the branches of its agents.
+	arrow := paint(theme.Lavender).Render("  ▾ ")
+	return line(arrow+name.Render(ansi.Truncate(w.name(p), max(width-5, 0), "…")), width, nil)
+}
+
+// taskRow is the line under an agent's that says what it is on.
+func taskRow(l agentLine, width int) string {
+	branch := " │    "
+	if l.last {
+		branch = "      "
+	}
+	task := ansi.Truncate(l.task, max(width-ansi.StringWidth(branch)-2, 0), "…")
+	return line(" "+paint(theme.Muted).Render(branch)+paint(theme.Gray).Italic(true).Render(task), width, nil)
+}
+
+// agentRow is an agent's line, on a branch of its project's folder: its marker,
+// what runs and, in a column of its own at the right, what it is doing.
+func (w *workspace) agentRow(l agentLine, place Rect, width int) string {
+	var bg color.Color
+	focused := w.isFocused(l.agent)
+	if focused || w.hovered(place) {
+		bg = highlight
+	}
+	name := ink(theme.Silver, bg)
+	if focused {
+		name = ink(theme.Bright, bg).Bold(true)
+	}
+	s := l.project.tabs[l.tab].terms[l.term].shown()
+	glyph, style := w.marker(l.name, s)
+	if bg != nil {
+		style = style.Background(bg)
+	}
+	branch := "├─ "
+	if l.last {
+		branch = "└─ "
+	}
+	word := ""
+	switch s {
+	case stateIdle:
+		word = ink(theme.Muted, bg).Render("idle")
+	case stateWorking:
+		word = ink(kindColor(l.name), bg).Render("working")
+	case stateDone:
+		word = ink(softGreen, bg).Bold(true).Render("done")
+	case stateFailed:
+		word = ink(theme.Red, bg).Bold(true).Render("error")
+	case stateWaiting:
+		word = ink(theme.Amber, bg).Bold(true).Render("waiting")
+	}
+	left := ink(theme.Muted, bg).Render(" "+branch) + style.Render(glyph) + ink(theme.Text, bg).Render(" ")
+	// A space at least before the word.
+	room := max(width-2-ansi.StringWidth(left)-ansi.StringWidth(word)-1, 0)
+	where := ""
+	if l.where != "" {
+		where = " " + l.where
+		room = max(room-ansi.StringWidth(where), 0)
+	}
+	left += name.Render(ansi.Truncate(termsafe.Clean(l.name), room, "…")) + ink(theme.Muted, bg).Render(where)
+	gap := max(width-2-ansi.StringWidth(left)-ansi.StringWidth(word), 0)
+	body := line(left+ink(theme.Text, bg).Render(strings.Repeat(" ", gap))+word, max(width-2, 0), bg)
+	if bg == nil {
+		return " " + body + " "
+	}
+	if !w.rounded {
+		return ink(theme.Text, bg).Render(" ") + body + ink(theme.Text, bg).Render(" ")
+	}
+	return paint(bg).Render(leftCap) + body + paint(bg).Render(rightCap)
+}
+
+// content returns the lines to the right of the sidebar.
+func (w *workspace) content() []string {
+	a := w.layout()
+	rows := make([]string, max(w.height, 0))
+	width := a.status.W
+	p := w.selected()
+	if p == nil {
+		welcome, _ := w.welcome()
+		copy(rows, welcome)
+		if w.collapsed && len(rows) > a.tabs.Y {
+			rows[a.tabs.Y] = w.expander()
+		}
+	} else {
+		t := p.current()
+		boxes := w.boxes(t)
+		drawn := make([][]string, len(boxes))
+		for i, box := range boxes {
+			drawn[i] = w.paneBox(t, i, box)
+		}
+		for y := range rows {
+			switch {
+			case y == tabRow:
+				rows[y] = w.tabBar(p)
+			case y == tabRow+1:
+				rows[y] = paint(border).Render(strings.Repeat("─", width))
+			default:
+				at := a.status.X
+				// Layout gives the boxes of a row from left to right.
+				for i, box := range boxes {
+					if y >= box.Y && y < box.Y+box.H && box.W > 0 {
+						rows[y] += strings.Repeat(" ", max(box.X-at, 0)) + drawn[i][y-box.Y]
+						at = box.X + box.W
+					}
+				}
+			}
+		}
+	}
+	if n := len(rows); n >= 2 {
+		rows[n-2] = paint(border).Render(strings.Repeat("─", width))
+	}
+	if n := len(rows); n >= 1 {
+		rows[n-1] = w.status()
+	}
+	return rows
+}
+
+// paneBox draws the terminal i of a tab: a rounded border, a header with what
+// runs and where, and its screen. The focused one's border takes its color.
+func (w *workspace) paneBox(t *tab, i int, box Rect) []string {
+	if box.W < 6 || box.H < 3 {
+		return strings.Split(fit("", box.W, max(box.H, 1)), "\n")
+	}
+	term := t.terms[i]
+	edge := paint(border)
+	switch {
+	case i == t.focus && w.typing:
+		edge = paint(kindColor(term.command))
+	case i == t.focus:
+		edge = paint(theme.Muted)
+	}
+	inner := box.W - 2
+	side := edge.Render("│")
+	across := func(left, right string) string {
+		return edge.Render(left + strings.Repeat("─", inner) + right)
+	}
+
+	glyph, style := w.marker(term.command, term.shown())
+	dot, note := style.Render(glyph), ""
+	if term.pane.Exited() {
+		dot = paint(theme.Gray).Render("○")
+		if !asleep(term) {
+			note = " (exited)"
+		}
+	}
+	if t.zoomed() {
+		note += fmt.Sprintf(" (zoom, +%d)", len(t.terms)-1)
+	}
+	above := ""
+	if s, ok := term.pane.(scrollPane); ok && s.Scrolled() > 0 {
+		above = paint(theme.Amber).Render(fmt.Sprintf(" ↑ %d ", s.Scrolled()))
+	}
+	room := max(inner-closeWidth-3-ansi.StringWidth(above), 0) // beside a space, the dot and a space
+	name := ansi.Truncate(w.termName(term)+note, room, "…")
+	head := " " + dot + " " + paint(theme.Bright).Bold(i == t.focus).Render(name)
+	if left := room - ansi.StringWidth(name) - 3; left >= 4 {
+		head += paint(theme.Muted).Render("  " + tail(w.path(term.dir), left))
+	}
+	head = line(head, inner-closeWidth-ansi.StringWidth(above), nil) + above
+	lines := []string{
+		across("╭", "╮"),
+		side + line(head, inner-closeWidth, nil) + w.cross(headerButton(box), nil) + side,
+		across("├", "┤"),
+	}
+	screen := inside(box)
+	var output []string
+	if screen.W > 0 && screen.H > 0 {
+		output = strings.Split(fit(term.pane.Render(), screen.W, screen.H), "\n")
+	}
+	for y := range screen.H {
+		lines = append(lines, side+" "+output[y]+" "+side)
+	}
+	lines = append(lines, across("╰", "╯"))
+	// A box too short for the header and the border still takes its height.
+	if len(lines) > box.H {
+		lines = append(lines[:box.H-1], lines[len(lines)-1])
+	}
+	return lines
+}
+
+// tabLabel is a tab or a button of the tab bar, at its column of the screen.
+type tabLabel struct {
+	x    int
+	text string
+	tab  int // or addTab, addSplit
+	// agent is the one whose marker the tab shows, if any.
+	agent *terminal
+}
+
+func (l tabLabel) width() int { return ansi.StringWidth(l.text) }
+
+// tabLabels places p's tabs on the tab bar, starting far enough along for the
+// active one to be in sight, with the button that opens another after them and
+// the one that splits the tab at the end.
+func (w *workspace) tabLabels(p *project) []tabLabel {
+	bar := w.layout().tabs
+	x, end := bar.X+1, bar.X+bar.W-1
+	if w.collapsed {
+		x = bar.X + w.expanderWidth() + 1
+	}
+	var split []tabLabel
+	if len(p.current().terms) < maxPanes {
+		if at := end - ansi.StringWidth(splitLabel); at > x+16 {
+			split = []tabLabel{{x: at, text: splitLabel, tab: addSplit}}
+			end = at - 1
+		}
+	}
+	room := end - x - len(newTabLabel) - 1
+	texts := make([]string, len(p.tabs))
+	agents := make([]*terminal, len(p.tabs))
+	for i, t := range p.tabs {
+		head := fmt.Sprintf(" %d ", i+1)
+		agents[i] = foremost(t.terms)
+		switch {
+		case running(t.terms) == 0:
+			head += "○ "
+		case agents[i] != nil:
+			glyph, _ := w.marker(agents[i].command, agents[i].shown())
+			head += glyph + " "
+		}
+		name := ansi.Truncate(w.tabName(t), max(min(room-ansi.StringWidth(head)-closeWidth, maxTabName), 0), "…")
+		texts[i] = head + name + " × "
+	}
+	first, used := p.active, ansi.StringWidth(texts[p.active])
+	for first > 0 && used+ansi.StringWidth(texts[first-1])+1 <= room {
+		first--
+		used += ansi.StringWidth(texts[first]) + 1
+	}
+	var labels []tabLabel
+	limit := x + room
+	for i := first; i < len(texts); i++ {
+		size := ansi.StringWidth(texts[i])
+		if x+size > limit {
+			break
+		}
+		labels = append(labels, tabLabel{x, texts[i], i, agents[i]})
+		x += size + 1
+	}
+	if x+len(newTabLabel) <= end {
+		labels = append(labels, tabLabel{x: x, text: newTabLabel, tab: addTab})
+	}
+	return append(labels, split...)
+}
+
+// tabBar draws p's tabs: the active one as a pill, its number in the color of
+// what it runs.
+func (w *workspace) tabBar(p *project) string {
+	bar := w.layout().tabs
+	var s strings.Builder
+	at := bar.X
+	if w.collapsed {
+		s.WriteString(w.expander())
+		at += w.expanderWidth()
+	}
+	for _, l := range w.tabLabels(p) {
+		s.WriteString(strings.Repeat(" ", max(l.x-at, 0)))
+		at = l.x + l.width()
+		over := w.hovered(Rect{l.x, bar.Y, l.width(), 1})
+		if l.tab < 0 {
+			if over {
+				s.WriteString(w.pill(l.text, theme.Bright, theme.Purple))
+			} else {
+				s.WriteString(paint(theme.Lavender).Bold(true).Render(l.text))
+			}
+			continue
+		}
+		active := l.tab == p.active
+		var bg color.Color
+		if active || over {
+			bg = highlight
+		}
+		number, rest, _ := strings.Cut(strings.TrimPrefix(strings.TrimSuffix(l.text, " × "), " "), " ")
+		name := ink(theme.Gray, bg)
+		if active {
+			name = ink(theme.Bright, bg).Bold(true)
+		} else if over {
+			name = ink(theme.Silver, bg)
+		}
+		body := ink(kindColor(p.tabs[l.tab].current().command), bg).Bold(true).Render(number)
+		rest = " " + rest
+		if l.agent != nil {
+			glyph, style := w.marker(l.agent.command, l.agent.shown())
+			if bg != nil {
+				style = style.Background(bg)
+			}
+			// A narrow bar may have cut the marker off.
+			if after, ok := strings.CutPrefix(rest, " "+glyph); ok {
+				body += name.Render(" ") + style.Render(glyph)
+				rest = after
+			}
+		}
+		body += name.Render(rest) + w.cross(Rect{at - closeWidth, bar.Y, closeWidth, 1}, bg)
+		switch {
+		case bg == nil:
+			s.WriteString(" " + body)
+		case w.rounded:
+			// The × keeps its three cells; the last one rounds the end.
+			s.WriteString(paint(bg).Render(leftCap) + ansi.Truncate(body, l.width()-2, "") +
+				ansi.ResetStyle + paint(bg).Render(rightCap))
+		default:
+			s.WriteString(ink(theme.Text, bg).Render(" ") + body)
+		}
+	}
+	return s.String()
+}
+
+// status is the bottom line: where the keys go and the main ones.
+func (w *workspace) status() string {
+	mode, fill := " MENU ", color.Color(theme.Lavender)
+	keys := [][2]string{{"enter", "type"}, {"n", "project"}, {"t", "tab"}, {"s", "split"}, {"?", "keys"}}
+	switch {
+	case w.saveErr != nil:
+		mode, fill = " NOT SAVED ", theme.Red
+		keys = [][2]string{{"projects", termsafe.Clean(w.saveErr.Error())}}
+	case w.help:
+		mode, keys = " HELP ", [][2]string{{"any key", "close"}}
+	case w.editing():
+		mode, fill = " RENAME ", theme.Amber
+		keys = [][2]string{{"enter", "save"}, {"esc", "cancel"}}
+	case w.dialog != nil:
+		mode, fill = " CONFIRM ", theme.Amber
+		keys = [][2]string{{"y", "confirm"}, {"esc", "cancel"}, {"←→ enter", "choose"}}
+	case w.typing:
+		mode, fill = " TERMINAL ", kindColor(w.focused().command)
+		keys = [][2]string{{"ctrl+q", "menu"}, {"alt+shift+arrows", "switch"}, {"wheel", "scroll"}}
+		if w.focused().pane.Exited() {
+			keys = append([][2]string{{"○", "this terminal has ended"}}, keys...)
+		}
+	}
+	// Dark letters read on every one of these colors.
+	s := " " + w.pill(mode, theme.Surface, fill)
+	for i, k := range keys {
+		sep := paint(theme.Muted).Render("  ·  ")
+		if i == 0 {
+			sep = "  "
+		}
+		s += sep + paint(theme.Lavender).Bold(true).Render(k[0]) + paint(theme.Gray).Render(" "+k[1])
+	}
+	return ansi.Truncate(s, w.layout().status.W, "…")
+}
+
+// dialogLayout returns the places of the dialog and of its two buttons.
+func (w *workspace) dialogLayout() (box, yes, no Rect) {
+	width := min(dialogWidth, max(w.width, 0))
+	height := len(w.dialog.body) + 8
+	if w.dialog.input != nil {
+		height++
+	}
+	box = Rect{(max(w.width, 0) - width) / 2, max((w.height-height)/2, 0), width, height}
+	y := box.Y + height - 3
+	yes = Rect{box.X + 3, y, ansi.StringWidth(w.dialog.button()) + 2, 1}
+	no = Rect{yes.X + yes.W + 2, y, len(" Cancel (esc) "), 1}
+	return box, yes, no
+}
+
+// overlay draws the content in a rounded box of r's place over the screen.
+func (w *workspace) overlay(rows []string, r Rect, accent color.Color, content []string) {
+	if r.W < 4 {
+		return
+	}
+	edge := paint(accent)
+	inner := r.W - 2
+	lines := []string{edge.Render("╭" + strings.Repeat("─", inner) + "╮")}
+	for _, s := range content {
+		lines = append(lines, edge.Render("│")+line(s, inner, nil)+edge.Render("│"))
+	}
+	lines = append(lines, edge.Render("╰"+strings.Repeat("─", inner)+"╯"))
+	for i, s := range lines {
+		if y := r.Y + i; y < len(rows) {
+			after := ansi.TruncateLeft(rows[y], r.X+r.W, "")
+			rows[y] = fit(ansi.Truncate(rows[y], r.X, "")+ansi.ResetStyle+s+ansi.ResetStyle+after, w.width, 1)
+		}
+	}
+}
+
+func (w *workspace) overlayDialog(rows []string) {
+	d := w.dialog
+	box, yes, no := w.dialogLayout()
+	room := max(box.W-6, 0)
+	text := func(style lipgloss.Style, s string) string {
+		return "  " + style.Render(ansi.Truncate(s, room, "…"))
+	}
+	// The selected button is filled with its color; the other only writes in it.
+	button := func(label string, selected bool, accent, resting color.Color) string {
+		if selected {
+			return w.pill(" "+label+" ", theme.Bright, accent)
+		}
+		return w.pill(" "+label+" ", resting, highlight)
+	}
+	content := []string{"", text(paint(theme.Bright).Bold(true), d.title), ""}
+	// Going ahead is red where it ends something; saving a name does not.
+	accent, resting := color.Color(theme.RedDeep), color.Color(theme.Red)
+	if d.input != nil {
+		// textinput pads a placeholder of wide characters with NULs.
+		field := strings.ReplaceAll(d.input.View(), "\x00", "")
+		content = append(content, "  "+ansi.Truncate(field, room, ""))
+		accent, resting = theme.Purple, theme.Silver
+	}
+	for _, s := range d.body {
+		content = append(content, text(paint(theme.Silver), s))
+	}
+	content = append(content, "",
+		"  "+button(d.button(), d.onAction || w.hovered(yes), accent, resting)+
+			"  "+button("Cancel (esc)", !d.onAction || w.hovered(no), theme.Purple, theme.Silver),
+		"")
+	w.overlay(rows, box, theme.Amber, content)
+}
+
+// shortcuts is the list the "?" key shows.
+var shortcuts = [][2]string{
+	{"↑ ↓", "choose a project"},
+	{"← →", "choose a tab"},
+	{"tab", "choose a terminal of a split tab"},
+	{"enter", "type into it"},
+	{"ctrl+q", "back to this menu"},
+	{"alt+shift", "with arrows: tab or project, anywhere"},
+	{"a", "who needs you (also alt+shift+a)"},
+	{"n", "new project"},
+	{"t", "new tab"},
+	{"s", "split the tab"},
+	{"z", "zoom a terminal (also alt+shift+z)"},
+	{"shift ↑↓", "move the project (or K J)"},
+	{"x", "close the terminal"},
+	{"d", "delete the project"},
+	{"r", "rename the tab (or right-click)"},
+	{"R", "rename the project (or right-click)"},
+	{"b", "hide or show the sidebar"},
+	{"q", "quit"},
+	{"wheel", "scroll back through the output"},
+	{"shift", "hold it to select text"},
+}
+
+func (w *workspace) overlayHelp(rows []string) {
+	width, height := min(dialogWidth, max(w.width, 0)), len(shortcuts)+6
+	box := Rect{(max(w.width, 0) - width) / 2, max((w.height-height)/2, 0), width, height}
+	content := []string{"", "  " + paint(theme.Bright).Bold(true).Render("Keys"), ""}
+	for _, k := range shortcuts {
+		content = append(content, "  "+line(paint(theme.Lavender).Bold(true).Render(k[0]), 11, nil)+
+			paint(theme.Silver).Render(k[1]))
+	}
+	w.overlay(rows, box, theme.Lavender, append(content, ""))
+}
+
+// termName is what a terminal runs, or its shell when it runs nothing.
+func (w *workspace) termName(t *terminal) string {
+	if t.command != "" {
+		return termsafe.Clean(t.command)
+	}
+	return termsafe.Clean(filepath.Base(w.shell[0]))
+}
+
+// tabName is the tab's given name, or else the focused terminal's, and how many
+// more share the tab.
+func (w *workspace) tabName(t *tab) string {
+	return cmp.Or(t.title, w.termName(t.current())) + others(t)
+}
+
+// others says how many terminals share the tab with the focused one.
+func others(t *tab) string {
+	if n := len(t.terms) - 1; n > 0 {
+		return fmt.Sprintf(" +%d", n)
+	}
+	return ""
+}
+
+// name is the project's given name, or else its folder's.
+func (w *workspace) name(p *project) string { return cmp.Or(p.title, w.folderName(p)) }
+
+// folderName is the folder of a project's first terminal.
+func (w *workspace) folderName(p *project) string {
+	dir := p.dir()
+	if dir == w.home {
+		return "~"
+	}
+	return termsafe.Clean(filepath.Base(dir))
+}
+
+// path is a folder as shown to the user, the home folder written "~".
+func (w *workspace) path(dir string) string {
+	if w.home != "" && within(dir, w.home) {
+		rel, _ := filepath.Rel(w.home, dir)
+		dir = filepath.Join("~", rel)
+	}
+	return termsafe.Clean(dir)
+}
+
+// fit cuts and pads s to exactly h lines of w cells.
+func fit(s string, w, h int) string {
+	if w <= 0 || h <= 0 {
+		return ""
+	}
+	lines := strings.Split(s, "\n")
+	out := make([]string, h)
+	for i := range out {
+		line := ""
+		if i < len(lines) {
+			line = ansi.Truncate(strings.TrimSuffix(lines[i], "\r"), w, "")
+		}
+		// The reset keeps a cut line's style out of the border.
+		out[i] = line + ansi.ResetStyle + strings.Repeat(" ", max(w-ansi.StringWidth(line), 0))
+	}
+	return strings.Join(out, "\n")
+}

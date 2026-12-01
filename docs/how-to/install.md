@@ -10,8 +10,11 @@
 
 - **Go 1.26+**. ouija uses `iter.Seq2`, `log/slog`, `slices`, `errors.Join`,
   `clear` and `range-over-int`.
-- At least one configured provider (the service that runs the model): an API
-  key entered with `ouija setup`, or a local Ollama, which needs no key.
+- For the workspace, only the agents you want to run in it, installed and logged
+  in.
+- For the optional chat and totems, at least one configured provider (the
+  service that runs the model): an API key entered with `ouija setup`, or a local
+  Ollama, which needs no key.
 - `make` (optional). Every target has a plain `go` equivalent.
 - **Windows:** the `bash` tool needs a POSIX shell on `PATH`, such as the
   `sh.exe` that [Git for Windows](https://gitforwindows.org) installs. Without
@@ -22,22 +25,20 @@
 so you install nothing by hand. They are the Charm stack for the TUI,
 `alecthomas/chroma` for syntax highlighting, `atotto/clipboard` for copying,
 `mvdan.cc/sh/v3` for parsing bash, `landlock-lsm/go-landlock` for the Linux
-bash sandbox and `golang.org/x/sync`; everything else is the standard
+bash sandbox, `golang.org/x/sync`, and `charmbracelet/x/xpty` and `x/vt` for the
+workspace's terminals; everything else is the standard
 library. [Conventions](contribute.md#dependencies) gives the full
 list and the reason for each.
 
 ## The quick way
 
-One command, then answer two questions (add ouija to `PATH`, run the setup):
+One command, then answer two questions (add ouija to `PATH`; optionally, run
+the setup of ouija's own chat):
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/discorgento/ouija/main/scripts/install.sh | sh   # Linux, macOS
 irm https://raw.githubusercontent.com/discorgento/ouija/main/scripts/install.ps1 | iex       # Windows
 ```
-
-<p align="center">
-  <img src="../../assets/install.gif" alt="A real install: the curl command, the PATH and setup questions, the three setup steps, then ouija opening the chat" width="800">
-</p>
 
 The rest of this page explains what those scripts do, and how to install by
 hand or from source.
@@ -68,7 +69,7 @@ The script picks the archive for your OS and CPU from the latest stable
 release (pre-releases only with `--prerelease`), checks it against `SHA256SUMS` and puts `ouija` and `ouija-mcp` in
 `~/.local/bin`. In a terminal it then asks two questions: whether to add that
 folder to your `PATH` (in `~/.zshrc`, `~/.bashrc` (`~/.bash_profile` on
-macOS) or `~/.config/fish/conf.d/ouija.fish`) when it is not there yet, and whether to run `ouija setup` now. In CI, or with
+macOS) or `~/.config/fish/conf.d/ouija.fish`) when it is not there yet, and whether to run `ouija setup` now (optional, the default answer is no: only ouija's own chat and totems need it). In CI, or with
 `--no-prompt`, it asks nothing and prints what to do instead. To pass options
 (`--version 0.2.0`, `--prerelease`, `--dir <dir>`, `--no-prompt`,
 `--require-provenance`), put them after `sh -s --`. `--dir` must be an absolute path (`$HOME/...`, not `~`)
@@ -122,8 +123,9 @@ The script downloads the latest stable release's zip, checks it against
 `SHA256SUMS` (and the build provenance, as above) and puts `ouija.exe` and
 `ouija-mcp.exe` in `%LOCALAPPDATA%\Programs\ouija`. In a console it asks
 whether to add that folder to your user's `PATH` (the default answer is no)
-and offers to run `ouija setup` right away. Then open a **new** terminal
-(Windows Terminal or PowerShell) and run `ouija` in a project folder.
+and offers to run `ouija setup` right away (optional, the default answer is no).
+Then open a **new** terminal (Windows Terminal or PowerShell) and run `ouija`
+in a project folder.
 If you save the script as a file, it accepts `-Version 0.2.0`, `-Prerelease`
 (let the latest be a pre-release), `-InstallDir <dir>` (an absolute path, such
 as `C:\tools\ouija`), `-AddToPath` (add the folder without asking), `-NoPath`

@@ -123,6 +123,28 @@ func seanceFrame(shift, reveal int, subtitle string) []string {
 	return out
 }
 
+// Frame is one frame of the séance intro, for a screen that redraws itself:
+// the logo's rows, all LogoWidth+2 wide, then two more lines. While reveal is
+// ≥ 0 only that many columns show, and the two lines are the planchette under
+// the last one and the letters it has passed; below 0 the logo is whole and the
+// two lines are empty. shift moves the gradient.
+func Frame(shift, reveal int) []string {
+	lines := seanceFrame(shift, reveal, "")
+	if reveal < 0 {
+		lines[len(lines)-1] = ""
+	}
+	return lines
+}
+
+// LogoWidth is the width of OuijaArt.
+func LogoWidth() int {
+	w := 0
+	for _, l := range OuijaArt {
+		w = max(w, len(l))
+	}
+	return w
+}
+
 // Seance draws the intro of the CLI wizards: the planchette moves under the
 // logo and spells its name, then the gradient sweeps across it (about 1.8s).
 // It redraws in place and leaves the finished logo on screen.

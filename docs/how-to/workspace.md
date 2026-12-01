@@ -1,0 +1,215 @@
+🔮 ouija docs · [Index](../index.md)
+
+---
+
+# Use the workspace
+
+> Running your coding agents side by side with `ouija`: projects, tabs, splits,
+> and what comes back. Audience: user
+
+```sh
+ouija
+```
+
+<p align="center">
+  <img src="../../assets/workspace.gif" alt="The ouija workspace: a new project opens a terminal, claude starts in it, codex joins it side by side, opencode runs in a second project, and a shortcut goes back" width="800">
+</p>
+
+Run it on a terminal. Piped or scripted, `ouija` prints the help instead.
+
+## Open a project
+
+Choose **+ New project** (click it, press `n`, or press `Enter` on the welcome
+screen). A terminal opens with your shell, in the directory ouija started in.
+`cd` into the project's folder and run what you want there.
+
+Unless you [give it a name](#rename-tabs-and-projects), the sidebar names the
+project after the folder of its first terminal. It also shows the git branch
+checked out there. Nothing is guessed or scanned: a project is what you open.
+
+## Add tabs and splits
+
+| You want | Do |
+|---|---|
+| Another terminal on a screen of its own | **+** on the tab bar, or `t` in the menu |
+| Another terminal beside the current one | **split**, or `s` in the menu |
+
+To give one terminal of a split tab the whole space, press `z` in the menu or
+`Alt+Shift+Z` anywhere, and again to see them all. Splitting ends the zoom.
+
+A tab holds up to four terminals. A new one starts in the folder of the terminal
+it was opened from. Unless you give it a name, the tab is named after what its
+focused terminal runs.
+
+<p align="center">
+  <img src="../../assets/screens/workspace-split.png" alt="Two projects in the sidebar, claude and codex side by side in the first, and the three running agents listed by project, with what each is doing" width="800">
+</p>
+
+## Rename tabs and projects
+
+| You want to rename | Do |
+|---|---|
+| A tab | Right click it, or press `r` in the menu for the active one |
+| A project | Right click its card, or press `R` (`Shift+R`) in the menu for the selected one |
+
+Type the name, then press `Enter` or click **Save**. `Esc` or **Cancel** keeps
+the old one. Right click does not switch to what you rename. With the sidebar
+hidden, rename a project with `R`.
+
+A name you give stays, whatever the folder or the command becomes, and comes
+back the next time. A split tab still shows ` +N` after it, and a tab keeps the
+color of what it runs. To go back to the automatic name, save the field empty.
+A name has at most 40 characters.
+
+## Order your projects
+
+In the menu, `Shift+↑` / `Shift+↓` (or `K` / `J`) move the selected project up
+or down the list. The order comes back the next time.
+
+## Find your agents
+
+The lower half of the sidebar lists every terminal running a known agent, under
+the name of its project. A click on an agent goes to it, and one on the project
+opens the project. Agents of the same name in a project also say their tab
+(`claude #2`), and their place in it when they share one (`#1.2`). The names it knows are in the
+[CLI reference](../reference/cli.md#ouija).
+
+Each agent has its own color, picked from its name and used on its tab, on the
+border of its terminal and on its project's card.
+
+Under each agent, the list shows the last thing you asked of it, taken from what
+you type or paste, and from its message box on the screen when you press `Enter`, so it works with any of them. Answers like `y`, `yes` or `2` and `/`
+commands do not replace it, and editing in the middle of a line may leave it inexact. It is shown
+only: ouija does not save it. Do not type secrets to an agent with others
+watching.
+
+With the sidebar hidden, the button that brings it back says how many agents
+wait (`» ! 2`).
+
+### See what each one is doing
+
+| Marker | In the list | The agent |
+|---|---|---|
+| `●` | `idle` | Is quiet |
+| spinner | `working` | Is generating or running tools |
+| `✓` | `done` | Stopped working, and you have not been back |
+| `✗` red | `error` | Ended on an error |
+| `!` amber | `waiting` | Needs an approval or an answer |
+
+A new agent shows `●` and no word for a few seconds. The markers also show on
+the tab, which takes the most pressing one inside it, on the terminal's header
+and on the project's card, one for each agent. A card shows four at most, the
+most pressing first, and how many more there are. With motion turned off, a
+working agent shows a still `⠿`.
+
+When an agent is done, fails or starts waiting, ouija rings the terminal's bell
+and plays a sound of the system: with `pw-play` or `paplay` on Linux, `afplay` on
+macOS and PowerShell on Windows. It stays silent for the terminal you are typing
+into, unless your terminal reports that its window lost the focus.
+
+The heading counts the agents that wait (`AGENTS · 1 waiting`). Press `a` in the
+menu, or `Alt+Shift+A` anywhere, to go to the one that needs you most: waiting
+first, then error, then done. Press it again for another. `done` clears once you
+type into that terminal, click it or go into it.
+
+> **ouija reads the screen, so it can be wrong.** After you send an agent
+> something, a screen that keeps changing means working, and `done` follows once
+> it stops; a few common phrases tell approvals, questions and errors. An
+> agent that works without drawing anything looks done, and an approval or error
+> worded in another way looks done or idle.
+
+## Move between menu and terminal
+
+The status line says where your keys go:
+
+- **TERMINAL** — to the program. ouija keeps only `Ctrl+Q`, which returns to the
+  menu, `Alt+Shift+arrows`, which change tab or project, `Alt+Shift+A`, which
+  goes to the agent that needs you, and `Alt+Shift+Z`, which zooms.
+- **MENU** — to ouija. Move with the arrows, and press `?` for every key.
+
+The mouse works in both. The wheel scrolls back through a terminal's output;
+programs that ask for the mouse receive it instead. To select text, hold `Shift`
+while you drag (in most terminals).
+
+The full list is in the [CLI reference](../reference/cli.md#ouija).
+
+## Close things
+
+Every project, tab and terminal has a `×`. When something in it still runs,
+ouija asks first, with **Cancel** selected. Press `y` to go ahead. Deleting a
+project removes it from the list and ends its terminals; your files stay.
+
+<p align="center">
+  <img src="../../assets/screens/workspace-delete.png" alt="The question asked before deleting a project: how many terminals end, and that files are not touched" width="800">
+</p>
+
+## Come back later
+
+ouija saves the projects, their tabs, the names you gave them, the folder of each
+terminal and the agent that ran in it. The next run opens on the project you were
+on and **starts every agent again**, in sight or not, resuming its conversation:
+
+| Agent | Started again with |
+|---|---|
+| `claude` | `claude --resume <id>`, its own conversation; `claude --continue` where ouija cannot tell which |
+| `opencode` | `opencode --continue` |
+| `codex` | `codex resume --last` |
+| `ouija` | `ouija chat --continue` |
+| `aider` | `aider --restore-chat-history` |
+| `copilot` | `copilot --continue` |
+| `cursor-agent` | `cursor-agent resume` |
+| `gemini` | `gemini --resume latest` |
+| `crush` | `crush --continue` |
+| `amp` | `amp`, with no conversation |
+
+If you start an agent by another name, such as a `claude2` or `codex2` alias for
+a second account, ouija starts it again by that name. It reads the name from the
+line you enter in the shell, and only keeps one that contains the agent's own,
+such as `claude-work` or `mycodex`; an alias such as `cc` is not recognized.
+The program that runs must still carry the agent's name: a script or link that
+keeps another one is not seen as an agent.
+
+Of the flags you type, only Claude Code's `--dangerously-skip-permissions` is
+kept: a `claude` you started with it comes back without asking for permission,
+with no confirmation from ouija. Other flags, and variables, are not saved.
+
+For `claude`, ouija looks for the conversation in `~/.claude` and in the other
+folders of your home named `.claude…`. A second account kept elsewhere resumes
+its latest conversation instead.
+
+An agent you quit before closing ouija is not started again. Except for
+`claude`, two terminals of one agent in the same folder resume the same, latest,
+conversation. The commands for agents other than
+`claude`, `opencode` and `ouija` come from their documentation and have not been
+tried.
+
+An agent is started again only in the folder it ran in. One whose folder ouija
+could not read, such as a program running as administrator on Windows, is not
+started again. If a folder is gone, its terminal comes back asleep, and the agent
+starts on a later run once the folder is back. Going into that terminal before
+then opens a shell in the directory ouija started in, and forgets the agent.
+
+The other terminals come back **asleep**: each opens only when you go into its
+tab, in the folder it was in. Other programs are not restarted.
+
+Only one workspace is open at a time. A second `ouija` says so and exits; other
+commands, such as `ouija chat`, still run.
+
+Closing ouija ends every process in it. The file it saves, and its location, are
+in the [CLI reference](../reference/cli.md#ouija).
+
+## Know the limits
+
+- **No sandbox.** The programs run with your own permissions. See
+  [Security](../explanation/security.md#the-workspace-is-not-confined).
+- **Agents on macOS and Windows are untried.** ouija looks for them there too,
+  but only Linux has been used with real agents. Windows does not say which
+  program is in the foreground, so one left in the background is listed too.
+- **Agent states are a reading of the screen**, not something the agents report.
+- **Keys your terminal keeps** never reach ouija. Check your terminal's
+  shortcuts if one does nothing.
+- Some emoji built from several characters can shift a terminal's border.
+
+---
+
+🔮 ouija docs — [Index](../index.md) · [CLI](../reference/cli.md)

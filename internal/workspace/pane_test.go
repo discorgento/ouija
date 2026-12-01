@@ -1,0 +1,323 @@
+package workspace
+
+import (
+	"path/filepath"
+	"runtime"
+	"strings"
+	"testing"
+	"time"
+
+	tea "charm.land/bubbletea/v2"
+	uv "github.com/charmbracelet/ultraviolet"
+	"github.com/charmbracelet/x/ansi"
+)
+
+func startPane(t *testing.T, argv ...string) *Pane {
+	t.Helper()
+	if runtime.GOOS == "windows" {
+		t.Skip("needs a Unix pseudo-terminal and shell")
+	}
+	p, err := StartPane(argv, t.TempDir(), 80, 24, make(chan struct{}, 1))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(p.Close)
+	return p
+}
+
+func waitExit(t *testing.T, p *Pane) {
+	t.Helper()
+	select {
+	case <-p.done:
+	case <-time.After(5 * time.Second):
+		t.Fatalf("the process did not exit; screen:\n%s", screen(p))
+	}
+}
+
+func screen(p *Pane) string { return ansi.Strip(p.Render()) }
+
+// waitScreen waits up to 2s for the screen to satisfy ok.
+func waitScreen(t *testing.T, p *Pane, ok func(string) bool) {
+	t.Helper()
+	for deadline := time.Now().Add(2 * time.Second); !ok(screen(p)); time.Sleep(10 * time.Millisecond) {
+		if time.Now().After(deadline) {
+			t.Fatalf("timed out; screen:\n%s", screen(p))
+		}
+	}
+}
+
+func contains(s string) func(string) bool {
+	return func(screen string) bool { return strings.Contains(screen, s) }
+}
+
+func TestPaneShowsTheOutput(t *testing.T) {
+	p := startPane(t, "sh", "-c", "printf hello")
+	waitExit(t, p)
+	if !strings.Contains(p.Render(), "hello") {
+		t.Errorf("screen = %q", p.Render())
+	}
+	if !p.Exited() || p.err != nil {
+		t.Errorf("exited = %v, err = %v", p.Exited(), p.err)
+	}
+}
+
+func TestPaneKeepsColors(t *testing.T) {
+	p := startPane(t, "sh", "-c", `printf '\033[31mred\033[0m'`)
+	waitExit(t, p)
+	cell := p.emu.CellAt(0, 0)
+	if cell == nil || cell.Content != "r" || cell.Style.Fg == nil {
+		t.Errorf("cell = %+v", cell)
+	}
+}
+
+func TestPaneSendsKeys(t *testing.T) {
+	p := startPane(t, "cat")
+	p.SendKey(keyA)
+	// A lock key being on must not swallow Enter.
+	p.SendKey(tea.KeyPressMsg{Code: tea.KeyEnter, Mod: tea.ModNumLock})
+	// Once from the terminal's echo, once from cat.
+	waitScreen(t, p, func(s string) bool { return strings.Count(s, "a") == 2 })
+}
+
+func TestPaneAnswersTerminalQueries(t *testing.T) {
+	// The program asks where the cursor is and prints the reply.
+	p := startPane(t, "bash", "-c", `printf '\033[6n'; IFS= read -rs -d R reply; printf 'reply=%s' "${reply#??}"`)
+	waitScreen(t, p, contains("reply=1;1"))
+}
+
+func TestPaneResizeReachesTheProgram(t *testing.T) {
+	p := startPane(t, "bash", "-c", `trap 'stty size; exit' WINCH; echo ready; while :; do sleep 0.05; done`)
+	waitScreen(t, p, contains("ready"))
+	p.Resize(100, 30)
+	waitScreen(t, p, contains("30 100"))
+}
+
+func TestPaneCtrlCInterruptsTheProgram(t *testing.T) {
+	p := startPane(t, "bash", "-c", `trap 'echo interrupted; exit' INT; echo ready; while :; do sleep 0.05; done`)
+	waitScreen(t, p, contains("ready"))
+	p.SendKey(keyCtrlC)
+	waitScreen(t, p, contains("interrupted"))
+}
+
+// A program that echoes a long paste fills both directions of the terminal at
+// once; neither may wait for the other.
+func TestPaneLargePasteDoesNotDeadlock(t *testing.T) {
+	p := startPane(t, "cat")
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		p.Paste(strings.Repeat("0123456789 0123456789 0123456789\n", 3000) + "the end\n")
+		p.Render()
+	}()
+	select {
+	case <-done:
+	case <-time.After(5 * time.Second):
+		t.Fatal("the paste blocked the pane")
+	}
+	waitScreen(t, p, contains("the end"))
+}
+
+// A program that does not read its input must not freeze the sender.
+func TestPaneLargePasteToABusyProgram(t *testing.T) {
+	p := startPane(t, "sh", "-c", "stty raw; sleep 30")
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		p.Paste(strings.Repeat("x", 1<<20))
+		p.SendKey(keyA)
+		p.Close()
+	}()
+	select {
+	case <-done:
+	case <-time.After(5 * time.Second):
+		t.Fatal("the paste blocked the pane")
+	}
+}
+
+func TestPaneCloseKillsARunningProcess(t *testing.T) {
+	p := startPane(t, "sleep", "30")
+	start := time.Now()
+	p.Close()
+	if d := time.Since(start); d > 2*time.Second {
+		t.Errorf("Close took %v", d)
+	}
+	if !p.Exited() {
+		t.Error("the process still runs")
+	}
+	p.Close() // again, and the methods after it, must be harmless
+	p.SendKey(keyA)
+	p.Paste("x")
+	p.Resize(10, 5)
+	p.Render()
+}
+
+func TestPaneSurvivesATinyTerminal(t *testing.T) {
+	p := startPane(t, "sh", "-c", `sleep 0.2; printf 'ação ✅ 🚀 \033[2J\033[10;10Hx\n\n\n'`)
+	p.Resize(1, 1)
+	waitExit(t, p)
+	p.Render()
+}
+
+func TestPaneTellsTheLineOfTheCursor(t *testing.T) {
+	const command = " claude2 --dangerously-skip-permissions"
+	for _, line := range []string{
+		"$ claude2",
+		"$ " + strings.Repeat("x", 60) + command, // goes on over a second row
+		"$ " + strings.Repeat("x", 69) + command, // a space ends the first one
+	} {
+		p := startPane(t, "sh", "-c", `printf 'before\n%s' "$0"; sleep 30`, line)
+		waitScreen(t, p, contains(line[len(line)-4:]))
+		if got := p.Line(); got != line {
+			t.Errorf("line = %q, want %q", got, line)
+		}
+	}
+}
+
+// The parser behind the emulator ends a string sequence at the byte 0x9C even
+// inside a UTF-8 character ("✳" is E2 9C B3), and prints what follows.
+func TestPaneDoesNotPrintTitles(t *testing.T) {
+	// It stays up: macOS may drop what a program that ends at once has printed.
+	p := startPane(t, "sh", "-c", `printf '\033]0;\342\234\263 Claude Code\007hi'; sleep 30`)
+	waitScreen(t, p, contains("hi"))
+	if got := strings.TrimSpace(screen(p)); got != "hi" {
+		t.Errorf("screen = %q, want %q", got, "hi")
+	}
+}
+
+func TestStringFilter(t *testing.T) {
+	tests := []struct{ name, in, want string }{
+		{"title ended by BEL", "\x1b]0;✳ Claude\ahi ✳", "\x1b]0; Claude\ahi ✳"},
+		{"title ended by ST", "\x1b]2;伜 work\x1b\\ação", "\x1b]2; work\x1b\\ação"},
+		{"hyperlink", "\x1b]8;;http://x/✳a\alink ✳\x1b]8;;\a", "\x1b]8;;http://x/a\alink ✳\x1b]8;;\a"},
+		// BEL ends only an OSC string; in the others it is data.
+		{"device control", "\x1bPa\a✳\x1b\\✳", "\x1bPa\a\x1b\\✳"},
+		{"application command", "\x1b_✳\x1b\\✳", "\x1b_\x1b\\✳"},
+		{"cancelled", "\x1b]0;✳\x18✳", "\x1b]0;\x18✳"},
+		{"string after string", "\x1b]0;a\x1b]0;✳\a✳", "\x1b]0;a\x1b]0;\a✳"},
+		{"other sequences", "\x1b[31m✳\x1b7✳\x1b(B✳", "\x1b[31m✳\x1b7✳\x1b(B✳"},
+	}
+	for _, tt := range tests {
+		// Output arrives in chunks that may be cut anywhere.
+		for cut := range len(tt.in) + 1 {
+			var f stringFilter
+			got := string(f.filter([]byte(tt.in[:cut]))) + string(f.filter([]byte(tt.in[cut:])))
+			if got != tt.want {
+				t.Errorf("%s, cut at %d: %q, want %q", tt.name, cut, got, tt.want)
+				break
+			}
+		}
+	}
+}
+
+func TestPaneLocation(t *testing.T) {
+	if runtime.GOOS != "linux" && runtime.GOOS != "darwin" {
+		t.Skip("needs a foreground command") // see location_windows_test.go
+	}
+	dir, err := filepath.EvalSymlinks(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	p := startPane(t, "bash", "--norc", "--noprofile", "-i")
+	p.Paste("cd '" + dir + "'; sleep 30\r")
+	var at, command string
+	for deadline := time.Now().Add(3 * time.Second); command != "sleep"; time.Sleep(10 * time.Millisecond) {
+		if at, command = p.Location(); time.Now().After(deadline) {
+			t.Fatalf("location = %q, %q", at, command)
+		}
+	}
+	if !sameDir(at, dir) {
+		t.Errorf("dir = %q, want %q", at, dir)
+	}
+	p.Close()
+	if at, command := p.Location(); at != "" || command != "" {
+		t.Errorf("after the end: %q, %q", at, command)
+	}
+}
+
+func wheel(p *Pane, button tea.MouseButton) {
+	p.Wheel(uv.MouseWheelEvent{X: 1, Y: 1, Button: button})
+}
+
+func TestPaneScrollsThroughTheHistory(t *testing.T) {
+	p := startPane(t, "sh", "-c", `i=1; while [ $i -le 100 ]; do echo "line $i."; i=$((i+1)); done; sleep 30`)
+	waitScreen(t, p, contains("line 100."))
+	if strings.Contains(screen(p), "line 1.") {
+		t.Fatal("the first line is still on the screen")
+	}
+	wheel(p, tea.MouseWheelUp)
+	// 100 lines and the cursor's on 24 rows: 77 above, 3 turned back.
+	if got := p.Scrolled(); got != wheelLines {
+		t.Fatalf("scrolled %d", got)
+	}
+	if got := screen(p); !strings.HasPrefix(got, "line 75.") || strings.Contains(got, "line 99.") {
+		t.Errorf("screen:\n%s", got)
+	}
+	if lines := strings.Split(p.Render(), "\n"); len(lines) != 24 {
+		t.Errorf("%d lines", len(lines))
+	}
+	if _, _, visible := p.Cursor(); visible {
+		t.Error("the cursor shows over the history")
+	}
+	for range 100 {
+		wheel(p, tea.MouseWheelUp)
+	}
+	if got := screen(p); !strings.HasPrefix(got, "line 1.") {
+		t.Errorf("top:\n%s", got)
+	}
+	p.SendKey(keyA) // typing goes back to the present
+	if p.Scrolled() != 0 || !strings.Contains(screen(p), "line 100.") {
+		t.Errorf("screen:\n%s", screen(p))
+	}
+	wheel(p, tea.MouseWheelDown)
+	if p.Scrolled() != 0 {
+		t.Error("scrolled past the present")
+	}
+}
+
+// A program that asked for the mouse gets the wheel.
+func TestPaneSendsTheWheel(t *testing.T) {
+	p := startPane(t, "sh", "-c", `stty raw -echo; printf '\033[?1000h\033[?1006hready'; head -c 9 | od -c; sleep 30`)
+	waitScreen(t, p, contains("ready"))
+	wheel(p, tea.MouseWheelUp)
+	waitScreen(t, p, contains("[   <   6   4"))
+	if p.Scrolled() != 0 {
+		t.Error("scrolled too")
+	}
+}
+
+// On the alternate screen the others get arrow keys.
+func TestPaneTurnsTheWheelIntoArrows(t *testing.T) {
+	p := startPane(t, "sh", "-c", `stty raw -echo; printf '\033[?1049hready'; head -c 9 | od -c; sleep 30`)
+	waitScreen(t, p, contains("ready"))
+	wheel(p, tea.MouseWheelDown)
+	waitScreen(t, p, contains("[   B 033   [   B"))
+}
+
+func TestProgramName(t *testing.T) {
+	for _, tt := range []struct{ name, args, want string }{
+		{"claude", "claude\x00--resume\x00", "claude"},
+		{"node", "node\x00--no-warnings\x00/usr/lib/bin/codex.js\x00exec\x00", "codex"},
+		{"MainThread", "node\x00/home/u/.bin/gemini\x00", "gemini"},
+		{"node", "node\x00", "node"},
+		{"node", "", "node"},
+	} {
+		if got := programName(tt.name, tt.args); got != tt.want {
+			t.Errorf("programName(%q, %q) = %q, want %q", tt.name, tt.args, got, tt.want)
+		}
+	}
+}
+
+func TestStartPaneMissingCommand(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("ConPTY words its errors its own way")
+	}
+	for _, name := range []string{"ouija-does-not-exist", "/ouija/does/not/exist"} {
+		_, err := StartPane([]string{name}, t.TempDir(), 80, 24, make(chan struct{}, 1))
+		if err == nil {
+			t.Fatalf("%s started", name)
+		}
+		if got, want := startError(name, err), name+": not found"; got != want {
+			t.Errorf("startError = %q, want %q", got, want)
+		}
+	}
+}

@@ -11,9 +11,100 @@
 
 ### `ouija`
 
-On a terminal, opens the chat (`ouija chat`), running `ouija setup` first if
-no global config exists yet. When piped or scripted, it prints the help, like
-`ouija help`.
+On a terminal, opens the workspace. When piped or scripted, it prints the help,
+like `ouija help`. The chat is `ouija chat`.
+
+The projects of the last run come back with their tabs, folders and the names
+you gave them. The agents that ran in them are started again where ouija knows
+their folder, resuming their conversations where they can
+([which command, and where](../how-to/workspace.md#come-back-later)); the other
+terminals open only when you go in. All this is saved in
+`$XDG_STATE_HOME/ouija/workspace.json` (default
+`~/.local/state/ouija/workspace.json`, mode 0600). Only one workspace is open at
+a time, held by `workspace.json.lock` beside it: a second `ouija` says so and
+exits with code 1.
+
+**`+ New project`** opens a project with a terminal
+running your shell, in the directory ouija started in: `cd` into the project's
+folder and run what you want there (`claude`, `opencode`, `codex`,
+`ouija chat`…). The terminals run **without** ouija's sandbox, and end when ouija
+does.
+
+- **Tabs and splits.** A project takes more tabs (**`+`** on the tab bar), and a
+  tab shows up to four terminals side by side (**`split`**). A new one starts in
+  the folder of the terminal it was opened from.
+- **Projects.** The sidebar names each after the folder of its first terminal
+  (`~` for the home folder), with the git branch checked out there.
+- **Names.** `r` renames a tab and `R` a project, as does a right click on
+  either, which does not switch to it. A given name (at most 40 characters)
+  stays whatever the folder or the command becomes; a split tab still shows
+  ` +N`. Saving the field empty brings the automatic name back. In the box,
+  `Enter` saves, `Esc` cancels and every other key is typed.
+- **Agents.** The sidebar lists, by project, the terminals running `claude`,
+  `opencode`, `codex`, `ouija`, `gemini`, `aider`, `copilot`, `cursor-agent`,
+  `crush` or `amp`; a click goes to one, or to the project. Two of a name in a
+  project also show their tab (`#2`, or `#1.2` when they share it). The last
+  line you sent an agent, read from your keys and from its message box on the
+  screen, shows under it, and is not saved; `/` commands, numbers
+  and answers like `y` or `yes` do not replace it. With the sidebar hidden,
+  its button counts the agents that wait.
+- **Agent states.** Each is shown as `idle` (`●`), `working` (spinner), `done`
+  (`✓`), `error` (`✗`) or `waiting` (`!`), read from its screen the same way for
+  every agent: after you send something, a screen that keeps changing means working, and common phrases
+  tell approvals, questions and errors. It can be wrong. Done, error and waiting
+  ring the terminal's bell and play a system sound (`pw-play` or `paplay`,
+  `afplay` on macOS, PowerShell on Windows), except for the terminal you are
+  typing into while its window has the focus.
+- **Closing.** Projects, tabs and terminals each have a `×`. Closing one that
+  still runs, or quitting while any does, asks first: `y` confirms, `Esc`
+  cancels, and `←` / `→` then `Enter` choose a button (Cancel is the selected
+  one). Deleting a project does not touch your files.
+
+Folders, commands, and so agents, are followed on Linux, macOS and Windows,
+untried with real agents on the last two. A terminal's folder is that of the
+agent it runs, or else of its shell. On Windows, which has no foreground command,
+an agent left in the background is listed too. On other systems no folder is
+followed and no agent is listed.
+
+| Where | Key | Mouse | Action |
+|---|---|---|---|
+| Menu | `↑` / `↓` | wheel | Move over the button and the projects |
+| Menu | `←` / `→` | click a tab | Change the project's tab |
+| Menu | `Tab` / `Shift+Tab` | click a terminal | Change the focused terminal of a split tab |
+| Menu | `Enter` | click | On the button: new project. On a project: type into its terminal |
+| Menu | `t` | click `+` | New tab |
+| Menu | `s` | click `split` | Another terminal in the tab |
+| Menu | `x` | click a terminal's `×` | Close the focused terminal; a tab goes with its last one, and a project with its last tab |
+| Menu | | click a tab's `×` | Close the tab |
+| Menu | `n` | click `+ New project` | New project |
+| Menu | `r` | | Rename the active tab |
+| Menu | `R` | | Rename the selected project |
+| Both | | right click a tab | Rename that tab, without switching to it |
+| Both | | right click a project | Rename that project, without selecting it |
+| Menu | `d` / `Delete` | click a project's `×` | Delete the project |
+| Menu | `a` | | Go to the agent that needs you: waiting, then error, then done |
+| Menu | `b` | click `«` / `»` | Hide or show the sidebar |
+| Menu | `z` | | Show the focused terminal of a split tab alone, or all again |
+| Menu | `Shift+↑` / `↓`, `K` / `J` | | Move the selected project up or down |
+| Menu | `?` | | Show the keys |
+| Menu | `q` | | Quit |
+| Both | `Alt+Shift+←` / `→` | click a tab | Previous or next tab |
+| Both | `Alt+Shift+↑` / `↓` | click a project | Previous or next project |
+| Both | `Alt+Shift+A` | click an agent | Same as `a` |
+| Both | `Alt+Shift+Z` | | Same as `z` |
+| Terminal | `Ctrl+Q` | click the sidebar | Back to the menu; every other key, but those above, goes to the terminal |
+
+Clicks and the wheel over a terminal reach the programs that ask for the mouse.
+For the others the wheel scrolls back through the output (typing returns to the
+present), or sends arrow keys while they use the whole screen. To select text
+with the mouse, hold `Shift` (in most terminals).
+
+Keys held with `Shift`, `Alt` or `Ctrl` reach the program as xterm sends them;
+`Shift+Enter` arrives as `Alt+Enter`, which agents and shells take as a new line.
+Your terminal has to report them: some keep a few for themselves.
+
+The screen keeps your terminal's background. Buttons and tabs get round ends on
+Ghostty, kitty and WezTerm, which draw them with any font.
 
 ### `ouija help`
 
