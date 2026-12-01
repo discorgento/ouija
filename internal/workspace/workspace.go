@@ -204,11 +204,13 @@ func (w *workspace) terms() (all []*terminal) {
 	return all
 }
 
-// close saves the workspace and ends every terminal.
+// close saves the workspace, for the last time, and ends every terminal.
 func (w *workspace) close() {
 	w.locate() // while the terminals can still tell where they are
 	w.noteSessions(true)
 	w.save()
+	// A save with the terminals ended would forget their agents.
+	w.statePath = ""
 	for _, t := range w.terms() {
 		t.pane.Close()
 	}

@@ -95,6 +95,28 @@ func TestAgentsComeBack(t *testing.T) {
 	}
 }
 
+// Quitting with agents running keeps them for the next run.
+func TestQuittingKeepsTheAgents(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "workspace.json")
+	w, opened := savedWorkspace(path, t.TempDir())
+	w.dir = t.TempDir()
+	w.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
+	press(w, keyEnter, keyCtrlQ)
+	(*opened)[0].command = "codex"
+	w.View()
+	if !press(w, keyQ, keyY) {
+		t.Fatal("did not quit")
+	}
+	w.close() // as Run does on the way out
+
+	w, opened = savedWorkspace(path, t.TempDir())
+	w.restore()
+	w.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
+	if len(*opened) != 1 || !slices.Equal((*opened)[0].pastes, []string{"codex resume --last"}) {
+		t.Fatalf("%d came back", len(*opened))
+	}
+}
+
 // The saved file only chooses among the known commands.
 func TestOnlyKnownCommandsAreTyped(t *testing.T) {
 	for _, c := range []struct {

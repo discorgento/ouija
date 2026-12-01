@@ -27,7 +27,7 @@ func (p *fakePane) SendKey(k tea.KeyPressMsg) { p.keys = append(p.keys, k.String
 func (p *fakePane) Paste(s string)            { p.pastes = append(p.pastes, s) }
 func (p *fakePane) Render() string            { return p.screen }
 func (p *fakePane) Exited() bool              { return p.exited }
-func (p *fakePane) Close()                    { p.closed++ }
+func (p *fakePane) Close()                    { p.closed, p.exited = p.closed+1, true }
 
 func quits(cmd tea.Cmd) bool {
 	if cmd == nil {
