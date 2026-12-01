@@ -107,6 +107,25 @@ jobs:
           ./scripts/install.ps1 -InstallDir "$env:RUNNER_TEMP\ouija5" -NoPath -RequireProvenance
           & "$env:RUNNER_TEMP\ouija5\ouija.exe" version
 
+      # A version asked for by number is pinned, which ouija's updater reads
+      # (internal/update); installing the latest lets go of it. Any release
+      # that exists does for the number.
+      - name: A chosen version is pinned
+        shell: pwsh
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          foreach ($ps in "pwsh", "powershell") {
+            $dir = "$env:RUNNER_TEMP\pin-$ps"
+            & $ps -NoProfile -ExecutionPolicy Bypass -File ./scripts/install.ps1 -Version 0.9.1 -InstallDir $dir -NoPath -RequireProvenance
+            if ($LASTEXITCODE -ne 0) { throw "$ps could not install 0.9.1" }
+            $pin = (Get-Content "$dir\.ouija-pin" -Raw).Trim()
+            if ($pin -ne "v0.9.1") { throw "$ps pinned '$pin', want v0.9.1" }
+            & $ps -NoProfile -ExecutionPolicy Bypass -File ./scripts/install.ps1 -InstallDir $dir -NoPath -RequireProvenance
+            if ($LASTEXITCODE -ne 0) { throw "$ps could not install the latest" }
+            if (Test-Path "$dir\.ouija-pin") { throw "$ps left the pin after installing the latest" }
+          }
+
   # The same for install.sh, on Linux and macOS (Apple silicon), in the
   # POSIX sh it is written for.
   installer-unix:
@@ -129,6 +148,17 @@ jobs:
           sh scripts/install.sh --require-provenance --dir "$RUNNER_TEMP/ouija"
           "$RUNNER_TEMP/ouija/ouija" version
           test -x "$RUNNER_TEMP/ouija/ouija-mcp"
+
+      # As in the Windows job: the pin the updater reads (internal/update).
+      - name: A chosen version is pinned
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          dir="$RUNNER_TEMP/pin"
+          sh scripts/install.sh --version 0.9.1 --require-provenance --dir "$dir"
+          test "$(cat "$dir/.ouija-pin")" = v0.9.1
+          sh scripts/install.sh --require-provenance --dir "$dir"
+          test ! -e "$dir/.ouija-pin"
 
   # Separate job: a vulnerability published today should be visible on its own,
   # not hidden inside the lint/test gate.
