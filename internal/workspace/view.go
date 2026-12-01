@@ -1112,6 +1112,7 @@ var shortcuts = [][2]string{
 	{"a", "who needs you (also alt+shift+a)"},
 	{"n", "new project"},
 	{"t", "new tab"},
+	{"T", "bring back the tab closed last (also alt+shift+t)"},
 	{"s", "split the tab"},
 	{"z", "zoom a terminal (also alt+shift+z)"},
 	{"shift ↑↓", "move the project (K J, or drag)"},

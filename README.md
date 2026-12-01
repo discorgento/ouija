@@ -118,6 +118,7 @@ project never touches your files.
 | `Alt+Shift+↑` / `↓` | click a project | Previous or next project |
 | `a` (menu) or `Alt+Shift+A` | click an agent | Go to the agent that needs you |
 | `n` / `t` / `s` (menu) | **+ New project**, **+**, **split** | New project, tab or split |
+| `T` (menu) or `Alt+Shift+T` | | Bring back the tab closed last |
 | `x` / `d` (menu) | `×` | Close a terminal / delete the project |
 | `b` (menu) | `«` / `»` | Hide or show the sidebar |
 | `z` (menu) or `Alt+Shift+Z` | | Zoom a terminal of a split tab |

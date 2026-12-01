@@ -80,6 +80,7 @@ followed and no agent is listed.
 | Menu | | click a tab's `×` | Close the tab |
 | Menu | `n` | click `+ New project` | New project |
 | Menu | | click an agent on the welcome screen | New project that starts that agent |
+| Both | `T` (menu) or `Alt+Shift+T` | | Bring back the tab closed last, with its agents in their conversations |
 | Menu | `r` | | Rename the active tab |
 | Menu | `R` | | Rename the selected project |
 | Both | | right click a tab | Rename that tab, without switching to it |

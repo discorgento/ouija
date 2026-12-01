@@ -176,6 +176,7 @@ type workspace struct {
 	installed []string
 	find      func() []string // looks for them again; nil does not
 	foundAt   time.Time       // when it last looked
+	closed    []closedTab     // the tabs closed last, the latest at the end
 	home      string
 	claude    string // where Claude Code keeps its records
 	start     startFunc
@@ -398,6 +399,7 @@ func (w *workspace) closeTerm(p *project, ti, i int) {
 
 // closeTab ends p's tab i; a project goes with its last one.
 func (w *workspace) closeTab(p *project, i int) {
+	w.remember(p, i)
 	if len(p.tabs) == 1 {
 		w.deleteProject(p)
 		return
@@ -892,6 +894,9 @@ func (w *workspace) jump(k tea.KeyPressMsg) bool {
 			w.zoom(p)
 		}
 		return true
+	case "alt+shift+t":
+		w.reopenClosed()
+		return true
 	default:
 		return false
 	}
@@ -920,6 +925,8 @@ func (w *workspace) menuKey(key string) tea.Cmd {
 		w.cursor = min(w.cursor+1, len(w.projects))
 	case "n":
 		w.newProject()
+	case "T":
+		w.reopenClosed()
 	case "a":
 		w.attend()
 		return nil
