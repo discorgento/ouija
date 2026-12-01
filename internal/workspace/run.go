@@ -11,7 +11,7 @@ import (
 // Run opens the workspace, where each new project is a terminal for the user to
 // work in, and blocks until the user quits. The projects of the last run come
 // back, with the agents that ran in them; nothing else runs before the user
-// asks.
+// asks. Only one workspace is open at a time.
 func Run() error {
 	dir, err := os.Getwd()
 	if err != nil {
@@ -20,6 +20,11 @@ func Run() error {
 	w := newWorkspace(userShell(), dir, startTerminal)
 	w.rounded = roundTerminal()
 	w.statePath = statePath()
+	release, err := lockState(w.statePath)
+	if err != nil {
+		return err
+	}
+	defer release() // after close, which saves and ends the agents
 	w.restore()
 	defer w.close()
 	_, err = tea.NewProgram(w).Run()

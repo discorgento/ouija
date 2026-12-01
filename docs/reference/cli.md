@@ -19,8 +19,9 @@ you gave them. The agents that ran in them are started again, resuming their
 conversations where they can ([which command](../how-to/workspace.md#come-back-later));
 the other terminals open only when you go in. All this is saved in
 `$XDG_STATE_HOME/ouija/workspace.json` (default
-`~/.local/state/ouija/workspace.json`, mode 0600). With two ouija open at once,
-the last change wins.
+`~/.local/state/ouija/workspace.json`, mode 0600). Only one workspace is open at
+a time, held by `workspace.json.lock` beside it: a second `ouija` says so and
+exits with code 1.
 
 **`+ New project`** opens a project with a terminal
 running your shell, in the directory ouija started in: `cd` into the project's

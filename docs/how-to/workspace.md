@@ -171,6 +171,9 @@ tried.
 The other terminals come back **asleep**: each opens only when you go into its
 tab, in the folder it was in. Other programs are not restarted.
 
+Only one workspace is open at a time. A second `ouija` says so and exits; other
+commands, such as `ouija chat`, still run.
+
 Closing ouija ends every process in it. The file it saves, and its location, are
 in the [CLI reference](../reference/cli.md#ouija).
 
