@@ -239,9 +239,9 @@ A release happens in four steps:
    `main` merges only after CI's checks pass. The release workflow approves
    the runs; if one still waits, its page has an **Approve and run** button.
 3. Merging that PR creates the tag `vX.Y.Z` and the GitHub Release.
-4. The same workflow runs the gate (gofmt, vet, tests) again on the tag, in a
-   job of its own with a read-only token, and only once it passes
-   cross-compiles with `make dist`. It then smoke-tests the archives (their checksums, and the
+4. The same workflow runs the gate again on the tag (gofmt, vet and tests on
+   Linux, tests on macOS and Windows), in jobs of their own with a read-only
+   token, and only once all pass cross-compiles with `make dist`. It then smoke-tests the archives (their checksums, and the
    binary's `version` against the tag), attests their provenance and attaches
    them to the release.
 

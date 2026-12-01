@@ -6,9 +6,9 @@
 #      the CHANGELOG.md section and the fallback in internal/version/version.go.
 #   3. Merging that PR creates the tag vX.Y.Z + the GitHub Release.
 #   4. This same workflow (same run, same token) then re-runs the gate on the
-#      tag in a job with a read-only token, and only once it passes
-#      cross-compiles the archives with `make dist`, attests their build
-#      provenance and attaches them to the release.
+#      tag, on Linux, macOS and Windows, in jobs with a read-only token, and
+#      only once all pass cross-compiles the archives with `make dist`, attests
+#      their build provenance and attaches them to the release.
 #
 # Artifacts run in the SAME workflow on purpose: releases created with the
 # default GITHUB_TOKEN do not trigger other workflows (`on: release` would
@@ -110,9 +110,41 @@ jobs:
       - name: Gate (gofmt + vet + tests) on the tagged commit
         run: make check
 
+  # The release ships macOS and Windows binaries, which installed ouijas fetch
+  # on their own: the tests pass there too before any is attached. CI runs them
+  # on main as well, but beside this workflow, which cannot wait for it. A
+  # release that fails here has no files, so installers and updaters pass over
+  # it; for a flaky test, re-run the failed jobs.
+  gate-os:
+    name: gate (tests on ${{ matrix.os }}) on the tag
+    needs: release-please
+    if: needs.release-please.outputs.created == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.release-please.outputs.tag }}
+          persist-credentials: false
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          # Nothing from a shared cache in the release path.
+          cache: false
+
+      - name: Tests on the tagged commit
+        run: go test ./...
+
   artifacts:
     name: cross-compile + attest + attach binaries
-    needs: [release-please, gate]
+    needs: [release-please, gate, gate-os]
     if: needs.release-please.outputs.created == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
