@@ -1,5 +1,6 @@
-# Weekly dependency updates. Commit prefixes are Conventional Commits types
-# that release-please hides from the changelog (build, ci).
+# Weekly dependency updates, with Conventional Commits prefixes. Go modules ship
+# inside the binaries, so they are "fix": release-please offers a patch release
+# for them. Actions are "ci", which it hides and does not release.
 version: 2
 updates:
   - package-ecosystem: gomod
@@ -7,7 +8,7 @@ updates:
     schedule:
       interval: weekly
     commit-message:
-      prefix: build
+      prefix: fix
       include: scope
     groups:
       go-deps:
