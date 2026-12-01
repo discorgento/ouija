@@ -1,0 +1,156 @@
+package workspace
+
+import (
+	"errors"
+	"strings"
+	"testing"
+
+	tea "charm.land/bubbletea/v2"
+)
+
+// textFake is a terminal that says whether its program asked for the mouse.
+type textFake struct {
+	*terminalFake
+	takes bool
+}
+
+func (p *textFake) TakesMouse() bool { return p.takes }
+
+// selecting opens a terminal showing screen, running command, and returns its
+// pane and the place of its screen.
+func selecting(t *testing.T, command, screen string, takes bool) (*workspace, *terminalFake, Rect) {
+	t.Helper()
+	w, opened := testWorkspace()
+	press(w, keyEnter)
+	p := (*opened)[0]
+	p.command, p.screen = command, screen
+	w.projects[0].tabs[0].terms[0].pane = &textFake{p, takes}
+	w.View()
+	return w, p, inside(w.paneBoxes(1)[0])
+}
+
+// dragOver drags from a cell of the screen to another, and returns what is to be
+// done on the release.
+func dragOver(w *workspace, screen Rect, from, to cell) tea.Cmd {
+	click(w, screen.X+from.x, screen.Y+from.y)
+	w.Update(tea.MouseMotionMsg{X: screen.X + to.x, Y: screen.Y + to.y, Button: tea.MouseLeft})
+	return w.mouse(tea.MouseReleaseMsg{X: screen.X + to.x, Y: screen.Y + to.y, Button: tea.MouseLeft})
+}
+
+// copied runs cmd and returns what it wrote to the system's clipboard.
+func copied(w *workspace, from, to cell, screen Rect) (got string) {
+	w.clipboard = func(s string) error { got = s; return nil }
+	cmd := dragOver(w, screen, from, to)
+	if cmd == nil {
+		return ""
+	}
+	if batch, ok := cmd().(tea.BatchMsg); ok {
+		for _, c := range batch {
+			c()
+		}
+	}
+	return got
+}
+
+func TestDragCopiesFromATerminal(t *testing.T) {
+	const output = "first line   \n\x1b[31msecond\x1b[0m line\nthird"
+	for _, tt := range []struct {
+		name     string
+		from, to cell
+		want     string
+	}{
+		{"within a line", cell{0, 0}, cell{4, 0}, "first"},
+		{"over lines", cell{6, 0}, cell{5, 1}, "line\nsecond"},
+		{"backwards", cell{5, 1}, cell{6, 0}, "line\nsecond"},
+		{"past the text", cell{0, 1}, cell{200, 200}, "second line\nthird"},
+		{"past the left edge", cell{4, 0}, cell{-30, 0}, "first"},
+		{"blank", cell{0, 5}, cell{9, 6}, ""},
+	} {
+		w, p, screen := selecting(t, "", output, false)
+		if got := copied(w, tt.from, tt.to, screen); got != tt.want {
+			t.Errorf("%s: copied %q, want %q", tt.name, got, tt.want)
+		}
+		if w.selecting != nil || len(p.mouse) != 0 {
+			t.Errorf("%s: selecting %v, mouse %v", tt.name, w.selecting, p.mouse)
+		}
+	}
+}
+
+func TestDragTakesWideCharactersWhole(t *testing.T) {
+	w, _, screen := selecting(t, "", "ab 漢字 cd", false)
+	// From the second half of one to the first half of the other.
+	if got := copied(w, cell{4, 0}, cell{5, 0}, screen); got != "漢字" {
+		t.Errorf("copied %q", got)
+	}
+}
+
+func TestDragMarksAndHoldsTheScreen(t *testing.T) {
+	w, p, screen := selecting(t, "claude", "an answer", true)
+	click(w, screen.X, screen.Y)
+	plain := w.View().Content
+	w.Update(tea.MouseMotionMsg{X: screen.X + 1, Y: screen.Y, Button: tea.MouseLeft})
+	marked := w.View().Content
+	if marked == plain {
+		t.Error("nothing is marked")
+	}
+	p.screen = "more output" // the agent goes on
+	shows(t, w, "an answer")
+	w.Update(tea.MouseReleaseMsg{X: screen.X + 1, Y: screen.Y, Button: tea.MouseLeft})
+	shows(t, w, "more output", "copied 1 line")
+	press(w, keyA)
+	if strings.Contains(text(w), "copied") {
+		t.Error("the note stayed")
+	}
+}
+
+// An agent that asked for the mouse still gets the clicks; other programs that
+// did keep the whole of it.
+func TestDragAndTheProgramsMouse(t *testing.T) {
+	w, p, screen := selecting(t, "opencode", "chat", true)
+	click(w, screen.X+2, screen.Y)
+	if len(p.mouse) != 0 {
+		t.Fatalf("before the release: %v", p.mouse)
+	}
+	w.Update(tea.MouseReleaseMsg{X: screen.X + 2, Y: screen.Y, Button: tea.MouseLeft})
+	if len(p.mouse) != 2 || p.mouse[0].Mouse().X != 2 {
+		t.Errorf("a click: %v", p.mouse)
+	}
+	if got := copied(w, cell{0, 0}, cell{3, 0}, screen); got != "chat" || len(p.mouse) != 2 {
+		t.Errorf("a drag: copied %q, mouse %v", got, p.mouse)
+	}
+
+	w, p, screen = selecting(t, "vim", "text", true)
+	if got := copied(w, cell{0, 0}, cell{3, 0}, screen); got != "" || len(p.mouse) != 3 {
+		t.Errorf("vim: copied %q, mouse %v", got, p.mouse)
+	}
+}
+
+// With no clipboard tool, a terminal that may not copy gets a hint; one that
+// does is left to it.
+func TestCopySaysWhenItMayNotPaste(t *testing.T) {
+	for _, copies := range []bool{false, true} {
+		w, _, screen := selecting(t, "", "text", false)
+		w.copies = copies
+		dragOver(w, screen, cell{0, 0}, cell{3, 0})
+		w.Update(copiedMsg{errors.New("no tool")})
+		if copies {
+			shows(t, w, "copied 1 line")
+		} else {
+			shows(t, w, "wl-clipboard")
+		}
+	}
+}
+
+func TestSelectionEnds(t *testing.T) {
+	w, _, screen := selecting(t, "", "text", false)
+	click(w, screen.X, screen.Y)
+	press(w, keyA)
+	if w.selecting != nil {
+		t.Error("still selecting after a key")
+	}
+	click(w, screen.X, screen.Y)
+	w.Update(tea.MouseMotionMsg{X: screen.X, Y: screen.Y})
+	if w.selecting != nil {
+		t.Error("still selecting with no button")
+	}
+}

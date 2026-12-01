@@ -35,6 +35,8 @@ does.
   the folder of the terminal it was opened from.
 - **Projects.** The sidebar names each after the folder of its first terminal
   (`~` for the home folder), with the git branch checked out there.
+- **Order.** Projects and tabs can be dragged into another order, also from a
+  terminal. Reordering tabs does not change the project's name, folder or branch.
 - **Names.** `r` renames a tab and `R` a project, as does a right click on
   either, which does not switch to it. A given name (at most 40 characters)
   stays whatever the folder or the command becomes; a split tab still shows
@@ -85,8 +87,10 @@ followed and no agent is listed.
 | Menu | `a` | | Go to the agent that needs you: waiting, then error, then done |
 | Menu | `b` | click `«` / `»` | Hide or show the sidebar |
 | Menu | `z` | | Show the focused terminal of a split tab alone, or all again |
-| Menu | `Shift+↑` / `↓`, `K` / `J` | | Move the selected project up or down |
+| Menu | `Shift+↑` / `↓`, `K` / `J` | drag a project | Move the selected project up or down |
+| Menu | `Shift+←` / `→`, `H` / `L` | drag a tab | Move the active tab left or right |
 | Menu | `u` | click the update card | Restart into a new version, once [installed](../how-to/install.md#updates) (not on Windows), or see why it was not |
+| Both | | drag over a terminal | Copy its text |
 | Menu | `?` | | Show the keys |
 | Menu | `q` | | Quit |
 | Both | `Alt+Shift+←` / `→` | click a tab | Previous or next tab |
@@ -97,8 +101,13 @@ followed and no agent is listed.
 
 Clicks and the wheel over a terminal reach the programs that ask for the mouse.
 For the others the wheel scrolls back through the output (typing returns to the
-present), or sends arrow keys while they use the whole screen. To select text
-with the mouse, hold `Shift` (in most terminals).
+present), or sends arrow keys while they use the whole screen.
+
+Dragging over a terminal selects its text, and releasing copies it, through the
+system's clipboard and the terminal (OSC 52). Only what is on the screen can be
+selected. An agent still gets the clicks; other programs that ask for the mouse
+keep the drag too. `Shift`+drag selects with your own terminal instead (in most
+terminals).
 
 Keys held with `Shift`, `Alt` or `Ctrl` reach the program as xterm sends them;
 `Shift+Enter` arrives as `Alt+Enter`, which agents and shells take as a new line.
