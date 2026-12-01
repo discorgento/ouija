@@ -34,6 +34,8 @@ type terminal struct {
 	launcher     string // the name on it that started the agent it runs
 	otherAccount bool   // that agent keeps its records outside the usual folder
 
+	skipPermissions bool // it was started with skipFlag
+
 	state state     // what the agent it runs is doing
 	next  state     // seen since then, and not shown yet; see observe
 	since time.Time // zero while there is none
@@ -1047,6 +1049,7 @@ func (w *workspace) locate() {
 			t.located, t.otherAccount = false, false
 			if slices.Contains(agentNames, command) {
 				t.launcher = launcherIn(t.entered, command)
+				t.skipPermissions = skipsPermissions(t.entered, t.launcher)
 			}
 		}
 		if dir != "" {

@@ -16,8 +16,9 @@ import (
 const sessionEvery = 2 * time.Second
 
 // reopenCommands start each agent where it was left, as far as it can: those
-// with no way known to resume just start. Only what is here, under a name that
-// isCalled allows, is ever typed into a terminal, whatever the saved file says.
+// with no way known to resume just start. Only what is here and skipFlag, under
+// a name that isCalled allows, is ever typed into a terminal, whatever the saved
+// file says.
 var reopenCommands = map[string]string{
 	"claude":       "claude --continue",
 	"opencode":     "opencode --continue",
@@ -60,11 +61,39 @@ func launcherIn(line, agent string) (name string) {
 	return name
 }
 
+// skipFlag turns Claude Code's permission prompts off. It is the one flag an
+// agent is started again with, when the user gave it.
+const skipFlag = "--dangerously-skip-permissions"
+
+// skipsPermissions reports whether the line gives skipFlag to what it starts by
+// name. It looks no further than a quote, a comment or the next command: the
+// flag there is only text.
+func skipsPermissions(line, name string) bool {
+	words := strings.Fields(line)
+	for i := len(words) - 1; i >= 0; i-- {
+		if words[i] != name {
+			continue
+		}
+		for _, word := range words[i+1:] {
+			switch {
+			case word == skipFlag:
+				return true
+			case word == "--" || strings.ContainsAny(word, "\"'#;&|"):
+				return false
+			}
+		}
+		return false
+	}
+	return false
+}
+
 // savedAgent is an agent that ran in a terminal, to be started again.
 type savedAgent struct {
 	Name string `json:"name,omitempty"`
 	// Alias is the other name it was started with.
 	Alias string `json:"alias,omitempty"`
+	// SkipPermissions says that Claude Code was started with skipFlag.
+	SkipPermissions bool `json:"skipPermissions,omitempty"`
 	// Session names its conversation, where the agent tells.
 	Session string `json:"session,omitempty"`
 	// Fresh says that nothing had been said yet: there is nothing to resume.
@@ -85,6 +114,10 @@ func (a savedAgent) command() string {
 	// Every command starts with the agent's name.
 	if command != "" && isCalled(a.Alias, a.Name) {
 		command = a.Alias + strings.TrimPrefix(command, a.Name)
+	}
+	if a.Name == "claude" && a.SkipPermissions {
+		name, rest, _ := strings.Cut(command, " ")
+		command = strings.TrimSpace(name + " " + skipFlag + " " + rest)
 	}
 	return command
 }
@@ -195,6 +228,7 @@ func agentOf(t *terminal) savedAgent {
 	if a.Alias = t.launcher; a.Alias == a.Name {
 		a.Alias = ""
 	}
+	a.SkipPermissions = a.Name == "claude" && t.skipPermissions
 	return a
 }
 

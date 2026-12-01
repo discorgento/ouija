@@ -169,13 +169,17 @@ such as `claude-work` or `mycodex`; an alias such as `cc` is not recognized.
 The program that runs must still carry the agent's name: a script or link that
 keeps another one is not seen as an agent.
 
+Of the flags you type, only Claude Code's `--dangerously-skip-permissions` is
+kept: a `claude` you started with it comes back without asking for permission,
+with no confirmation from ouija. Other flags, and variables, are not saved.
+
 For `claude`, ouija looks for the conversation in `~/.claude` and in the other
 folders of your home named `.claude…`. A second account kept elsewhere resumes
 its latest conversation instead.
 
-An agent you quit before closing ouija is not started again. Flags you started it
-with are not kept. Except for `claude`, two terminals of one agent in the same
-folder resume the same, latest, conversation. The commands for agents other than
+An agent you quit before closing ouija is not started again. Except for
+`claude`, two terminals of one agent in the same folder resume the same, latest,
+conversation. The commands for agents other than
 `claude`, `opencode` and `ouija` come from their documentation and have not been
 tried.
 

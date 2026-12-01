@@ -203,7 +203,7 @@ func TestClaudeComesBackByTheNameItWasStartedWith(t *testing.T) {
 	press(w, keyEnter)
 	run(0, "~/x $ claude")
 	press(w, keyS)
-	run(1, "➜  claude-notes git:(main) claude2 --model claude-opus")
+	run(1, "➜  claude-notes git:(main) claude2 --dangerously-skip-permissions --model claude-opus")
 	press(w, keyS)
 	run(2, "~/x $ cc")
 	w.close()
@@ -215,7 +215,7 @@ func TestClaudeComesBackByTheNameItWasStartedWith(t *testing.T) {
 	for _, p := range *opened {
 		typed = append(typed, p.pastes...)
 	}
-	const second2 = "claude2 --resume bbbb-2222"
+	const second2 = "claude2 --dangerously-skip-permissions --resume bbbb-2222"
 	want := []string{"claude --resume aaaa-1111", second2}
 	if !slices.Equal(typed, want) {
 		t.Fatalf("typed %q", typed)
@@ -256,6 +256,31 @@ func TestLauncherIn(t *testing.T) {
 		if got := launcherIn(c.line, c.agent); got != c.want {
 			t.Errorf("launcherIn(%q, %q) = %q, want %q", c.line, c.agent, got, c.want)
 		}
+	}
+}
+
+// The flag is kept only where it is given to the agent, never from text.
+func TestSkipsPermissions(t *testing.T) {
+	for line, want := range map[string]bool{
+		"$ claude2 --dangerously-skip-permissions":            true,
+		"$ claude2 --model x --dangerously-skip-permissions":  true,
+		"on claude2 ❯ claude2 --dangerously-skip-permissions": true,
+		"$ claude2": false,
+		"$ claude2 \"explain --dangerously-skip-permissions\"":  false,
+		"$ claude2 # --dangerously-skip-permissions":            false,
+		"$ claude2; echo --dangerously-skip-permissions":        false,
+		"$ claude2 && x --dangerously-skip-permissions":         false,
+		"$ claude2 -- --dangerously-skip-permissions":           false,
+		"$ echo --dangerously-skip-permissions; claude2":        false,
+		"$ claude2 --allow-dangerously-skip-permissions":        false,
+		"$ claude2 --dangerously-skip-permissions-not-this-one": false,
+	} {
+		if got := skipsPermissions(line, "claude2"); got != want {
+			t.Errorf("skipsPermissions(%q) = %v", line, got)
+		}
+	}
+	if skipsPermissions("$ cc --dangerously-skip-permissions", "") {
+		t.Error("with no name")
 	}
 }
 
@@ -308,6 +333,11 @@ func TestOnlyKnownCommandsAreTyped(t *testing.T) {
 		{savedAgent{Name: "claude", Alias: "claude2"}, "claude2 --continue"},
 		{savedAgent{Name: "claude", Alias: "claude2", Fresh: true}, "claude2"},
 		{savedAgent{Name: "claude", Alias: "meu-claude"}, "meu-claude --continue"},
+		{savedAgent{Name: "claude", Alias: "claude2", Session: "ab-1", SkipPermissions: true},
+			"claude2 --dangerously-skip-permissions --resume ab-1"},
+		{savedAgent{Name: "claude", Fresh: true, SkipPermissions: true}, "claude --dangerously-skip-permissions"},
+		{savedAgent{Name: "claude", SkipPermissions: true}, "claude --dangerously-skip-permissions --continue"},
+		{savedAgent{Name: "codex", SkipPermissions: true}, "codex resume --last"},
 		{savedAgent{Name: "claude", Alias: "-claude"}, "claude --continue"},
 		{savedAgent{Name: "claude", Alias: "./claude"}, "claude --continue"},
 		{savedAgent{Name: "claude", Alias: "claude; rm -rf /"}, "claude --continue"},
