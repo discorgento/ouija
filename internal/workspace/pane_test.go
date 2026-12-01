@@ -39,7 +39,13 @@ func screen(p *Pane) string { return ansi.Strip(p.Render()) }
 // waitScreen waits up to 2s for the screen to satisfy ok.
 func waitScreen(t *testing.T, p *Pane, ok func(string) bool) {
 	t.Helper()
-	for deadline := time.Now().Add(2 * time.Second); !ok(screen(p)); time.Sleep(10 * time.Millisecond) {
+	waitScreenFor(t, p, 2*time.Second, ok)
+}
+
+// waitScreenFor is waitScreen for what takes longer to show.
+func waitScreenFor(t *testing.T, p *Pane, limit time.Duration, ok func(string) bool) {
+	t.Helper()
+	for deadline := time.Now().Add(limit); !ok(screen(p)); time.Sleep(10 * time.Millisecond) {
 		if time.Now().After(deadline) {
 			t.Fatalf("timed out; screen:\n%s", screen(p))
 		}
@@ -114,7 +120,9 @@ func TestPaneLargePasteDoesNotDeadlock(t *testing.T) {
 	case <-time.After(5 * time.Second):
 		t.Fatal("the paste blocked the pane")
 	}
-	waitScreen(t, p, contains("the end"))
+	// The echo of 100 KB is still being drawn: on a busy machine, with the race
+	// detector, that takes more than the usual wait.
+	waitScreenFor(t, p, 30*time.Second, contains("the end"))
 }
 
 // A program that does not read its input must not freeze the sender.
