@@ -161,8 +161,9 @@ func TestPaneSurvivesATinyTerminal(t *testing.T) {
 // The parser behind the emulator ends a string sequence at the byte 0x9C even
 // inside a UTF-8 character ("✳" is E2 9C B3), and prints what follows.
 func TestPaneDoesNotPrintTitles(t *testing.T) {
-	p := startPane(t, "printf", `\033]0;\342\234\263 Claude Code\007hi`)
-	waitExit(t, p)
+	// It stays up: macOS may drop what a program that ends at once has printed.
+	p := startPane(t, "sh", "-c", `printf '\033]0;\342\234\263 Claude Code\007hi'; sleep 30`)
+	waitScreen(t, p, contains("hi"))
 	if got := strings.TrimSpace(screen(p)); got != "hi" {
 		t.Errorf("screen = %q, want %q", got, "hi")
 	}
