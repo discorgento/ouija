@@ -752,7 +752,7 @@ func (w *workspace) content() []string {
 	width := a.status.W
 	p := w.selected()
 	if p == nil {
-		welcome, _ := w.welcome()
+		welcome, _, _ := w.welcome()
 		copy(rows, welcome)
 		if w.collapsed && len(rows) > a.tabs.Y {
 			rows[a.tabs.Y] = w.expander()
@@ -1139,6 +1139,7 @@ var shortcuts = [][2]string{
 	{"a", "who needs you (also alt+shift+a)"},
 	{"n", "new project"},
 	{"t", "new tab"},
+	{"T", "bring back the tab closed last (also alt+shift+t)"},
 	{"s", "split the tab"},
 	{"z", "zoom a terminal (also alt+shift+z)"},
 	{"shift ↑↓", "move the project (K J, or drag)"},
@@ -1157,14 +1158,20 @@ var shortcuts = [][2]string{
 }
 
 func (w *workspace) overlayHelp(rows []string) {
-	width, height := min(dialogWidth, max(w.width, 0)), len(shortcuts)+6
-	box := Rect{(max(w.width, 0) - width) / 2, max((w.height-height)/2, 0), width, height}
 	content := []string{"", "  " + paint(theme.Bright).Bold(true).Render("Keys"), ""}
 	for _, k := range shortcuts {
 		content = append(content, "  "+line(paint(theme.Lavender).Bold(true).Render(k[0]), 11, nil)+
 			paint(theme.Silver).Render(k[1]))
 	}
-	w.overlay(rows, box, theme.Lavender, append(content, ""))
+	content = append(content, "")
+	// The status line stays in sight: a screen too short for every key loses the
+	// last ones, and the space under them first.
+	if room := w.height - 3; len(content) > room {
+		content = content[:max(room, 0)]
+	}
+	width, height := min(dialogWidth, max(w.width, 0)), len(content)+2
+	box := Rect{(max(w.width, 0) - width) / 2, max((w.height-height)/2, 0), width, height}
+	w.overlay(rows, box, theme.Lavender, content)
 }
 
 // termName is what a terminal runs, or its shell when it runs nothing.

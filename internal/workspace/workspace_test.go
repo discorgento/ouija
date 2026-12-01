@@ -65,6 +65,7 @@ func testWorkspace() (*workspace, *[]*terminalFake) {
 		return p
 	})
 	w.home = "/home/someone"
+	w.installed, w.find = nil, nil // what the machine has is not for the tests to see
 	w.Update(tea.WindowSizeMsg{Width: 100, Height: 31})
 	return w, opened
 }
@@ -533,7 +534,7 @@ func TestWorkspaceMouse(t *testing.T) {
 
 func TestWorkspaceWelcomeButton(t *testing.T) {
 	w, _ := testWorkspace()
-	_, button := w.welcome()
+	_, button, _ := w.welcome()
 	// The sidebar has a button too: this one is the last on its line.
 	line := strings.Split(text(w), "\n")[button.Y]
 	at := strings.LastIndex(line, "     "+newProjectLabel+"     ")
@@ -738,7 +739,7 @@ func TestWorkspaceWelcomeMoves(t *testing.T) {
 	if w.animate() == nil {
 		t.Fatal("nothing moves")
 	}
-	_, button := w.welcome()
+	_, button, _ := w.welcome()
 	// The intro: the planchette moves and spells the name, the button stays.
 	shows(t, w, "◉", "O")
 	screens := play(t, w)

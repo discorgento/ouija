@@ -107,6 +107,44 @@ func (w *workspace) wake() {
 	}
 }
 
+// savedTabOf is t as it is saved: its folders and the agents to start again.
+func savedTabOf(t *tab) savedTab {
+	tab := savedTab{Name: t.title, Pinned: t.pinned, Focus: t.focus}
+	var agents []savedAgent
+	for _, term := range t.terms {
+		tab.Folders = append(tab.Folders, term.dir)
+		agents = append(agents, agentOf(term))
+	}
+	if slices.ContainsFunc(agents, func(a savedAgent) bool { return a.Name != "" }) {
+		tab.Agents = agents
+	}
+	return tab
+}
+
+// restoredTab is the tab that st saved, asleep, or nil with no terminal to give
+// it. first is its first terminal, if it has one at the first folder.
+func restoredTab(st savedTab) (t *tab, first *terminal) {
+	t = &tab{title: cleanTitle(st.Name), pinned: st.Pinned}
+	for i, dir := range st.Folders {
+		if !filepath.IsAbs(dir) || len(t.terms) >= maxPanes {
+			continue
+		}
+		term := &terminal{dir: dir, pane: asleepPane{}}
+		if i < len(st.Agents) && st.Agents[i].command() != "" {
+			term.reopen = &st.Agents[i]
+		}
+		if i == 0 {
+			first = term
+		}
+		t.terms = append(t.terms, term)
+	}
+	if len(t.terms) == 0 {
+		return nil, nil
+	}
+	t.focus = max(min(st.Focus, len(t.terms)-1), 0)
+	return t, first
+}
+
 // snapshot is the workspace as it is saved.
 func (w *workspace) snapshot() savedState {
 	s := savedState{Version: stateVersion, Collapsed: w.collapsed, Selected: w.cursor,
@@ -114,16 +152,8 @@ func (w *workspace) snapshot() savedState {
 	for _, p := range w.projects {
 		saved := savedProject{Name: p.title, Pinned: p.pinned, Active: p.active}
 		for _, t := range p.tabs {
-			tab := savedTab{Name: t.title, Pinned: t.pinned, Focus: t.focus,
-				Names: t != p.tabs[0] && t.terms[0] == p.named}
-			var agents []savedAgent
-			for _, term := range t.terms {
-				tab.Folders = append(tab.Folders, term.dir)
-				agents = append(agents, agentOf(term))
-			}
-			if slices.ContainsFunc(agents, func(a savedAgent) bool { return a.Name != "" }) {
-				tab.Agents = agents
-			}
+			tab := savedTabOf(t)
+			tab.Names = t != p.tabs[0] && t.terms[0] == p.named
 			saved.Tabs = append(saved.Tabs, tab)
 		}
 		s.Projects = append(s.Projects, saved)
@@ -171,22 +201,10 @@ func (w *workspace) restore() {
 	for _, saved := range s.Projects {
 		p := &project{title: cleanTitle(saved.Name), pinned: saved.Pinned}
 		for _, st := range saved.Tabs {
-			t := &tab{title: cleanTitle(st.Name), pinned: st.Pinned}
-			for i, dir := range st.Folders {
-				if !filepath.IsAbs(dir) || len(t.terms) >= maxPanes {
-					continue
+			if t, first := restoredTab(st); t != nil {
+				if st.Names {
+					p.named = first
 				}
-				term := &terminal{dir: dir, pane: asleepPane{}}
-				if i < len(st.Agents) && st.Agents[i].command() != "" {
-					term.reopen = &st.Agents[i]
-				}
-				if st.Names && i == 0 {
-					p.named = term
-				}
-				t.terms = append(t.terms, term)
-			}
-			if len(t.terms) > 0 {
-				t.focus = max(min(st.Focus, len(t.terms)-1), 0)
 				p.tabs = append(p.tabs, t)
 			}
 		}

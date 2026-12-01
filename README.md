@@ -64,9 +64,11 @@ Install with the command above, then:
 ouija
 ```
 
-1. Choose **+ New project**: a terminal opens with your shell.
-2. `cd` into the project's folder.
-3. Run your agent: `claude`, `codex`, `opencode`…
+1. Click an agent on the welcome screen (the ones found on your `PATH`), and it
+   starts in the folder you ran `ouija` from. Or choose **+ New project** for a
+   plain shell.
+2. For another folder, `cd` into it first, then run your agent: `claude`,
+   `codex`, `opencode`…
 
 Open more with **+** (a tab), **split** (side by side) or another project. Press
 `Ctrl+Q` to leave a terminal for the menu, and `?` there for every key.
@@ -116,6 +118,7 @@ project never touches your files.
 | `Alt+Shift+↑` / `↓` | click a project | Previous or next project |
 | `a` (menu) or `Alt+Shift+A` | click an agent | Go to the agent that needs you |
 | `n` / `t` / `s` (menu) | **+ New project**, **+**, **split** | New project, tab or split |
+| `T` (menu) or `Alt+Shift+T` | | Bring back the tab closed last |
 | `x` / `d` (menu) | `×` | Close a terminal / delete the project |
 | `b` (menu) | `«` / `»` | Hide or show the sidebar |
 | `z` (menu) or `Alt+Shift+Z` | | Zoom a terminal of a split tab |

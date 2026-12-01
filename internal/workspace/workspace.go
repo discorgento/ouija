@@ -3,6 +3,7 @@ package workspace
 import (
 	"fmt"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -175,11 +176,16 @@ type workspace struct {
 	projects []*project
 	shell    []string
 	dir      string // where a new project's first terminal starts
-	home     string
-	claude   string // where Claude Code keeps its records
-	start    startFunc
-	changed  chan struct{}
-	branches map[string]branch // by folder
+	// installed are the agents found on the PATH, which the welcome offers to start.
+	installed []string
+	find      func() []string // looks for them again; nil does not
+	foundAt   time.Time       // when it last looked
+	closed    []closedTab     // the tabs closed last, the latest at the end
+	home      string
+	claude    string // where Claude Code keeps its records
+	start     startFunc
+	changed   chan struct{}
+	branches  map[string]branch // by folder
 
 	width, height int
 	cursor        int   // 0 is the button, then the projects
@@ -220,7 +226,53 @@ type workspace struct {
 func newWorkspace(shell []string, dir string, start startFunc) *workspace {
 	home, _ := os.UserHomeDir()
 	return &workspace{shell: shell, dir: dir, home: home, claude: claudeDir(), start: start,
-		changed: make(chan struct{}, 1), branches: map[string]branch{}}
+		changed: make(chan struct{}, 1), branches: map[string]branch{}, installed: installedAgents(),
+		find: installedAgents, foundAt: time.Now()}
+}
+
+// lookEvery is how long the agents found stand before the PATH is looked at
+// again, for one installed while ouija runs.
+const lookEvery = 5 * time.Second
+
+// offered lists the agents the welcome offers: those on the PATH, the ones used
+// in the projects first, and otherwise in the order of agentNames.
+func (w *workspace) offered() []string {
+	if w.find != nil && time.Since(w.foundAt) >= lookEvery {
+		w.installed, w.foundAt = w.find(), time.Now()
+	}
+	used := map[string]int{}
+	for _, t := range w.terms() {
+		switch {
+		case isAgent(t):
+			used[t.command]++
+		case t.reopen != nil:
+			used[t.reopen.Name]++
+		}
+	}
+	list := slices.Clone(w.installed)
+	slices.SortStableFunc(list, func(a, b string) int { return used[b] - used[a] })
+	return list
+}
+
+// installedAgents lists the agents that can be started from the PATH, in the
+// order of agentNames. ouija itself is not one to offer from inside ouija.
+func installedAgents() (found []string) {
+	for _, name := range agentNames {
+		if _, err := exec.LookPath(name); err == nil && name != "ouija" {
+			found = append(found, name)
+		}
+	}
+	return found
+}
+
+// startAgent opens a project where ouija was started and types the agent's name
+// into its shell, as the user would.
+func (w *workspace) startAgent(name string) {
+	w.newProject()
+	t := w.focused()
+	t.entered = name
+	t.pane.Paste(name)
+	t.pane.SendKey(tea.KeyPressMsg{Code: tea.KeyEnter})
 }
 
 // Init starts waiting for the terminals, the welcome's animation and the first
@@ -351,6 +403,7 @@ func (w *workspace) closeTerm(p *project, ti, i int) {
 
 // closeTab ends p's tab i; a project goes with its last one.
 func (w *workspace) closeTab(p *project, i int) {
+	w.remember(p, i)
 	if len(p.tabs) == 1 {
 		w.deleteProject(p)
 		return
@@ -868,6 +921,9 @@ func (w *workspace) jump(k tea.KeyPressMsg) bool {
 			w.zoom(p)
 		}
 		return true
+	case "alt+shift+t":
+		w.reopenClosed()
+		return true
 	default:
 		return false
 	}
@@ -896,6 +952,8 @@ func (w *workspace) menuKey(key string) tea.Cmd {
 		w.cursor = min(w.cursor+1, len(w.projects))
 	case "n":
 		w.newProject()
+	case "T":
+		w.reopenClosed()
 	case "a":
 		w.attend()
 		return nil
@@ -1000,8 +1058,18 @@ func (w *workspace) mouse(msg tea.MouseMsg) tea.Cmd {
 	case left && w.collapsed && m.Y == a.tabs.Y && m.X >= a.tabs.X && m.X <= a.tabs.X+w.expanderWidth():
 		w.toggleSidebar()
 	case p == nil:
-		if _, button := w.welcome(); left && button.has(m.X, m.Y) {
+		_, button, agents := w.welcome()
+		switch {
+		case !left:
+		case button.has(m.X, m.Y):
 			w.newProject()
+		default:
+			for _, a := range agents {
+				if a.place.has(m.X, m.Y) {
+					w.startAgent(a.name)
+					break
+				}
+			}
 		}
 	case a.tabs.has(m.X, m.Y):
 		if left || right {

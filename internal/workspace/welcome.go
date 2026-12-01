@@ -1,6 +1,7 @@
 package workspace
 
 import (
+	"image/color"
 	"slices"
 	"strings"
 	"time"
@@ -64,9 +65,19 @@ func (w *workspace) reveal() int {
 	return w.tick * art.LogoWidth() / introTicks
 }
 
+// agentButton starts an agent: its name and where its button is.
+type agentButton struct {
+	name  string
+	place Rect
+}
+
+// maxAgentButtons keeps the welcome from filling with every agent there is.
+const maxAgentButtons = 4
+
 // welcome returns the lines shown with no project selected, as wide as the
-// right side and as tall as the screen, and where their button is.
-func (w *workspace) welcome() ([]string, Rect) {
+// right side and as tall as the screen, where their button is and where those
+// that start an agent are.
+func (w *workspace) welcome() ([]string, Rect, []agentButton) {
 	a := w.layout()
 	center := func(s string) string {
 		return strings.Repeat(" ", max((a.status.W-ansi.StringWidth(s))/2, 0)) + s
@@ -96,7 +107,23 @@ func (w *workspace) welcome() ([]string, Rect) {
 
 	label := "     " + newProjectLabel + "     "
 	buttonAt := len(texts) + 3
+	// The agents found, as many as fit side by side, each in a button.
+	var names []string
+	room := a.status.W - 4
+	for _, name := range w.offered() {
+		used := 0
+		for _, n := range names {
+			used += len(n) + 6
+		}
+		if len(names) >= maxAgentButtons || used+len(name)+4 > room {
+			break
+		}
+		names = append(names, name)
+	}
 	height := buttonAt + 4
+	if len(names) > 0 {
+		height += 2
+	}
 	top := max((w.height-height)/2, 0)
 	button := Rect{
 		X: a.status.X + max((a.status.W-ansi.StringWidth(label))/2, 0),
@@ -114,12 +141,39 @@ func (w *workspace) welcome() ([]string, Rect) {
 		"",
 		center(w.pill(label, theme.Bright, fill)),
 		"",
-		center(paint(theme.Muted).Render("It opens a terminal: cd into your project")),
-		center(paint(theme.Muted).Render("and run claude, opencode, codex…")),
 	)
+	var buttons []agentButton
+	if len(names) > 0 {
+		// Each is " name " with a space either side; two spaces between them.
+		total := 2 * (len(names) - 1)
+		for _, name := range names {
+			total += len(name) + 4
+		}
+		x := a.status.X + max((a.status.W-total)/2, 0)
+		row := strings.Repeat(" ", max((a.status.W-total)/2, 0))
+		for i, name := range names {
+			place := Rect{X: x, Y: top + len(texts), W: len(name) + 4, H: 1}
+			bg := color.Color(highlight)
+			if w.hovered(place) {
+				bg = theme.Purple
+			}
+			row += w.pill("  "+name+"  ", theme.Bright, bg)
+			if i < len(names)-1 {
+				row += "  "
+			}
+			buttons = append(buttons, agentButton{name, place})
+			x += place.W + 2
+		}
+		texts = append(texts, row, "",
+			center(paint(theme.Muted).Render("starts in "+w.path(w.dir))))
+	} else {
+		texts = append(texts,
+			center(paint(theme.Muted).Render("It opens a terminal: cd into your project")),
+			center(paint(theme.Muted).Render("and run claude, opencode, codex…")))
+	}
 	rows := make([]string, max(w.height, 0))
 	if len(rows) > top {
 		copy(rows[top:], slices.Clip(texts))
 	}
-	return rows, button
+	return rows, button, buttons
 }
