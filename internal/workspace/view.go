@@ -1015,6 +1015,9 @@ func (w *workspace) status() string {
 		keys = [][2]string{{"enter", "save"}, {"esc", "cancel"}}
 	case w.dialog != nil:
 		mode, fill = " CONFIRM ", theme.Amber
+		if w.dialog.safe {
+			fill = theme.Lavender
+		}
 		keys = [][2]string{{"y", "confirm"}, {"esc", "cancel"}, {"←→ enter", "choose"}}
 	case w.carried() != drag{}:
 		mode, fill = " MOVING ", theme.Pink
@@ -1118,7 +1121,11 @@ func (w *workspace) overlayDialog(rows []string) {
 		"  "+button(d.button(), d.onAction || w.hovered(yes), accent, resting)+
 			"  "+button("Cancel (esc)", !d.onAction || w.hovered(no), theme.Purple, theme.Silver),
 		"")
-	w.overlay(rows, box, theme.Amber, content)
+	border := color.Color(theme.Amber)
+	if d.safe { // nothing is at stake: no warning color
+		border = theme.Lavender
+	}
+	w.overlay(rows, box, border, content)
 }
 
 // shortcuts is the list the "?" key shows.
