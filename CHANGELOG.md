@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.10.0](https://github.com/discorgento/ouija/compare/v0.9.1...v0.10.0) (2026-12-01)
+
+
+### Features
+
+* keep installed releases up to date and add ouija update ([#50](https://github.com/discorgento/ouija/issues/50)) ([2ee1ee1](https://github.com/discorgento/ouija/commit/2ee1ee11cbbda89cc0c2030a35b4d8e969fa7c2f))
+
 ## [0.9.1](https://github.com/discorgento/ouija/compare/v0.9.0...v0.9.1) (2026-12-01)
 
 
