@@ -49,7 +49,7 @@ setup: your agents keep their own logins.
 - **Comes back as you left it.** Projects, tabs and folders are restored, and
   your agents start again in the conversations they were in.
 - **Stays up to date.** An installed release fetches the next one on its own and
-  tells you to restart; `ouija update` does it on demand.
+  restarts into it when you press `u`; `ouija update` does it on demand.
 - **Mouse and keyboard.** Click tabs, buttons and `×`; switch tab or project with
   `Alt+Shift+arrows` without leaving the agent.
 - **A real terminal.** Colors, scrollback with the wheel, paste, `Shift+Enter`,
@@ -79,8 +79,10 @@ Open more with **+** (a tab), **split** (side by side) or another project. Press
 
 An ouija installed from a release keeps itself on the latest one: it looks when
 the workspace opens and every few hours after, installs the new version in the
-background and shows **ready: restart** in the sidebar. What is running is not
-touched; the new version applies the next time you start ouija.
+background and shows **ready: press u** in the sidebar. Installing touches
+nothing that runs: the new version applies when you press `u` (or click the
+notice), which asks first, or the next time you start ouija. On Windows, quit and
+open ouija again.
 
 ```sh
 ouija update           # install the latest release now
@@ -117,6 +119,7 @@ project never touches your files.
 | `b` (menu) | `«` / `»` | Hide or show the sidebar |
 | `z` (menu) or `Alt+Shift+Z` | | Zoom a terminal of a split tab |
 | `Shift+↑` / `↓` (menu) | | Move the project |
+| `u` (menu) | the update notice | Restart into a new version, once installed |
 | `?` (menu) | | Every key |
 | | wheel | Scroll back through the output |
 | | `Shift` + drag | Select text (most terminals) |

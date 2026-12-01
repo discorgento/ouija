@@ -124,6 +124,9 @@ func httpsOnly(req *http.Request, via []*http.Request) error {
 // Current is the running version.
 func (u *Updater) Current() string { return u.current }
 
+// Executable is where the running binary is, which an update keeps.
+func (u *Updater) Executable() string { return u.executable }
+
 // Dir is the folder of the binaries.
 func (u *Updater) Dir() string { return filepath.Dir(u.executable) }
 

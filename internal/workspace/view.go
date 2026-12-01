@@ -23,6 +23,7 @@ import (
 const (
 	// The sidebar's rows.
 	logoRow   = 1
+	noteRow   = 2 // what there is to tell about a new version
 	buttonRow = 3
 	listRow   = 6
 	// A project takes the top of its border, its name and its branch. The bottom
@@ -366,7 +367,11 @@ func (w *workspace) sidebar(width, height int) []string {
 	}
 	set(logoRow, line(ansi.Truncate(title, room, "…"), room, nil)+hide.Render(" « "))
 	if note := w.updateNote(); note != "" {
-		set(logoRow+1, "    "+paint(softGreen).Render(ansi.Truncate("↑ "+note, max(width-5, 0), "…")))
+		style := paint(softGreen)
+		if w.canApply() && w.hovered(Rect{0, noteRow, width, 1}) {
+			style = paint(theme.Bright).Bold(true) // it can be clicked
+		}
+		set(noteRow, "    "+style.Render(ansi.Truncate("↑ "+note, max(width-5, 0), "…")))
 	}
 
 	fg, bg := theme.Lavender, color.Color(highlight)
@@ -972,6 +977,7 @@ var shortcuts = [][2]string{
 	{"r", "rename the tab (or right-click)"},
 	{"R", "rename the project (or right-click)"},
 	{"b", "hide or show the sidebar"},
+	{"u", "restart when an update is ready"},
 	{"q", "quit"},
 	{"wheel", "scroll back through the output"},
 	{"shift", "hold it to select text"},

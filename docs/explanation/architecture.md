@@ -40,6 +40,8 @@ workspace, which asks it on start and every few hours.
 - **Install** downloads this machine's archive, checks it, stages both binaries
   beside the installed ones, runs the new `ouija version`, then renames them into
   place: `ouija-mcp` first, so that an interrupted run is seen as not updated.
+- **Restart.** `u` quits the workspace as `q` does, saving it and ending the
+  agents, and then `exec`s the installed binary in the same process.
 - **Running processes** keep the version they started with. The bash sandbox
   re-executes `/proc/self/exe`, not the file's path, so its child is the same
   build as the parent that wrote its policy.

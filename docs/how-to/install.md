@@ -144,9 +144,12 @@ An ouija installed from a release (by either script, or by hand from an archive)
 updates itself. The workspace looks for a new release when it opens and every
 four hours after. Finding one, it downloads it, checks it and puts `ouija` and
 `ouija-mcp` over the installed ones, and the sidebar says
-`1.2.3 ready: restart`. Nothing that runs is touched: the new version applies the
-next time you start ouija, which brings
-[your projects and agents back](workspace.md#come-back-later).
+`1.2.3 ready: press u`. Installing touches nothing that runs. In the menu, `u`
+or a click on the notice restarts ouija into the new version, asking first while
+terminals run; otherwise it applies the next time you start ouija. Either way
+[your projects and agents come back](workspace.md#come-back-later), but not the
+work under way. On Windows there is no restart from inside: quit and open ouija
+again.
 
 A look that fails (no connection, a download that does not check out) is tried
 again after 15 minutes, waiting twice as long each time it fails again, up to

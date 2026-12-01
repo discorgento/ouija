@@ -187,8 +187,10 @@ type workspace struct {
 	saveErr   error
 
 	// check looks for a new release and says when to look again; nil does not.
-	check func() (update.Status, time.Duration)
-	newer update.Status // what it found
+	check       func() (update.Status, time.Duration)
+	newer       update.Status // what it found
+	restartable bool          // ouija can start itself again here
+	restarting  bool          // it is quitting to do that
 }
 
 func newWorkspace(shell []string, dir string, start startFunc) *workspace {
@@ -845,6 +847,8 @@ func (w *workspace) menuKey(key string) tea.Cmd {
 		w.toggleSidebar()
 	case "?":
 		w.help = true
+	case "u":
+		return w.askRestart()
 	case "q", "ctrl+q", "ctrl+c":
 		return w.askQuit()
 	case "enter":
@@ -965,6 +969,8 @@ func (w *workspace) sidebarMouse(msg tea.MouseMsg) tea.Cmd {
 	switch {
 	case m.Y == logoRow && m.X >= side.W-closeWidth-1:
 		w.toggleSidebar()
+	case m.Y == noteRow && w.canApply():
+		return w.askRestart()
 	case m.Y == buttonRow:
 		w.newProject()
 	case onCard:
