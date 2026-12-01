@@ -115,10 +115,22 @@ func TestCardsShareTheRowsBetweenThem(t *testing.T) {
 			t.Errorf("row %d misses %q:\n%s", row, want, text(w))
 		}
 	}
-	// The mouse over the next one does not take the shared row.
-	w.mouseAt = Rect{3, listRow + 2*cardRows + 1, 1, 1}
-	if got := strings.Split(text(w), "\n")[listRow+2*cardRows]; !strings.Contains(got, "╰") {
-		t.Errorf("shared row %q", got)
+	// The mouse over a neighbor of the selected one joins their borders, above it
+	// and below.
+	for over, shared := range map[int]int{0: 1, 2: 2} {
+		w.mouseAt = Rect{3, listRow + over*cardRows + 1, 1, 1}
+		got := strings.Split(text(w), "\n")
+		if row := got[listRow+shared*cardRows]; !strings.Contains(row, "├") || !strings.Contains(row, "┤") {
+			t.Errorf("over %d, shared row %q", over, row)
+		}
+		// The other end of the one under the mouse is its own.
+		end, corner := listRow, "╭"
+		if over == 2 {
+			end, corner = listRow+3*cardRows, "╰"
+		}
+		if !strings.Contains(got[end], corner) {
+			t.Errorf("over %d, row %q misses %q", over, got[end], corner)
+		}
 	}
 	click(w, 6, listRow+2*cardRows+1)
 	if w.cursor != 3 {
@@ -136,9 +148,8 @@ func TestHomeCardSaysItOnce(t *testing.T) {
 	}
 }
 
-// The mouse over a card lights its two rows whole, and draws no border, which
-// the selected neighbor's would cut.
-func TestHoveredCardIsLit(t *testing.T) {
+// The mouse over a card draws a gray border around it, and moves nothing.
+func TestHoveredCardHasAGrayBorder(t *testing.T) {
 	w, opened := testWorkspace()
 	press(w, keyEnter, keyCtrlQ, keyN, keyCtrlQ, keyUp) // the first is selected
 	(*opened)[1].command = "claude"
@@ -147,26 +158,22 @@ func TestHoveredCardIsLit(t *testing.T) {
 	y := listRow + cardRows
 	plain := w.card(1, y, width)
 	w.mouseAt = Rect{3, y + 1, 1, 1}
-	lit := w.card(1, y, width)
-	if lit[0] != "" || lit[3] != "" {
-		t.Errorf("a border: %q, %q", lit[0], lit[3])
+	over := w.card(1, y, width)
+	if top := edgeOf(theme.Muted, width); !strings.Contains(over[0], top) {
+		t.Errorf("top %q", over[0])
+	}
+	if !strings.Contains(ansi.Strip(over[3]), "╰") {
+		t.Errorf("bottom %q", over[3])
 	}
 	for _, i := range []int{1, 2} {
-		if got, want := ansi.Strip(lit[i]), ansi.Strip(plain[i]); got != want {
-			t.Errorf("row %d moved: %q, was %q", i, got, want)
-		}
-		// Every cell inside the margin has the background.
-		cells := ansi.Cut(lit[i], 1, width-1)
-		for x := range ansi.StringWidth(cells) {
-			if cell := ansi.Cut(lit[i], 1+x, 2+x); !strings.Contains(cell, "48;2;44;38;72") {
-				t.Errorf("row %d, cell %d is not lit: %q", i, x+1, cell)
-				break
-			}
+		got, was := ansi.Strip(over[i]), ansi.Strip(plain[i])
+		if strings.ReplaceAll(got, "│", " ") != was || strings.Count(got, "│") != 2 {
+			t.Errorf("row %d: %q, was %q", i, got, was)
 		}
 	}
-	// The selected card keeps its border under the mouse.
+	// The selected card keeps its own border under the mouse.
 	w.mouseAt = Rect{3, listRow + 1, 1, 1}
-	if got := w.card(0, listRow, width); got[0] == "" || strings.Contains(got[1], "48;2;44;38;72") {
+	if got := w.card(0, listRow, width)[0]; got == "" || strings.Contains(got, edgeOf(theme.Muted, width)) {
 		t.Errorf("selected: %q", got)
 	}
 }
