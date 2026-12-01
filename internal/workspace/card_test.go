@@ -79,7 +79,7 @@ func TestCardShowsADotForEachAgent(t *testing.T) {
 	if got := about(); !strings.Contains(got, "… ● ● ") {
 		t.Errorf("two agents: %q", got)
 	}
-	if name := ansi.Strip(w.card(0, listRow, 30)[1]); !strings.Contains(name, "5 tabs × ") {
+	if name := ansi.Strip(w.card(0, listRow, 30)[1]); !strings.Contains(name, "5 tabs ⚑ × ") {
 		t.Errorf("name line: %q", name)
 	}
 	row := w.card(0, listRow, 30)[2]

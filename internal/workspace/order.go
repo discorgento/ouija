@@ -37,9 +37,25 @@ func move[T any](s []T, from, to int) []T {
 	return slices.Insert(s, max(min(to, len(s)), 0), item)
 }
 
-// moveProject takes p to the place to of the list.
+// group is the places of s that item may take: the pinned ones come first, and
+// each kind stays among its own.
+func group[T any](s []T, item T, is func(T) bool) (first, last int) {
+	n := pinned(s, is)
+	if is(item) {
+		return 0, n - 1
+	}
+	return n, len(s) - 1
+}
+
+func projectPinned(p *project) bool { return p.pinned }
+func tabPinned(t *tab) bool         { return t.pinned }
+
+// moveProject takes p to the place to of the list, or to the nearest one of its
+// group, pinned or not.
 func (w *workspace) moveProject(p *project, to int) {
 	selected := w.selected()
+	first, last := group(w.projects, p, projectPinned)
+	to = max(min(to, last), first)
 	w.projects = move(w.projects, slices.Index(w.projects, p), to)
 	if selected != nil {
 		w.cursor = slices.Index(w.projects, selected) + 1
@@ -51,6 +67,8 @@ func (w *workspace) moveProject(p *project, to int) {
 func (w *workspace) moveTab(p *project, t *tab, to int) {
 	p.named = p.namesake()
 	active := p.current()
+	first, last := group(p.tabs, t, tabPinned)
+	to = max(min(to, last), first)
 	p.tabs = move(p.tabs, slices.Index(p.tabs, t), to)
 	p.active = slices.Index(p.tabs, active)
 }
@@ -130,4 +148,35 @@ func (w *workspace) tabPlace(p *project, from, x int) int {
 		}
 	}
 	return to
+}
+
+// pinned counts the pinned ones of s.
+func pinned[T any](s []T, is func(T) bool) (n int) {
+	for _, item := range s {
+		if is(item) {
+			n++
+		}
+	}
+	return n
+}
+
+// edge is the place that an item just pinned or let go takes: the end of the
+// pinned ones, or the start of the others.
+func edge(n int, nowPinned bool) int {
+	if nowPinned {
+		return n - 1
+	}
+	return n
+}
+
+// pinProject pins p, or lets it go.
+func (w *workspace) pinProject(p *project) {
+	p.pinned = !p.pinned
+	w.moveProject(p, edge(pinned(w.projects, projectPinned), p.pinned))
+}
+
+// pinTab pins t, or lets it go.
+func (w *workspace) pinTab(p *project, t *tab) {
+	t.pinned = !t.pinned
+	w.moveTab(p, t, edge(pinned(p.tabs, tabPinned), t.pinned))
 }

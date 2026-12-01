@@ -38,6 +38,9 @@ const (
 	paneRow = 3
 	// closeWidth is the width of " × ", which closes things.
 	closeWidth = 3
+	// pinWidth is the width of the flag ⚑ that pins them, beside the ×: muted, lavender under
+	// the mouse, and orchid once pinned.
+	pinWidth = 2
 	// maxDots is how many agents a project card shows one by one.
 	maxDots = 4
 	// maxTabName keeps one long name from taking the tab bar.
@@ -251,6 +254,21 @@ func (w *workspace) pill(s string, fg, bg color.Color) string {
 }
 
 // cross draws the × at r, red under the mouse.
+func (w *workspace) pinMark(r Rect, bg color.Color, pinned bool) string {
+	switch {
+	case pinned:
+		return ink(theme.Pink, bg).Bold(true).Render(" ⚑")
+	case w.hovered(r):
+		return ink(theme.Lavender, bg).Render(" ⚑")
+	}
+	return ink(theme.Muted, bg).Render(" ⚑")
+}
+
+// pinButton is where the card at y pins its project; the tab bar has its own.
+func pinButton(width, y int) Rect {
+	return Rect{width - closeWidth - pinWidth - 2, y + 1, pinWidth, 1}
+}
+
 func (w *workspace) cross(r Rect, bg color.Color) string {
 	if w.hovered(r) {
 		return ink(theme.Red, bg).Bold(true).Render(" × ")
@@ -591,7 +609,7 @@ func (w *workspace) card(n, y, width int) []string {
 	if running(p.terms()) == 0 {
 		dot, name = paint(theme.Gray).Render("○"), theme.Gray
 	}
-	room := max(inner-closeWidth-3, 0) // beside a space, the dot and a space
+	room := max(inner-closeWidth-pinWidth-3, 0) // beside a space, the dot and a space
 	text := ansi.Truncate(w.name(p), room, "…")
 	title := space(1) + dot + space(1) + paint(name).Bold(selected).Render(text)
 	// How many tabs, where the name leaves room for it.
@@ -602,7 +620,8 @@ func (w *workspace) card(n, y, width int) []string {
 			tabs = ""
 		}
 	}
-	title = line(title, inner-closeWidth-len(tabs), nil) + paint(theme.Muted).Render(tabs) +
+	title = line(title, inner-closeWidth-pinWidth-len(tabs), nil) + paint(theme.Muted).Render(tabs) +
+		w.pinMark(pinButton(width, y), nil, p.pinned) +
 		w.cross(deleteButton(width, y), nil)
 
 	dots := w.agentDots(p.terms())
@@ -879,8 +898,8 @@ func (w *workspace) tabLabels(p *project) []tabLabel {
 			glyph, _ := w.marker(agents[i].command, agents[i].shown())
 			head += glyph + " "
 		}
-		name := ansi.Truncate(w.tabName(t), max(min(room-ansi.StringWidth(head)-closeWidth, maxTabName), 0), "…")
-		texts[i] = head + name + " × "
+		name := ansi.Truncate(w.tabName(t), max(min(room-ansi.StringWidth(head)-closeWidth-pinWidth, maxTabName), 0), "…")
+		texts[i] = head + name + " ⚑ × "
 	}
 	// span is the width of the tabs from one to another, a space between each.
 	span := func(from, to int) (n int) {
@@ -937,7 +956,7 @@ func (w *workspace) tabBar(p *project) string {
 		}
 		if p.tabs[l.tab] == w.carried().tab {
 			// The one being dragged is filled, with the ways it can go.
-			s.WriteString(w.pill(strings.TrimSuffix(l.text, " × ")+" ↔ ", theme.Bright, theme.Purple))
+			s.WriteString(w.pill(strings.TrimSuffix(l.text, " ⚑ × ")+" ↔   ", theme.Bright, theme.Purple))
 			continue
 		}
 		active := l.tab == p.active
@@ -945,7 +964,7 @@ func (w *workspace) tabBar(p *project) string {
 		if active || over {
 			bg = highlight
 		}
-		number, rest, _ := strings.Cut(strings.TrimPrefix(strings.TrimSuffix(l.text, " × "), " "), " ")
+		number, rest, _ := strings.Cut(strings.TrimPrefix(strings.TrimSuffix(l.text, " ⚑ × "), " "), " ")
 		name := ink(theme.Gray, bg)
 		if active {
 			name = ink(theme.Bright, bg).Bold(true)
@@ -965,7 +984,8 @@ func (w *workspace) tabBar(p *project) string {
 				rest = after
 			}
 		}
-		body += name.Render(rest) + w.cross(Rect{at - closeWidth, bar.Y, closeWidth, 1}, bg)
+		body += name.Render(rest) + w.pinMark(Rect{at - closeWidth - pinWidth, bar.Y, pinWidth, 1}, bg, p.tabs[l.tab].pinned) +
+			w.cross(Rect{at - closeWidth, bar.Y, closeWidth, 1}, bg)
 		switch {
 		case bg == nil:
 			s.WriteString(" " + body)
@@ -1116,6 +1136,7 @@ var shortcuts = [][2]string{
 	{"z", "zoom a terminal (also alt+shift+z)"},
 	{"shift ↑↓", "move the project (K J, or drag)"},
 	{"shift ←→", "move the tab (H L, or drag)"},
+	{"p P", "pin the tab, or the project"},
 	{"x", "close the terminal"},
 	{"d", "delete the project"},
 	{"r", "rename the tab (or right-click)"},

@@ -71,7 +71,7 @@ func TestHiddenSidebarSaysWhoWaits(t *testing.T) {
 	}
 	(*opened)[0].command, (*opened)[0].screen = "claude", "WAITING"
 	read(w, 0)
-	shows(t, w, "» ! 1", "1 sh ×")
+	shows(t, w, "» ! 1", "1 sh ⚑ ×")
 	clickOn(t, w, "! 1", 1)
 	if w.collapsed {
 		t.Error("a click on the count did not show the sidebar")

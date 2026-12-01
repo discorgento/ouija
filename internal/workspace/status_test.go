@@ -130,14 +130,14 @@ func TestWorkspaceShowsWhatAgentsDo(t *testing.T) {
 	p.command, p.screen = "claude", "IDLE"
 	read(w, 0)
 	lists(t, w, "└─ ● claude idle")
-	shows(t, w, "1 ● claude ×")
+	shows(t, w, "1 ● claude ⚑ ×")
 	p.screen = "WORKING"
 	read(w, time.Second)
 	lists(t, w, "└─ "+spinner[w.spin%len(spinner)]+" claude working")
 	p.screen = "WAITING"
 	read(w, 2*time.Second)
 	lists(t, w, "└─ ! claude waiting")
-	shows(t, w, "1 ! claude ×")
+	shows(t, w, "1 ! claude ⚑ ×")
 	if !strings.Contains(branchLine(w), "!") || strings.Contains(nameLine(w), "!") {
 		t.Errorf("card %q, %q", nameLine(w), branchLine(w))
 	}
@@ -174,13 +174,13 @@ func TestTabShowsItsHighestState(t *testing.T) {
 	set(1, "codex", "IDLE")
 	set(2, "", "") // a shell
 	read(w, 0)
-	shows(t, w, "1 ● sh +2 ×")
+	shows(t, w, "1 ● sh +2 ⚑ ×")
 	set(0, "claude", "WORKING")
 	read(w, 0)
-	shows(t, w, "1 "+spinner[w.spin%len(spinner)]+" sh +2 ×")
+	shows(t, w, "1 "+spinner[w.spin%len(spinner)]+" sh +2 ⚑ ×")
 	set(1, "codex", "WAITING")
 	read(w, 0)
-	shows(t, w, "1 ! sh +2 ×")
+	shows(t, w, "1 ! sh +2 ⚑ ×")
 }
 
 func TestHiddenTabsAndProjectsChangeState(t *testing.T) {
@@ -241,10 +241,10 @@ func TestEndedAndOtherTerminalsLookAsBefore(t *testing.T) {
 	p := (*opened)[0]
 	p.command, p.screen = "vim", "WAITING"
 	read(w, 0)
-	shows(t, w, "● vim", "1 vim ×", "none running")
+	shows(t, w, "● vim", "1 vim ⚑ ×", "none running")
 	p.command, p.exited = "claude", true
 	read(w, 0)
-	shows(t, w, "○ claude (exited)", "1 ○ claude ×", "none running")
+	shows(t, w, "○ claude (exited)", "1 ○ claude ⚑ ×", "none running")
 	if strings.Contains(nameLine(w), "!") {
 		t.Errorf("card %q", nameLine(w))
 	}
@@ -335,7 +335,7 @@ func TestDoneStaysUntilTheUserIsBack(t *testing.T) {
 		t.Fatalf("news %d", got)
 	}
 	lists(t, w, "└─ ✓ claude done")
-	shows(t, w, "1 ✓ claude ×")
+	shows(t, w, "1 ✓ claude ⚑ ×")
 	if !strings.Contains(branchLine(w), "✓") || strings.Contains(nameLine(w), "✓") {
 		t.Errorf("card %q, %q", nameLine(w), branchLine(w))
 	}
@@ -364,7 +364,7 @@ func TestSidebarTellsWorkAndErrors(t *testing.T) {
 		t.Fatalf("news %d", got)
 	}
 	lists(t, w, "└─ ✗ claude error")
-	shows(t, w, "1 ✗ claude ×")
+	shows(t, w, "1 ✗ claude ⚑ ×")
 	if !strings.Contains(branchLine(w), "✗") {
 		t.Errorf("failed card %q", branchLine(w))
 	}

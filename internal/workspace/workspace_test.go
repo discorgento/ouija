@@ -177,16 +177,16 @@ func TestWorkspaceNewProjectIsAShell(t *testing.T) {
 func TestWorkspaceFollowsTheFolder(t *testing.T) {
 	w, opened := testWorkspace()
 	press(w, keyEnter)
-	shows(t, w, "● start", "1 sh ×", "● sh  "+startDir)
+	shows(t, w, "● start", "1 sh ⚑ ×", "● sh  "+startDir)
 	repo := t.TempDir()
 	write(t, filepath.Join(repo, "alpha", ".git", "HEAD"), "ref: refs/heads/main\n")
 	w.home = repo
 	p := (*opened)[0]
 	p.dir, p.command = filepath.Join(repo, "alpha"), "claude"
-	shows(t, w, "● alpha", "⎇ main", "1 ● claude ×", "● claude  "+filepath.Join("~", "alpha"))
+	shows(t, w, "● alpha", "⎇ main", "1 ● claude ⚑ ×", "● claude  "+filepath.Join("~", "alpha"))
 	// Once ended, it keeps the last folder.
 	p.dir, p.command, p.exited = "", "", true
-	shows(t, w, "○ alpha", "○ sh (exited)  "+filepath.Join("~", "alpha"), "1 ○ sh ×")
+	shows(t, w, "○ alpha", "○ sh (exited)  "+filepath.Join("~", "alpha"), "1 ○ sh ⚑ ×")
 }
 
 func TestWorkspaceTabs(t *testing.T) {
@@ -203,7 +203,7 @@ func TestWorkspaceTabs(t *testing.T) {
 		t.Errorf("the tab started in %s", got)
 	}
 	(*opened)[1].dir, (*opened)[1].command = "/code/alpha/web", "opencode"
-	shows(t, w, "1 ● claude ×", "2 ● opencode ×", "● alpha", "2 tabs")
+	shows(t, w, "1 ● claude ⚑ ×", "2 ● opencode ⚑ ×", "● alpha", "2 tabs")
 	// Keys go to the active tab; the arrows change it from the menu.
 	press(w, keyA, keyCtrlQ, keyLeft, keyEnter, keyQ)
 	if !slices.Equal((*opened)[0].keys, []string{"q"}) || !slices.Equal((*opened)[1].keys, []string{"a"}) {
@@ -229,7 +229,7 @@ func TestWorkspaceSplitsATab(t *testing.T) {
 	}
 	(*opened)[0].screen, (*opened)[1].screen = "left screen", "right screen"
 	(*opened)[1].command = "codex"
-	shows(t, w, "left screen", "right screen", "● claude", "● codex", "1 ● codex +1 ×")
+	shows(t, w, "left screen", "right screen", "● claude", "● codex", "1 ● codex +1 ⚑ ×")
 	// Both shrink to share the width.
 	last := func(i int) [2]int { s := (*opened)[i].sizes; return s[len(s)-1] }
 	if last(0) != [2]int{28, 22} || last(1) != [2]int{30, 22} {
@@ -332,7 +332,7 @@ func TestWorkspaceHidesTheSidebar(t *testing.T) {
 	if got := sizes[len(sizes)-1]; got != [2]int{94, 22} {
 		t.Errorf("size = %v", got)
 	}
-	shows(t, w, "1 sh ×")
+	shows(t, w, "1 sh ⚑ ×")
 	clickOn(t, w, "»", 0)
 	if w.collapsed {
 		t.Fatal("still hidden")
@@ -568,7 +568,7 @@ func TestWorkspaceKeepsTheActiveTabInSight(t *testing.T) {
 	}
 	for range 31 {
 		active := w.projects[0].active
-		shows(t, w, fmt.Sprintf(" %d sh × ", active+1), " + ")
+		shows(t, w, fmt.Sprintf(" %d sh ⚑ × ", active+1), " + ")
 		if t.Failed() {
 			return
 		}
@@ -880,13 +880,13 @@ func TestWorkspaceRenamesATab(t *testing.T) {
 	typed(w, "hl ?")
 	shows(t, w, "> ynqhl ?")
 	press(w, keyEnter)
-	shows(t, w, "1 ● ynqhl ? ×", "MENU")
+	shows(t, w, "1 ● ynqhl ? ⚑ ×", "MENU")
 	if w.dialog != nil || w.typing || len(p.keys) != 0 {
 		t.Errorf("dialog %v, typing %v, keys %q", w.dialog, w.typing, p.keys)
 	}
 	// It stays whatever runs, and the question to close it uses it.
 	p.command = "vim"
-	shows(t, w, "1 ynqhl ? ×", "● vim")
+	shows(t, w, "1 ynqhl ? ⚑ ×", "● vim")
 	press(w, keyX)
 	shows(t, w, "Close this terminal (vim)?")
 	press(w, keyEsc)
@@ -903,25 +903,25 @@ func TestWorkspaceGoesBackToTheAutomaticName(t *testing.T) {
 	// Saving without typing does not freeze the automatic name.
 	press(w, keyCtrlQ, keyR, keyEnter)
 	p.command = "vim"
-	shows(t, w, "1 vim ×")
+	shows(t, w, "1 vim ⚑ ×")
 	press(w, keyR)
 	typed(w, "web")
 	press(w, keyEnter, keyR)
 	shows(t, w, "> web") // the field starts with the given name
 	typed(w, "site")
 	press(w, keyEsc)
-	shows(t, w, "1 web ×")
+	shows(t, w, "1 web ⚑ ×")
 	press(w, keyR)
 	erase(w, 3)
 	shows(t, w, "> vim")
 	press(w, keyEnter)
 	p.command = "codex"
-	shows(t, w, "1 ● codex ×")
+	shows(t, w, "1 ● codex ⚑ ×")
 	// Spaces alone are empty too.
 	press(w, keyR)
 	typed(w, "   ")
 	press(w, keyEnter)
-	shows(t, w, "1 ● codex ×")
+	shows(t, w, "1 ● codex ⚑ ×")
 }
 
 func TestWorkspaceRenamesAProject(t *testing.T) {
@@ -935,7 +935,7 @@ func TestWorkspaceRenamesAProject(t *testing.T) {
 	typed(w, "shop")
 	press(w, keyEnter)
 	p.dir = "/code/beta"
-	shows(t, w, "● shop", "1 ● claude ×")
+	shows(t, w, "● shop", "1 ● claude ⚑ ×")
 	if got := agentLines(t, w); !strings.Contains(got, "shop") {
 		t.Errorf("agents:\n%s", got)
 	}
@@ -970,7 +970,7 @@ func TestWorkspaceNamedSplitTab(t *testing.T) {
 	shows(t, w, "> sh +1")
 	typed(w, "pair")
 	press(w, keyEnter)
-	shows(t, w, "1 pair +1 ×")
+	shows(t, w, "1 pair +1 ⚑ ×")
 }
 
 func TestWorkspaceRenamesATabWithTheMouse(t *testing.T) {
@@ -988,17 +988,17 @@ func TestWorkspaceRenamesATabWithTheMouse(t *testing.T) {
 		}
 		typed(w, "first")
 		clickOn(t, w, "Save (enter)", 2)
-		shows(t, w, "1 first ×", "2 two ×", "TERMINAL")
+		shows(t, w, "1 first ⚑ ×", "2 two ⚑ ×", "TERMINAL")
 		if w.dialog != nil || w.projects[0].active != 1 || !w.typing {
 			t.Errorf("dialog %v, active %d, typing %v", w.dialog, w.projects[0].active, w.typing)
 		}
 		// The × is part of the tab: it renames too, and closes nothing.
-		x, y := find(t, w, "2 two ×")
+		x, y := find(t, w, "2 two ⚑ ×")
 		w.Update(tea.MouseClickMsg{X: x + 6, Y: y, Button: tea.MouseRight})
 		shows(t, w, "Rename tab", "> two")
 		typed(w, "second")
 		clickOn(t, w, "Cancel (esc)", 2)
-		shows(t, w, "2 two ×", "TERMINAL")
+		shows(t, w, "2 two ⚑ ×", "TERMINAL")
 		// The buttons of the bar take only the left click.
 		rightClickOn(t, w, newTabLabel, 1)
 		rightClickOn(t, w, splitLabel, 2)

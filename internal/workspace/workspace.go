@@ -63,6 +63,8 @@ type tab struct {
 	focus int
 	title string // the name the user gave it; empty is automatic
 	zoom  bool   // the focused terminal takes the whole tab
+	// pinned tabs come first and stay among themselves; closing one asks to unpin it.
+	pinned bool
 }
 
 func (t *tab) current() *terminal { return t.terms[t.focus] }
@@ -75,6 +77,8 @@ type project struct {
 	title  string    // the name the user gave it; empty is automatic
 	named  *terminal // the one that was first when the tabs were reordered
 	top    int       // the first tab in sight, while the active one allows
+	// pinned projects come first and stay among themselves; deleting one asks to unpin it.
+	pinned bool
 }
 
 func (p *project) current() *tab { return p.tabs[p.active] }
@@ -405,18 +409,41 @@ func count(n int) string {
 	return fmt.Sprintf("%d terminals", n)
 }
 
+// refusePinned stops the closing of what is pinned, and offers to let it go.
+func (w *workspace) refusePinned(title string, unpin func()) {
+	w.dialog = &dialog{
+		title:  title,
+		body:   []string{"Pinned things do not close by accident.", "Unpin it first to close it."},
+		action: "Unpin",
+		act:    func() tea.Cmd { unpin(); return nil },
+		safe:   true,
+	}
+}
+
 func (w *workspace) askCloseTerm(p *project, ti, i int) {
+	if tab := p.tabs[ti]; tab.pinned && len(tab.terms) == 1 {
+		w.askCloseTab(p, ti)
+		return
+	}
 	t := p.tabs[ti].terms[i]
 	w.ask([]*terminal{t}, "Close this terminal ("+w.termName(t)+")?", "Close", nil,
 		func() { w.closeTerm(p, ti, i) })
 }
 
 func (w *workspace) askCloseTab(p *project, i int) {
+	if t := p.tabs[i]; t.pinned {
+		w.refusePinned(fmt.Sprintf("Tab %d (%s) is pinned", i+1, w.tabName(t)), func() { w.pinTab(p, t) })
+		return
+	}
 	w.ask(p.tabs[i].terms, fmt.Sprintf("Close tab %d (%s)?", i+1, w.tabName(p.tabs[i])), "Close tab", nil,
 		func() { w.closeTab(p, i) })
 }
 
 func (w *workspace) askDelete(p *project) {
+	if p.pinned {
+		w.refusePinned("Project "+w.name(p)+" is pinned", func() { w.pinProject(p) })
+		return
+	}
 	w.ask(p.terms(), "Delete project "+w.name(p)+"?", "Delete project", []string{"Your files are not touched."},
 		func() { w.deleteProject(p) })
 }
@@ -914,6 +941,10 @@ func (w *workspace) menuKey(key string) tea.Cmd {
 		w.moveTab(p, t, p.active-1)
 	case "shift+right", "L":
 		w.moveTab(p, t, p.active+1)
+	case "p":
+		w.pinTab(p, t)
+	case "P":
+		w.pinProject(p)
 	case "x":
 		w.askCloseTerm(p, p.active, t.focus)
 	case "d", "delete":
@@ -1016,9 +1047,13 @@ func (w *workspace) sidebarMouse(msg tea.MouseMsg) tea.Cmd {
 	case m.Y == buttonRow:
 		w.newProject()
 	case onCard:
-		if deleteButton(side.W, listRow+(project-s.first)*cardRows).has(m.X, m.Y) {
+		y := listRow + (project-s.first)*cardRows
+		switch {
+		case deleteButton(side.W, y).has(m.X, m.Y):
 			w.askDelete(w.projects[project])
-		} else {
+		case pinButton(side.W, y).has(m.X, m.Y):
+			w.pinProject(w.projects[project])
+		default:
 			w.cursor, w.typing = project+1, true
 			w.held = &drag{project: w.projects[project]}
 		}
@@ -1051,6 +1086,8 @@ func (w *workspace) barClick(p *project, x int, button tea.MouseButton) tea.Cmd 
 			w.split(p)
 		case x >= end-closeWidth:
 			w.askCloseTab(p, l.tab)
+		case x >= end-closeWidth-pinWidth:
+			w.pinTab(p, p.tabs[l.tab])
 		default:
 			p.active, w.typing = l.tab, true
 			w.held = &drag{project: p, tab: p.tabs[l.tab]}

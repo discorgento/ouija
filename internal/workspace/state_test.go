@@ -185,7 +185,7 @@ func TestWorkspaceNamesComeBack(t *testing.T) {
 	w, opened := saving(path)
 	shows(t, w, "○ shop")
 	press(w, keyDown)
-	shows(t, w, "1 ○ server ×")
+	shows(t, w, "1 ○ server ⚑ ×")
 	// Renaming an asleep project starts nothing.
 	press(w, keyR)
 	typed(w, "!")
@@ -199,7 +199,7 @@ func TestWorkspaceNamesComeBack(t *testing.T) {
 	}
 	w, _ = saving(path)
 	press(w, keyDown)
-	shows(t, w, "○ shop!", "1 ○ server! ×")
+	shows(t, w, "○ shop!", "1 ○ server! ⚑ ×")
 }
 
 // A file from before the names still opens, and a name in one is not trusted.
