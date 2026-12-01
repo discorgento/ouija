@@ -2,6 +2,7 @@ package workspace
 
 import (
 	tea "charm.land/bubbletea/v2"
+	"os"
 	"path/filepath"
 	"slices"
 	"testing"
@@ -91,9 +92,23 @@ func TestPinTabsComeFirst(t *testing.T) {
 }
 
 func TestPinsComeBack(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "workspace.json")
+	root := t.TempDir()
+	path := filepath.Join(root, "workspace.json")
 	w, opened := saving(path)
 	withProjects(w, opened, "a", "b")
+	// Saved folders must be absolute and exist on every system, which "/code/a"
+	// is not on Windows.
+	for _, name := range []string{"a", "b"} {
+		dir := filepath.Join(root, name)
+		if err := os.MkdirAll(dir, 0o700); err != nil {
+			t.Fatal(err)
+		}
+		for _, p := range w.projects {
+			if w.name(p) == name {
+				p.tabs[0].terms[0].dir = dir
+			}
+		}
+	}
 	press(w, keyShiftP) // b, which is selected
 	w.save()
 
