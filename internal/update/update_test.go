@@ -30,6 +30,7 @@ type release struct {
 	requests []string
 	// others are listed beside the release, with no files.
 	others []map[string]any
+	notes  string // of the release
 }
 
 func newRelease(t *testing.T, system, latest string) *release {
@@ -44,7 +45,7 @@ func newRelease(t *testing.T, system, latest string) *release {
 					"name": name, "browser_download_url": "https://" + req.Host + "/files/" + name,
 				})
 			}
-			listing := append(slices.Clone(r.others), map[string]any{"tag_name": "v" + latest, "assets": assets})
+			listing := append(slices.Clone(r.others), map[string]any{"tag_name": "v" + latest, "assets": assets, "body": r.notes})
 			_ = json.NewEncoder(w).Encode(listing)
 			return
 		}

@@ -13,10 +13,12 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"net/http"
 	"os"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -167,6 +169,7 @@ type Release struct {
 	Version string
 	// Pending is a later version that has no files for this machine yet, or "".
 	Pending string
+	notes   string            // what is new since the running version, a change a line
 	assets  map[string]string // name → download URL
 }
 
@@ -193,6 +196,7 @@ func (u *Updater) Latest(ctx context.Context) (Release, error) {
 		Tag        string `json:"tag_name"`
 		Draft      bool   `json:"draft"`
 		Prerelease bool   `json:"prerelease"`
+		Notes      string `json:"body"`
 		Assets     []struct {
 			Name string `json:"name"`
 			URL  string `json:"browser_download_url"`
@@ -203,6 +207,7 @@ func (u *Updater) Latest(ctx context.Context) (Release, error) {
 	}
 	var best Release
 	newest := ""
+	changes := map[string][]string{} // by version
 	for _, listed := range releases {
 		r := Release{Version: strings.TrimPrefix(listed.Tag, "v"), assets: map[string]string{}}
 		// The version names files and is shown on the terminal.
@@ -212,6 +217,7 @@ func (u *Updater) Latest(ctx context.Context) (Release, error) {
 		if newest == "" || Newer(r.Version, newest) {
 			newest = r.Version
 		}
+		changes[r.Version] = highlights(listed.Notes)
 		for _, a := range listed.Assets {
 			r.assets[a.Name] = a.URL
 		}
@@ -228,7 +234,26 @@ func (u *Updater) Latest(ctx context.Context) (Release, error) {
 	if Newer(newest, best.Version) {
 		best.Pending = newest
 	}
+	best.notes = u.since(changes, best.Version)
 	return best, nil
+}
+
+// since joins the changes of the releases after the running one, up to the
+// version to, the newest first.
+func (u *Updater) since(changes map[string][]string, to string) string {
+	versions := slices.SortedFunc(maps.Keys(changes), func(a, b string) int {
+		if Newer(a, b) {
+			return -1
+		}
+		return 1
+	})
+	var list []string
+	for _, v := range versions {
+		if Newer(v, u.current) && !Newer(v, to) {
+			list = append(list, changes[v]...)
+		}
+	}
+	return strings.Join(list[:min(len(list), maxHighlights)], "\n")
 }
 
 // get requests an HTTPS URL and returns the body of a successful answer.
@@ -296,6 +321,7 @@ func (u *Updater) OnDisk(ctx context.Context) (string, error) {
 type Status struct {
 	Version   string // a version newer than the running one, or ""
 	Installed bool   // it is installed: starting ouija again applies it
+	Notes     string // what is new in it, a change a line
 }
 
 // Check does what mode asks about a new release: it looks for one and, in Auto,
@@ -315,6 +341,9 @@ func (u *Updater) Check(ctx context.Context, mode Mode) (Status, error) {
 		return s, err
 	}
 	s, err = u.apply(ctx, mode, latest, s, disk, diskErr)
+	if s.Version == latest.Version {
+		s.Notes = latest.notes
+	}
 	if err == nil && Newer(latest.Pending, u.current) {
 		err = fmt.Errorf("ouija %s has no files for this machine yet", latest.Pending)
 	}
