@@ -222,8 +222,8 @@ func TestInstallLeavesOuijaAloneWhenSomethingIsWrong(t *testing.T) {
 			if err == nil || !strings.Contains(err.Error(), tt.want) {
 				t.Fatalf("err = %v; want %q", err, tt.want)
 			}
-			if s != (Status{Version: "1.1.0"}) {
-				t.Errorf("status = %+v; want 1.1.0 available, not installed", s)
+			if s.Version != "1.1.0" || s.Installed || !strings.Contains(s.Problem, tt.want) {
+				t.Errorf("status = %+v; want 1.1.0 not installed, and why", s)
 			}
 			r.holds("1.0.0")
 		})
@@ -342,8 +342,9 @@ func TestCheckOnlyTellsWhereItCannotWrite(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = os.Chmod(r.Dir(), 0o700) })
-	if s, err := r.Check(t.Context(), Auto); err != nil || s != (Status{Version: "1.1.0"}) || r.downloaded() {
-		t.Fatalf("Check = %+v, %v; want only the notice", s, err)
+	s, err := r.Check(t.Context(), Auto)
+	if err != nil || s.Version != "1.1.0" || s.Installed || !strings.Contains(s.Problem, r.Dir()) || r.downloaded() {
+		t.Fatalf("Check = %+v, %v; want only the notice, saying why", s, err)
 	}
 }
 

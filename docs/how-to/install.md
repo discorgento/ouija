@@ -153,6 +153,10 @@ busy; otherwise it applies the next time you start ouija. Either way
 work under way. On Windows there is no restart from inside: quit and open ouija
 again.
 
+When a new version is found but cannot be installed (a download that does not
+check out, a folder you cannot write in), the card says **Update failed**: `u` or
+a click shows why, and offers to try again.
+
 A look that fails (no connection, a download that does not check out) is tried
 again after 15 minutes, waiting twice as long each time it fails again, up to
 four hours. A release whose files are not attached yet is passed over for the one

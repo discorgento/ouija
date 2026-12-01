@@ -322,6 +322,7 @@ type Status struct {
 	Version   string // a version newer than the running one, or ""
 	Installed bool   // it is installed: starting ouija again applies it
 	Notes     string // what is new in it, a change a line
+	Problem   string // why Auto could not install it
 }
 
 // Check does what mode asks about a new release: it looks for one and, in Auto,
@@ -372,9 +373,15 @@ func (u *Updater) apply(ctx context.Context, mode Mode, latest Release, s Status
 		return available, nil
 	}
 	if !u.writable() {
+		if !s.Installed {
+			available.Problem = "no permission to write in " + u.Dir()
+		}
 		return available, nil
 	}
 	if _, err := u.Install(ctx, latest); err != nil {
+		if !s.Installed {
+			available.Problem = err.Error()
+		}
 		return available, err
 	}
 	return Status{Version: latest.Version, Installed: true}, nil

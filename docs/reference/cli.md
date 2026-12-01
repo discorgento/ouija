@@ -86,7 +86,7 @@ followed and no agent is listed.
 | Menu | `b` | click `«` / `»` | Hide or show the sidebar |
 | Menu | `z` | | Show the focused terminal of a split tab alone, or all again |
 | Menu | `Shift+↑` / `↓`, `K` / `J` | | Move the selected project up or down |
-| Menu | `u` | click the update card | Restart into a new version, once [installed](../how-to/install.md#updates); not on Windows |
+| Menu | `u` | click the update card | Restart into a new version, once [installed](../how-to/install.md#updates) (not on Windows), or see why it was not |
 | Menu | `?` | | Show the keys |
 | Menu | `q` | | Quit |
 | Both | `Alt+Shift+←` / `→` | click a tab | Previous or next tab |

@@ -135,6 +135,7 @@ type dialog struct {
 	onAction bool   // that button is selected, rather than Cancel
 	act      func() tea.Cmd
 	warning  string // a line after the body that must not be missed
+	safe     bool   // going ahead ends nothing
 }
 
 // button is the label of the button that goes ahead, with its key.
@@ -436,7 +437,7 @@ func (w *workspace) sidebar(width, height int) []string {
 	switch place := w.updatePlace(); place.H {
 	case 1:
 		style := paint(softGreen)
-		if w.canApply() && w.hovered(place) {
+		if (w.canApply() || w.hasProblem()) && w.hovered(place) {
 			style = paint(theme.Bright).Bold(true) // it can be clicked
 		}
 		set(place.Y, "    "+style.Render(ansi.Truncate("↑ "+w.updateNote(), max(width-5, 0), "…")))
@@ -464,10 +465,12 @@ func (w *workspace) updatePlace() Rect {
 // which, and what to do. Once installed it is a button, where ouija can restart.
 func (w *workspace) updateCard(place Rect) []string {
 	inner := max(place.W-4, 0)
-	hover := w.canApply() && w.hovered(place)
+	hover := (w.canApply() || w.hasProblem()) && w.hovered(place)
 	edge, title := paint(theme.Lavender), "↑ New version"
 	if w.newer.Installed {
 		edge, title = paint(softGreen), "✦ Update ready"
+	} else if w.hasProblem() {
+		edge, title = paint(theme.Amber), "! Update failed"
 	}
 	if hover {
 		edge = paint(theme.Bright)
@@ -489,6 +492,12 @@ func (w *workspace) updateCard(place Rect) []string {
 		action = w.pill(" "+strings.Repeat(" ", max(pad/2-1, 0))+label+strings.Repeat(" ", max(pad-pad/2-1, 0))+" ", theme.Bright, bg)
 	case w.newer.Installed:
 		action = paint(theme.Gray).Render("quit and open ouija again")
+	case w.hasProblem():
+		keys := "u"
+		if w.typing {
+			keys = "ctrl+q u"
+		}
+		action = paint(theme.Lavender).Bold(true).Render(keys) + paint(theme.Gray).Render(" shows why")
 	default:
 		action = paint(theme.Gray).Render("run ") + paint(theme.Lavender).Bold(true).Render("ouija update")
 	}
@@ -1025,6 +1034,9 @@ func (w *workspace) overlayDialog(rows []string) {
 		content = append(content, "  "+ansi.Truncate(field, room, ""))
 		accent, resting = theme.Purple, theme.Silver
 	}
+	if d.safe {
+		accent, resting = theme.Purple, theme.Silver
+	}
 	for _, s := range d.body {
 		content = append(content, text(paint(theme.Silver), s))
 	}
@@ -1057,7 +1069,7 @@ var shortcuts = [][2]string{
 	{"r", "rename the tab (or right-click)"},
 	{"R", "rename the project (or right-click)"},
 	{"b", "hide or show the sidebar"},
-	{"u", "restart when an update is ready"},
+	{"u", "restart into an update, or see why not"},
 	{"q", "quit"},
 	{"wheel", "scroll back through the output"},
 	{"shift", "hold it to select text"},

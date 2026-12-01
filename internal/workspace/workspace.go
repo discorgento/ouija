@@ -190,6 +190,7 @@ type workspace struct {
 	check       func() (update.Status, time.Duration)
 	newer       update.Status // what it found
 	checkAt     time.Time     // when to look again
+	checkSeq    int           // which wait for it is in force
 	restartable bool          // ouija can start itself again here
 	restarting  bool          // it is quitting to do that
 }
@@ -691,7 +692,7 @@ func (w *workspace) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case updateMsg:
 		return w, w.noteUpdate(msg)
 	case checkDueMsg:
-		return w, w.checkIfDue()
+		return w, w.checkIfDue(msg.seq)
 	case tea.FocusMsg:
 		w.blurred = false
 	case tea.BlurMsg:
@@ -849,7 +850,7 @@ func (w *workspace) menuKey(key string) tea.Cmd {
 	case "?":
 		w.help = true
 	case "u":
-		return w.askRestart()
+		return w.actOnUpdate()
 	case "q", "ctrl+q", "ctrl+c":
 		return w.askQuit()
 	case "enter":
@@ -970,8 +971,8 @@ func (w *workspace) sidebarMouse(msg tea.MouseMsg) tea.Cmd {
 	switch {
 	case m.Y == logoRow && m.X >= side.W-closeWidth-1:
 		w.toggleSidebar()
-	case w.canApply() && w.updatePlace().has(m.X, m.Y):
-		return w.askRestart()
+	case (w.canApply() || w.hasProblem()) && w.updatePlace().has(m.X, m.Y):
+		return w.actOnUpdate()
 	case m.Y == buttonRow:
 		w.newProject()
 	case onCard:

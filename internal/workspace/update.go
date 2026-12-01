@@ -6,6 +6,7 @@ import (
 	"time"
 
 	tea "charm.land/bubbletea/v2"
+	"github.com/charmbracelet/x/ansi"
 
 	"github.com/discorgento/ouija/internal/termsafe"
 	"github.com/discorgento/ouija/internal/update"
@@ -14,6 +15,8 @@ import (
 const (
 	// maxChanges is how many changes of a new version the question lists.
 	maxChanges = 4
+	// maxReason is how many lines the reason of a failed update takes.
+	maxReason = 5
 	// lookAtClock is the longest wait before the clock is looked at again for a
 	// check that is due. A timer stands still while the machine sleeps: one long
 	// wait would come due as much later.
@@ -26,8 +29,9 @@ type updateMsg struct {
 	next   time.Duration
 }
 
-// checkDueMsg says that it may be time to look again.
-type checkDueMsg struct{}
+// checkDueMsg says that it may be time to look again. Each look starts a wait
+// of its own, and seq tells the one in force.
+type checkDueMsg struct{ seq int }
 
 // checkUpdate looks for a new release, off the screen's way.
 func (w *workspace) checkUpdate() tea.Cmd {
@@ -52,17 +56,23 @@ func (w *workspace) noteUpdate(msg updateMsg) tea.Cmd {
 		w.newer = s
 	}
 	w.checkAt = time.Now().Round(0).Add(msg.next) // by the wall clock
+	w.checkSeq++
 	return w.awaitCheck()
 }
 
 // awaitCheck waits for the next look to be due, or for part of the wait.
 func (w *workspace) awaitCheck() tea.Cmd {
 	wait := min(max(time.Until(w.checkAt), 0), lookAtClock)
-	return tea.Tick(wait, func(time.Time) tea.Msg { return checkDueMsg{} })
+	seq := w.checkSeq
+	return tea.Tick(wait, func(time.Time) tea.Msg { return checkDueMsg{seq} })
 }
 
-// checkIfDue looks for a new release if it is time to, and else waits on.
-func (w *workspace) checkIfDue() tea.Cmd {
+// checkIfDue looks for a new release if it is time to, and else waits on. A
+// wait that another has replaced ends here.
+func (w *workspace) checkIfDue(seq int) tea.Cmd {
+	if seq != w.checkSeq {
+		return nil
+	}
 	if time.Now().Before(w.checkAt) {
 		return w.awaitCheck()
 	}
@@ -73,12 +83,50 @@ func (w *workspace) checkIfDue() tea.Cmd {
 // version in.
 func (w *workspace) canApply() bool { return w.restartable && w.newer.Installed }
 
+// hasProblem reports whether there is a version that could not be installed.
+func (w *workspace) hasProblem() bool { return !w.newer.Installed && w.newer.Problem != "" }
+
+// actOnUpdate does what the card of a new version offers: restarting into it, or
+// telling why it is not installed.
+func (w *workspace) actOnUpdate() tea.Cmd {
+	if w.hasProblem() {
+		w.explain()
+		return nil
+	}
+	return w.askRestart()
+}
+
+// explain says why a version could not be installed, and offers to try again.
+func (w *workspace) explain() {
+	width := dialogWidth - 6
+	// The reason may quote another program.
+	reason := strings.Split(ansi.Wrap(cleanLine(w.newer.Problem), width, ""), "\n")
+	if len(reason) > maxReason {
+		reason = append(reason[:maxReason-1], "…")
+	}
+	w.dialog = &dialog{
+		title:    "ouija " + w.newer.Version + " was not installed",
+		body:     append(reason, "", "ouija update tries by hand and tells it all."),
+		action:   "Try again",
+		onAction: true,
+		safe:     true,
+		act:      w.checkUpdate,
+	}
+}
+
+// cleanLine is s on one line, fit to be shown.
+func cleanLine(s string) string { return strings.Join(strings.Fields(termsafe.Clean(s)), " ") }
+
 // updateNote is what to tell about a newer version, or "".
 func (w *workspace) updateNote() string {
 	var what string
 	switch {
 	case w.newer.Version == "":
 		return ""
+	case w.hasProblem() && w.typing:
+		what = " failed: ctrl+q u"
+	case w.hasProblem():
+		what = " failed: press u"
 	case !w.newer.Installed:
 		what = " out: ouija update"
 	case !w.restartable:

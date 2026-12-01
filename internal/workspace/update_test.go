@@ -60,12 +60,16 @@ func TestWorkspaceLooksAgainByTheClock(t *testing.T) {
 	w.Update(updateMsg{next: time.Hour})
 
 	// Not due: the wait goes on, without a look.
-	if cmd := w.checkIfDue(); cmd == nil || looks != 0 {
+	if cmd := w.checkIfDue(w.checkSeq); cmd == nil || looks != 0 {
 		t.Fatalf("before its time: cmd %v, %d looks", cmd != nil, looks)
 	}
 	// The clock passed the time, as after a sleep, however the timers stood.
 	w.checkAt = time.Now().Round(0).Add(-time.Second)
-	_, cmd := w.Update(checkDueMsg{})
+	// A wait that another replaced starts nothing.
+	if _, cmd := w.Update(checkDueMsg{w.checkSeq - 1}); cmd != nil {
+		t.Fatal("an old wait went on")
+	}
+	_, cmd := w.Update(checkDueMsg{w.checkSeq})
 	if cmd == nil {
 		t.Fatal("the due look did not start")
 	}
@@ -206,5 +210,44 @@ func TestBusyWarning(t *testing.T) {
 	terms[0].state, terms[1].state = stateWorking, stateWaiting
 	if got := busyWarning(terms); !strings.Contains(got, "2 agents are busy") {
 		t.Errorf("two busy: %q", got)
+	}
+}
+
+func TestWorkspaceSaysWhyAnUpdateFailed(t *testing.T) {
+	w, _ := testWorkspace()
+	w.restartable = true
+	looks := 0
+	w.check = func() (update.Status, time.Duration) { looks++; return update.Status{}, time.Hour }
+	why := "provenance check failed, not installed: exit status 1: \x1b[2Jno attestation was found for the archive that was downloaded"
+	w.Update(updateMsg{update.Status{Version: "9.0.0", Problem: why}, time.Hour})
+	shows(t, w, "Update failed", "u shows why")
+
+	if press(w, keyU) || w.dialog == nil || w.restarting {
+		t.Fatal("u did not explain")
+	}
+	shows(t, w, "ouija 9.0.0 was not installed", "provenance check failed", "downloaded", "Try again")
+	press(w, keyEsc)
+
+	if clickOn(t, w, "Update failed", 0) || w.dialog == nil {
+		t.Fatal("a click on the card did not explain")
+	}
+	_, cmd := w.Update(keyEnter) // Try again is the selected button
+	if cmd == nil {
+		t.Fatal("nothing was tried")
+	}
+	if _, ok := cmd().(updateMsg); !ok || looks != 1 {
+		t.Fatalf("looks = %d; want one more", looks)
+	}
+
+	// A short sidebar and a terminal say it in a line.
+	resize(w, updateCardFrom-1)
+	shows(t, w, "9.0.0 failed: press u")
+	w.newProject()
+	shows(t, w, "9.0.0 failed: ctrl+q u")
+
+	// Once a later look installs it, the problem is gone.
+	w.Update(installed)
+	if w.hasProblem() {
+		t.Error("the problem stayed")
 	}
 }
