@@ -210,8 +210,7 @@ func TestPaneLocation(t *testing.T) {
 			t.Fatalf("location = %q, %q", at, command)
 		}
 	}
-	// Only Linux follows the folder.
-	if runtime.GOOS == "linux" && at != dir {
+	if !sameDir(at, dir) {
 		t.Errorf("dir = %q, want %q", at, dir)
 	}
 	p.Close()

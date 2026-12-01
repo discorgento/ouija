@@ -154,8 +154,8 @@ func TestNoAgentComesBackToAnotherFolder(t *testing.T) {
 	}
 }
 
-// Where the folder of a terminal is not followed, as on macOS and Windows, an
-// agent that does not tell it is not started again: it could be anywhere.
+// An agent whose folder cannot be read, and that does not tell it, is not
+// started again: it could be anywhere.
 func TestNoAgentComesBackWithoutItsFolder(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "workspace.json")
 	w, opened := savedWorkspace(path, t.TempDir())

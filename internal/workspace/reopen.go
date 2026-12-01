@@ -5,7 +5,6 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
-	"runtime"
 	"strconv"
 	"time"
 
@@ -111,8 +110,8 @@ func (w *workspace) noteSessions(atOnce bool) {
 		}
 		if a, folder, ok := claudeSession(w.claude, pid); ok {
 			t.record = a
-			// Where the folder is not followed, the record says it.
-			if runtime.GOOS != "linux" && filepath.IsAbs(folder) {
+			// Where the process's folder could not be read, the record says it.
+			if !t.located && filepath.IsAbs(folder) {
 				t.dir, t.located = folder, true
 			}
 		}

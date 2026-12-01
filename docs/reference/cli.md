@@ -60,10 +60,11 @@ does.
   cancels, and `←` / `→` then `Enter` choose a button (Cancel is the selected
   one). Deleting a project does not touch your files.
 
-Folders are followed on Linux only; elsewhere projects keep the starting folder.
-Commands, and so agents, are also followed on macOS and Windows, untried with
-real agents there; on Windows, which has no foreground command, an agent left in
-the background is listed too. On other systems no agent is listed.
+Folders, commands, and so agents, are followed on Linux, macOS and Windows,
+untried with real agents on the last two. A terminal's folder is that of the
+agent it runs, or else of its shell. On Windows, which has no foreground command,
+an agent left in the background is listed too. On other systems no folder is
+followed and no agent is listed.
 
 | Where | Key | Mouse | Action |
 |---|---|---|---|

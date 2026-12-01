@@ -50,10 +50,10 @@ type process struct {
 	name        string
 }
 
-// underShell names what runs under a shell: the nearest process below it that is
-// an agent, or else the first one the shell started. It is empty for a shell
+// underShell finds what runs under a shell: the nearest process below it that is
+// an agent, or else the first one the shell started. It is 0 and "" for a shell
 // that runs nothing.
-func underShell(all []process, shell uint32, args func(process) []string) (command string) {
+func underShell(all []process, shell uint32, args func(process) []string) (pid uint32, command string) {
 	seen := map[uint32]bool{shell: true} // a reused number may close a circle
 	for next := []uint32{shell}; len(next) > 0; next = next[1:] {
 		for _, p := range all {
@@ -64,12 +64,12 @@ func underShell(all []process, shell uint32, args func(process) []string) (comma
 			next = append(next, p.pid)
 			name := commandName(p.name, args(p))
 			if slices.Contains(agentNames, name) {
-				return name
+				return p.pid, name
 			}
 			if command == "" {
-				command = name
+				pid, command = p.pid, name
 			}
 		}
 	}
-	return command
+	return pid, command
 }

@@ -3,29 +3,41 @@ package workspace
 import (
 	"bytes"
 	"os"
+	"slices"
 	"strconv"
 	"strings"
 )
 
-// Location returns the directory the pane's program is in and the name of the
-// command it runs in the foreground, if it is not the program itself. Both come
-// from /proc, and are empty once the program has ended.
+// Location returns the name of the command the pane runs in the foreground, if
+// it is not the program itself, and a folder: the command's when it is an agent,
+// which need not be where the program is, or else the program's. Both come from
+// /proc, and are empty once the program has ended.
 func (p *Pane) Location() (dir, command string) {
 	if p.Exited() {
 		return "", ""
 	}
-	dir, _ = os.Readlink("/proc/" + strconv.Itoa(p.cmd.Process.Pid) + "/cwd")
+	shell := p.cmd.Process.Pid
 	front := p.Foreground()
 	if front <= 0 {
-		return dir, ""
+		return folderOf(shell), ""
 	}
 	proc := "/proc/" + strconv.Itoa(front)
 	name, err := os.ReadFile(proc + "/comm")
 	if err != nil {
-		return dir, ""
+		return folderOf(shell), ""
 	}
 	args, _ := os.ReadFile(proc + "/cmdline")
-	return dir, programName(strings.TrimSpace(string(name)), string(args))
+	command = programName(strings.TrimSpace(string(name)), string(args))
+	if slices.Contains(agentNames, command) {
+		return folderOf(front), command
+	}
+	return folderOf(shell), command
+}
+
+// folderOf is the current folder of a process, or "" when it cannot be read.
+func folderOf(pid int) string {
+	dir, _ := os.Readlink("/proc/" + strconv.Itoa(pid) + "/cwd")
+	return dir
 }
 
 // Foreground is the process the pane runs in the foreground, or 0 when it is the

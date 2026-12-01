@@ -56,9 +56,11 @@ func TestUnderShell(t *testing.T) {
 		}
 		return nil
 	}
-	for shell, want := range map[uint32]string{10: "codex", 20: "vim", 30: "", 40: "b"} {
-		if got := underShell(all, shell, args); got != want {
-			t.Errorf("under %d: %q, want %q", shell, got, want)
+	for shell, want := range map[uint32]process{
+		10: {pid: 12, name: "codex"}, 20: {pid: 21, name: "vim"}, 30: {}, 40: {pid: 41, name: "b"},
+	} {
+		if pid, got := underShell(all, shell, args); got != want.name || pid != want.pid {
+			t.Errorf("under %d: %d %q, want %d %q", shell, pid, got, want.pid, want.name)
 		}
 	}
 }
