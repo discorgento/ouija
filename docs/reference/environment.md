@@ -15,11 +15,11 @@ below only tune behaviour.
 | `OUIJA_LOG_LEVEL` | engine | Log verbosity: `debug`, `info` (default), `warn`, `error` |
 | `OUIJA_NO_ANIMATION` | chat, CLI | Any value turns off the animations (the intro, the flowing colors, the shimmer) for a still screen |
 | `OUIJA_THEME` | chat, CLI | Color theme for this run (`ouija`, `catppuccin`, `dracula`, `mono`); overrides the config's `theme` |
-| `OUIJA_UPDATE` | workspace, `ouija doctor` | `auto`, `notify` or `off`: what to do about a new release in this run; overrides the config's `update` |
-| `CI` | workspace | Any value: the workspace does not look for new releases |
+| `OUIJA_UPDATE` | workspace, chat, totems, `ouija doctor` | `auto`, `notify` or `off`: what to do about a new release in this run; overrides the config's `update` |
+| `CI` | workspace, chat, totems | Any value: ouija does not look for new releases on its own |
 | `GH_TOKEN` / `GITHUB_TOKEN` | updates | With the GitHub CLI installed, a token it can verify a release's build provenance with |
 | `OUIJA_SANDBOX_POLICY` | bash sandbox | Internal: ouija sets it for the sandboxed child process it starts, which removes it before the shell starts. Do not set it |
-| `XDG_CACHE_HOME` | chat TUI, model lists, bash sandbox | The user cache dir: conversations (`ouija/sessions/`), the `/debug` log (`ouija/chat-debug.log`, mode `0600`), the model list cache (`ouija/models/`) and the bash sandbox's private build cache (`ouija/sandbox/`). Default `~/.cache`. Linux and other Unix only: macOS always uses `~/Library/Caches` and Windows `%LocalAppData%`, ignoring the variable |
+| `XDG_CACHE_HOME` | chat TUI, model lists, bash sandbox | The user cache dir: conversations (`ouija/sessions/`), the `/debug` log (`ouija/chat-debug.log`, mode `0600`), the model list cache (`ouija/models/`), the last look for a release (`ouija/update.json`) and the bash sandbox's private build cache (`ouija/sandbox/`). Default `~/.cache`. Linux and other Unix only: macOS always uses `~/Library/Caches` and Windows `%LocalAppData%`, ignoring the variable |
 | `XDG_CONFIG_HOME` | config discovery, `ouija mcp install` | Where the global config lives: `$XDG_CONFIG_HOME/ouija/config.json` (default `~/.config`). A relative value is ignored: ouija then runs with no global config and trusts nothing. Linux and other Unix only: macOS always uses `~/Library/Application Support` and Windows `%AppData%`, ignoring the variable. The exception is `ouija mcp install`, which uses it on every OS to find OpenCode's config (default `~/.config/opencode/`) |
 | `XDG_STATE_HOME` | workspace | Where the projects are saved: `$XDG_STATE_HOME/ouija/workspace.json`, on every OS (default `~/.local/state`; a relative value is ignored) |
 | `EDITOR` | chat TUI | Editor that the **Edit** approval option opens (default `vi`; `notepad` on Windows) |

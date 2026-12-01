@@ -170,6 +170,9 @@ ouija update --check   # only say whether there is one
 ouija update --rollback   # put back the version the last update replaced
 ```
 
+`ouija chat` and the totems install nothing on their own: run at a terminal, they
+end by saying that a newer release is out, looking at most once a day.
+
 ### Go back to an earlier version
 
 An update keeps the binaries it replaces beside the new ones, as

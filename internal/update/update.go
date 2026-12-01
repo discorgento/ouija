@@ -80,6 +80,7 @@ type Updater struct {
 	current    string // the running version
 	release    bool   // the running binary is one a release published
 	executable string // where it is, links resolved
+	cache      string // where Notice remembers what it saw
 	system     string // its GOOS
 	arch       string // its GOARCH
 	api        string
@@ -103,6 +104,7 @@ func New() *Updater {
 		current:    version.Version,
 		release:    version.Release == "true",
 		executable: exe,
+		cache:      noticeCache(),
 		system:     runtime.GOOS,
 		arch:       runtime.GOARCH,
 		api:        apiURL,

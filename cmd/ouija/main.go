@@ -26,6 +26,7 @@ import (
 	"github.com/discorgento/ouija/internal/mcp"
 	"github.com/discorgento/ouija/internal/progress"
 	"github.com/discorgento/ouija/internal/termsafe"
+	"github.com/discorgento/ouija/internal/update"
 	"github.com/discorgento/ouija/internal/version"
 	"github.com/discorgento/ouija/internal/workspace"
 	"github.com/discorgento/ouija/registry"
@@ -220,7 +221,19 @@ func run(args []string, stdout, stderr io.Writer) int {
 		cost = fmt.Sprintf(" · $%.2f", usd)
 	}
 	fmt.Fprintf(stderr, "\n[ouija] %s · %s · %d tokens · %d steps%s\n", out.Config.Provider, out.Config.Model, tokens, steps, cost)
+	tellAboutUpdate(stderr)
 	return 0
+}
+
+// tellAboutUpdate ends a command by telling someone at a terminal that a newer
+// release is out.
+func tellAboutUpdate(stderr io.Writer) {
+	if !progress.Enabled(stderr) {
+		return // a script reads this, or nobody does
+	}
+	if note := update.New().Notice(context.Background()); note != "" {
+		fmt.Fprintf(stderr, "[ouija] %s\n", note)
+	}
 }
 
 // runCommand runs a subcommand and maps a failure to exit code 1, a usage
@@ -291,6 +304,7 @@ func cmdChat(args []string, stderr io.Writer) int {
 	// The whole session's span tree (each turn was also shown in the chat).
 	app.FinishTrace(eng.Tracer(), stderr, *traceFile)
 	eng.Close()
+	tellAboutUpdate(stderr)
 	return 0
 }
 
