@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.11.0](https://github.com/discorgento/ouija/compare/v0.10.1...v0.11.0) (2026-12-01)
+
+
+### Features
+
+* **workspace:** drag to reorder tabs and projects, and to copy text ([#55](https://github.com/discorgento/ouija/issues/55)) ([0686f23](https://github.com/discorgento/ouija/commit/0686f232d75253231d7f577ac2c170319ba349dc))
+
 ## [0.10.1](https://github.com/discorgento/ouija/compare/v0.10.0...v0.10.1) (2026-12-01)
 
 
