@@ -13,8 +13,11 @@ import (
 // frontFake is a fake terminal that tells the process in its foreground.
 type frontFake struct {
 	terminalFake
-	pid int
+	pid  int
+	line string // where the cursor is
 }
+
+func (p *frontFake) Line() string { return p.line }
 
 func (p *frontFake) Foreground() int { return p.pid }
 
@@ -29,6 +32,7 @@ func savedWorkspace(path, claude string) (*workspace, *[]*frontFake) {
 		return p
 	})
 	w.statePath, w.claude = path, claude
+	w.home = filepath.Dir(path) // not the real one, with its records
 	return w, opened
 }
 
@@ -174,6 +178,121 @@ func TestNoAgentComesBackWithoutItsFolder(t *testing.T) {
 	}
 }
 
+// A second account, started by an alias, comes back by that name and in its own
+// conversation. With no name to open it by, it is left alone.
+func TestClaudeComesBackByTheNameItWasStartedWith(t *testing.T) {
+	root, claude := t.TempDir(), t.TempDir()
+	path := filepath.Join(root, "workspace.json")
+	second := filepath.Join(root, ".claude2")
+	for _, r := range []struct{ dir, pid, id string }{
+		{claude, "100", "aaaa-1111"}, {second, "101", "bbbb-2222"}, {second, "102", "cccc-3333"},
+	} {
+		write(t, filepath.Join(r.dir, "sessions", r.pid+".json"), `{"sessionId":"`+r.id+`","cwd":"/x"}`)
+		write(t, filepath.Join(r.dir, "projects", "-x", r.id+".jsonl"), "{}")
+	}
+	w, opened := savedWorkspace(path, claude)
+	w.dir = root
+	w.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
+	run := func(i int, line string) {
+		(*opened)[i].line = line
+		press(w, keyEnter)
+		(*opened)[i].command = "claude"
+		w.View()
+		press(w, keyCtrlQ)
+	}
+	press(w, keyEnter)
+	run(0, "~/x $ claude")
+	press(w, keyS)
+	run(1, "➜  claude-notes git:(main) claude2 --model claude-opus")
+	press(w, keyS)
+	run(2, "~/x $ cc")
+	w.close()
+
+	w, opened = savedWorkspace(path, claude)
+	w.restore()
+	w.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
+	var typed []string
+	for _, p := range *opened {
+		typed = append(typed, p.pastes...)
+	}
+	const second2 = "claude2 --resume bbbb-2222"
+	want := []string{"claude --resume aaaa-1111", second2}
+	if !slices.Equal(typed, want) {
+		t.Fatalf("typed %q", typed)
+	}
+	// The name stays through another run.
+	for _, p := range *opened {
+		p.command = "claude"
+	}
+	w.View()
+	w.close()
+	w, opened = savedWorkspace(path, claude)
+	w.restore()
+	w.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
+	if len(*opened) != 2 || !slices.Equal((*opened)[1].pastes, []string{second2}) {
+		t.Errorf("%d came back", len(*opened))
+	}
+}
+
+func TestLauncherIn(t *testing.T) {
+	for _, c := range []struct{ line, agent, want string }{
+		{"$ claude", "claude", "claude"},
+		{"~/shop ❯ claude2", "claude", "claude2"},
+		{"user - ~ % claude-personal -c", "claude", "claude-personal"},
+		{"on claude-fix ❯ claude", "claude", "claude"},
+		{"$ claude2 --model claude-opus", "claude", "claude2"},
+		{"$ codex2 -m codex-mini", "codex", "codex2"},
+		{"$ opencode_work", "opencode", "opencode_work"},
+		{"$ meuclaude", "claude", "meuclaude"},
+		{"~/shop ❯ meu-claude -c", "claude", "meu-claude"},
+		{"$ work_codex", "codex", "work_codex"},
+		{"$ cc --claude", "claude", ""},
+		{"$ claude2", "codex", ""},
+		{"➜  claude-notes git:(main) vim x", "claude", "claude-notes"}, // typed back, it is not found
+		{"~/claude $ cc", "claude", ""},
+		{"$ claude;reboot", "claude", ""},
+		{"", "claude", ""},
+	} {
+		if got := launcherIn(c.line, c.agent); got != c.want {
+			t.Errorf("launcherIn(%q, %q) = %q, want %q", c.line, c.agent, got, c.want)
+		}
+	}
+}
+
+// Another name of any agent is what it comes back by.
+func TestAgentsComeBackByTheNameTheyWereStartedWith(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "workspace.json")
+	w, opened := savedWorkspace(path, t.TempDir())
+	w.dir = t.TempDir()
+	w.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
+	press(w, keyEnter)
+	(*opened)[0].line = "$ codex2"
+	press(w, keyEnter)
+	(*opened)[0].command = "codex"
+	w.View()
+	press(w, keyCtrlQ, keyS)
+	(*opened)[1].line = "$ OPENAI_API_KEY=secret opencode-work"
+	press(w, keyEnter)
+	(*opened)[1].command = "opencode"
+	w.View()
+	w.close()
+	if data, err := os.ReadFile(path); err != nil || strings.Contains(string(data), "secret") {
+		t.Fatalf("the saved file: %v\n%s", err, data)
+	}
+
+	w, opened = savedWorkspace(path, t.TempDir())
+	w.restore()
+	w.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
+	var typed []string
+	for _, p := range *opened {
+		typed = append(typed, p.pastes...)
+	}
+	want := []string{"codex2 resume --last", "opencode-work --continue"}
+	if !slices.Equal(typed, want) {
+		t.Fatalf("typed %q", typed)
+	}
+}
+
 // The saved file only chooses among the known commands.
 func TestOnlyKnownCommandsAreTyped(t *testing.T) {
 	for _, c := range []struct {
@@ -186,6 +305,16 @@ func TestOnlyKnownCommandsAreTyped(t *testing.T) {
 		{savedAgent{Name: "claude", Session: "x; rm -rf /"}, "claude --continue"},
 		{savedAgent{Name: "claude", Session: "--dangerously-skip-permissions"}, "claude --continue"},
 		{savedAgent{Name: "opencode", Session: "x; rm -rf /"}, "opencode --continue"},
+		{savedAgent{Name: "claude", Alias: "claude2"}, "claude2 --continue"},
+		{savedAgent{Name: "claude", Alias: "claude2", Fresh: true}, "claude2"},
+		{savedAgent{Name: "claude", Alias: "meu-claude"}, "meu-claude --continue"},
+		{savedAgent{Name: "claude", Alias: "-claude"}, "claude --continue"},
+		{savedAgent{Name: "claude", Alias: "./claude"}, "claude --continue"},
+		{savedAgent{Name: "claude", Alias: "claude; rm -rf /"}, "claude --continue"},
+		{savedAgent{Name: "claude", Alias: "rm"}, "claude --continue"},
+		{savedAgent{Name: "codex", Alias: "claude2"}, "codex resume --last"},
+		{savedAgent{Name: "codex", Alias: "codex2"}, "codex2 resume --last"},
+		{savedAgent{Name: "rm", Alias: "rm2"}, ""},
 		{savedAgent{Name: "gemini"}, "gemini --resume latest"},
 		{savedAgent{Name: "amp"}, "amp"},
 	} {

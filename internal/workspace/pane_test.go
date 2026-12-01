@@ -158,6 +158,21 @@ func TestPaneSurvivesATinyTerminal(t *testing.T) {
 	p.Render()
 }
 
+func TestPaneTellsTheLineOfTheCursor(t *testing.T) {
+	const command = " claude2 --dangerously-skip-permissions"
+	for _, line := range []string{
+		"$ claude2",
+		"$ " + strings.Repeat("x", 60) + command, // goes on over a second row
+		"$ " + strings.Repeat("x", 69) + command, // a space ends the first one
+	} {
+		p := startPane(t, "sh", "-c", `printf 'before\n%s' "$0"; sleep 30`, line)
+		waitScreen(t, p, contains(line[len(line)-4:]))
+		if got := p.Line(); got != line {
+			t.Errorf("line = %q, want %q", got, line)
+		}
+	}
+}
+
 // The parser behind the emulator ends a string sequence at the byte 0x9C even
 // inside a UTF-8 character ("✳" is E2 9C B3), and prints what follows.
 func TestPaneDoesNotPrintTitles(t *testing.T) {

@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"strconv"
+	"strings"
 	"time"
 
 	tea "charm.land/bubbletea/v2"
@@ -15,8 +16,8 @@ import (
 const sessionEvery = 2 * time.Second
 
 // reopenCommands start each agent where it was left, as far as it can: those
-// with no way known to resume just start. Only what is here is ever typed into a
-// terminal, whatever the saved file says.
+// with no way known to resume just start. Only what is here, under a name that
+// isCalled allows, is ever typed into a terminal, whatever the saved file says.
 var reopenCommands = map[string]string{
 	"claude":       "claude --continue",
 	"opencode":     "opencode --continue",
@@ -34,9 +35,36 @@ var reopenCommands = map[string]string{
 // command line.
 var sessionID = regexp.MustCompile(`^[0-9A-Za-z][0-9A-Za-z-]{0,63}$`)
 
+// namePart is what may be around an agent's name in another name of it.
+var namePart = regexp.MustCompile(`^[0-9A-Za-z_-]{0,32}$`)
+
+// isCalled reports whether word may be what the agent is called: its name, or
+// one that holds it, such as an alias for a second account. It goes into a
+// command line.
+func isCalled(word, agent string) bool {
+	before, after, ok := strings.Cut(word, agent)
+	return ok && !strings.HasPrefix(word, "-") && namePart.MatchString(before) && namePart.MatchString(after)
+}
+
+// launcherIn is the name on a shell's line that starts the agent, or "": the
+// last such word before its flags, as what comes before it is the prompt's.
+func launcherIn(line, agent string) (name string) {
+	for _, word := range strings.Fields(line) {
+		if name != "" && strings.HasPrefix(word, "-") {
+			break
+		}
+		if isCalled(word, agent) {
+			name = word
+		}
+	}
+	return name
+}
+
 // savedAgent is an agent that ran in a terminal, to be started again.
 type savedAgent struct {
 	Name string `json:"name,omitempty"`
+	// Alias is the other name it was started with.
+	Alias string `json:"alias,omitempty"`
 	// Session names its conversation, where the agent tells.
 	Session string `json:"session,omitempty"`
 	// Fresh says that nothing had been said yet: there is nothing to resume.
@@ -49,10 +77,14 @@ func (a savedAgent) command() string {
 	if a.Name == "claude" {
 		switch {
 		case a.Fresh:
-			return "claude"
+			command = a.Name
 		case sessionID.MatchString(a.Session):
-			return "claude --resume " + a.Session
+			command = a.Name + " --resume " + a.Session
 		}
+	}
+	// Every command starts with the agent's name.
+	if command != "" && isCalled(a.Alias, a.Name) {
+		command = a.Alias + strings.TrimPrefix(command, a.Name)
 	}
 	return command
 }
@@ -95,6 +127,31 @@ func claudeSession(dir string, pid int) (a savedAgent, folder string, ok bool) {
 	return a, record.Cwd, true
 }
 
+// session is claudeSession looked for in every folder Claude Code may keep its
+// records in: the usual one and those in the home folder named like it, as for a
+// second account. The latest record wins; other says that it is not in the usual
+// folder.
+func (w *workspace) session(pid int) (a savedAgent, folder string, other, ok bool) {
+	dirs := []string{w.claude}
+	entries, _ := os.ReadDir(w.home)
+	for _, e := range entries {
+		if dir := filepath.Join(w.home, e.Name()); strings.HasPrefix(e.Name(), ".claude") && dir != w.claude {
+			dirs = append(dirs, dir)
+		}
+	}
+	var latest time.Time
+	for i, dir := range dirs {
+		info, err := os.Stat(filepath.Join(dir, "sessions", strconv.Itoa(pid)+".json"))
+		if err != nil || ok && !info.ModTime().After(latest) {
+			continue
+		}
+		if found, at, read := claudeSession(dir, pid); read {
+			a, folder, other, ok, latest = found, at, i > 0, true, info.ModTime()
+		}
+	}
+	return a, folder, other, ok
+}
+
 // noteSessions notes which conversation each agent that tells is in; at once, or
 // else for those not read lately.
 func (w *workspace) noteSessions(atOnce bool) {
@@ -108,8 +165,8 @@ func (w *workspace) noteSessions(atOnce bool) {
 		if pid <= 0 {
 			continue
 		}
-		if a, folder, ok := claudeSession(w.claude, pid); ok {
-			t.record = a
+		if a, folder, other, ok := w.session(pid); ok {
+			t.record, t.otherAccount = a, other
 			// Where the process's folder could not be read, the record says it.
 			if !t.located && filepath.IsAbs(folder) {
 				t.dir, t.located = folder, true
@@ -126,10 +183,19 @@ func agentOf(t *terminal) savedAgent {
 		return *t.reopen
 	case !isAgent(t) || !t.located: // started elsewhere, it would resume another's work
 		return savedAgent{}
-	case t.record.Name == t.command:
-		return t.record
 	}
-	return savedAgent{Name: t.command}
+	a := savedAgent{Name: t.command}
+	if t.record.Name == t.command {
+		a = t.record
+	}
+	// With no name to open another account by, "claude" would open the usual one.
+	if t.launcher == "" && t.otherAccount {
+		return savedAgent{}
+	}
+	if a.Alias = t.launcher; a.Alias == a.Name {
+		a.Alias = ""
+	}
+	return a
 }
 
 // reopen starts again the agents of the terminals restored with one, in sight or
@@ -144,8 +210,9 @@ func (w *workspace) reopen() {
 					continue
 				}
 				w.open(term, boxes[i])
+				term.entered = term.reopen.command() // how it is started this time
 				// The shell reads it once it is ready.
-				term.pane.Paste(term.reopen.command())
+				term.pane.Paste(term.entered)
 				term.pane.SendKey(tea.KeyPressMsg{Code: tea.KeyEnter})
 			}
 		}

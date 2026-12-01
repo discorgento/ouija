@@ -162,6 +162,17 @@ on and **starts every agent again**, in sight or not, resuming its conversation:
 | `crush` | `crush --continue` |
 | `amp` | `amp`, with no conversation |
 
+If you start an agent by another name, such as a `claude2` or `codex2` alias for
+a second account, ouija starts it again by that name. It reads the name from the
+line you enter in the shell, and only keeps one that contains the agent's own,
+such as `claude-work` or `mycodex`; an alias such as `cc` is not recognized.
+The program that runs must still carry the agent's name: a script or link that
+keeps another one is not seen as an agent.
+
+For `claude`, ouija looks for the conversation in `~/.claude` and in the other
+folders of your home named `.claude…`. A second account kept elsewhere resumes
+its latest conversation instead.
+
 An agent you quit before closing ouija is not started again. Flags you started it
 with are not kept. Except for `claude`, two terminals of one agent in the same
 folder resume the same, latest, conversation. The commands for agents other than

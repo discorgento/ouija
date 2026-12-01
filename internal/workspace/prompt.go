@@ -22,6 +22,36 @@ type promptPane interface {
 	Prompt() string
 }
 
+// linePane is a pane that can tell what is on the line of its cursor.
+type linePane interface {
+	Line() string
+}
+
+// Line is the line the cursor is on, up to the cursor: what follows it, such as
+// a suggestion or the right side of a shell's prompt, was not entered. A long
+// one starts on the rows above, each filled to the edge, or to one short of it
+// where a space ends the row.
+func (p *Pane) Line() string {
+	screen, at, width := p.Screen(), p.emu.CursorPosition(), p.emu.Width()
+	if p.Exited() || at.Y < 0 || at.Y >= len(screen) {
+		return ""
+	}
+	line := ansi.Truncate(screen[at.Y], max(at.X, 0), "")
+	for y := at.Y - 1; y >= 0; y-- {
+		// The screen pads its rows with spaces: they do not fill one.
+		above := strings.TrimRight(screen[y], " ")
+		switch n := ansi.StringWidth(above); {
+		case n >= width:
+			line = above + line
+		case n == width-1:
+			line = above + " " + line
+		default:
+			return line
+		}
+	}
+	return line
+}
+
 // Prompt is the message being written on the screen, up to the cursor, or "" for
 // a program that hides its cursor.
 func (p *Pane) Prompt() string {

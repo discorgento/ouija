@@ -30,6 +30,10 @@ type terminal struct {
 	command string // what it runs in the foreground
 	pane    paneView
 
+	entered      string // the line last given to the shell; never saved
+	launcher     string // the name on it that started the agent it runs
+	otherAccount bool   // that agent keeps its records outside the usual folder
+
 	state state     // what the agent it runs is doing
 	next  state     // seen since then, and not shown yet; see observe
 	since time.Time // zero while there is none
@@ -727,6 +731,8 @@ func (w *workspace) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 					shown = p.Prompt() // before the key takes it away
 				}
 				t.typed(msg, shown)
+			} else if p, ok := t.pane.(linePane); ok && t.command == "" && msg.Keystroke() == "enter" {
+				t.entered = p.Line() // before the shell takes it
 			}
 			w.focused().pane.SendKey(msg)
 		}
@@ -1038,7 +1044,10 @@ func (w *workspace) locate() {
 		dir, command := l.Location()
 		if command != t.command {
 			t.forget()
-			t.located = false
+			t.located, t.otherAccount = false, false
+			if slices.Contains(agentNames, command) {
+				t.launcher = launcherIn(t.entered, command)
+			}
 		}
 		if dir != "" {
 			t.dir, t.located = dir, true // an ended terminal keeps its last one
