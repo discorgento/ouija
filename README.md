@@ -64,9 +64,11 @@ Install with the command above, then:
 ouija
 ```
 
-1. Choose **+ New project**: a terminal opens with your shell.
-2. `cd` into the project's folder.
-3. Run your agent: `claude`, `codex`, `opencode`…
+1. Click an agent on the welcome screen (the ones found on your `PATH`), and it
+   starts in the folder you ran `ouija` from. Or choose **+ New project** for a
+   plain shell.
+2. For another folder, `cd` into it first, then run your agent: `claude`,
+   `codex`, `opencode`…
 
 Open more with **+** (a tab), **split** (side by side) or another project. Press
 `Ctrl+Q` to leave a terminal for the menu, and `?` there for every key.

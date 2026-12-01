@@ -733,7 +733,7 @@ func (w *workspace) content() []string {
 	width := a.status.W
 	p := w.selected()
 	if p == nil {
-		welcome, _ := w.welcome()
+		welcome, _, _ := w.welcome()
 		copy(rows, welcome)
 		if w.collapsed && len(rows) > a.tabs.Y {
 			rows[a.tabs.Y] = w.expander()

@@ -79,6 +79,7 @@ followed and no agent is listed.
 | Menu | `x` | click a terminal's `×` | Close the focused terminal; a tab goes with its last one, and a project with its last tab |
 | Menu | | click a tab's `×` | Close the tab |
 | Menu | `n` | click `+ New project` | New project |
+| Menu | | click an agent on the welcome screen | New project that starts that agent |
 | Menu | `r` | | Rename the active tab |
 | Menu | `R` | | Rename the selected project |
 | Both | | right click a tab | Rename that tab, without switching to it |
