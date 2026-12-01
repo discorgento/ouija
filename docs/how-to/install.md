@@ -158,6 +158,9 @@ again after 15 minutes, waiting twice as long each time it fails again, up to
 four hours. A release whose files are not attached yet is passed over for the one
 before it.
 
+Installing an older release (`--version`) does not keep you on it: the next
+check updates it. To stay there, set the mode below to `notify` or `off`.
+
 To update now, or from a machine where only the chat or the totems are used:
 
 ```sh
