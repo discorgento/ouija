@@ -20,3 +20,8 @@ package version
 
 // Version is the ouija release version. Overridable with `-ldflags -X`.
 var Version = "0.9.1" // x-release-please-version
+
+// Release is "true" in the binaries a release publishes (`make dist` sets it
+// with `-ldflags -X`), the only ones that update themselves. The version alone
+// does not tell: a plain `go build` says the last release's.
+var Release = ""

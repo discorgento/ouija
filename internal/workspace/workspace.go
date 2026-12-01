@@ -15,6 +15,7 @@ import (
 
 	"github.com/discorgento/ouija/internal/termsafe"
 	"github.com/discorgento/ouija/internal/theme"
+	"github.com/discorgento/ouija/internal/update"
 )
 
 // branchAge is how long a project's branch is shown before it is read again.
@@ -184,6 +185,9 @@ type workspace struct {
 	saved     []byte // what the file holds
 	savedAt   time.Time
 	saveErr   error
+
+	check func() update.Status // looks for a new release; nil does not
+	newer update.Status        // what it found
 }
 
 func newWorkspace(shell []string, dir string, start startFunc) *workspace {
@@ -192,8 +196,11 @@ func newWorkspace(shell []string, dir string, start startFunc) *workspace {
 		changed: make(chan struct{}, 1), branches: map[string]branch{}}
 }
 
-// Init starts waiting for the terminals, and the welcome's animation.
-func (w *workspace) Init() tea.Cmd { return tea.Batch(w.waitForChange(), w.animate()) }
+// Init starts waiting for the terminals, the welcome's animation and the first
+// look for a new release.
+func (w *workspace) Init() tea.Cmd {
+	return tea.Batch(w.waitForChange(), w.animate(), w.checkUpdate())
+}
 
 func (w *workspace) waitForChange() tea.Cmd {
 	changed := w.changed
@@ -643,7 +650,7 @@ func (w *workspace) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		w.wake()
 	}
 	switch msg.(type) {
-	case animMsg, statusMsg, tea.MouseMotionMsg: // nothing to remember
+	case animMsg, statusMsg, updateMsg, checkDueMsg, tea.MouseMotionMsg: // nothing to remember
 	case redrawMsg:
 		if time.Since(w.savedAt) >= saveEvery {
 			w.savedAt = time.Now()
@@ -677,6 +684,10 @@ func (w *workspace) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	switch msg := msg.(type) {
 	case animMsg:
 		return w, w.step(msg)
+	case updateMsg:
+		return w, w.noteUpdate(msg.status)
+	case checkDueMsg:
+		return w, w.checkUpdate()
 	case tea.FocusMsg:
 		w.blurred = false
 	case tea.BlurMsg:

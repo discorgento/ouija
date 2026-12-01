@@ -21,7 +21,11 @@ VERSION  ?= $(shell git describe --tags --dirty 2>/dev/null)
 # prefix is stripped both for a git tag and for `VERSION=vX.Y.Z` passed on the
 # command line.
 VERSION_BARE = $(patsubst v%,%,$(VERSION))
-LDFLAGS   = $(if $(VERSION_BARE),-ldflags "-X github.com/discorgento/ouija/internal/version.Version=$(VERSION_BARE)")
+VERSION_PKG = github.com/discorgento/ouija/internal/version
+LDFLAGS   = $(if $(VERSION_BARE),-ldflags "-X $(VERSION_PKG).Version=$(VERSION_BARE)")
+# The published archives are also marked as release builds: only those update
+# themselves.
+DIST_LDFLAGS = -ldflags "-X $(VERSION_PKG).Release=true $(if $(VERSION_BARE),-X $(VERSION_PKG).Version=$(VERSION_BARE))"
 
 DIST      = dist
 # The version in the archive names: a downloaded archive says which it is.
@@ -64,8 +68,8 @@ dist: ## Cross-compile 5 targets → dist/ouija_<version>_<os>_<arch>.tar.gz (.z
 	  if [ "$$os" = windows ]; then ext=".exe"; fi; \
 	  out=$(DIST)/ouija_$(DIST_VERSION)_$${os}_$${arch}; mkdir -p $$out; \
 	  echo "→ $$os/$$arch"; \
-	  GOOS=$$os GOARCH=$$arch CGO_ENABLED=0 $(GO) build -trimpath $(LDFLAGS) -o $$out/ouija$$ext ./cmd/ouija; \
-	  GOOS=$$os GOARCH=$$arch CGO_ENABLED=0 $(GO) build -trimpath $(LDFLAGS) -o $$out/ouija-mcp$$ext ./cmd/ouija-mcp; \
+	  GOOS=$$os GOARCH=$$arch CGO_ENABLED=0 $(GO) build -trimpath $(DIST_LDFLAGS) -o $$out/ouija$$ext ./cmd/ouija; \
+	  GOOS=$$os GOARCH=$$arch CGO_ENABLED=0 $(GO) build -trimpath $(DIST_LDFLAGS) -o $$out/ouija-mcp$$ext ./cmd/ouija-mcp; \
 	done
 	@# Windows gets a .zip (Explorer opens it; .tar.gz needs a tool there).
 	@# zip, else Python's zipfile — not every machine has zip.

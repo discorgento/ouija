@@ -365,6 +365,9 @@ func (w *workspace) sidebar(width, height int) []string {
 		hide = paint(theme.Pink).Bold(true)
 	}
 	set(logoRow, line(ansi.Truncate(title, room, "…"), room, nil)+hide.Render(" « "))
+	if note := w.updateNote(); note != "" {
+		set(logoRow+1, "    "+paint(softGreen).Render(ansi.Truncate("↑ "+note, max(width-5, 0), "…")))
+	}
 
 	fg, bg := theme.Lavender, color.Color(highlight)
 	if w.cursor == 0 || w.hovered(Rect{0, buttonRow, width, 1}) {
@@ -866,6 +869,10 @@ func (w *workspace) status() string {
 		if w.focused().pane.Exited() {
 			keys = append([][2]string{{"○", "this terminal has ended"}}, keys...)
 		}
+	}
+	// A hidden sidebar cannot tell about a new version.
+	if note := w.updateNote(); note != "" && w.collapsed && w.saveErr == nil && !w.help && w.dialog == nil {
+		keys = append([][2]string{{"↑", note}}, keys...)
 	}
 	// Dark letters read on every one of these colors.
 	s := " " + w.pill(mode, theme.Surface, fill)

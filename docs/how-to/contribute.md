@@ -54,6 +54,7 @@ make help                     # every target
 | Area | Read first |
 |---|---|
 | The workspace (`internal/workspace`) | [Architecture](../explanation/architecture.md#workspace) |
+| Updates (`internal/update`) | [Architecture](../explanation/architecture.md#updates) |
 | Anything that gates tool execution | [Architecture](../explanation/architecture.md) — permission rules, protected paths, bash denylist |
 | The security model | [Security](../explanation/security.md) |
 | A new totem | [Adding a totem](add-totem.md) |
@@ -243,6 +244,11 @@ A release happens in four steps:
    cross-compiles with `make dist`. It then smoke-tests the archives (their checksums, and the
    binary's `version` against the tag), attests their provenance and attaches
    them to the release.
+
+Installed ouijas [update themselves](install.md#updates) from the latest stable
+release, so a published one reaches users within hours. `internal/update` depends
+on the names of the archives and of `SHA256SUMS`, and on the path of the release
+workflow: changing any of them strands the versions already installed.
 
 The workflow lives in `.github/workflows/release.yml`, and its config in
 `release-please-config.json` and `.release-please-manifest.json`.

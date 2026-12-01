@@ -1,0 +1,74 @@
+package commands
+
+import (
+	"bytes"
+	"context"
+	"errors"
+	"strings"
+	"testing"
+
+	"github.com/discorgento/ouija/internal/update"
+)
+
+type fakeUpdater struct {
+	current, disk, latest string
+	unmanaged             error
+	verified              bool
+	installed             int
+}
+
+func (f *fakeUpdater) Current() string                        { return f.current }
+func (f *fakeUpdater) Dir() string                            { return "/bin" }
+func (f *fakeUpdater) Managed() error                         { return f.unmanaged }
+func (f *fakeUpdater) OnDisk(context.Context) (string, error) { return f.disk, nil }
+func (f *fakeUpdater) Latest(context.Context) (update.Release, error) {
+	return update.Release{Version: f.latest}, nil
+}
+func (f *fakeUpdater) Install(context.Context, update.Release) (bool, error) {
+	f.installed++
+	return f.verified, nil
+}
+
+func TestRunUpdate(t *testing.T) {
+	local := errors.New("not a release build")
+	tests := []struct {
+		name     string
+		u        fakeUpdater
+		check    bool
+		want     []string
+		installs int
+		fails    bool
+	}{
+		{name: "installs", u: fakeUpdater{current: "1.0.0", disk: "1.0.0", latest: "1.1.0", verified: true},
+			want: []string{"1.0.0 → 1.1.0", "provenance verified", "start it again"}, installs: 1},
+		{name: "says when unverified", u: fakeUpdater{current: "1.0.0", disk: "1.0.0", latest: "1.1.0"},
+			want: []string{"NOT verified"}, installs: 1},
+		{name: "check only", u: fakeUpdater{current: "1.0.0", disk: "1.0.0", latest: "1.1.0"}, check: true,
+			want: []string{"1.1.0 is available"}},
+		{name: "up to date", u: fakeUpdater{current: "1.1.0", disk: "1.1.0", latest: "1.1.0"},
+			want: []string{"1.1.0 is up to date"}},
+		{name: "waiting for a restart", u: fakeUpdater{current: "1.0.0", disk: "1.1.0", latest: "1.1.0"},
+			want: []string{"still 1.0.0"}},
+		{name: "build from source", u: fakeUpdater{current: "1.0.0-dirty", latest: "1.1.0", unmanaged: local},
+			fails: true},
+		{name: "build from source, check", u: fakeUpdater{current: "1.0.0-dirty", latest: "1.1.0", unmanaged: local},
+			check: true, want: []string{"latest release: ouija 1.1.0", "not a release build"}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			var out bytes.Buffer
+			err := runUpdate(t.Context(), &tt.u, tt.check, &out)
+			if (err != nil) != tt.fails {
+				t.Fatalf("err = %v; failing %v wanted", err, tt.fails)
+			}
+			for _, want := range tt.want {
+				if !strings.Contains(out.String(), want) {
+					t.Errorf("output misses %q:\n%s", want, &out)
+				}
+			}
+			if tt.u.installed != tt.installs {
+				t.Errorf("installed %d times; want %d", tt.u.installed, tt.installs)
+			}
+		})
+	}
+}

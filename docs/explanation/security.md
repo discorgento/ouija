@@ -586,6 +586,14 @@ directories.
 Where the default sandbox cannot be enforced, bash runs unconfined, and ouija
 says so when the chat starts.
 
+An installed release [updates itself](../how-to/install.md#updates) by default,
+from this repository's latest GitHub release over HTTPS. With the GitHub CLI
+logged in, an archive the release workflow did not build from `main` is refused.
+Without it, only the checksum is checked, and it comes from the same release: who
+can change a release could then run code on every machine that updates, with no
+one asking. Set `"update": "notify"` or `"off"` to decide each time. Neither
+check protects against malicious code merged into `main`.
+
 ## Reporting a vulnerability
 
 See [SECURITY.md](../../SECURITY.md) to report privately through GitHub

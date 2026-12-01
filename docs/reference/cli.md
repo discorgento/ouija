@@ -118,6 +118,20 @@ ouija 1.2.3   # 0.0.0 for a build from source before the first release
 
 `ouija -v` / `ouija --version` are aliases.
 
+### `ouija update [--check]`
+
+Installs the latest stable release over the running ouija, `ouija-mcp` included,
+after checking it ([how](../how-to/install.md#updates)). An ouija that is open
+keeps its version until it is started again.
+
+| Flag | Default | Description |
+|---|---|---|
+| `--check` | `false` | Only say whether there is a newer version; install nothing |
+
+A build from source is not replaced: the command says how to update it and exits
+with code 1. With `--check` it prints the latest release and exits with 0. The
+`update` mode of the config does not apply to this command.
+
 ### `ouija setup`
 
 Interactive wizard for the global config, in three steps:
@@ -196,6 +210,7 @@ Checks the local setup and prints one line per check:
 | Line | What it checks |
 |---|---|
 | `version`, `binary` | This binary's version and location |
+| `updates` | What ouija does about new releases (`auto`, `notify`, `off`), whether this build updates itself, and a warning for a mode it cannot read |
 | `on PATH` | The `ouija` on `PATH`; a warning when it is missing or is a different binary, since harnesses run that one |
 | `global config`, `defaults` | The global config file, and whether it sets a default provider |
 | `project config` | The project config discovery found, if any |

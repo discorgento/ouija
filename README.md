@@ -48,6 +48,8 @@ setup: your agents keep their own logins.
   sound when it stops. `a` jumps to the one that needs you.
 - **Comes back as you left it.** Projects, tabs and folders are restored, and
   your agents start again in the conversations they were in.
+- **Stays up to date.** An installed release fetches the next one on its own and
+  tells you to restart; `ouija update` does it on demand.
 - **Mouse and keyboard.** Click tabs, buttons and `×`; switch tab or project with
   `Alt+Shift+arrows` without leaving the agent.
 - **A real terminal.** Colors, scrollback with the wheel, paste, `Shift+Enter`,
@@ -72,6 +74,22 @@ Open more with **+** (a tab), **split** (side by side) or another project. Press
 <p align="center">
   <img src="assets/screens/workspace-welcome.png" alt="The welcome screen: the ouija logo and the New project button, beside an empty sidebar" width="800">
 </p>
+
+## Updates
+
+An ouija installed from a release keeps itself on the latest one: it looks when
+the workspace opens and every few hours after, installs the new version in the
+background and shows **ready: restart** in the sidebar. What is running is not
+touched; the new version applies the next time you start ouija.
+
+```sh
+ouija update           # install the latest release now
+ouija update --check   # only look
+```
+
+Set `"update"` in the global config to `"notify"` or `"off"` to change that. The
+first version with this has to be installed with the command at the top of this
+page. Details, and what is verified: [Updates](docs/how-to/install.md#updates).
 
 ## Side by side
 

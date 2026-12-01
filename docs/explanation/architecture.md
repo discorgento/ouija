@@ -30,6 +30,20 @@ ouija ─ Bubble Tea program (workspace.go: state and keys; view.go: drawing)
 - **State** (`state.go`) is the list of projects, tabs and folders, written when
   it changes. Restored terminals start only when the user goes into them.
 
+## Updates
+
+`internal/update` keeps a release install current, for `ouija update` and for the
+workspace, which asks it on start and every few hours.
+
+- **Which builds.** Only those `make dist` marks (`version.Release`) and whose
+  version is a plain `X.Y.Z`.
+- **Install** downloads this machine's archive, checks it, stages both binaries
+  beside the installed ones, runs the new `ouija version`, then renames them into
+  place: `ouija-mcp` first, so that an interrupted run is seen as not updated.
+- **Running processes** keep the version they started with. The bash sandbox
+  re-executes `/proc/self/exe`, not the file's path, so its child is the same
+  build as the parent that wrote its policy.
+
 ## Layers
 
 The rest of this page is ouija's own harness, which `ouija chat` and the totems

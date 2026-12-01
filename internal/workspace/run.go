@@ -6,6 +6,8 @@ import (
 	"runtime"
 
 	tea "charm.land/bubbletea/v2"
+
+	"github.com/discorgento/ouija/internal/update"
 )
 
 // Run opens the workspace, where each new project is a terminal for the user to
@@ -26,6 +28,9 @@ func Run() error {
 	}
 	defer release() // after close, which saves and ends the agents
 	w.restore()
+	var stop func()
+	w.check, stop = update.New().Watch()
+	defer stop() // after close: an installation under way is waited for
 	defer w.close()
 	_, err = tea.NewProgram(w).Run()
 	return err

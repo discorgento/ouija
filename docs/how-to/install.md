@@ -138,6 +138,48 @@ add the folder that holds `ouija.exe` to your `PATH` under *Settings → System
 also needs [Git for Windows](https://gitforwindows.org), as the requirements
 above explain.
 
+## Updates
+
+An ouija installed from a release (by either script, or by hand from an archive)
+updates itself. The workspace looks for a new release when it opens and every
+four hours after. Finding one, it downloads it, checks it and puts `ouija` and
+`ouija-mcp` over the installed ones, and the sidebar says
+`1.2.3 ready: restart`. Nothing that runs is touched: the new version applies the
+next time you start ouija, which brings
+[your projects and agents back](workspace.md#come-back-later).
+
+To update now, or from a machine where only the chat or the totems are used:
+
+```sh
+ouija update           # install the latest release
+ouija update --check   # only say whether there is one
+```
+
+To change what happens on its own, set `"update"` in the
+[global config](../reference/config-schema.md#global-config-configouijaconfigjson),
+or `OUIJA_UPDATE` for one run:
+
+| Value | When there is a new release |
+|---|---|
+| `auto` (default) | Installs it |
+| `notify` | The sidebar says `1.2.3 out: ouija update` |
+| `off` | Nothing: ouija does not look |
+
+It also only says so, without installing, when the folder of the binaries is not
+writable. It does not look at all when `CI` is set, or in a build from source
+(`make install`, `go install`), which you update as you built it:
+`git pull && make install`. Only stable releases are installed.
+
+A download is checked as the install scripts check it: against the release's
+`SHA256SUMS`, and, with the GitHub CLI installed and logged in, for its
+[build provenance](#build-provenance). A failed check installs nothing. Without
+`gh` only the checksum is checked; see
+[the risk this leaves](../explanation/security.md#accepted-risks).
+
+Releases up to `v0.9.1` have no updater: run the install script once to get one
+that does. On Windows the old program is renamed aside while it runs, and removed
+by a later update.
+
 ## Install the CLI
 
 ```sh
