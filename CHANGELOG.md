@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.9.0](https://github.com/discorgento/ouija/compare/v0.8.1...v0.9.0) (2026-12-01)
+
+
+### Features
+
+* open an agent workspace on bare ouija ([#40](https://github.com/discorgento/ouija/issues/40)) ([daadc1a](https://github.com/discorgento/ouija/commit/daadc1ab477595062c4c7c2259f83b64fc85b897))
+
 ## [0.8.1](https://github.com/discorgento/ouija/compare/v0.8.0...v0.8.1) (2026-11-25)
 
 
