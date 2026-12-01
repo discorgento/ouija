@@ -11,8 +11,14 @@ import (
 	"github.com/discorgento/ouija/internal/update"
 )
 
-// maxChanges is how many changes of a new version the question lists.
-const maxChanges = 4
+const (
+	// maxChanges is how many changes of a new version the question lists.
+	maxChanges = 4
+	// lookAtClock is the longest wait before the clock is looked at again for a
+	// check that is due. A timer stands still while the machine sleeps: one long
+	// wait would come due as much later.
+	lookAtClock = 5 * time.Minute
+)
 
 // updateMsg is what a look for a new release found, and when to look again.
 type updateMsg struct {
@@ -20,7 +26,7 @@ type updateMsg struct {
 	next   time.Duration
 }
 
-// checkDueMsg says that it is time to look again.
+// checkDueMsg says that it may be time to look again.
 type checkDueMsg struct{}
 
 // checkUpdate looks for a new release, off the screen's way.
@@ -35,13 +41,32 @@ func (w *workspace) checkUpdate() tea.Cmd {
 	}
 }
 
-// noteUpdate takes what a look found and schedules the next one. A look that
-// found nothing, offline for one, keeps what an earlier one told.
+// noteUpdate takes what a look found and sets the time of the next one. A look
+// that found nothing, offline for one, keeps what an earlier one told.
 func (w *workspace) noteUpdate(msg updateMsg) tea.Cmd {
-	if msg.status.Version != "" {
-		w.newer = msg.status
+	if s := msg.status; s.Version != "" {
+		// Offline, the installed version is known but not what is new in it.
+		if s.Version == w.newer.Version && s.Notes == "" {
+			s.Notes = w.newer.Notes
+		}
+		w.newer = s
 	}
-	return tea.Tick(msg.next, func(time.Time) tea.Msg { return checkDueMsg{} })
+	w.checkAt = time.Now().Round(0).Add(msg.next) // by the wall clock
+	return w.awaitCheck()
+}
+
+// awaitCheck waits for the next look to be due, or for part of the wait.
+func (w *workspace) awaitCheck() tea.Cmd {
+	wait := min(max(time.Until(w.checkAt), 0), lookAtClock)
+	return tea.Tick(wait, func(time.Time) tea.Msg { return checkDueMsg{} })
+}
+
+// checkIfDue looks for a new release if it is time to, and else waits on.
+func (w *workspace) checkIfDue() tea.Cmd {
+	if time.Now().Before(w.checkAt) {
+		return w.awaitCheck()
+	}
+	return w.checkUpdate()
 }
 
 // canApply reports whether starting ouija again, from here, would bring a new

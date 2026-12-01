@@ -51,8 +51,39 @@ func TestWorkspaceTellsAboutANewVersion(t *testing.T) {
 	press(w, tea.KeyPressMsg{Code: 'b', Text: "b"})
 	shows(t, w, "» ↑", "9.0.0 ready: restart")
 
-	if _, again := w.Update(checkDueMsg{}); again == nil {
+}
+
+func TestWorkspaceLooksAgainByTheClock(t *testing.T) {
+	w, _ := testWorkspace()
+	looks := 0
+	w.check = func() (update.Status, time.Duration) { looks++; return update.Status{}, time.Hour }
+	w.Update(updateMsg{next: time.Hour})
+
+	// Not due: the wait goes on, without a look.
+	if cmd := w.checkIfDue(); cmd == nil || looks != 0 {
+		t.Fatalf("before its time: cmd %v, %d looks", cmd != nil, looks)
+	}
+	// The clock passed the time, as after a sleep, however the timers stood.
+	w.checkAt = time.Now().Round(0).Add(-time.Second)
+	_, cmd := w.Update(checkDueMsg{})
+	if cmd == nil {
 		t.Fatal("the due look did not start")
+	}
+	if _, ok := cmd().(updateMsg); !ok || looks != 1 {
+		t.Fatalf("looks = %d; want the one that was due", looks)
+	}
+}
+
+func TestWorkspaceKeepsWhatIsNewThroughALookThatCannotTell(t *testing.T) {
+	w, _ := testWorkspace()
+	w.Update(updateMsg{update.Status{Version: "9.0.0", Installed: true, Notes: "one"}, time.Hour})
+	w.Update(installed) // offline: the same version, with no notes
+	if w.newer.Notes != "one" {
+		t.Errorf("notes = %q; want them kept", w.newer.Notes)
+	}
+	w.Update(updateMsg{update.Status{Version: "9.1.0"}, time.Hour})
+	if w.newer.Notes != "" {
+		t.Errorf("notes = %q; the notes of another version stayed", w.newer.Notes)
 	}
 }
 

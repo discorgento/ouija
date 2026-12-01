@@ -189,6 +189,7 @@ type workspace struct {
 	// check looks for a new release and says when to look again; nil does not.
 	check       func() (update.Status, time.Duration)
 	newer       update.Status // what it found
+	checkAt     time.Time     // when to look again
 	restartable bool          // ouija can start itself again here
 	restarting  bool          // it is quitting to do that
 }
@@ -690,7 +691,7 @@ func (w *workspace) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case updateMsg:
 		return w, w.noteUpdate(msg)
 	case checkDueMsg:
-		return w, w.checkUpdate()
+		return w, w.checkIfDue()
 	case tea.FocusMsg:
 		w.blurred = false
 	case tea.BlurMsg:
