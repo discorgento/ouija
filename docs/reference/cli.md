@@ -35,6 +35,8 @@ does.
   the folder of the terminal it was opened from.
 - **Projects.** The sidebar names each after the folder of its first terminal
   (`~` for the home folder), with the git branch checked out there.
+- **Order.** Projects and tabs can be dragged into another order, also from a
+  terminal. Reordering tabs does not change the project's name, folder or branch.
 - **Names.** `r` renames a tab and `R` a project, as does a right click on
   either, which does not switch to it. A given name (at most 40 characters)
   stays whatever the folder or the command becomes; a split tab still shows
@@ -85,7 +87,8 @@ followed and no agent is listed.
 | Menu | `a` | | Go to the agent that needs you: waiting, then error, then done |
 | Menu | `b` | click `«` / `»` | Hide or show the sidebar |
 | Menu | `z` | | Show the focused terminal of a split tab alone, or all again |
-| Menu | `Shift+↑` / `↓`, `K` / `J` | | Move the selected project up or down |
+| Menu | `Shift+↑` / `↓`, `K` / `J` | drag a project | Move the selected project up or down |
+| Menu | `Shift+←` / `→`, `H` / `L` | drag a tab | Move the active tab left or right |
 | Menu | `u` | click the update card | Restart into a new version, once [installed](../how-to/install.md#updates) (not on Windows), or see why it was not |
 | Menu | `?` | | Show the keys |
 | Menu | `q` | | Quit |

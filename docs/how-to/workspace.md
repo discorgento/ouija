@@ -61,10 +61,21 @@ back the next time. A split tab still shows ` +N` after it, and a tab keeps the
 color of what it runs. To go back to the automatic name, save the field empty.
 A name has at most 40 characters.
 
-## Order your projects
+## Order your projects and tabs
 
-In the menu, `Shift+↑` / `Shift+↓` (or `K` / `J`) move the selected project up
-or down the list. The order comes back the next time.
+Drag a project's card up or down the list, or a tab along the tab bar. What you
+are dragging lights up until you release it. Drag past the last one in sight to
+scroll to the others.
+
+From the keys, in the menu:
+
+| To move | Press |
+|---|---|
+| The selected project up or down | `Shift+↑` / `Shift+↓`, or `K` / `J` |
+| The active tab left or right | `Shift+←` / `Shift+→`, or `H` / `L` |
+
+Only the order changes, and it comes back the next time. A project keeps its
+name, folder and branch, even with another tab first.
 
 ## Find your agents
 

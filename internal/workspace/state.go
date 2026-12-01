@@ -37,6 +37,9 @@ type savedTab struct {
 	Name    string   `json:"name,omitempty"`
 	Focus   int      `json:"focus,omitempty"`
 	Folders []string `json:"folders"` // one for each terminal
+	// Names says that the first folder names the project, though its tab is no
+	// longer the first.
+	Names bool `json:"names,omitempty"`
 	// Agents are the ones to start again, in the order of the folders.
 	Agents []savedAgent `json:"agents,omitempty"`
 }
@@ -109,7 +112,8 @@ func (w *workspace) snapshot() savedState {
 	for _, p := range w.projects {
 		saved := savedProject{Name: p.title, Active: p.active}
 		for _, t := range p.tabs {
-			tab := savedTab{Name: t.title, Focus: t.focus}
+			tab := savedTab{Name: t.title, Focus: t.focus,
+				Names: t != p.tabs[0] && t.terms[0] == p.named}
 			var agents []savedAgent
 			for _, term := range t.terms {
 				tab.Folders = append(tab.Folders, term.dir)
@@ -173,6 +177,9 @@ func (w *workspace) restore() {
 				term := &terminal{dir: dir, pane: asleepPane{}}
 				if i < len(st.Agents) && st.Agents[i].command() != "" {
 					term.reopen = &st.Agents[i]
+				}
+				if st.Names && i == 0 {
+					p.named = term
 				}
 				t.terms = append(t.terms, term)
 			}

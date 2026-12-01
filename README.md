@@ -119,7 +119,8 @@ project never touches your files.
 | `x` / `d` (menu) | `×` | Close a terminal / delete the project |
 | `b` (menu) | `«` / `»` | Hide or show the sidebar |
 | `z` (menu) or `Alt+Shift+Z` | | Zoom a terminal of a split tab |
-| `Shift+↑` / `↓` (menu) | | Move the project |
+| `Shift+↑` / `↓` (menu) | drag a project | Move the project |
+| `Shift+←` / `→` (menu) | drag a tab | Move the tab |
 | `u` (menu) | the update card | Restart into a new version, once installed |
 | `?` (menu) | | Every key |
 | | wheel | Scroll back through the output |

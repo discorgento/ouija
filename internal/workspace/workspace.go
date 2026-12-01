@@ -72,12 +72,23 @@ func (t *tab) current() *terminal { return t.terms[t.focus] }
 type project struct {
 	tabs   []*tab
 	active int
-	title  string // the name the user gave it; empty is automatic
+	title  string    // the name the user gave it; empty is automatic
+	named  *terminal // the one that was first when the tabs were reordered
+	top    int       // the first tab in sight, while the active one allows
 }
 
 func (p *project) current() *tab { return p.tabs[p.active] }
 
-func (p *project) dir() string { return p.tabs[0].terms[0].dir }
+// namesake is the terminal whose folder names the project: the first one, or,
+// after the tabs were reordered, the one that was, while it is there.
+func (p *project) namesake() *terminal {
+	if p.named != nil && slices.Contains(p.terms(), p.named) {
+		return p.named
+	}
+	return p.tabs[0].terms[0]
+}
+
+func (p *project) dir() string { return p.namesake().dir }
 
 // terms lists the terminals of every tab.
 func (p *project) terms() (all []*terminal) {
@@ -168,6 +179,8 @@ type workspace struct {
 
 	width, height int
 	cursor        int     // 0 is the button, then the projects
+	top           int     // the first project in sight, while the cursor allows
+	held          *drag   // what the left button is dragging, if anything
 	typing        bool    // keys go to the focused terminal of the selected project
 	collapsed     bool    // the sidebar is hidden
 	dialog        *dialog // the question that waits for an answer, if any
@@ -284,15 +297,6 @@ func (w *workspace) zoom(p *project) {
 	if len(t.terms) > 1 {
 		t.zoom = !t.zoom
 		w.resizeTab(t)
-	}
-}
-
-// moveProject takes the selected project d places along the list.
-func (w *workspace) moveProject(d int) {
-	i := w.cursor - 1
-	if j := i + d; i >= 0 && j >= 0 && j < len(w.projects) {
-		w.projects[i], w.projects[j] = w.projects[j], w.projects[i]
-		w.cursor = j + 1
 	}
 }
 
@@ -647,6 +651,7 @@ func (w *workspace) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	away := w.selected() != nil
 	before := w.focused()
 	model, cmd := w.update(msg)
+	w.keepScroll()
 	// The focus moved within a zoomed tab: the one now in sight takes its size.
 	if p := w.selected(); p != nil && p.current().zoomed() && w.focused() != before {
 		w.resizeTab(p.current())
@@ -681,6 +686,17 @@ func (w *workspace) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		cmd = tea.Batch(cmd, w.animate())
 	}
 	return model, cmd
+}
+
+// keepScroll takes note of how far the lists are scrolled. They move only to
+// keep the selection in sight, so what is clicked or dragged stays in its place.
+func (w *workspace) keepScroll() {
+	w.top = w.sidebarRows().first
+	if p := w.selected(); p != nil {
+		if labels := w.tabLabels(p); len(labels) > 0 && labels[0].tab >= 0 {
+			p.top = labels[0].tab
+		}
+	}
 }
 
 // update handles the keys, the mouse, the screen size and the terminals'
@@ -731,6 +747,7 @@ func (w *workspace) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case tea.MouseMsg:
 		return w, w.mouse(msg)
 	case tea.KeyPressMsg:
+		w.held = nil
 		switch {
 		case w.help: // any key closes it
 			w.help = false
@@ -880,9 +897,13 @@ func (w *workspace) menuKey(key string) tea.Cmd {
 	case "z":
 		w.zoom(p)
 	case "shift+up", "K":
-		w.moveProject(-1)
+		w.moveProject(p, w.cursor-2)
 	case "shift+down", "J":
-		w.moveProject(1)
+		w.moveProject(p, w.cursor)
+	case "shift+left", "H":
+		w.moveTab(p, t, p.active-1)
+	case "shift+right", "L":
+		w.moveTab(p, t, p.active+1)
 	case "x":
 		w.askCloseTerm(p, p.active, t.focus)
 	case "d", "delete":
@@ -902,6 +923,9 @@ func (w *workspace) mouse(msg tea.MouseMsg) tea.Cmd {
 	left := click && m.Button == tea.MouseLeft
 	right := click && m.Button == tea.MouseRight
 	w.mouseAt = Rect{m.X, m.Y, 1, 1}
+	if w.dragMouse(msg) {
+		return nil
+	}
 	// The mouse moving on its own only lights what it is over.
 	if _, motion := msg.(tea.MouseMotionMsg); motion && m.Button == tea.MouseNone {
 		return nil
@@ -980,6 +1004,7 @@ func (w *workspace) sidebarMouse(msg tea.MouseMsg) tea.Cmd {
 			w.askDelete(w.projects[project])
 		} else {
 			w.cursor, w.typing = project+1, true
+			w.held = &drag{project: w.projects[project]}
 		}
 	case s.agents > 0 && m.Y >= s.agentTop && agentAt < s.agentFirst+s.agents:
 		if l := w.agentLines()[agentAt]; l.folder {
@@ -1012,6 +1037,7 @@ func (w *workspace) barClick(p *project, x int, button tea.MouseButton) tea.Cmd 
 			w.askCloseTab(p, l.tab)
 		default:
 			p.active, w.typing = l.tab, true
+			w.held = &drag{project: p, tab: p.tabs[l.tab]}
 		}
 	}
 	return nil

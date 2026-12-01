@@ -349,7 +349,8 @@ func (w *workspace) sidebarRows() sidebarPlan {
 	// One more row is for the bottom of the last border.
 	s.count = min(len(w.projects), max(end-listRow-1, 0)/cardRows)
 	if s.count > 0 {
-		s.first = min(max(w.cursor-s.count, 0), len(w.projects)-s.count)
+		selected := max(w.cursor-1, 0)
+		s.first = min(max(w.top, selected-s.count+1), selected, len(w.projects)-s.count)
 	}
 	return s
 }
@@ -515,6 +516,28 @@ func (w *workspace) updateCard(place Rect) []string {
 	}
 }
 
+// carriedCard is the card of the project being dragged: framed and named in a
+// color of its own, with the ways it can go. It has no background, whose corners
+// could not be round.
+func (w *workspace) carriedCard(p *project, width int) []string {
+	inner := max(width-4, 0)
+	edge := paint(theme.Pink).Bold(true)
+	row := func(s string, style lipgloss.Style) string {
+		return " " + edge.Render("│") + line(style.Render(ansi.Truncate(s, inner, "…")), inner, nil) + edge.Render("│")
+	}
+	detail := w.path(p.dir())
+	if b := termsafe.Clean(w.branch(p.dir())); b != "" {
+		detail = "⎇ " + b
+	}
+	across := strings.Repeat("─", inner)
+	return []string{
+		" " + edge.Render("╭"+across+"╮"),
+		row(" ↕ "+w.name(p), edge),
+		row("   "+detail, paint(theme.Bright)),
+		" " + edge.Render("╰"+across+"╯"),
+	}
+}
+
 // card is the project at index n, in a sidebar of that width: its name with the
 // × that deletes it, its branch and a marker for each of its agents. A rounded
 // border in the color of the focused terminal marks the selected one, and a gray
@@ -522,6 +545,9 @@ func (w *workspace) updateCard(place Rect) []string {
 // joins them.
 func (w *workspace) card(n, y, width int) []string {
 	p := w.projects[n]
+	if w.carried().project == p {
+		return w.carriedCard(p, width)
+	}
 	selected := n+1 == w.cursor
 	hover := !selected && w.hovered(Rect{0, y, width, cardRows})
 	inner := max(width-4, 0) // inside the margins and the border
@@ -820,8 +846,8 @@ type tabLabel struct {
 
 func (l tabLabel) width() int { return ansi.StringWidth(l.text) }
 
-// tabLabels places p's tabs on the tab bar, starting far enough along for the
-// active one to be in sight, with the button that opens another after them and
+// tabLabels places p's tabs on the tab bar, scrolled no further than it takes
+// for the active one to be in sight, with the button that opens another after them and
 // the one that splits the tab at the end.
 func (w *workspace) tabLabels(p *project) []tabLabel {
 	bar := w.layout().tabs
@@ -852,10 +878,20 @@ func (w *workspace) tabLabels(p *project) []tabLabel {
 		name := ansi.Truncate(w.tabName(t), max(min(room-ansi.StringWidth(head)-closeWidth, maxTabName), 0), "…")
 		texts[i] = head + name + " × "
 	}
-	first, used := p.active, ansi.StringWidth(texts[p.active])
-	for first > 0 && used+ansi.StringWidth(texts[first-1])+1 <= room {
+	// span is the width of the tabs from one to another, a space between each.
+	span := func(from, to int) (n int) {
+		for _, s := range texts[from : to+1] {
+			n += ansi.StringWidth(s) + 1
+		}
+		return n - 1
+	}
+	first := min(p.top, p.active)
+	for first < p.active && span(first, p.active) > room {
+		first++
+	}
+	// With room to spare after the last tab, those before it come back.
+	for first > 0 && span(first-1, len(texts)-1) <= room {
 		first--
-		used += ansi.StringWidth(texts[first]) + 1
 	}
 	var labels []tabLabel
 	limit := x + room
@@ -893,6 +929,11 @@ func (w *workspace) tabBar(p *project) string {
 			} else {
 				s.WriteString(paint(theme.Lavender).Bold(true).Render(l.text))
 			}
+			continue
+		}
+		if p.tabs[l.tab] == w.carried().tab {
+			// The one being dragged is filled, with the ways it can go.
+			s.WriteString(w.pill(strings.TrimSuffix(l.text, " × ")+" ↔ ", theme.Bright, theme.Purple))
 			continue
 		}
 		active := l.tab == p.active
@@ -951,6 +992,9 @@ func (w *workspace) status() string {
 	case w.dialog != nil:
 		mode, fill = " CONFIRM ", theme.Amber
 		keys = [][2]string{{"y", "confirm"}, {"esc", "cancel"}, {"←→ enter", "choose"}}
+	case w.carried() != drag{}:
+		mode, fill = " MOVING ", theme.Pink
+		keys = [][2]string{{"drag", "to another place"}, {"release", "to drop it there"}}
 	case w.typing:
 		mode, fill = " TERMINAL ", kindColor(w.focused().command)
 		keys = [][2]string{{"ctrl+q", "menu"}, {"alt+shift+arrows", "switch"}, {"wheel", "scroll"}}
@@ -1063,7 +1107,8 @@ var shortcuts = [][2]string{
 	{"t", "new tab"},
 	{"s", "split the tab"},
 	{"z", "zoom a terminal (also alt+shift+z)"},
-	{"shift ↑↓", "move the project (or K J)"},
+	{"shift ↑↓", "move the project (K J, or drag)"},
+	{"shift ←→", "move the tab (H L, or drag)"},
 	{"x", "close the terminal"},
 	{"d", "delete the project"},
 	{"r", "rename the tab (or right-click)"},
