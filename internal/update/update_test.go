@@ -256,6 +256,8 @@ func TestCheck(t *testing.T) {
 		{name: "newer than what is installed", mode: Auto, latest: "1.2.0", onDisk: "1.2.0", download: true,
 			want:  Status{Version: "1.2.0", Installed: true},
 			setup: func(r *release) { r.put("ouija", "ouija 1.1.0") }},
+		{name: "an installed one stays on offer", mode: Notify, latest: "1.2.0", onDisk: "1.1.0", want: ready,
+			setup: func(r *release) { r.put("ouija", "ouija 1.1.0") }},
 		{name: "a build put over it stays", mode: Auto, latest: "1.1.0", onDisk: "1.0.0-3-gabc-dirty", want: available,
 			setup: func(r *release) { r.put("ouija", "ouija 1.0.0-3-gabc-dirty") }},
 	}
@@ -300,6 +302,16 @@ func TestCheckLooksForNothing(t *testing.T) {
 				t.Fatalf("Check = %+v, %v with requests %v; want nothing at all", s, err, r.requests)
 			}
 		})
+	}
+}
+
+func TestCheckKeepsOfferingWhatIsInstalledWhenTheNextFails(t *testing.T) {
+	r := newRelease(t, "linux", "1.2.0")
+	r.put("ouija", "ouija 1.1.0")
+	r.verify = func(context.Context, string) (bool, error) { return false, errors.New("provenance check failed") }
+	s, err := r.Check(t.Context(), Auto)
+	if err == nil || s != (Status{Version: "1.1.0", Installed: true}) {
+		t.Fatalf("Check = %+v, %v; want 1.1.0 still ready, and the error", s, err)
 	}
 }
 

@@ -37,3 +37,15 @@ func TestCheckTellsWhatIsNewSinceTheRunningVersion(t *testing.T) {
 		t.Fatalf("status = %+v; want installed, with its notes", s)
 	}
 }
+
+// An installed version that a later one has passed tells its own news only.
+func TestCheckTellsWhatIsNewInTheInstalledVersion(t *testing.T) {
+	r := newRelease(t, "linux", "1.2.0")
+	r.notes = "* the latest"
+	r.others = []map[string]any{{"tag_name": "v1.1.0", "body": "* the installed one"}}
+	r.put("ouija", "ouija 1.1.0")
+	s, err := r.Check(t.Context(), Notify)
+	if err != nil || s.Version != "1.1.0" || s.Notes != "the installed one" {
+		t.Fatalf("Check = %+v, %v; want 1.1.0 with its notes", s, err)
+	}
+}

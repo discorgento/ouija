@@ -169,8 +169,8 @@ type Release struct {
 	Version string
 	// Pending is a later version that has no files for this machine yet, or "".
 	Pending string
-	notes   string            // what is new since the running version, a change a line
-	assets  map[string]string // name → download URL
+	changes map[string][]string // what each listed release brought, by version
+	assets  map[string]string   // name → download URL
 }
 
 // archiveName is what the release pipeline calls this machine's archive of a
@@ -234,7 +234,7 @@ func (u *Updater) Latest(ctx context.Context) (Release, error) {
 	if Newer(newest, best.Version) {
 		best.Pending = newest
 	}
-	best.notes = u.since(changes, best.Version)
+	best.changes = changes
 	return best, nil
 }
 
@@ -341,8 +341,8 @@ func (u *Updater) Check(ctx context.Context, mode Mode) (Status, error) {
 		return s, err
 	}
 	s, err = u.apply(ctx, mode, latest, s, disk, diskErr)
-	if s.Version == latest.Version {
-		s.Notes = latest.notes
+	if s.Version != "" {
+		s.Notes = u.since(latest.changes, s.Version)
 	}
 	if err == nil && Newer(latest.Pending, u.current) {
 		err = fmt.Errorf("ouija %s has no files for this machine yet", latest.Pending)
@@ -359,6 +359,9 @@ func (u *Updater) apply(ctx context.Context, mode Mode, latest Release, s Status
 		return s, nil
 	}
 	available := Status{Version: latest.Version}
+	if s.Installed {
+		available = s // a restart applies it now, whatever happens to the later one
+	}
 	// A binary that does not tell a release version was put there by someone:
 	// it stays.
 	if !onRelease {
