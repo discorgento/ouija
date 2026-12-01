@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.9.1](https://github.com/discorgento/ouija/compare/v0.9.0...v0.9.1) (2026-12-01)
+
+
+### Bug Fixes
+
+* **deps:** bump the go-deps group across 1 directory with 3 updates ([#46](https://github.com/discorgento/ouija/issues/46)) ([7afbc45](https://github.com/discorgento/ouija/commit/7afbc454ed41589d7bd89273d4af7b6696ff5a44))
+
 ## [0.9.0](https://github.com/discorgento/ouija/compare/v0.8.1...v0.9.0) (2026-12-01)
 
 
