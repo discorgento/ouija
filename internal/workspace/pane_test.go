@@ -218,7 +218,7 @@ func TestPaneLocation(t *testing.T) {
 		t.Fatal(err)
 	}
 	p := startPane(t, "bash", "--norc", "--noprofile", "-i")
-	p.Paste("cd '" + dir + "'; sleep 30\r")
+	enter(p, "cd '"+dir+"'; sleep 30")
 	var at, command string
 	for deadline := time.Now().Add(3 * time.Second); command != "sleep"; time.Sleep(10 * time.Millisecond) {
 		if at, command = p.Location(); time.Now().After(deadline) {
@@ -232,6 +232,13 @@ func TestPaneLocation(t *testing.T) {
 	if at, command := p.Location(); at != "" || command != "" {
 		t.Errorf("after the end: %q, %q", at, command)
 	}
+}
+
+// enter types a command into a shell. The key goes apart from the text: a shell
+// that is already reading takes a paste's line ends as text, and runs nothing.
+func enter(p *Pane, command string) {
+	p.Paste(command)
+	p.SendKey(tea.KeyPressMsg{Code: tea.KeyEnter})
 }
 
 func wheel(p *Pane, button tea.MouseButton) {
