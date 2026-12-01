@@ -31,11 +31,12 @@ type release struct {
 	// others are listed beside the release, with no files.
 	others []map[string]any
 	notes  string // of the release
+	latest string
 }
 
 func newRelease(t *testing.T, system, latest string) *release {
 	t.Helper()
-	r := &release{t: t, files: map[string][]byte{}}
+	r := &release{t: t, files: map[string][]byte{}, latest: latest}
 	server := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
 		r.requests = append(r.requests, req.URL.Path)
 		if req.URL.Path == "/releases" {
@@ -45,7 +46,7 @@ func newRelease(t *testing.T, system, latest string) *release {
 					"name": name, "browser_download_url": "https://" + req.Host + "/files/" + name,
 				})
 			}
-			listing := append(slices.Clone(r.others), map[string]any{"tag_name": "v" + latest, "assets": assets, "body": r.notes})
+			listing := append(slices.Clone(r.others), map[string]any{"tag_name": "v" + r.latest, "assets": assets, "body": r.notes})
 			_ = json.NewEncoder(w).Encode(listing)
 			return
 		}
@@ -144,9 +145,16 @@ func (r *release) installed() map[string]string {
 	return got
 }
 
+// holds checks that both binaries are at version, with nothing else beside
+// them but what is kept for a rollback.
 func (r *release) holds(version string) {
 	r.t.Helper()
 	got := r.installed()
+	for name := range got {
+		if strings.HasPrefix(name, previousPrefix) {
+			delete(got, name)
+		}
+	}
 	if len(got) != 2 || got[r.binary("ouija")] != "ouija "+version || got[r.binary("ouija-mcp")] != "mcp "+version {
 		r.t.Fatalf("installed = %v; want both binaries at %s and nothing else", got, version)
 	}

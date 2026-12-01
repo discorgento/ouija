@@ -119,7 +119,7 @@ ouija 1.2.3   # 0.0.0 for a build from source before the first release
 
 `ouija -v` / `ouija --version` are aliases.
 
-### `ouija update [--check]`
+### `ouija update [--check] [--rollback]`
 
 Installs the latest stable release over the running ouija, `ouija-mcp` included,
 after checking it ([how](../how-to/install.md#updates)). An ouija that is open
@@ -128,6 +128,7 @@ keeps its version until it is started again.
 | Flag | Default | Description |
 |---|---|---|
 | `--check` | `false` | Only say whether there is a newer version; install nothing |
+| `--rollback` | `false` | Put back the version the last update replaced, and keep the one left from being installed on its own ([details](../how-to/install.md#go-back-to-an-earlier-version)). Not with `--check` |
 
 A build from source is not replaced: the command says how to update it and exits
 with code 1. With `--check` it prints the latest release and exits with 0. The

@@ -2,6 +2,7 @@ package commands
 
 import (
 	"context"
+	"errors"
 	"flag"
 	"fmt"
 	"io"
@@ -21,22 +22,42 @@ type updater interface {
 	OnDisk(context.Context) (string, error)
 	Latest(context.Context) (update.Release, error)
 	Install(context.Context, update.Release) (bool, error)
+	Rollback(context.Context) (from, to string, err error)
 }
 
-// Update implements `ouija update [--check]`: it installs the latest release
-// over this one, or with --check only says whether there is a newer one.
+// Update implements `ouija update [--check|--rollback]`: it installs the latest
+// release over this one, with --check only says whether there is a newer one,
+// and with --rollback puts back the version the last update replaced.
 func Update(args []string) error {
 	fs := flag.NewFlagSet("update", flag.ContinueOnError)
 	check := fs.Bool("check", false, "only say whether there is a newer version")
+	rollback := fs.Bool("rollback", false, "put back the version the last update replaced")
 	if err := fs.Parse(args); err != nil {
 		return app.ErrUsage // flag already printed why
 	}
 	if fs.NArg() > 0 {
-		return fmt.Errorf("unexpected arguments: %v (usage: ouija update [--check])", fs.Args())
+		return fmt.Errorf("unexpected arguments: %v (usage: ouija update [--check|--rollback])", fs.Args())
+	}
+	if *check && *rollback {
+		return errors.New("--check and --rollback do not go together")
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
+	if *rollback {
+		return runRollback(ctx, update.New(), os.Stdout)
+	}
 	return runUpdate(ctx, update.New(), *check, os.Stdout)
+}
+
+func runRollback(ctx context.Context, u updater, w io.Writer) error {
+	from, to, err := u.Rollback(ctx)
+	if err != nil {
+		return err
+	}
+	fmt.Fprintf(w, "✓ back to ouija %s (was %s)\n", to, from)
+	fmt.Fprintf(w, "%s is not installed on its own again, a later release is; `ouija update` installs the latest now\n", from)
+	fmt.Fprintln(w, "an ouija that is open keeps its version until you start it again")
+	return nil
 }
 
 func runUpdate(ctx context.Context, u updater, check bool, w io.Writer) error {

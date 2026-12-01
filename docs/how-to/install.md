@@ -158,15 +158,30 @@ again after 15 minutes, waiting twice as long each time it fails again, up to
 four hours. A release whose files are not attached yet is passed over for the one
 before it.
 
-Installing an older release (`--version`) does not keep you on it: the next
-check updates it. To stay there, set the mode below to `notify` or `off`.
-
 To update now, or from a machine where only the chat or the totems are used:
 
 ```sh
 ouija update           # install the latest release
 ouija update --check   # only say whether there is one
+ouija update --rollback   # put back the version the last update replaced
 ```
+
+### Go back to an earlier version
+
+An update keeps the binaries it replaces beside the new ones, as
+`.previous-ouija` and `.previous-ouija-mcp`. `ouija update --rollback` puts them
+back. The version you leave is then neither installed nor announced on its own;
+the next release after it is. `ouija update` installs the latest anyway. If the
+new `ouija` does not run at all, put the kept one back by hand:
+
+```sh
+cd ~/.local/bin && cp .previous-ouija ouija && cp .previous-ouija-mcp ouija-mcp
+```
+
+Only one earlier version is kept. For an older one, ask the install script for it
+(`--version 1.2.0`, `-Version` on Windows). A version chosen that way stays:
+ouija only tells about new releases until `ouija update`, or an install of the
+latest, lets go of it.
 
 To change what happens on its own, set `"update"` in the
 [global config](../reference/config-schema.md#global-config-configouijaconfigjson),

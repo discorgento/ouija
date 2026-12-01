@@ -30,6 +30,32 @@ func (f *fakeUpdater) Install(context.Context, update.Release) (bool, error) {
 	return f.verified, nil
 }
 
+func (f *fakeUpdater) Rollback(context.Context) (string, string, error) {
+	return f.disk, f.current, f.unmanaged
+}
+
+func TestRunRollback(t *testing.T) {
+	var out bytes.Buffer
+	if err := runRollback(t.Context(), &fakeUpdater{disk: "1.1.0", current: "1.0.0"}, &out); err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{"back to ouija 1.0.0 (was 1.1.0)", "1.1.0 is not installed on its own again"} {
+		if !strings.Contains(out.String(), want) {
+			t.Errorf("output misses %q:\n%s", want, &out)
+		}
+	}
+	nothing := errors.New("nothing kept")
+	if err := runRollback(t.Context(), &fakeUpdater{unmanaged: nothing}, &out); !errors.Is(err, nothing) {
+		t.Errorf("err = %v", err)
+	}
+}
+
+func TestUpdateRefusesCheckWithRollback(t *testing.T) {
+	if err := Update([]string{"--check", "--rollback"}); err == nil {
+		t.Fatal("accepted")
+	}
+}
+
 func TestRunUpdate(t *testing.T) {
 	local := errors.New("not a release build")
 	tests := []struct {

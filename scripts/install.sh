@@ -181,6 +181,16 @@ for b in ouija ouija-mcp; do
         mv -f "$dir/.$b.new" "$dir/$b"
     fi
 done
+# A version asked for by number stays: ouija then only tells about new releases
+# (internal/update). Installing the latest lets it update itself again. Either
+# way, a rollback made before no longer says anything.
+rm -f "$dir/.ouija-skip"
+if [ "$version" = "latest" ]; then
+    rm -f "$dir/.ouija-pin"
+else
+    printf '%s\n' "$tag" > "$dir/.ouija-pin"
+    say "kept at ${tag}: ouija will only tell about new releases (\`ouija update\` installs the latest)"
+fi
 if [ "$provenance" = yes ]; then
     say "installed in ${dir}"
 else

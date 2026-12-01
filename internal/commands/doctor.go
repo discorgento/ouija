@@ -128,7 +128,8 @@ func (r *report) binary() {
 	if exe != "" {
 		r.ok("binary", exe)
 	}
-	r.updates(update.New().Managed())
+	u := update.New()
+	r.updates(u.Managed(), u.Restraint)
 
 	if p, err := exec.LookPath("ouija"); err == nil {
 		// Harnesses run the one on PATH: a different, older binary there
@@ -145,8 +146,8 @@ func (r *report) binary() {
 }
 
 // updates says what ouija does about new releases; unmanaged is why this one
-// does not update itself, if it does not.
-func (r *report) updates(unmanaged error) {
+// does not update itself, if it does not, and restraint what else holds it back.
+func (r *report) updates(unmanaged error, restraint func() string) {
 	mode, err := update.CurrentMode()
 	switch {
 	case err != nil:
@@ -155,6 +156,9 @@ func (r *report) updates(unmanaged error) {
 		r.info("updates", "not by itself: not an installed release build")
 	default:
 		r.info("updates", string(mode))
+		if why := restraint(); why != "" {
+			r.detail(why)
+		}
 	}
 }
 

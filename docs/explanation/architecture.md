@@ -40,6 +40,10 @@ workspace, which asks it on start and every few hours.
 - **Install** downloads this machine's archive, checks it, stages both binaries
   beside the installed ones, runs the new `ouija version`, then renames them into
   place: `ouija-mcp` first, so that an interrupted run is seen as not updated.
+- **Rollback.** Before replacing them, an install copies the binaries aside.
+  `.ouija-skip` (written by a rollback) and `.ouija-pin` (written by the install
+  scripts for a chosen version), beside the binaries, hold automatic updates
+  back.
 - **Restart.** `u` quits the workspace as `q` does, saving it and ending the
   agents, and then `exec`s the installed binary in the same process.
 - **Running processes** keep the version they started with. The bash sandbox

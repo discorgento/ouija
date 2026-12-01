@@ -355,7 +355,8 @@ func (u *Updater) Check(ctx context.Context, mode Mode) (Status, error) {
 func (u *Updater) apply(ctx context.Context, mode Mode, latest Release, s Status, disk string, diskErr error) (Status, error) {
 	_, onRelease := parseVersion(disk)
 	onRelease = onRelease && diskErr == nil
-	if !Newer(latest.Version, u.current) || onRelease && !Newer(latest.Version, disk) {
+	if !Newer(latest.Version, u.current) || onRelease && !Newer(latest.Version, disk) ||
+		u.passedOver(latest.Version) {
 		return s, nil
 	}
 	available := Status{Version: latest.Version}
@@ -367,7 +368,10 @@ func (u *Updater) apply(ctx context.Context, mode Mode, latest Release, s Status
 	if !onRelease {
 		return available, diskErr
 	}
-	if mode != Auto || !u.writable() {
+	if mode != Auto || u.pinned() {
+		return available, nil
+	}
+	if !u.writable() {
 		return available, nil
 	}
 	if _, err := u.Install(ctx, latest); err != nil {

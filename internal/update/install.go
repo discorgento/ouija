@@ -102,12 +102,15 @@ func (u *Updater) Install(ctx context.Context, r Release) (verified bool, err er
 	if err := ctx.Err(); err != nil {
 		return false, err
 	}
+	if err := u.keepPrevious(); err != nil {
+		return false, err
+	}
 	for _, program := range programs {
-		if err := u.replace(staged[program], filepath.Join(u.Dir(), u.binary(program))); err != nil {
+		if err := u.replace(staged[program], u.beside(u.binary(program))); err != nil {
 			return false, fmt.Errorf("install %s: %w", program, err)
 		}
 	}
-	return verified, nil
+	return verified, u.unrestrain()
 }
 
 // download writes what url holds to the file at to.
@@ -168,10 +171,21 @@ func (u *Updater) checkSum(ctx context.Context, sumsURL, name, archive string) e
 	return nil
 }
 
-// stage writes the archive's entry to an executable file beside the binaries,
-// on the same file system, and returns its path. The destination is ouija's own
-// choice: no name in the archive says where anything is written.
-func (u *Updater) stage(archive, entry string) (file string, err error) {
+// stage writes the archive's entry to a staged file. The destination is ouija's
+// own choice: no name in the archive says where anything is written.
+func (u *Updater) stage(archive, entry string) (string, error) {
+	read := readTar
+	if strings.HasSuffix(archive, ".zip") {
+		read = readZip
+	}
+	return u.staged(func(w io.Writer) error {
+		return read(archive, entry, func(r io.Reader) error { return copyAtMost(w, r, maxBinary) })
+	})
+}
+
+// staged makes an executable file beside the binaries, on the same file system,
+// with what write puts in it, and returns its path.
+func (u *Updater) staged(write func(io.Writer) error) (file string, err error) {
 	pattern := stagePrefix + "*"
 	if u.system == "windows" {
 		pattern += ".exe"
@@ -187,11 +201,7 @@ func (u *Updater) stage(archive, entry string) (file string, err error) {
 			file = ""
 		}
 	}()
-	read := readTar
-	if strings.HasSuffix(archive, ".zip") {
-		read = readZip
-	}
-	if err := read(archive, entry, func(r io.Reader) error { return copyAtMost(f, r, maxBinary) }); err != nil {
+	if err := write(f); err != nil {
 		return "", err
 	}
 	if err := f.Chmod(0o755); err != nil && u.system != "windows" {
@@ -281,7 +291,8 @@ func (u *Updater) cleanUp() {
 		name := e.Name()
 		remove := false
 		for _, program := range programs {
-			remove = remove || strings.HasPrefix(name, u.binary(program)+oldMark)
+			remove = remove || strings.HasPrefix(name, u.binary(program)+oldMark) ||
+				strings.HasPrefix(name, previousPrefix+u.binary(program)+oldMark)
 		}
 		if strings.HasPrefix(name, stagePrefix) {
 			info, err := e.Info()

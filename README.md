@@ -87,6 +87,7 @@ start ouija. On Windows, quit and open ouija again.
 ```sh
 ouija update           # install the latest release now
 ouija update --check   # only look
+ouija update --rollback   # go back to the version before
 ```
 
 Set `"update"` in the global config to `"notify"` or `"off"` to change that. The
