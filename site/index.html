@@ -18,7 +18,7 @@
 <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
 :root {
   --bg: #0b0b0e;
@@ -58,7 +58,7 @@ code, kbd { font-family: var(--mono); font-size: .88em; }
 /* nav */
 .nav { position: sticky; top: 0; z-index: 10; background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
 .nav .wrap { display: flex; align-items: center; gap: 28px; height: 60px; }
-.brand { display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 18px; text-decoration: none; letter-spacing: -.01em; }
+        .brand { display: flex; align-items: center; gap: 10px; font: 600 18px var(--sans); text-decoration: none; letter-spacing: -.03em; }
 .brand img { width: 24px; height: 24px; }
 .nav nav { display: flex; gap: 24px; margin-left: auto; font-size: 15px; }
 .nav nav a { color: var(--muted); text-decoration: none; }
@@ -212,6 +212,9 @@ p code, li code, td code { background: var(--surface); border: 1px solid var(--l
 .tabs { display: flex; gap: 4px; margin: 34px 0 12px; border-bottom: 1px solid var(--line); }
 .tabs button { font: 500 15px var(--sans); cursor: pointer; color: var(--muted); background: none; border: 0; border-bottom: 2px solid transparent; padding: 8px 14px; margin-bottom: -1px; }
 .tabs button[aria-selected="true"] { color: var(--text); border-bottom-color: var(--accent); }
+.tabs.ostabs { border: 0; margin: 34px 0 16px; justify-content: center; flex-wrap: wrap; gap: 10px; }
+.tabs.ostabs button.os { border: 1px solid var(--line); padding: 10px 18px; margin: 0; }
+.tabs.ostabs button.os[aria-selected="true"] { border-color: var(--accent); }
 .panel[hidden] { display: none; }
 .panel .cmd { max-width: 760px; }
 .panel .note { margin: 12px 0 0; font-size: 15px; color: var(--muted); max-width: 760px; }
@@ -290,7 +293,13 @@ footer a { color: var(--muted); }
 .pun { font: 500 13px var(--mono); letter-spacing: .05em; color: var(--accent); }
 .pun s { text-decoration: none; opacity: .55; }
 .hero-text h1 { max-width: none; margin: 0; }
-.wm { display: block; font-size: clamp(72px, 11vw, 136px); line-height: .9; letter-spacing: -.055em; font-weight: 800; }
+.wm { display: block; line-height: 0; }
+.wm svg { height: clamp(88px, 12.5vw, 150px); width: auto; display: block; overflow: visible; }
+.wmk.sm { height: 20px; width: auto; display: block; overflow: visible; }
+.brand .wmk { margin-top: 2px; }
+:root { --wm1: #c39bff; --wm2: #8b5cf6; --wm3: #6d28d9; }
+:root[data-theme="light"] { --wm1: #a781f5; --wm2: #7c3aed; --wm3: #5b21b6; }
+@media (prefers-color-scheme: light) { :root:not([data-theme]) { --wm1: #a781f5; --wm2: #7c3aed; --wm3: #5b21b6; } }
 .tag { display: block; margin-top: 16px; font-size: clamp(24px, 3.1vw, 38px); line-height: 1.12; letter-spacing: -.03em; font-weight: 650; }
 .tag em { font-style: normal; color: var(--accent); }
 .hero-text .pun { margin: 18px 0 0; }
@@ -302,12 +311,169 @@ footer a { color: var(--muted); }
   .hero-grid { grid-template-columns: 1fr; gap: 8px; text-align: center; }
   .ghost { width: 180px; height: 190px; } .ghost .planchette { width: 140px; }
   .board .yn, .letters { display: none; }
+  .wm svg { margin: 0 auto; height: 96px; }
   .hero-text .lede { margin-left: auto; margin-right: auto; }
 }
-@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .caret, .pane .l, .ghost .planchette, .ghost .glow, .ghost .shade, .mote { animation: none !important; } }
+
+/* motion: reveal on scroll, spotlight cards, progress bar, theme wipe. Only when motion is welcome. */
+.progress { position: fixed; top: 0; left: 0; right: 0; height: 2px; z-index: 30; background: linear-gradient(90deg, #7c3aed, #e9c46a); transform-origin: 0 50%; transform: scaleX(0); pointer-events: none; }
+.tile, .key, .limit, .card { position: relative; overflow: hidden; transition: transform .35s cubic-bezier(.34, 1.56, .64, 1), border-color .25s, box-shadow .25s; }
+.tile::before, .key::before { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .25s;
+  background: radial-gradient(240px circle at var(--mx, 50%) var(--my, 50%), color-mix(in srgb, var(--accent) 22%, transparent), transparent 70%); }
+.tile:hover::before, .key:hover::before { opacity: 1; }
+.tile:hover, .key:hover { transform: translateY(-4px); border-color: color-mix(in srgb, var(--accent) 55%, var(--line)); box-shadow: 0 18px 40px -22px color-mix(in srgb, var(--accent) 60%, transparent); }
+.tile .ic { transition: transform .4s cubic-bezier(.34, 1.56, .64, 1); }
+.tile:hover .ic { transform: scale(1.18) rotate(-6deg); }
+.key.hit { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 30%, transparent); transform: translateY(-4px) scale(1.03); }
+.key.hit kbd { background: var(--accent); color: #fff; border-color: var(--accent); }
+.chip { transition: transform .3s cubic-bezier(.34, 1.56, .64, 1), border-color .2s, color .2s; }
+.chip:hover { transform: translateY(-3px) rotate(-2deg); border-color: var(--accent); color: var(--accent); }
+.copy { transition: transform .2s, background .2s; } .copy:active { transform: scale(.92); }
+@media (prefers-reduced-motion: no-preference) {
+  .js .rv { opacity: 0; transform: translateY(28px) scale(.98); filter: blur(6px);
+    transition: opacity .8s cubic-bezier(.2, .7, .2, 1) var(--d, 0s), transform .8s cubic-bezier(.2, .7, .2, 1) var(--d, 0s), filter .8s var(--d, 0s); }
+  .js .rv.in { opacity: 1; transform: none; filter: none; }
+  .js .rv.in.tile:hover, .js .rv.in.key:hover { transform: translateY(-4px); transition-delay: 0s; }
+  .js .intro { animation: intro .9s cubic-bezier(.2, .7, .2, 1) both; animation-delay: var(--d, 0s); }
+  @keyframes intro { from { opacity: 0; transform: translateY(22px); filter: blur(8px); } }
+  .wm.draw .st { stroke-dasharray: 1; stroke-dashoffset: 1; animation: drawst .8s cubic-bezier(.5, 0, .2, 1) forwards; animation-delay: calc(var(--i) * .13s); }
+  .wm.draw .dot { opacity: 0; transform-box: fill-box; transform-origin: center; animation: popdot .5s cubic-bezier(.34, 1.56, .64, 1) forwards; animation-delay: 1s; }
+  .wm.draw.drawn .st { animation: none; stroke-dasharray: none; stroke-dashoffset: 0; }
+  .wm.draw.drawn .dot { animation: none; opacity: 1; }
+  @keyframes drawst { to { stroke-dashoffset: 0; } }
+  @keyframes popdot { from { opacity: 0; transform: scale(0); } to { opacity: 1; transform: none; } }
+  .ghost { transition: transform .25s ease-out; }
+}
+::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+
+/* boot: the first seconds, in a terminal */
+#boot { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; background: #0b0814; color: #ece7f8; font: 15px/1.7 var(--mono); cursor: pointer;
+  transition: clip-path .9s cubic-bezier(.7, 0, .2, 1), opacity .3s .7s; clip-path: circle(150% at 50% 50%); }
+#boot.out { clip-path: circle(0% at 50% 38%); opacity: 0; pointer-events: none; }
+#boot .in { width: min(520px, 88vw); }
+#boot img { width: 64px; height: auto; margin: 0 0 22px; filter: drop-shadow(0 0 24px rgba(139, 92, 246, .8)); animation: bootpulse 1.4s ease-in-out infinite; }
+@keyframes bootpulse { 50% { transform: translateY(-5px); filter: drop-shadow(0 0 34px rgba(233, 196, 106, .7)); } }
+#boot .ln { opacity: 0; transform: translateX(-6px); transition: opacity .2s, transform .2s; white-space: pre; }
+#boot .ln.on { opacity: 1; transform: none; }
+#boot .ok { color: #8fd694; } #boot .dim { color: #8a82a8; } #boot .acc { color: #ee9a6c; } #boot .p { color: #a98bf5; }
+#boot .skip { position: absolute; bottom: 28px; left: 0; right: 0; text-align: center; color: #8a82a8; font-size: 12px; letter-spacing: .12em; }
+
+/* examples under the terminal */
+.term .tab .flag.pin { color: #ff7a9a; }
+.term .sbar .mode.menu { background: var(--t-lav); color: #1a1330; }
+.tries { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 10px; margin-top: 18px; }
+.tries .tl { font: 500 13px var(--mono); color: var(--muted); margin-right: 4px; }
+.tries button { font: 500 13px var(--mono); color: var(--text); padding: 7px 13px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); cursor: pointer;
+  transition: transform .3s cubic-bezier(.34, 1.56, .64, 1), border-color .2s, background .2s; }
+.tries button:hover { transform: translateY(-2px); border-color: var(--accent); }
+.tries button:active { transform: scale(.96); }
+.tries button.busy { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, var(--surface)); }
+.tries kbd { padding: 0 6px; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 5px; background: var(--bg); font-size: 12px; }
+.tries .rp { color: var(--muted); }
+
+/* hover: everything answers the mouse */
+@media (hover: hover) {
+  .nav nav a { position: relative; transition: color .2s; }
+  .nav nav a:not(.keep)::after { content: ""; position: absolute; left: 0; right: 0; bottom: -6px; height: 2px; border-radius: 2px; background: linear-gradient(90deg, #8b5cf6, #e9c46a); transform: scaleX(0); transform-origin: 0 50%; transition: transform .3s cubic-bezier(.2, .7, .2, 1); }
+  .nav nav a:not(.keep):hover::after { transform: scaleX(1); }
+  .tbtn { transition: transform .25s cubic-bezier(.34, 1.56, .64, 1), border-color .2s, color .2s; }
+  .tbtn:hover { transform: translateY(-2px) rotate(-2deg); border-color: var(--accent); color: var(--accent); }
+  .brand .wmk { transition: transform .3s cubic-bezier(.34, 1.56, .64, 1), filter .3s; }
+  .brand:hover .wmk { transform: translateX(3px); filter: drop-shadow(0 0 8px rgba(139, 92, 246, .7)); }
+  .wm svg { cursor: default; }
+  .wm svg { transition: filter .8s ease; }
+  .wm.drawn.hov svg .st { animation: wob .9s ease-in-out both; animation-delay: calc(var(--i) * .06s); }
+  .wm.drawn.hov svg .dot { animation: hop .85s ease-out both; }
+  .wm.drawn.hov svg .dot:last-of-type { animation-delay: .12s; }
+  @keyframes wob { 35% { stroke-width: 12; } 65% { stroke-width: 7.6; } 100% { stroke-width: 8.5; } }
+  @keyframes hop { 30% { transform: translateY(-10px); } 55% { transform: translateY(2px); } 75% { transform: translateY(-2px); } 100% { transform: none; } }
+  .wm.drawn.hov svg { filter: drop-shadow(0 0 14px rgba(139, 92, 246, .5)); }
+  .ghost { cursor: pointer; }
+  .ghost:hover .planchette { filter: drop-shadow(0 18px 46px rgba(139, 92, 246, .9)) brightness(1.1); }
+  .ghost:hover .glow { background: radial-gradient(closest-side, rgba(233, 196, 106, .28), rgba(139, 92, 246, .22) 60%, transparent); }
+  .letters, .board .yn { transition: opacity .4s, letter-spacing .5s; }
+  .board:hover .letters { opacity: .8; letter-spacing: .34em; }
+  .board:hover .yn { opacity: 1; }
+  .install-box .cmd { transition: border-color .25s, box-shadow .25s, transform .3s cubic-bezier(.34, 1.56, .64, 1); }
+  .install-box .cmd:hover { border-color: var(--accent); box-shadow: 0 10px 40px -16px color-mix(in srgb, var(--accent) 70%, transparent); transform: translateY(-2px); }
+  .meta a, .meta span { transition: color .2s, transform .25s cubic-bezier(.34, 1.56, .64, 1); }
+  .meta span:hover { color: var(--text); transform: translateY(-2px); }
+  .meta a:hover { transform: translateX(3px); }
+  /* the replica of the terminal */
+  .term .proj { transition: background .2s, transform .25s cubic-bezier(.34, 1.56, .64, 1); }
+  .term .proj:hover { background: color-mix(in srgb, var(--t-lav) 14%, transparent); transform: translateX(3px); }
+  .term .tab { transition: background .2s, color .2s; }
+  .term .tab:hover { background: color-mix(in srgb, var(--t-lav) 16%, transparent); }
+  .term .ar { transition: background .2s, transform .25s cubic-bezier(.34, 1.56, .64, 1); }
+  .term .ar:hover { background: color-mix(in srgb, var(--t-lav) 16%, transparent); transform: translateX(3px); }
+  .term .newp { transition: filter .2s, transform .25s cubic-bezier(.34, 1.56, .64, 1); }
+  .term .newp:hover { filter: brightness(1.25); transform: scale(1.02); }
+  .term .plus:hover, .term .undo:hover, .term .split:hover { color: #fff; }
+  /* cards, rows and tabs */
+  .limit:hover { transform: translateY(-4px); border-color: color-mix(in srgb, #d99a1c 60%, var(--line)); }
+  .limit .ic { transition: transform .4s cubic-bezier(.34, 1.56, .64, 1); } .limit:hover .ic { transform: rotate(-12deg) scale(1.2); }
+  .state { transition: transform .3s cubic-bezier(.34, 1.56, .64, 1), border-color .2s; }
+  .state:hover { transform: translateY(-3px) scale(1.04); border-color: currentColor; }
+  .pt { transition: transform .3s cubic-bezier(.34, 1.56, .64, 1); } .pt:hover { transform: translateX(6px); }
+  .pt .ic { transition: transform .4s cubic-bezier(.34, 1.56, .64, 1); } .pt:hover .ic { transform: scale(1.25) rotate(8deg); }
+  .shot { transition: transform .5s cubic-bezier(.2, .7, .2, 1), box-shadow .4s; transform-style: preserve-3d; will-change: transform; }
+  .shot:hover { box-shadow: 0 40px 80px -30px color-mix(in srgb, var(--accent) 55%, transparent); }
+  .ntabs button { transition: color .2s, background .2s, transform .25s cubic-bezier(.34, 1.56, .64, 1); }
+  .tabs button:hover, .tabs [role="tab"]:hover { transform: translateY(-2px); }
+  .cmd:hover .copy { opacity: 1; background: var(--accent); color: #fff; }
+  a { transition: color .2s, text-decoration-color .2s; }
+  footer a { position: relative; } footer a:hover { color: var(--accent); }
+  .kbd-hover kbd, .key:hover kbd { transform: translateY(-2px); box-shadow: 0 3px 0 var(--line); }
+  .key kbd { transition: transform .2s cubic-bezier(.34, 1.56, .64, 1), box-shadow .2s; }
+  .key:hover kbd:nth-child(2) { transition-delay: .05s; } .key:hover kbd:nth-child(3) { transition-delay: .1s; }
+  .js .rv.in.limit:hover { transform: translateY(-4px); transition-delay: 0s; }
+  .js .rv.in.shot { transition: transform .18s ease-out, box-shadow .4s; transition-delay: 0s; }
+}
+
+/* one install button per system */
+.os-tabs { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; }
+.os { position: relative; display: inline-flex; align-items: center; gap: 10px; padding: 10px 18px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--muted); font: 600 15px var(--sans); cursor: pointer;
+  transition: transform .3s cubic-bezier(.34, 1.56, .64, 1), border-color .2s, color .2s, background .2s, box-shadow .3s; }
+.os .ic { width: 22px; height: 22px; transition: transform .4s cubic-bezier(.34, 1.56, .64, 1), color .2s; }
+.os:hover { color: var(--text); border-color: color-mix(in srgb, var(--accent) 60%, var(--line)); transform: translateY(-2px); }
+.os:hover .ic { transform: scale(1.18) rotate(-6deg); }
+.os[aria-selected="true"] { color: var(--text); border-color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, var(--surface)); box-shadow: 0 8px 28px -12px color-mix(in srgb, var(--accent) 70%, transparent); }
+.os[aria-selected="true"] .ic { color: var(--accent); }
+.os .det { display: none; position: absolute; top: -9px; right: 10px; padding: 1px 7px; border-radius: 999px; background: var(--ok); color: #06140d; font: 700 10px var(--mono); font-style: normal; letter-spacing: .02em; white-space: nowrap; }
+.os.mine .det { display: block; }
+#oscmd.sw { animation: osin .4s cubic-bezier(.2, .7, .2, 1); }
+@keyframes osin { from { opacity: 0; transform: translateY(6px); filter: blur(3px); } }
+
+/* the install block: a terminal window that wraps instead of scrolling */
+.panel:not([hidden]) { animation: osin .45s cubic-bezier(.2, .7, .2, 1); }
+.panel { container-type: inline-size; }
+.panel .cmd { white-space: pre; overflow: hidden; max-width: none; padding: 52px 20px 18px; font-size: clamp(10px, 1.55cqw, 13.5px); line-height: 1.75; border-radius: 14px;
+  background: #0f0b1c; color: #ece7f8; border-color: #2d2640; box-shadow: 0 30px 70px -40px rgba(124, 58, 237, .5); }
+.panel .cmd::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 38px; border-bottom: 1px solid #2d2640; border-radius: 14px 14px 0 0; background:
+  radial-gradient(circle 5px at 20px 19px, #ff5f57 98%, transparent), radial-gradient(circle 5px at 38px 19px, #febc2e 98%, transparent), radial-gradient(circle 5px at 56px 19px, #28c840 98%, transparent), #171126; }
+.panel .cmd::after { content: attr(data-title); position: absolute; top: 9px; left: 0; right: 0; text-align: center; font: 500 12px var(--mono); color: #8a82a8; pointer-events: none; }
+@media (max-width: 640px) { .panel .cmd { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 12px; padding: 50px 14px 16px; } }
+.panel .cmd .p { color: #a98bf5; } .panel .cmd .cm { color: #7d7499; }
+.panel .cmd .copy { top: 6px; right: 8px; background: #231a38; border-color: #3a2f5c; color: #c9c0e6; }
+.panel .cmd .copy:hover { background: var(--accent); color: #fff; border-color: var(--accent); }
+.panel .note { margin-top: 14px; }
+.panel .note .ni { display: inline-block; width: 20px; height: 20px; margin-right: 9px; vertical-align: -4px; color: var(--ok); }
+.steps li { transition: transform .3s cubic-bezier(.34, 1.56, .64, 1), border-color .2s; }
+.steps li:hover { transform: translateY(-4px); border-color: color-mix(in srgb, var(--accent) 55%, var(--line)); }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .caret, .pane .l, .ghost .planchette, .ghost .glow, .ghost .shade, .mote { animation: none !important; } #boot { display: none; } .wm.drawn.hov svg .st, .wm.drawn.hov svg .dot { animation: none; } .tile:hover, .key:hover, .limit:hover, .pt:hover, .state:hover, .chip:hover, .tries button:hover { transform: none !important; } }
 </style>
 </head>
 <body>
+<div id="boot" aria-hidden="true"><div class="in">
+  <img src="assets/logo.svg" alt="" width="64" height="82">
+  <div class="ln"><span class="p">$</span> ouija</div>
+  <div class="ln dim">  opening the workspace…</div>
+  <div class="ln">  <span class="ok">✓</span> claude     <span class="dim">ready</span></div>
+  <div class="ln">  <span class="ok">✓</span> codex      <span class="dim">ready</span></div>
+  <div class="ln">  <span class="ok">✓</span> opencode   <span class="dim">ready</span></div>
+  <div class="ln">  <span class="acc">⠿</span> 3 agents, side by side</div>
+</div><div class="skip">click or press any key to skip</div></div>
+<div class="progress" id="progress" aria-hidden="true"></div>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <defs>
@@ -331,7 +497,7 @@ footer a { color: var(--muted); }
 
 <header class="nav">
   <div class="wrap">
-    <a class="brand" href="#top"><img src="assets/logo.svg" alt="" width="24" height="24">ouija</a>
+    <a class="brand" href="#top"><img src="assets/logo.svg" alt="" width="24" height="24"><svg class="wmk sm" viewBox="-2 14 162 84" role="img" aria-label="ouija"><defs><linearGradient id="wmg2" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="152" y2="0"><stop offset="0" style="stop-color:var(--wm1)"/><stop offset=".55" style="stop-color:var(--wm2)"/><stop offset="1" style="stop-color:var(--wm3)"/></linearGradient></defs><g fill="none" stroke="url(#wmg2)" stroke-width="8.5" stroke-linecap="round" stroke-linejoin="round"><circle class="st" pathLength="1" style="--i:0" cx="20" cy="52" r="16"/><path class="st" pathLength="1" style="--i:1" d="M48 36 V54 A14 14 0 0 0 76 54 V36 M76 36 V68"/><path class="st" pathLength="1" style="--i:2" d="M92 40 V68"/><path class="st" pathLength="1" style="--i:3" d="M110 40 V80 A11 11 0 0 1 99 91"/><circle class="st" pathLength="1" style="--i:4" cx="136" cy="52" r="16"/><path class="st" pathLength="1" style="--i:5" d="M152 36 V68"/></g><circle class="dot" cx="92" cy="22" r="5.6" fill="#c39bff"/><circle class="dot" cx="110" cy="22" r="5.6" fill="#8b5cf6"/></svg></a>
     <nav>
       <a href="#features">Features</a>
       <a href="#install">Install</a>
@@ -352,15 +518,19 @@ footer a { color: var(--muted); }
       <p class="letters">A B C D E F G H I J K L M<br>N O P Q R S T U V W X Y Z</p>
     </div>
     <div class="hero-text">
-      <h1><span class="wm">ouija</span><span class="tag">Your coding agents, <em>side by side.</em></span></h1>
+      <h1><span class="wm"><svg class="wmk" viewBox="-2 14 162 84" role="img" aria-label="ouija"><defs><linearGradient id="wmg1" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="152" y2="0"><stop offset="0" style="stop-color:var(--wm1)"/><stop offset=".55" style="stop-color:var(--wm2)"/><stop offset="1" style="stop-color:var(--wm3)"/></linearGradient></defs><g fill="none" stroke="url(#wmg1)" stroke-width="8.5" stroke-linecap="round" stroke-linejoin="round"><circle class="st" pathLength="1" style="--i:0" cx="20" cy="52" r="16"/><path class="st" pathLength="1" style="--i:1" d="M48 36 V54 A14 14 0 0 0 76 54 V36 M76 36 V68"/><path class="st" pathLength="1" style="--i:2" d="M92 40 V68"/><path class="st" pathLength="1" style="--i:3" d="M110 40 V80 A11 11 0 0 1 99 91"/><circle class="st" pathLength="1" style="--i:4" cx="136" cy="52" r="16"/><path class="st" pathLength="1" style="--i:5" d="M152 36 V68"/></g><circle class="dot" cx="92" cy="22" r="5.6" fill="#c39bff"/><circle class="dot" cx="110" cy="22" r="5.6" fill="#8b5cf6"/></svg></span><span class="tag">Your coding agents, <em>side by side.</em></span></h1>
       <p class="pun">oui + ja <s>=</s> yes, yes. Summon your agents.</p>
       <p class="lede">One terminal for Claude Code, Codex, OpenCode and any other agent. Projects, tabs, splits, and a list of who needs you.</p>
     </div>
   </div>
 
-  <div class="install-box">
-    <pre class="cmd"><button class="copy" type="button">Copy</button><span class="p">$ </span>curl -fsSL https://raw.githubusercontent.com/discorgento/ouija/main/scripts/install.sh | sh</pre>
-    <p class="alt">Windows: <code>irm https://raw.githubusercontent.com/discorgento/ouija/main/scripts/install.ps1 | iex</code></p>
+  <div class="install-box" id="ibox">
+    <div class="os-tabs" role="tablist" aria-label="Your system">
+      <button class="os" role="tab" type="button" data-os="linux" aria-selected="true"><svg class="ic" viewBox="0 0 24 24"><ellipse cx="12" cy="6.6" rx="3.6" ry="4"/><path d="M8.6 9.2C6.6 12.2 5.2 15.6 6.4 18.4c.5 1.2 1.6 2.1 3.3 2.1h4.6c1.7 0 2.8-.9 3.3-2.1 1.200-2.800-.2-6.200-2.200-9.200"/><path d="M10.400 6.400h.01M13.600 6.400h.01" stroke-width="2.600"/><path d="M10.600 8.300 12 9.300l1.400-1" /><path d="M6.600 19.600c-1.300.5-2.600.9-2.600 1.900h5M17.400 19.600c1.300.5 2.600.9 2.600 1.900h-5"/></svg>Linux<i class="det">your system</i></button>
+      <button class="os" role="tab" type="button" data-os="mac" aria-selected="false"><svg class="ic" viewBox="0 0 24 24" style="fill:currentColor;stroke:none"><path d="M15.700 12.600c0-2.100 1.700-3.100 1.800-3.200-1-1.400-2.500-1.700-3.100-1.700-1.300-.1-2.500.8-3.200.8s-1.700-.8-2.800-.7C6.900 7.800 5.500 8.700 4.800 10c-1.500 2.600-.4 6.500 1.100 8.600.7 1 1.600 2.200 2.700 2.200 1.100 0 1.500-.7 2.800-.7s1.700.7 2.800.7c1.200 0 1.900-1 2.600-2 .8-1.200 1.200-2.300 1.200-2.400 0 0-2.300-.9-2.300-3.600zM13.600 6.300c.6-.7 1-1.700.9-2.700-.9 0-1.900.6-2.500 1.300-.6.600-1 1.600-.9 2.600 1 .1 1.900-.5 2.500-1.200z"/></svg>macOS<i class="det">your system</i></button>
+      <button class="os" role="tab" type="button" data-os="win" aria-selected="false"><svg class="ic" viewBox="0 0 24 24" style="fill:currentColor;stroke:none"><path d="M3 5.400 10.400 4.400v7.100H3zM11.500 4.200 21 3v8.500h-9.500zM3 12.500h7.400v7.100L3 18.600zM11.500 12.500H21V21l-9.500-1.300z"/></svg>Windows<i class="det">your system</i></button>
+    </div>
+    <pre class="cmd"><button class="copy" type="button">Copy</button><span class="p" id="oscp">$ </span><span id="oscmd">curl -fsSL https://raw.githubusercontent.com/discorgento/ouija/main/scripts/install.sh | sh</span></pre>
   </div>
 
   <div class="meta">
@@ -373,7 +543,7 @@ footer a { color: var(--muted); }
 </div>
 
 <div class="stage">
-  <div class="term" id="demo" role="img" aria-label="Animated demo of the ouija workspace: claude works in one tab, opencode in another, and the sidebar lists both with what each is doing.">
+  <div class="term" id="demo" role="img" aria-label="Demo of the ouija workspace: claude works in one tab, opencode in another, and the sidebar lists both with what each is doing. The buttons below run short examples: pin a tab, close and bring it back, go to the agent that needs you, go to a tab by name.">
     <div class="tbody">
       <aside class="side">
         <div class="logo"><img src="assets/logo.svg" alt=""><b>ouija</b><span class="dim" id="ver2">v0.13.0</span><span class="fold">«</span></div>
@@ -392,6 +562,15 @@ footer a { color: var(--muted); }
         <div class="sbar" id="sbar"></div>
       </div>
     </div>
+  </div>
+  <div class="tries" id="tries">
+    <span class="tl">See it work:</span>
+    <button type="button" data-try="need"><kbd>a</kbd> the agent that needs you</button>
+    <button type="button" data-try="pin"><kbd>p</kbd> pin a tab</button>
+    <button type="button" data-try="close"><kbd>x</kbd> <kbd>T</kbd> close it, bring it back</button>
+    <button type="button" data-try="goto"><kbd>/</kbd> go to a tab by name</button>
+    <button type="button" data-try="tab"><kbd>t</kbd> a new tab</button>
+    <button type="button" data-try="replay" class="rp">↺ replay</button>
   </div>
 </div>
 
@@ -448,30 +627,36 @@ footer a { color: var(--muted); }
       <p class="eyebrow">Install</p>
       <h2>Summon it in one command.</h2>
     </div>
-    <div style="max-width: 760px; margin: 0 auto;">
-      <div class="tabs" role="tablist">
-        <button role="tab" aria-selected="true" data-tab="nix">macOS · Linux</button>
-        <button role="tab" aria-selected="false" data-tab="win">Windows</button>
-        <button role="tab" aria-selected="false" data-tab="go">From source</button>
+    <div style="max-width: 860px; margin: 0 auto;">
+      <div class="tabs ostabs" role="tablist" aria-label="Your system">
+        <button class="os" role="tab" aria-selected="true" data-tab="linux"><svg class="ic" viewBox="0 0 24 24"><ellipse cx="12" cy="6.6" rx="3.6" ry="4"/><path d="M8.6 9.2C6.6 12.2 5.2 15.6 6.4 18.4c.5 1.2 1.6 2.1 3.3 2.1h4.6c1.7 0 2.8-.9 3.3-2.1 1.200-2.800-.2-6.200-2.200-9.200"/><path d="M10.400 6.400h.01M13.600 6.400h.01" stroke-width="2.600"/><path d="M10.600 8.300 12 9.300l1.400-1" /><path d="M6.600 19.600c-1.300.5-2.600.9-2.600 1.900h5M17.400 19.600c1.300.5 2.600.9 2.600 1.900h-5"/></svg>Linux</button>
+        <button class="os" role="tab" aria-selected="false" data-tab="mac"><svg class="ic" viewBox="0 0 24 24" style="fill:currentColor;stroke:none"><path d="M15.700 12.600c0-2.100 1.700-3.100 1.800-3.200-1-1.400-2.500-1.700-3.100-1.700-1.300-.1-2.500.8-3.200.8s-1.700-.8-2.800-.7C6.900 7.800 5.500 8.700 4.800 10c-1.500 2.600-.4 6.500 1.100 8.600.7 1 1.600 2.200 2.700 2.200 1.100 0 1.500-.7 2.800-.7s1.700.7 2.800.7c1.200 0 1.900-1 2.600-2 .8-1.200 1.200-2.300 1.200-2.400 0 0-2.300-.9-2.300-3.600zM13.600 6.300c.6-.7 1-1.700.9-2.700-.9 0-1.900.6-2.500 1.300-.6.600-1 1.600-.9 2.600 1 .1 1.900-.5 2.500-1.200z"/></svg>macOS</button>
+        <button class="os" role="tab" aria-selected="false" data-tab="win"><svg class="ic" viewBox="0 0 24 24" style="fill:currentColor;stroke:none"><path d="M3 5.400 10.400 4.400v7.100H3zM11.500 4.200 21 3v8.500h-9.500zM3 12.500h7.400v7.100L3 18.600zM11.500 12.500H21V21l-9.500-1.300z"/></svg>Windows</button>
+        <button class="os" role="tab" aria-selected="false" data-tab="go"><svg class="ic" viewBox="0 0 24 24"><circle cx="6" cy="5.500" r="2.200"/><circle cx="6" cy="18.500" r="2.200"/><circle cx="17" cy="9.500" r="2.200"/><path d="M6 7.700v8.600M17 11.700c0 3.300-4 3-9 5.200"/></svg>From source</button>
       </div>
-      <div class="panel" data-panel="nix">
-<pre class="cmd"><button class="copy" type="button">Copy</button><span class="cm"># no sudo: it goes to ~/.local/bin</span>
+      <div class="panel" data-panel="linux">
+<pre class="cmd" data-title="bash"><button class="copy" type="button">Copy</button><span class="cm"># no sudo: it goes to ~/.local/bin</span>
 <span class="p">$ </span>curl -fsSL https://raw.githubusercontent.com/discorgento/ouija/main/scripts/install.sh | sh
 <span class="p">$ </span>ouija</pre>
-        <p class="note">Verified against <code>SHA256SUMS</code>. amd64 and arm64. <a href="https://github.com/discorgento/ouija/releases/latest">Download by hand</a>.</p>
+        <p class="note"><svg class="ic ni" viewBox="0 0 24 24"><path d="M12 3 5 6v5c0 4.500 3 8 7 10 4-2 7-5.500 7-10V6z"/><path d="m9 12 2 2 4-4"/></svg>Verified against <code>SHA256SUMS</code>. amd64 and arm64. <a href="https://github.com/discorgento/ouija/releases/latest">Download by hand</a>.</p>
+      </div>
+      <div class="panel" data-panel="mac" hidden>
+<pre class="cmd" data-title="zsh"><button class="copy" type="button">Copy</button><span class="cm"># no sudo: it goes to ~/.local/bin</span>
+<span class="p">$ </span>curl -fsSL https://raw.githubusercontent.com/discorgento/ouija/main/scripts/install.sh | sh
+<span class="p">$ </span>ouija</pre>
+        <p class="note"><svg class="ic ni" viewBox="0 0 24 24"><path d="M12 3 5 6v5c0 4.500 3 8 7 10 4-2 7-5.500 7-10V6z"/><path d="m9 12 2 2 4-4"/></svg>Verified against <code>SHA256SUMS</code>. amd64 and arm64. <a href="https://github.com/discorgento/ouija/releases/latest">Download by hand</a>.</p>
       </div>
       <div class="panel" data-panel="win" hidden>
-<pre class="cmd"><button class="copy" type="button">Copy</button><span class="cm"># PowerShell, no administrator rights</span>
+<pre class="cmd" data-title="PowerShell"><button class="copy" type="button">Copy</button><span class="cm"># PowerShell, no administrator rights</span>
 <span class="p">PS&gt; </span>irm https://raw.githubusercontent.com/discorgento/ouija/main/scripts/install.ps1 | iex
 <span class="p">PS&gt; </span>ouija</pre>
-        <p class="note">Open a new terminal afterwards. The agent's bash tool needs <a href="https://gitforwindows.org">Git for Windows</a>.</p>
+        <p class="note"><svg class="ic ni" viewBox="0 0 24 24"><path d="M12 3 5 6v5c0 4.500 3 8 7 10 4-2 7-5.500 7-10V6z"/><path d="m9 12 2 2 4-4"/></svg>Open a new terminal afterwards. The agent's bash tool needs <a href="https://gitforwindows.org">Git for Windows</a>.</p>
       </div>
       <div class="panel" data-panel="go" hidden>
-<pre class="cmd"><button class="copy" type="button">Copy</button><span class="cm"># Go 1.26+</span>
-<span class="p">$ </span>git clone https://github.com/discorgento/ouija.git
+<pre class="cmd" data-title="bash · Go 1.26+"><button class="copy" type="button">Copy</button><span class="p">$ </span>git clone https://github.com/discorgento/ouija.git
 <span class="p">$ </span>cd ouija
 <span class="p">$ </span>make install</pre>
-        <p class="note">Without <code>make</code>: <code>go install ./cmd/ouija ./cmd/ouija-mcp</code>. <a href="https://github.com/discorgento/ouija/blob/main/docs/how-to/install.md">Install guide</a>.</p>
+        <p class="note"><svg class="ic ni" viewBox="0 0 24 24"><path d="M12 3 5 6v5c0 4.500 3 8 7 10 4-2 7-5.500 7-10V6z"/><path d="m9 12 2 2 4-4"/></svg>Without <code>make</code>: <code>go install ./cmd/ouija ./cmd/ouija-mcp</code>. <a href="https://github.com/discorgento/ouija/blob/main/docs/how-to/install.md">Install guide</a>.</p>
       </div>
     </div>
     <ol class="steps">
@@ -576,8 +761,8 @@ footer a { color: var(--muted); }
 
   // ── the terminal in the hero: claude in one tab, opencode in another ──
   var timers = [], frames = '⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏', fi = 0;
-  var COLORS = { claude: '#ee9a6c', opencode: '#7c9cff', zsh: '#a98bf5' };
-  var tabs = [], act = 0, ag = {}, lastp = {};
+  var COLORS = { claude: '#ee9a6c', opencode: '#7c9cff', codex: '#8fd694', zsh: '#a98bf5' };
+  var tabs = [], act = 0, ag = {}, lastp = {}, inter = null, running = false, manual = false;
   function at(ms, fn) { timers.push(setTimeout(fn, ms)); }
   function esc(t) { return t.replace(/&/g, '&amp;').replace(/</g, '&lt;'); }
   function typeInto(el, prefix, text, done) {
@@ -609,43 +794,50 @@ footer a { color: var(--muted); }
     // tabs
     var t = '';
     tabs.forEach(function (x, i) {
-      var c = COLORS[x.name] || COLORS.zsh;
-      t += '<span class="tab' + (i === act ? ' on' : '') + '"><span class="n" style="color:' + c + '">' + (i + 1) + '</span>' + (ag[x.name] ? dotc(x.name, ag[x.name]) + ' ' : '') + x.name + ' <span class="flag">⚑</span> <span class="c-dim">×</span></span>';
+      var c = COLORS[x.name] || COLORS.zsh, stt = inter ? (x.kind !== 'zsh' ? x.st : null) : ag[x.name];
+      t += '<span class="tab' + (i === act ? ' on' : '') + '" data-i="' + i + '"><span class="n" style="color:' + c + '">' + (i + 1) + '</span>' + (stt ? dotc(x.name, stt) + ' ' : '') + x.name + ' <span class="flag' + (x.pin ? ' pin' : '') + '">⚑</span> <span class="c-dim tx">×</span></span>';
     });
     $('tabrow').innerHTML = t + '<span class="plus">+</span><span class="undo">↶</span><span class="split">◫ split</span>';
     $('ptabs').textContent = tabs.length + (tabs.length === 1 ? ' tab' : ' tabs');
-    var m = ''; ['claude', 'opencode'].forEach(function (n) { if (ag[n]) m += dotc(n, ag[n]); });
+    var m = ''; Object.keys(ag).forEach(function (n) { m += dotc(n, ag[n]); });
     $('pmk').innerHTML = m;
     // pane header
     $('ph-t').textContent = cur; $('ph-m').innerHTML = ag[cur] ? dotc(cur, ag[cur]) : '';
     // agents
-    var h = '', both = ag.claude && ag.opencode;
-    if (ag.claude || ag.opencode) {
+    var h = '', names = Object.keys(ag);
+    if (names.length) {
       h += '<div class="grp"><span class="c-lav">▾</span> ouija</div>';
-      if (ag.claude) h += agrow(ag.opencode ? '├─' : '└─', 'claude', cur === 'claude');
-      if (ag.opencode) h += agrow('└─', 'opencode', cur === 'opencode');
+      names.forEach(function (n, i) { h += agrow(i < names.length - 1 ? '├─' : '└─', n, cur === n); });
     }
     $('aglist').innerHTML = h || '<div class="c-dim" style="padding:0 4px">none running</div>';
     // status
-    $('sbar').innerHTML = '<span class="mode">TERMINAL</span><b>ctrl+q</b> menu <span>·</span><b>alt+shift+arrows</b> switch <span>·</span><b>wheel</b> scroll';
+    $('sbar').innerHTML = sbarHtml();
   }
   var MASCOT = '<svg viewBox="0 0 17 10" width="68" height="40" shape-rendering="crispEdges" fill="#d97757"><rect x="2" y="0" width="13" height="6"/><rect x="0" y="2" width="2" height="2"/><rect x="15" y="2" width="2" height="2"/><rect x="3" y="6" width="2" height="3"/><rect x="6" y="6" width="2" height="3"/><rect x="9" y="6" width="2" height="3"/><rect x="12" y="6" width="2" height="3"/><rect x="4" y="2" width="2" height="2" fill="#2a1a2e"/><rect x="11" y="2" width="2" height="2" fill="#2a1a2e"/></svg>';
   var SHELL = '<span class="pk">jonatan@machado-rog</span> <span class="pb">~/projects/ouija</span> <span class="c-dim">⎇ feat/workspace-agent…</span>\n<span class="pg">➜</span> ';
   function setBody(html, cls) { var b = $('pbody'); b.className = 'pbody' + (cls ? ' ' + cls : ''); b.innerHTML = html; }
   function shell() { setBody('<div class="out sh" id="out"></div>'); add($('out'), SHELL.split('\n')[0]); }
-  function claudeScreen(placeholder) {
-    setBody('<div class="out" id="out"><div class="splash">' + MASCOT + '<div><b>Claude Code</b> <span class="c-dim">v2.1.334</span><br><span class="c-dim">Sonnet 5.5 · Claude Pro<br>~/projects/ouija</span></div></div></div>' +
-      '<div class="rule"></div><div class="inp" id="inp"><span class="g">❯</span><span id="inptxt" class="c-dim">' + (placeholder || '') + '</span></div><div class="rule"></div>' +
-      '<div class="foot"><div class="l"><span class="c-lav">◆</span> Sonnet 5.5 <span class="c-dim">(medium)</span> <span class="ctx"> · ctx<i></i>25% · cache <span class="cg">●</span> 59m 98%</span></div>' +
-      '<div class="l"><span class="pk2">jonatan@machado-rog</span> <span class="pb2">~/projects/ouija</span> <span class="c-dim">⎇ feat/workspace-agent-reo…</span></div>' +
-      '<div class="l"><span class="au">⏵⏵ auto mode on</span> (shift+tab to cycle) · ← for agents</div></div>');
+  function claudeHtml(o) {
+    o = o || {};
+    var kind = o.kind || 'claude', ph = o.placeholder || 'Try "write a test for server.go"';
+    var splash = kind === 'codex'
+      ? '<div class="splash"><span style="font:700 34px var(--mono);color:#8fd694;padding:0 14px 0 6px">&gt;_</span><div><b>OpenAI Codex</b><br><span class="c-dim">~/projects/ouija</span></div></div>'
+      : '<div class="splash">' + MASCOT + '<div><b>Claude Code</b> <span class="c-dim">v2.1.334</span><br><span class="c-dim">Sonnet 5.5 · Claude Pro<br>~/projects/ouija</span></div></div>';
+    var inp = o.typed ? '<span id="inptxt">' + esc(o.typed) + '<span class="caret"></span></span>' : '<span id="inptxt" class="c-dim">' + ph + '</span>';
+    var path = '<div class="l"><span class="pk2">jonatan@machado-rog</span> <span class="pb2">~/projects/ouija</span> <span class="c-dim">⎇ feat/workspace-agent-reo…</span></div>';
+    var foot = kind === 'codex' ? '<div class="foot">' + path + '</div>' :
+      '<div class="foot"><div class="l"><span class="c-lav">◆</span> Sonnet 5.5 <span class="c-dim">(medium)</span> <span class="ctx"> · ctx<i></i>25% · cache <span class="cg">●</span> 59m 98%</span></div>' + path +
+      '<div class="l"><span class="au">⏵⏵ auto mode on</span> (shift+tab to cycle) · ← for agents</div></div>';
+    return '<div class="out" id="out">' + (o.out != null ? o.out : splash) + '</div><div class="rule"></div><div class="inp" id="inp"><span class="g">❯</span>' + inp + '</div><div class="rule"></div>' + foot;
   }
-  function opencodeScreen() {
-    setBody('<div class="ocwrap"><div class="octabs"><span>‹2</span><span>Greeting</span><span>Refactor cart</span><span class="on">• Fix tests</span><span>Release notes</span><span class="new">+ New session</span></div>' +
-      '<div class="out" id="out"><div class="ocbox"><div class="ocw">open<b>code</b></div><div class="ocin"><span id="ocq" class="c-dim">Ask anything… "What is the tech stack of this project?"</span><small><i>Code-Generator</i> · <b>Big Pickle</b> Default / OpenCode</small></div>' +
+  function claudeScreen(placeholder) { setBody(claudeHtml({ placeholder: placeholder })); }
+  function opencodeHtml(q) {
+    return '<div class="ocwrap"><div class="octabs"><span>‹2</span><span>Greeting</span><span>Refactor cart</span><span class="on">• Fix tests</span><span>Release notes</span><span class="new">+ New session</span></div>' +
+      '<div class="out" id="out"><div class="ocbox"><div class="ocw">open<b>code</b></div><div class="ocin">' + (q ? '<span id="ocq">' + esc(q) + '<span class="caret"></span></span>' : '<span id="ocq" class="c-dim">Ask anything… "What is the tech stack of this project?"</span>') + '<small><i>Code-Generator</i> · <b>Big Pickle</b> Default / OpenCode</small></div>' +
       '<div class="ocpath"><span>…/workspace-agent-reopen-and-p…</span><span class="r"><b>shift+tab</b> agents &nbsp; <b>ctrl+p</b> commands</span></div></div></div>' +
-      '<div class="ocfoot"><span><span class="c-err">⊙</span> 1 MCP failed /mcps</span><span><span class="c-err">⊙</span> 1 plugin failed</span><span class="r">2.4.3</span></div></div>', 'oc');
+      '<div class="ocfoot"><span><span class="c-err">⊙</span> 1 MCP failed /mcps</span><span><span class="c-err">⊙</span> 1 plugin failed</span><span class="r">2.4.3</span></div></div>';
   }
+  function opencodeScreen() { setBody(opencodeHtml(), 'oc'); }
   function reset() {
     timers.forEach(clearTimeout); timers = [];
     tabs = [{ name: 'zsh' }]; act = 0; ag = {}; lastp = {};
@@ -705,16 +897,141 @@ footer a { color: var(--muted); }
   if (still) still_state(); else {
     reset();
     // the braille spinner, as in the real thing
-    setInterval(function () { fi = (fi + 1) % frames.length; if (ag.claude === 'working' || ag.opencode === 'working') render(); }, 90);
+    setInterval(function () { fi = (fi + 1) % frames.length; if (Object.keys(ag).some(function (k) { return ag[k] === 'working'; })) render(); }, 90);
     // play while it is on screen, pause when it is not
-    var running = false;
     if ('IntersectionObserver' in window) {
       new IntersectionObserver(function (es) {
+        if (manual) return;
         if (es[0].isIntersecting && !running) { running = true; play(); }
         else if (!es[0].isIntersecting && running) { running = false; timers.forEach(clearTimeout); timers = []; }
       }, { threshold: .25 }).observe($('demo'));
     } else play();
   }
+
+
+  // ── the terminal, yours to type in ──
+  function sbarHtml() {
+    if (!inter) return '<span class="mode">TERMINAL</span><b>ctrl+q</b> menu <span>·</span><b>alt+shift+arrows</b> switch <span>·</span><b>wheel</b> scroll';
+    if (inter.mode === 'goto') return '<span class="mode menu">GO TO</span>' + esc(inter.q) + '<span class="caret"></span> <span>·</span><b>enter</b> go <span>·</span><b>esc</b> cancel';
+    if (inter.mode === 'menu') return '<span class="mode menu">MENU</span>' + (inter.msg ? esc(inter.msg) :
+      '<b>t</b> tab <span>·</span><b>x</b> close <span>·</span><b>p</b> pin <span>·</span><b>T</b> reopen <span>·</span><b>a</b> agent <span>·</span><b>/</b> go to <span>·</span><b>?</b> keys');
+    return '<span class="mode">TERMINAL</span>' + (inter.msg ? esc(inter.msg) : '<b>esc</b> menu <span>·</span><b>alt+shift+←→</b> switch <span>·</span><b>/exit</b> leave an agent');
+  }
+  var PRIO = { waiting: 4, working: 3, done: 2, idle: 1 };
+  function syncAg() {
+    ag = {};
+    tabs.forEach(function (t) { if (t.kind !== 'zsh' && (!ag[t.kind] || PRIO[t.st] > PRIO[ag[t.kind]])) ag[t.kind] = t.st; });
+  }
+  function mkTab(kind) { return { kind: kind, name: kind, lines: [], input: '', st: 'idle', pin: false }; }
+  function paneHtml(t) {
+    var lines = t.lines.slice(-13).map(function (l) { return '<div class="l">' + l + '</div>'; }).join('');
+    var caret = t.st === 'working' ? '' : '<span class="caret"></span>';
+    if (t.kind === 'zsh') return '<div class="out sh" id="out"><div class="l">' + SHELL.split('\n')[0] + '</div>' + lines + '<div class="l"><span class="pg">➜&nbsp;</span>' + esc(t.input) + caret + '</div></div>';
+    if (t.kind === 'opencode') return t.lines.length ? '<div class="out" id="out">' + lines + '<div class="l c-dim">❯ ' + esc(t.input) + caret + '</div></div>' : opencodeHtml(t.input);
+    return claudeHtml({ kind: t.kind, out: t.lines.length ? lines : null, typed: t.input });
+  }
+  function renderPane() { var t = tabs[act]; if (t) setBody(paneHtml(t), t.kind === 'opencode' && !t.lines.length ? 'oc' : ''); }
+  function refresh() { syncAg(); render(); renderPane(); }
+  function it(ms, fn) { inter.timers.push(setTimeout(fn, ms)); }
+  function flash(msg) { inter.msg = msg; clearTimeout(inter.mt); inter.mt = setTimeout(function () { inter.msg = ''; render(); }, 2800); render(); }
+  function cur() { return tabs[act]; }
+  function go(i) { act = (i + tabs.length) % tabs.length; inter.mode = 'term'; refresh(); }
+  function newTab() { tabs.push(mkTab('zsh')); act = tabs.length - 1; inter.mode = 'term'; refresh(); }
+  function closeTab(i) {
+    var t = tabs[i]; if (!t) return;
+    if (t.pin) { flash('pinned: press p to unpin it first'); return; }
+    inter.closed.push(t); if (inter.closed.length > 10) inter.closed.shift();
+    tabs.splice(i, 1); if (!tabs.length) tabs.push(mkTab('zsh')); if (i < act) act--; act = Math.min(act, tabs.length - 1);
+    refresh();
+  }
+  function reopen() {
+    var t = inter.closed.pop(); if (!t) { flash('no closed tab to bring back'); return; }
+    tabs.push(t); act = tabs.length - 1; inter.mode = 'term'; refresh(); flash('brought back ' + t.name);
+  }
+  function pin(i) {
+    var t = tabs[i]; if (!t) return; t.pin = !t.pin; var c = cur();
+    tabs = tabs.filter(function (x) { return x.pin; }).concat(tabs.filter(function (x) { return !x.pin; })); act = tabs.indexOf(c);
+    refresh(); flash(t.pin ? 'pinned: it stays first and asks before it closes' : 'unpinned');
+  }
+
+  var ANSWERS = {
+    claude: function (t, q) { var f = ((q.match(/[a-z]{3,}/i) || ['main'])[0]).toLowerCase() + '.go'; return [[500, ['● I\'ll look at the code.', '<span class="c-dim">  └ Read 3 files</span>']], [1400, ['● Edit src/' + f, '  <span class="c-dim">└</span> <span class="c-ok">+12</span> <span class="c-dim">-2</span>']], [2200, ['● Running the tests…']], [2900, ['  <span class="c-dim">└</span> <span class="c-ok">✓ 48 passed</span>', '<span class="c-warn">? Apply the changes? (y/n)</span>'], 'waiting']]; },
+    codex: function (t, q) { return [[500, ['<span class="c-ok">•</span> Exploring the repo']], [1400, ['<span class="c-ok">•</span> Edited internal/workspace/view.go <span class="c-dim">(+8 −1)</span>']], [2300, ['<span class="c-ok">✓</span> tests pass', '<span class="c-warn">? Apply the patch? (y/n)</span>'], 'waiting']]; },
+    opencode: function (t, q) { return [[600, ['<span class="c-open">●</span> Reading go.mod and cmd/ouija…']], [1500, ['A Go 1.26 project: Bubble Tea for the TUI, Chroma for highlighting, Landlock for the sandbox.'], 'idle']]; }
+  };
+  function submit() {
+    var t = cur(), v = t.input.trim(); t.input = '';
+    if (t.kind === 'zsh') {
+      t.lines.push('<span class="pg">➜&nbsp;</span>' + esc(v));
+      if (!v) { refresh(); return; }
+      var w = v.split(/\s+/)[0];
+      if (ANSWERS[w]) { t.kind = w; t.name = w; t.lines = []; t.st = 'idle'; }
+      else if (v === 'clear') t.lines = [];
+      else if (v === 'ls') t.lines.push('README.md  cmd  docs  go.mod  internal  site');
+      else if (v === 'help') t.lines.push('<span class="c-dim">claude · codex · opencode · ls · clear · and Esc for the ouija menu</span>');
+      else if (w === 'ouija') t.lines.push('<span class="c-dim">you are already inside it</span>');
+      else if (w === 'cd') t.lines.push('<span class="c-dim">(the demo stays in ~/projects/ouija)</span>');
+      else t.lines.push('<span class="c-err">zsh: command not found: ' + esc(w) + '</span>');
+      refresh(); return;
+    }
+    if (!v || t.st === 'working') { refresh(); return; }
+    if (v === '/exit') { t.kind = 'zsh'; t.name = 'zsh'; t.lines = []; t.st = 'idle'; refresh(); return; }
+    if (t.st === 'waiting') {
+      t.lines.push('<span class="c-dim">❯ ' + esc(v) + '</span>', /^n/i.test(v) ? '<span class="c-dim">  discarded</span>' : '<span class="c-ok">✓ applied</span>');
+      t.st = 'done'; refresh(); return;
+    }
+    t.lines.push('<span class="c-dim">❯ ' + esc(v) + '</span>'); t.st = 'working'; lastp[t.kind] = v; refresh();
+    ANSWERS[t.kind](t, v).forEach(function (step) {
+      it(step[0], function () { step[1].forEach(function (l) { t.lines.push(l); }); if (step[2]) t.st = step[2]; refresh(); });
+    });
+  }
+
+  // each button plays a short scene on the replica
+  var scene = 0;
+  function say(t, text, done) {
+    var n = 0; (function k() {
+      if (!inter || inter.scene !== scene) return;
+      if (n < text.length) { t.input += text[n++]; renderPane(); it(55, k); } else if (done) it(250, done);
+    })();
+  }
+  function ensure() {
+    if (inter) return;
+    manual = true; running = false; timers.forEach(clearTimeout); timers = [];
+    inter = { mode: 'term', msg: '', q: '', closed: [], timers: [], scene: 0 };
+    var a = mkTab('claude'); a.lines = ['<span class="c-dim">❯ add free shipping over $50</span>', '● Edit src/cart/total.ts', '  <span class="c-dim">└</span> <span class="c-ok">+12</span> <span class="c-dim">-2</span>', '  <span class="c-dim">└</span> <span class="c-ok">✓ 48 passed</span>', '<span class="c-warn">? Apply the changes? (y/n)</span>']; a.st = 'waiting'; lastp = {};
+    var b = mkTab('opencode'); b.lines = ['<span class="c-dim">❯ What is the tech stack of this project?</span>', 'A Go 1.26 project: Bubble Tea for the TUI, Chroma for highlighting, Landlock for the sandbox.'];
+    tabs = [a, b]; act = 1; fi = 0; refresh();
+  }
+  function stopScenes() { scene++; tabs.forEach(function (t) { if (t.st === 'working') t.st = 'idle'; }); if (inter) { inter.timers.forEach(clearTimeout); inter.timers = []; inter.mode = 'term'; inter.q = ''; } }
+  var SCENES = {
+    need: function () { it(300, function () { flash('a: jump to the agent that is waiting'); inter.mode = 'menu'; render(); it(900, function () { var w = -1; tabs.forEach(function (x, i) { if (w < 0 && x.st === 'waiting') w = i; }); if (w >= 0) go(w); inter.mode = 'term'; render(); }); }); },
+    pin: function () { inter.mode = 'menu'; render(); it(700, function () { var t = cur(); if (!t.pin) pin(act); else flash('already pinned'); inter.mode = 'menu'; render(); }); },
+    close: function () {
+      if (cur().pin) { inter.mode = 'menu'; flash('pinned: x asks you to unpin it first'); it(1800, function () { pin(act); it(700, function () { closeTab(act); it(1100, reopen); }); }); return; }
+      inter.mode = 'menu'; render(); it(700, function () { closeTab(act); inter.mode = 'menu'; render(); it(1200, function () { reopen(); }); });
+    },
+    goto: function () {
+      inter.mode = 'goto'; inter.q = ''; render(); var q = 'open', n = 0;
+      (function k() { if (n < q.length) { inter.q += q[n++]; render(); it(220, k); } else it(600, function () { var hit = -1; tabs.forEach(function (x, i) { if (hit < 0 && x.name.indexOf(inter.q) >= 0) hit = i; }); inter.q = ''; if (hit >= 0) go(hit); else { inter.mode = 'term'; render(); } }); })();
+    },
+    tab: function () { inter.mode = 'menu'; render(); it(600, function () { newTab(); say(cur(), 'codex', function () { cur().input = 'codex'; submit(); it(500, function () { say(cur(), 'fix the flaky test', function () { submit(); }); }); }); }); },
+    replay: function () {
+      inter.timers.forEach(clearTimeout); inter = null; manual = false; tabs = []; reset();
+      if (still) still_state(); else if (!running) { running = true; play(); }
+    }
+  };
+  (function () {
+    var box = $('tries'); if (!box) return;
+    box.addEventListener('click', function (e) {
+      var b = e.target.closest('button'); if (!b) return;
+      var name = b.dataset.try;
+      if (name === 'replay') { if (inter) SCENES.replay(); return; }
+      ensure(); stopScenes(); inter.scene = scene;
+      box.querySelectorAll('button').forEach(function (x) { x.classList.toggle('busy', x === b); });
+      $('demo').scrollIntoView({ block: 'nearest', behavior: still ? 'auto' : 'smooth' });
+      SCENES[name]();
+    });
+  })();
 
   // tabs: each tab list switches the panels beside it
   document.querySelectorAll('.tabs').forEach(function (list) {
@@ -725,9 +1042,9 @@ footer a { color: var(--muted); }
       panels.forEach(function (p) { p.hidden = p.dataset.panel !== b.dataset.tab; });
     });
   });
-  if (/Win/.test(navigator.platform || navigator.userAgent)) {
-    var win = document.querySelector('[data-tab="win"]'); if (win) win.click();
-  }
+  var plat0 = (navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || navigator.userAgent || '';
+  var mine0 = /Win/i.test(plat0) ? 'win' : /Mac|iPhone|iPad/i.test(plat0) ? 'mac' : 'linux';
+  var mineTab = document.querySelector('.ostabs [data-tab="' + mine0 + '"]'); if (mineTab) mineTab.click();
 
   // copy: the block's commands, without comments, prompts or the button
   document.querySelectorAll('.copy').forEach(function (btn) {
@@ -746,13 +1063,154 @@ footer a { color: var(--muted); }
   var root = document.documentElement, tb = $('theme');
   var mq = window.matchMedia('(prefers-color-scheme: light)');
   function theme() { return root.dataset.theme || (mq.matches ? 'light' : 'dark'); }
-  function label() { tb.textContent = theme() === 'light' ? 'Dark' : 'Light'; }
+  function label() { var to = theme() === 'light' ? 'Dark' : 'Light'; tb.textContent = to; tb.setAttribute('aria-label', 'Switch to ' + to.toLowerCase() + ' theme'); }
   label();
-  tb.addEventListener('click', function () {
-    root.dataset.theme = theme() === 'light' ? 'dark' : 'light';
-    try { localStorage.setItem('ouija-theme', root.dataset.theme); } catch (e) {}
-    label();
+  tb.addEventListener('click', function (e) {
+    function flip() {
+      root.dataset.theme = theme() === 'light' ? 'dark' : 'light';
+      try { localStorage.setItem('ouija-theme', root.dataset.theme); } catch (err) {}
+      label();
+    }
+    if (still || !document.startViewTransition) { flip(); return; }
+    var x = e.clientX, y = e.clientY, r = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+    var t = document.startViewTransition(flip);
+    t.ready.then(function () {
+      document.documentElement.animate({ clipPath: ['circle(0px at ' + x + 'px ' + y + 'px)', 'circle(' + r + 'px at ' + x + 'px ' + y + 'px)'] },
+        { duration: 650, easing: 'cubic-bezier(.2,.7,.2,1)', pseudoElement: '::view-transition-new(root)' });
+    }).catch(function () {});
   });
+
+
+
+  // ── boot: once per visit, skippable ──
+  var bootDone = new Promise(function (resolve) {
+    var b = $('boot'), seen = false;
+    try { seen = sessionStorage.getItem('ouija-booted'); sessionStorage.setItem('ouija-booted', '1'); } catch (e) {}
+    if (still || seen || location.hash) { b.remove(); resolve(); return; }
+    document.documentElement.style.overflow = 'hidden';
+    var lines = [].slice.call(b.querySelectorAll('.ln')), tm = [], over = false;
+    function end() {
+      if (over) return; over = true; tm.forEach(clearTimeout);
+      lines.forEach(function (l) { l.classList.add('on'); });
+      b.classList.add('out'); document.documentElement.style.overflow = '';
+      setTimeout(function () { b.remove(); }, 1300); setTimeout(resolve, 350);
+    }
+    lines.forEach(function (l, i) { tm.push(setTimeout(function () { l.classList.add('on'); }, 250 + i * 330)); });
+    tm.push(setTimeout(end, 250 + lines.length * 330 + 700));
+    b.addEventListener('click', end); addEventListener('keydown', end, { once: true });
+  });
+
+  // for whoever opens the console
+  try {
+    console.log('%c ouija ', 'background:#8b5cf6;color:#fff;font:700 18px monospace;padding:4px 10px;border-radius:6px');
+    console.log('%cYou looked under the hood. Good.\n%ccurl -fsSL https://raw.githubusercontent.com/discorgento/ouija/main/scripts/install.sh | sh\n%cPRs welcome: https://github.com/discorgento/ouija', 'color:#a98bf5;font:13px monospace', 'color:#8fd694;font:13px monospace', 'color:#8a82a8;font:13px monospace');
+  } catch (e) {}
+
+  // ── motion ──
+  (function () {
+    var bar = $('progress');
+    function prog() { var h = document.documentElement.scrollHeight - innerHeight; bar.style.transform = 'scaleX(' + (h > 0 ? Math.min(1, scrollY / h) : 0) + ')'; }
+    addEventListener('scroll', prog, { passive: true }); prog();
+
+    // spotlight follows the cursor inside each card
+    document.querySelectorAll('.tile, .key').forEach(function (c) {
+      c.addEventListener('pointermove', function (e) { var r = c.getBoundingClientRect(); c.style.setProperty('--mx', (e.clientX - r.left) + 'px'); c.style.setProperty('--my', (e.clientY - r.top) + 'px'); });
+    });
+
+    // press a key on the page, its card lights up in the Keys section
+    var keyCards = [].slice.call(document.querySelectorAll('.key'));
+    addEventListener('keydown', function (e) {
+      if (/INPUT|TEXTAREA/.test(e.target.tagName) || (e.target.closest && e.target.closest('#demo'))) return;
+      var k = e.key.length === 1 ? e.key : e.key.replace('Arrow', '').replace(/^(Up|Down|Left|Right)$/, function (m) { return { Up: '↑', Down: '↓', Left: '←', Right: '→' }[m]; });
+      keyCards.forEach(function (c) {
+        var hit = [].some.call(c.querySelectorAll('kbd'), function (kb) { return kb.textContent === k; });
+        if (hit) { c.classList.add('hit'); setTimeout(function () { c.classList.remove('hit'); }, 500); }
+      });
+    });
+
+    if (still) return;
+    document.documentElement.classList.add('js');
+
+    // the top of the page arrives in sequence
+    var introEls = [['.ghost', 0], ['.wm', .1], ['.tag', .2], ['.hero-text .pun', .3], ['.hero-text .lede', .38], ['.hero .install-box', .48], ['.hero .meta', .58]];
+    introEls.forEach(function (x) { var el = document.querySelector(x[0]); if (el) { el.style.opacity = 0; } });
+    bootDone.then(function () {
+      introEls.forEach(function (x) { var el = document.querySelector(x[0]); if (el) { el.style.opacity = ''; el.classList.add('intro'); el.style.setProperty('--d', x[1] + 's'); } });
+      var wm = document.querySelector('.wm'); if (wm) {
+        wm.classList.add('draw'); setTimeout(function () { wm.classList.add('drawn'); }, 1900);
+        // the wobble always plays to its end, so leaving never cuts it short
+        var ht; wm.addEventListener('pointerenter', function () {
+          if (!wm.classList.contains('drawn')) return;
+          wm.classList.remove('hov'); void wm.offsetWidth; wm.classList.add('hov');
+          clearTimeout(ht); ht = setTimeout(function () { wm.classList.remove('hov'); }, 1500);
+        });
+      }
+    });
+
+    // everything else rises as it comes into view, staggered inside a group
+    var groups = ['.tiles', '.keys', '.limits'];
+    var targets = [].slice.call(document.querySelectorAll('section h2, section .sub, .tile, .key, .limit, .card, .row, .works, .shot'));
+    targets.forEach(function (el) {
+      if (el.closest('.hero') || el.closest('.term')) return;
+      el.classList.add('rv');
+      var par = el.parentElement, i = par ? [].indexOf.call(par.children, el) : 0;
+      if (groups.some(function (g) { return par && par.matches(g); })) el.style.setProperty('--d', Math.min(i, 8) * .06 + 's');
+    });
+    var io = new IntersectionObserver(function (es) {
+      es.forEach(function (en) { if (en.isIntersecting) { en.target.classList.add('in'); io.unobserve(en.target); } });
+    }, { threshold: .12, rootMargin: '0px 0px -6% 0px' });
+    document.querySelectorAll('.rv').forEach(function (el) { io.observe(el); });
+
+    // the logo leans toward the cursor, a little
+    var g = document.querySelector('.ghost'), hero = $('hero');
+    if (g && matchMedia('(pointer: fine)').matches) {
+      hero.addEventListener('pointermove', function (e) {
+        var r = g.getBoundingClientRect(), x = (e.clientX - (r.left + r.width / 2)) / innerWidth, y = (e.clientY - (r.top + r.height / 2)) / innerHeight;
+        g.style.transform = 'translate(' + x * 26 + 'px,' + y * 20 + 'px)';
+      });
+      hero.addEventListener('pointerleave', function () { g.style.transform = ''; });
+    }
+  })();
+
+
+  // the screenshots tilt toward the cursor; the copy and tries buttons lean in
+  (function () {
+    if (still || !matchMedia('(hover: hover)').matches) return;
+    document.querySelectorAll('.shot').forEach(function (el) {
+      el.addEventListener('pointermove', function (e) {
+        var r = el.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5;
+        el.style.transform = 'perspective(900px) rotateY(' + x * 7 + 'deg) rotateX(' + -y * 7 + 'deg) scale(1.015)';
+      });
+      el.addEventListener('pointerleave', function () { el.style.transform = ''; });
+    });
+    document.querySelectorAll('.copy, .tries button, .tbtn').forEach(function (b) {
+      b.addEventListener('pointermove', function (e) {
+        var r = b.getBoundingClientRect();
+        b.style.translate = ((e.clientX - r.left - r.width / 2) * .18) + 'px ' + ((e.clientY - r.top - r.height / 2) * .25) + 'px';
+      });
+      b.addEventListener('pointerleave', function () { b.style.translate = ''; });
+    });
+  })();
+
+
+  // one install command per system; it opens on the visitor's own
+  (function () {
+    var box = $('ibox'); if (!box) return;
+    var CMD = { linux: ['$ ', 'curl -fsSL https://raw.githubusercontent.com/discorgento/ouija/main/scripts/install.sh | sh'],
+      mac: ['$ ', 'curl -fsSL https://raw.githubusercontent.com/discorgento/ouija/main/scripts/install.sh | sh'],
+      win: ['PS> ', 'irm https://raw.githubusercontent.com/discorgento/ouija/main/scripts/install.ps1 | iex'] };
+    var tabs = box.querySelectorAll('.os');
+    function pick(os, animate) {
+      tabs.forEach(function (t) { t.setAttribute('aria-selected', t.dataset.os === os); });
+      $('oscp').textContent = CMD[os][0]; var c = $('oscmd'); c.textContent = CMD[os][1];
+      if (animate && !still) { c.classList.remove('sw'); void c.offsetWidth; c.classList.add('sw'); }
+    }
+    var plat = (navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || navigator.userAgent || '';
+    var mine = /Win/i.test(plat) ? 'win' : /Mac|iPhone|iPad/i.test(plat) ? 'mac' : 'linux';
+    box.querySelector('[data-os="' + mine + '"]').classList.add('mine');
+    pick(mine, false);
+    box.querySelector('.os-tabs').addEventListener('click', function (e) { var b = e.target.closest('.os'); if (!b) return; pick(b.dataset.os, true); var t = document.querySelector('.ostabs [data-tab="' + b.dataset.os + '"]'); if (t) t.click(); });
+  })();
 
   // stars and version, live
   fetch('https://api.github.com/repos/discorgento/ouija')
