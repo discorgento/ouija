@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -520,5 +521,40 @@ func TestFlagsDoNotGrowAtEveryRun(t *testing.T) {
 		(*opened)[0].command, (*opened)[1].command = "codex", "claude"
 		w.View()
 		w.close()
+	}
+}
+
+// The folder a Claude Code record names is taken for the terminal's only where it
+// is a folder; a file named like a records folder is not looked into.
+func TestRecordFolderMustExist(t *testing.T) {
+	for _, c := range []struct {
+		name   string
+		cwd    func(real string) string
+		wantIt bool
+	}{
+		{"a folder", func(real string) string { return real }, true},
+		{"gone", func(real string) string { return filepath.Join(real, "gone") }, false},
+		{"a file", func(real string) string { return filepath.Join(real, "file") }, false},
+		{"relative", func(string) string { return "x/y" }, false},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			root, claude, real := t.TempDir(), t.TempDir(), t.TempDir()
+			write(t, filepath.Join(real, "file"), "x")
+			write(t, filepath.Join(root, ".claude-file"), "not a folder")
+			write(t, filepath.Join(claude, "sessions", "100.json"),
+				`{"sessionId":"aaaa-1111","cwd":`+strconv.Quote(c.cwd(real))+`}`)
+			w, opened := savedWorkspace(filepath.Join(root, "workspace.json"), claude)
+			w.dir = real
+			w.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
+			press(w, keyEnter)
+			(*opened)[0].command, (*opened)[0].dir = "claude", ""
+			w.View()
+			w.noteSessions(true)
+			w.locate()
+			term := w.terms()[0]
+			if took := term.dir == c.cwd(real); took != c.wantIt {
+				t.Errorf("took the record's folder %v, want %v (dir %q)", took, c.wantIt, term.dir)
+			}
+		})
 	}
 }

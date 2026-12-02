@@ -270,7 +270,7 @@ func (w *workspace) session(pid int) (a savedAgent, folder string, other, ok boo
 	dirs := []string{w.claude}
 	entries, _ := os.ReadDir(w.home)
 	for _, e := range entries {
-		if dir := filepath.Join(w.home, e.Name()); strings.HasPrefix(e.Name(), ".claude") && dir != w.claude {
+		if dir := filepath.Join(w.home, e.Name()); e.IsDir() && strings.HasPrefix(e.Name(), ".claude") && dir != w.claude {
 			dirs = append(dirs, dir)
 		}
 	}
@@ -303,8 +303,8 @@ func (w *workspace) noteSessions(atOnce bool) {
 		if a, folder, other, ok := w.session(pid); ok {
 			t.record, t.otherAccount = a, other
 			// Where the process's folder could not be read, the record says it.
-			if !t.located && filepath.IsAbs(folder) {
-				t.dir, t.located = folder, true
+			if !t.located && filepath.IsAbs(folder) && isDir(folder) {
+				t.dir, t.located = filepath.Clean(folder), true
 			}
 		}
 	}
