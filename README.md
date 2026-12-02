@@ -254,9 +254,6 @@ Conventional Commits. [CONTRIBUTING.md](CONTRIBUTING.md) ·
   <img alt="Contributors" src="https://contrib.rocks/image?repo=discorgento/ouija&max=48&columns=12">
 </a>
 
-Also thanks to **Gabriel Fonseca**, who wrote renaming tabs and projects
-(shipped in 0.9.0, inside [#40](https://github.com/discorgento/ouija/pull/40)).
-
 ## License
 
 [MIT](LICENSE) — © 2026 [discorgento](https://discorgento.com/).
