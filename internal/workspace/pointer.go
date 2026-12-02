@@ -7,7 +7,8 @@ import (
 
 // The mouse pointer turns into a hand over what is clicked on its own: the flag
 // and the × of a card or a tab, the button of a new project, the one that hides
-// the sidebar or shows it again. A terminal that does not know the
+// the sidebar or shows it again, and the ones that add a tab, split it or bring
+// back one that was closed, the × of a terminal, and the buttons of a dialog. A terminal that does not know the
 // sequence ignores it.
 const (
 	handPointer    = "pointer"
@@ -16,6 +17,9 @@ const (
 
 // onIcon reports whether the cell at x, y is one of those.
 func (w *workspace) onIcon(x, y int) bool {
+	if w.dialog != nil { // under a dialog, nothing is clicked on but its own
+		return w.onDialogButton(x, y)
+	}
 	a := w.layout()
 	switch p := w.selected(); {
 	case a.side.has(x, y):
@@ -41,8 +45,17 @@ func (w *workspace) onIcon(x, y int) bool {
 		for _, l := range w.tabLabels(p) {
 			end := l.x + l.width()
 			onPair := l.tab >= 0 && y == a.tabs.Y && (x == end-4 || x == end-2)
-			onReopen := l.tab == reopenTab && (Rect{l.x, a.tabs.Y, l.width(), 1}).has(x, y)
-			if onPair || onReopen {
+			button := l.tab == addTab || l.tab == addSplit || l.tab == reopenTab
+			onButton := button && (Rect{l.x, a.tabs.Y, l.width(), 1}).has(x, y)
+			if onPair || onButton {
+				return true
+			}
+		}
+	}
+	// The × in the header of a terminal closes it.
+	if p := w.selected(); p != nil && p.current() != nil {
+		for _, box := range w.boxes(p.current()) {
+			if headerButton(box).has(x, y) {
 				return true
 			}
 		}
@@ -50,11 +63,26 @@ func (w *workspace) onIcon(x, y int) bool {
 	return false
 }
 
+// onDialogButton reports whether the cell at x, y is a button of the dialog, or
+// a row of the list it picks from.
+func (w *workspace) onDialogButton(x, y int) bool {
+	box, yes, no := w.dialogLayout()
+	if yes.has(x, y) || no.has(x, y) {
+		return true
+	}
+	p := w.dialog.pick
+	if p == nil {
+		return false
+	}
+	i := y - box.Y - pickRow
+	return i >= 0 && i < p.rows && p.first+i < len(p.shown) && x > box.X && x < box.X+box.W-1
+}
+
 // pointer changes the shape of the mouse pointer when it comes onto an icon or
 // leaves it, and does nothing otherwise.
 func (w *workspace) pointer(m tea.Mouse) tea.Cmd {
 	shape := defaultPointer
-	if w.dialog == nil && !w.help && w.held == nil && w.onIcon(m.X, m.Y) {
+	if !w.help && w.held == nil && w.onIcon(m.X, m.Y) {
 		shape = handPointer
 	}
 	if shape == w.shape || shape == defaultPointer && w.shape == "" {

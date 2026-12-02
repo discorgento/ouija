@@ -112,3 +112,71 @@ func TestPointerIsAHandOverTheWelcomeButton(t *testing.T) {
 		t.Error("beside it is a hand")
 	}
 }
+
+func TestPointerIsAHandOverTheButtonsOfTheTabBar(t *testing.T) {
+	w, opened := testWorkspace()
+	p := withTabs(w, opened, "a", "b")
+	inFolders(t, p, "a", "b")
+	press(w, keyCtrlQ, keyX, keyY) // a closed tab to bring back
+	y := w.layout().tabs.Y
+	seen := map[int]bool{}
+	for _, l := range w.tabLabels(p) {
+		if l.tab != addTab && l.tab != addSplit && l.tab != reopenTab {
+			continue
+		}
+		seen[l.tab] = true
+		for _, x := range []int{l.x, l.x + l.width() - 1} {
+			if !w.onIcon(x, y) {
+				t.Errorf("no hand at %d, on %q", x, l.text)
+			}
+		}
+	}
+	for _, tab := range []int{addTab, addSplit, reopenTab} {
+		if !seen[tab] {
+			t.Errorf("button %d is not on the tab bar", tab)
+		}
+	}
+}
+
+func TestPointerIsAHandOverTheCloseOfATerminal(t *testing.T) {
+	w, opened := testWorkspace()
+	p := withTabs(w, opened, "a")
+	press(w, keyCtrlQ, keyS) // a second terminal beside it
+	boxes := w.boxes(p.current())
+	if len(boxes) < 2 {
+		t.Fatalf("%d terminals", len(boxes))
+	}
+	for i, box := range boxes {
+		b := headerButton(box)
+		if !w.onIcon(b.X+1, b.Y) {
+			t.Errorf("no hand over the × of terminal %d", i)
+		}
+		if w.onIcon(b.X-3, b.Y) {
+			t.Errorf("a hand beside the × of terminal %d", i)
+		}
+	}
+}
+
+func TestPointerIsAHandOverTheButtonsOfADialog(t *testing.T) {
+	w, opened := testWorkspace()
+	withProjects(w, opened, "a", "b")
+	press(w, keyD)
+	if w.dialog == nil {
+		t.Fatal("no dialog")
+	}
+	_, yes, no := w.dialogLayout()
+	for name, b := range map[string]Rect{"yes": yes, "no": no} {
+		if !w.onIcon(b.X+1, b.Y) {
+			t.Errorf("no hand over %q", name)
+		}
+		if w.onIcon(b.X-1, b.Y) && !yes.has(b.X-1, b.Y) && !no.has(b.X-1, b.Y) {
+			t.Errorf("a hand beside %q", name)
+		}
+	}
+	// What was an icon under the dialog is not one now.
+	side := w.layout().side.W
+	flag := pinButton(side, listRow)
+	if w.onIcon(flag.X, flag.Y) {
+		t.Error("a hand over an icon under the dialog")
+	}
+}
