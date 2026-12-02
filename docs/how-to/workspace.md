@@ -207,9 +207,21 @@ such as `claude-work` or `mycodex`; an alias such as `cc` is not recognized.
 The program that runs must still carry the agent's name: a script or link that
 keeps another one is not seen as an agent.
 
-Of the flags you type, only Claude Code's `--dangerously-skip-permissions` is
-kept: a `claude` you started with it comes back without asking for permission,
-with no confirmation from ouija. Other flags, and variables, are not saved.
+The flags you type after an agent's name come back with it, for every agent:
+`claude --model opus` returns as `claude --model opus --continue`, and an agent
+you started with a flag that turns its permission prompts off, such as Claude
+Code's `--dangerously-skip-permissions`, comes back without asking for
+permission, with no confirmation from ouija. An agent you started without them
+comes back without them.
+
+Only plain flags are kept, and the one value a flag takes: letters, digits and
+`_ . / : @ , + - =`. Reading stops at the first word that is anything else, such
+as a quote, a `;` or `$(…)`, or at a prompt. Where a word after a flag could be
+its value or the start of a prompt, the flag is left out (except
+`--dangerously-skip-permissions`, which takes no value), so a task is never
+sent again. The flags that choose the conversation or do not open the agent
+(`--resume`, `--continue`, `-p`, `--help`…) are never kept, and neither are
+variables. A saved file with anything else in it has all its flags ignored.
 
 For `claude`, ouija looks for the conversation in `~/.claude` and in the other
 folders of your home named `.claude…`. A second account kept elsewhere resumes
