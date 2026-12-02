@@ -2,6 +2,7 @@ package workspace
 
 import (
 	tea "charm.land/bubbletea/v2"
+	"github.com/charmbracelet/x/ansi"
 	"os"
 	"path/filepath"
 	"slices"
@@ -139,5 +140,19 @@ func TestPinByClicking(t *testing.T) {
 	click(w, l.x+l.width()-4, tabRow) // the flag of the second tab
 	if got := tabNames(w, p); !slices.Equal(got, []string{"y", "x"}) || !p.tabs[0].pinned {
 		t.Errorf("tab pinned by click: %q", got)
+	}
+}
+
+func TestFlagChangesColorUnderTheMouse(t *testing.T) {
+	w, _ := testWorkspace()
+	r := Rect{10, 3, 1, 1}
+	for _, pinned := range []bool{false, true} {
+		w.mouseAt = Rect{}
+		idle := w.pinMark(r, nil, pinned)
+		w.mouseAt = r
+		over := w.pinMark(r, nil, pinned)
+		if idle == over || ansi.Strip(idle) != ansi.Strip(over) {
+			t.Errorf("pinned %v: %q, then %q", pinned, idle, over)
+		}
 	}
 }

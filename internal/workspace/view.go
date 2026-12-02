@@ -254,13 +254,14 @@ func (w *workspace) pill(s string, fg, bg color.Color) string {
 	return paint(bg).Render(leftCap) + ink(fg, bg).Bold(true).Render(s[1:len(s)-1]) + paint(bg).Render(rightCap)
 }
 
-// cross draws the × at r, red under the mouse.
+// pinMark draws the flag at r: muted, orchid once pinned, and bright under the
+// mouse, in either case.
 func (w *workspace) pinMark(r Rect, bg color.Color, pinned bool) string {
 	switch {
+	case w.hovered(r): // the color of the flag alone says where the mouse is
+		return ink(theme.Bright, bg).Bold(true).Render(" ⚑")
 	case pinned:
 		return ink(theme.Pink, bg).Bold(true).Render(" ⚑")
-	case w.hovered(r):
-		return ink(theme.Lavender, bg).Render(" ⚑")
 	}
 	return ink(theme.Muted, bg).Render(" ⚑")
 }
@@ -277,6 +278,7 @@ func (w *workspace) closeMark(r Rect, bg color.Color) string {
 	return ink(theme.Gray, bg).Render(" × ")
 }
 
+// cross draws the × at r, red under the mouse.
 func (w *workspace) cross(r Rect, bg color.Color) string {
 	if w.hovered(r) {
 		return ink(theme.Red, bg).Bold(true).Render(" × ")
