@@ -15,6 +15,7 @@ import (
 	"strings"
 	"sync"
 	"sync/atomic"
+	"syscall"
 	"time"
 
 	tea "charm.land/bubbletea/v2"
@@ -28,6 +29,9 @@ const (
 	// drainTimeout bounds the wait for the last output of an exited process. A
 	// background child it left behind can keep the terminal open for ever.
 	drainTimeout = 500 * time.Millisecond
+	// hangUpGrace is how long a program has to end after the hangup before it is
+	// killed.
+	hangUpGrace = 300 * time.Millisecond
 	// closeTimeout bounds each wait of Close.
 	closeTimeout = 500 * time.Millisecond
 	// inputQueue is how many chunks of input wait for a program that is not
@@ -170,6 +174,11 @@ func StartPane(argv []string, dir string, w, h int, changed chan<- struct{}) (*P
 
 // resizeDelay is how long the size must hold still before the program is told.
 const resizeDelay = 150 * time.Millisecond
+
+// Quiet is how long the program has written nothing.
+func (p *Pane) Quiet() time.Duration {
+	return time.Since(time.Unix(0, p.lastOut.Load()))
+}
 
 // Resize changes the size of the emulator at once, so that the screen fits its
 // place, and tells the program once the size has held still for resizeDelay.
