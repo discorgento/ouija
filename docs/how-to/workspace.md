@@ -228,8 +228,9 @@ folders of your home named `.claude…`. A second account kept elsewhere resumes
 its latest conversation instead.
 
 An agent you quit before closing ouija is not started again. Except for
-`claude`, two terminals of one agent in the same folder resume the same, latest,
-conversation. The commands for agents other than
+`claude`, two terminals of one agent in the same folder would resume the same,
+latest, conversation, and write to it at once: only one of them starts, and the
+other stays asleep, with a note, until you go in. The commands for agents other than
 `claude`, `opencode` and `ouija` come from their documentation and have not been
 tried.
 

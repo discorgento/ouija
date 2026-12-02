@@ -2,6 +2,7 @@ package workspace
 
 import (
 	"encoding/json"
+	"fmt"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -313,16 +314,55 @@ func agentOf(t *terminal) savedAgent {
 	return a
 }
 
+// resumesLatest reports whether a comes back in the latest conversation of its
+// folder, which another agent of the same kind there would also pick. Only
+// Claude Code, which tells its own, and an agent that has no conversation to
+// resume, do not.
+func (a savedAgent) resumesLatest() bool {
+	switch command := a.command(); {
+	case command == "", a.Name == "amp":
+		return false
+	case a.Name == "claude":
+		return !a.Fresh && !sessionID.MatchString(a.Session)
+	}
+	return true
+}
+
+// shareKey says which conversation an agent resumes: its kind, the account it is
+// started by and its folder.
+func shareKey(name, alias, dir string) string {
+	if alias == name {
+		alias = ""
+	}
+	return name + "\x00" + alias + "\x00" + filepath.Clean(dir)
+}
+
 // reopen starts again the agents of the terminals restored with one, in sight or
 // not. The others stay asleep until the user goes in, as do those whose folder is
-// gone: it may be back by the next run.
+// gone: it may be back by the next run. Of two agents that would resume the same
+// conversation, the one already running or the first one starts, and the other
+// stays asleep: two of them would write to it at once.
 func (w *workspace) reopen() {
+	taken := map[string]bool{}
+	for _, t := range w.terms() {
+		if isAgent(t) {
+			taken[shareKey(t.command, t.launcher, t.dir)] = true
+		}
+	}
+	left := 0
 	for _, p := range w.projects {
 		for _, t := range p.tabs {
 			boxes := w.boxes(t)
 			for i, term := range t.terms {
 				if !asleep(term) || term.reopen == nil || !isDir(term.dir) {
 					continue
+				}
+				if key := shareKey(term.reopen.Name, term.reopen.Alias, term.dir); term.reopen.resumesLatest() {
+					if taken[key] {
+						left++
+						continue
+					}
+					taken[key] = true
 				}
 				w.open(term, boxes[i])
 				term.entered = term.reopen.command() // how it is started this time
@@ -331,5 +371,8 @@ func (w *workspace) reopen() {
 				term.pane.SendKey(tea.KeyPressMsg{Code: tea.KeyEnter})
 			}
 		}
+	}
+	if left > 0 {
+		w.note = fmt.Sprintf("%d agent(s) left asleep: they would resume the conversation of another in the same folder.", left)
 	}
 }

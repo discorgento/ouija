@@ -441,3 +441,51 @@ func TestClaudeSessionIgnoresBadRecords(t *testing.T) {
 	}
 	_ = os.Remove(dir)
 }
+
+// Two agents that would resume the same latest conversation of a folder do not
+// both start: the second stays asleep. Those of Claude Code, which has the id of
+// each, and those of another account or of another kind, all do.
+func TestOnlyOneAgentResumesTheSameConversation(t *testing.T) {
+	folder, claude := t.TempDir(), t.TempDir()
+	path := filepath.Join(t.TempDir(), "workspace.json")
+	for pid, id := range map[string]string{"100": "aaaa-1111", "101": "bbbb-2222"} {
+		write(t, filepath.Join(claude, "sessions", pid+".json"), `{"sessionId":"`+id+`","cwd":"/x"}`)
+		write(t, filepath.Join(claude, "projects", "-x", id+".jsonl"), "{}")
+	}
+	w, opened := savedWorkspace(path, claude)
+	w.dir = folder
+	w.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
+	press(w, keyEnter, keyCtrlQ, keyS, keyCtrlQ, keyT, keyCtrlQ, keyN, keyCtrlQ)
+	for i, command := range []string{"claude", "claude", "codex", "codex"} {
+		(*opened)[i].command = command
+	}
+	w.View()
+	w.close()
+
+	w, opened = savedWorkspace(path, claude)
+	w.restore()
+	w.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
+	var typed []string
+	for _, p := range *opened {
+		typed = append(typed, strings.Join(p.pastes, " "))
+	}
+	want := []string{"claude --resume aaaa-1111", "claude --resume bbbb-2222", "codex resume --last"}
+	if !slices.Equal(typed, want) {
+		t.Fatalf("typed %q", typed)
+	}
+	if !strings.Contains(w.note, "1 agent(s) left asleep") {
+		t.Errorf("note %q", w.note)
+	}
+	var asleepOnes int
+	for _, term := range w.terms() {
+		if asleep(term) {
+			asleepOnes++
+			if term.reopen == nil {
+				t.Error("the one left asleep forgot its agent")
+			}
+		}
+	}
+	if asleepOnes != 1 {
+		t.Errorf("%d asleep", asleepOnes)
+	}
+}
