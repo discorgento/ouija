@@ -1117,10 +1117,10 @@ func (w *workspace) sidebarMouse(msg tea.MouseMsg) tea.Cmd {
 	case onCard:
 		y := listRow + (project-s.first)*cardRows
 		switch {
-		case deleteButton(side.W, y).has(m.X, m.Y):
-			w.askDelete(w.projects[project])
 		case pinButton(side.W, y).has(m.X, m.Y):
 			w.pinProject(w.projects[project])
+		case deleteButton(side.W, y).has(m.X, m.Y):
+			w.askDelete(w.projects[project])
 		default:
 			w.cursor, w.typing = project+1, true
 			w.held = &drag{project: w.projects[project]}
@@ -1152,9 +1152,9 @@ func (w *workspace) barClick(p *project, x int, button tea.MouseButton) tea.Cmd 
 			w.newTab(p, p.current().current().dir)
 		case l.tab == addSplit:
 			w.split(p)
-		case x >= end-closeWidth:
+		case x == end-2:
 			w.askCloseTab(p, l.tab)
-		case x >= end-closeWidth-pinWidth:
+		case x == end-4:
 			w.pinTab(p, p.tabs[l.tab])
 		default:
 			p.active, w.typing = l.tab, true

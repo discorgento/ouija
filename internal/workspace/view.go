@@ -38,9 +38,10 @@ const (
 	paneRow = 3
 	// closeWidth is the width of " × ", which closes things.
 	closeWidth = 3
-	// pinWidth is the width of the flag ⚑ that pins them, beside the ×: muted, lavender under
-	// the mouse, and orchid once pinned.
-	pinWidth = 2
+	// pairWidth is the width of " ⚑ × " on a tab or a card: the flag that pins it,
+	// muted, lavender under the mouse and orchid once pinned, and the × that closes
+	// it. Each is clicked on its own cell, and nowhere else.
+	pairWidth = 5
 	// maxDots is how many agents a project card shows one by one.
 	maxDots = 4
 	// maxTabName keeps one long name from taking the tab bar.
@@ -233,7 +234,7 @@ func headerButton(box Rect) Rect {
 
 // deleteButton is the × of the project card that starts at row y of a sidebar
 // of that width.
-func deleteButton(width, y int) Rect { return Rect{width - closeWidth - 2, y + 1, closeWidth, 1} }
+func deleteButton(width, y int) Rect { return Rect{width - 4, y + 1, 1, 1} }
 
 func paint(fg color.Color) lipgloss.Style { return lipgloss.NewStyle().Foreground(fg) }
 
@@ -265,8 +266,15 @@ func (w *workspace) pinMark(r Rect, bg color.Color, pinned bool) string {
 }
 
 // pinButton is where the card at y pins its project; the tab bar has its own.
-func pinButton(width, y int) Rect {
-	return Rect{width - closeWidth - pinWidth - 2, y + 1, pinWidth, 1}
+func pinButton(width, y int) Rect { return Rect{width - 6, y + 1, 1, 1} }
+
+// closeMark draws the × of the cell r, with a space either side: red under the
+// mouse.
+func (w *workspace) closeMark(r Rect, bg color.Color) string {
+	if w.hovered(r) {
+		return ink(theme.Red, bg).Bold(true).Render(" × ")
+	}
+	return ink(theme.Gray, bg).Render(" × ")
 }
 
 func (w *workspace) cross(r Rect, bg color.Color) string {
@@ -609,7 +617,7 @@ func (w *workspace) card(n, y, width int) []string {
 	if running(p.terms()) == 0 {
 		dot, name = paint(theme.Gray).Render("○"), theme.Gray
 	}
-	room := max(inner-closeWidth-pinWidth-3, 0) // beside a space, the dot and a space
+	room := max(inner-pairWidth-3, 0) // beside a space, the dot and a space
 	text := ansi.Truncate(w.name(p), room, "…")
 	title := space(1) + dot + space(1) + paint(name).Bold(selected).Render(text)
 	// How many tabs, where the name leaves room for it.
@@ -620,9 +628,9 @@ func (w *workspace) card(n, y, width int) []string {
 			tabs = ""
 		}
 	}
-	title = line(title, inner-closeWidth-pinWidth-len(tabs), nil) + paint(theme.Muted).Render(tabs) +
+	title = line(title, inner-pairWidth-len(tabs), nil) + paint(theme.Muted).Render(tabs) +
 		w.pinMark(pinButton(width, y), nil, p.pinned) +
-		w.cross(deleteButton(width, y), nil)
+		w.closeMark(deleteButton(width, y), nil)
 
 	dots := w.agentDots(p.terms())
 	left := inner // beside the dots and the space after them
@@ -898,7 +906,7 @@ func (w *workspace) tabLabels(p *project) []tabLabel {
 			glyph, _ := w.marker(agents[i].command, agents[i].shown())
 			head += glyph + " "
 		}
-		name := ansi.Truncate(w.tabName(t), max(min(room-ansi.StringWidth(head)-closeWidth-pinWidth, maxTabName), 0), "…")
+		name := ansi.Truncate(w.tabName(t), max(min(room-ansi.StringWidth(head)-pairWidth, maxTabName), 0), "…")
 		texts[i] = head + name + " ⚑ × "
 	}
 	// span is the width of the tabs from one to another, a space between each.
@@ -984,8 +992,8 @@ func (w *workspace) tabBar(p *project) string {
 				rest = after
 			}
 		}
-		body += name.Render(rest) + w.pinMark(Rect{at - closeWidth - pinWidth, bar.Y, pinWidth, 1}, bg, p.tabs[l.tab].pinned) +
-			w.cross(Rect{at - closeWidth, bar.Y, closeWidth, 1}, bg)
+		body += name.Render(rest) + w.pinMark(Rect{at - 4, bar.Y, 1, 1}, bg, p.tabs[l.tab].pinned) +
+			w.closeMark(Rect{at - 2, bar.Y, 1, 1}, bg)
 		switch {
 		case bg == nil:
 			s.WriteString(" " + body)
