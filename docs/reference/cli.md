@@ -133,6 +133,22 @@ ouija 1.2.3   # 0.0.0 for a build from source before the first release
 
 `ouija -v` / `ouija --version` are aliases.
 
+### `ouija install [--dir DIR] [--with-chat|--no-chat] [--no-path]`
+
+The end of an install, run by the install scripts after they have downloaded,
+checked and put the binaries in place (steps 4 and 5 of 5). It asks whether to
+add `DIR` to your `PATH` (a line in the shell's rc file, or the user `PATH` in
+the registry on Windows) and what to use: the workspace alone, or with ouija's
+own chat, which runs `ouija setup`. Without a terminal it asks nothing and says
+what to do next. You rarely run it yourself.
+
+| Flag | Default | Description |
+|---|---|---|
+| `--dir` | where this `ouija` is | The folder the binaries were put in |
+| `--with-chat` | `false` | Also set up the chat, without asking |
+| `--no-chat` | `false` | Only the workspace: do not ask about the chat. Not with `--with-chat` |
+| `--no-path` | `false` | Do not touch the `PATH` |
+
 ### `ouija update [--check] [--rollback]`
 
 Installs the latest stable release over the running ouija, `ouija-mcp` included,
