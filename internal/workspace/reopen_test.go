@@ -215,7 +215,7 @@ func TestClaudeComesBackByTheNameItWasStartedWith(t *testing.T) {
 	for _, p := range *opened {
 		typed = append(typed, p.pastes...)
 	}
-	const second2 = "claude2 --dangerously-skip-permissions --resume bbbb-2222"
+	const second2 = "claude2 --dangerously-skip-permissions --model claude-opus --resume bbbb-2222"
 	want := []string{"claude --resume aaaa-1111", second2}
 	if !slices.Equal(typed, want) {
 		t.Fatalf("typed %q", typed)
@@ -259,28 +259,86 @@ func TestLauncherIn(t *testing.T) {
 	}
 }
 
-// The flag is kept only where it is given to the agent, never from text.
-func TestSkipsPermissions(t *testing.T) {
-	for line, want := range map[string]bool{
-		"$ claude2 --dangerously-skip-permissions":            true,
-		"$ claude2 --model x --dangerously-skip-permissions":  true,
-		"on claude2 ❯ claude2 --dangerously-skip-permissions": true,
-		"$ claude2": false,
-		"$ claude2 \"explain --dangerously-skip-permissions\"":  false,
-		"$ claude2 # --dangerously-skip-permissions":            false,
-		"$ claude2; echo --dangerously-skip-permissions":        false,
-		"$ claude2 && x --dangerously-skip-permissions":         false,
-		"$ claude2 -- --dangerously-skip-permissions":           false,
-		"$ echo --dangerously-skip-permissions; claude2":        false,
-		"$ claude2 --allow-dangerously-skip-permissions":        false,
-		"$ claude2 --dangerously-skip-permissions-not-this-one": false,
+// Flags are kept only where they are given to the agent, never from text.
+func TestLaunchArgs(t *testing.T) {
+	for line, want := range map[string][]string{
+		"$ claude2 --dangerously-skip-permissions":            {skipFlag},
+		"$ claude2 --model x --dangerously-skip-permissions":  {"--model", "x", skipFlag},
+		"on claude2 ❯ claude2 --dangerously-skip-permissions": {skipFlag},
+		"$ claude2":                                nil,
+		"$ claude2 --model opus":                   {"--model", "opus"},
+		"$ claude2 --model=opus --verbose":         {"--model=opus", "--verbose"},
+		"$ claude2 --add-dir /tmp/a.b-c --verbose": {"--add-dir", "/tmp/a.b-c", "--verbose"},
+		// a prompt or a quoted value may follow: the flag is left out
+		"$ claude2 --model opus fix the bug":     nil,
+		"$ claude2 --model \"opus 4\"":           nil,
+		"$ claude2 --verbose \"fix it\"":         nil,
+		"$ claude2 -x --verbose \"fix it\"":      {"-x"},
+		"$ claude2 " + skipFlag + " \"fix it\"":  {skipFlag},
+		"$ claude2 " + skipFlag + " fix the bug": {skipFlag},
+		"$ claude2 fix the bug --verbose":        nil,
+		// the conversation is the reopening's to choose
+		"$ claude2 --resume ab-1 --verbose": {"--verbose"},
+		"$ claude2 --continue --model x":    {"--model", "x"},
+		"$ claude2 -c":                      nil,
+		"$ claude2 --resume=ab-1":           nil,
+		"$ claude2 -p \"hello\"":            nil,
+		// nothing a shell reads is kept
+		"$ claude2 \"explain --dangerously-skip-permissions\"": nil,
+		"$ claude2 # --dangerously-skip-permissions":           nil,
+		"$ claude2; echo --dangerously-skip-permissions":       nil,
+		"$ claude2 && x --dangerously-skip-permissions":        nil,
+		"$ claude2 -- --dangerously-skip-permissions":          nil,
+		"$ claude2 --x=$(id)":                                  nil,
+		"$ claude2 --x=`id`":                                   nil,
+		"$ claude2 --x=a;b":                                    nil,
+		"$ claude2 --x --y>f":                                  nil,
+		"$ claude2 --model ~/x":                                nil,
+		"$ echo --dangerously-skip-permissions; claude2":       nil,
+		// another agent's flags are kept the same way
+		"$ codex --dangerously-bypass-approvals-and-sandbox": {"--dangerously-bypass-approvals-and-sandbox"},
 	} {
-		if got := skipsPermissions(line, "claude2"); got != want {
-			t.Errorf("skipsPermissions(%q) = %v", line, got)
+		name := "claude2"
+		if strings.Contains(line, "codex") {
+			name = "codex"
+		}
+		if got := launchArgs(line, name); !slices.Equal(got, want) {
+			t.Errorf("launchArgs(%q) = %q, want %q", line, got, want)
 		}
 	}
-	if skipsPermissions("$ cc --dangerously-skip-permissions", "") {
-		t.Error("with no name")
+	if got := launchArgs("$ cc --dangerously-skip-permissions", ""); got != nil {
+		t.Errorf("with no name: %q", got)
+	}
+	long := "claude2" + strings.Repeat(" --a", 40)
+	if got := launchArgs(long, "claude2"); len(got) != maxArgs {
+		t.Errorf("too many flags: %d kept", len(got))
+	}
+}
+
+// What a saved file says is typed only if every word is a safe flag or value.
+func TestCleanArgs(t *testing.T) {
+	for _, c := range []struct {
+		args []string
+		ok   bool
+	}{
+		{nil, true},
+		{[]string{"--model", "opus", "--verbose"}, true},
+		{[]string{"--model=opus"}, true},
+		{[]string{"opus"}, false},          // a value with no flag
+		{[]string{"--a", "b", "c"}, false}, // two values
+		{[]string{"--a=b", "c"}, false},    // a value after one that has it
+		{[]string{"--a; rm -rf /"}, false},
+		{[]string{"--a", "$(id)"}, false},
+		{[]string{"--a", "x y"}, false},
+		{[]string{"--a\n"}, false},
+		{[]string{"--resume"}, false},
+		{[]string{"-c"}, false},
+		{make([]string, maxArgs+1), false},
+	} {
+		got := cleanArgs(c.args)
+		if (got != nil) != (c.ok && len(c.args) > 0) && !(c.ok && len(c.args) == 0 && got == nil) {
+			t.Errorf("cleanArgs(%q) = %q, ok should be %v", c.args, got, c.ok)
+		}
 	}
 }
 
@@ -337,7 +395,18 @@ func TestOnlyKnownCommandsAreTyped(t *testing.T) {
 			"claude2 --dangerously-skip-permissions --resume ab-1"},
 		{savedAgent{Name: "claude", Fresh: true, SkipPermissions: true}, "claude --dangerously-skip-permissions"},
 		{savedAgent{Name: "claude", SkipPermissions: true}, "claude --dangerously-skip-permissions --continue"},
+		{savedAgent{Name: "claude", SkipPermissions: true, Args: []string{skipFlag}},
+			"claude --dangerously-skip-permissions --continue"},
 		{savedAgent{Name: "codex", SkipPermissions: true}, "codex resume --last"},
+		{savedAgent{Name: "claude", Args: []string{"--model", "opus"}}, "claude --model opus --continue"},
+		{savedAgent{Name: "codex", Args: []string{"--yolo"}}, "codex --yolo resume --last"},
+		{savedAgent{Name: "amp", Args: []string{"--x=1"}}, "amp --x=1"},
+		{savedAgent{Name: "claude", Alias: "claude2", Args: []string{"--verbose"}, Session: "ab-1"},
+			"claude2 --verbose --resume ab-1"},
+		{savedAgent{Name: "claude", Args: []string{"--a; rm -rf /"}}, "claude --continue"},
+		{savedAgent{Name: "claude", Args: []string{"--model", "$(id)"}}, "claude --continue"},
+		{savedAgent{Name: "claude", Args: []string{"--resume", "x"}}, "claude --continue"},
+		{savedAgent{Name: "rm", Args: []string{"--x"}}, ""},
 		{savedAgent{Name: "claude", Alias: "-claude"}, "claude --continue"},
 		{savedAgent{Name: "claude", Alias: "./claude"}, "claude --continue"},
 		{savedAgent{Name: "claude", Alias: "claude; rm -rf /"}, "claude --continue"},

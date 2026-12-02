@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -16,9 +17,9 @@ import (
 const sessionEvery = 2 * time.Second
 
 // reopenCommands start each agent where it was left, as far as it can: those
-// with no way known to resume just start. Only what is here and skipFlag, under
-// a name that isCalled allows, is ever typed into a terminal, whatever the saved
-// file says.
+// with no way known to resume just start. Only what is here and the flags that
+// cleanArgs allows, under a name that isCalled allows, is ever typed into a
+// terminal, whatever the saved file says.
 var reopenCommands = map[string]string{
 	"claude":       "claude --continue",
 	"opencode":     "opencode --continue",
@@ -61,30 +62,103 @@ func launcherIn(line, agent string) (name string) {
 	return name
 }
 
-// skipFlag turns Claude Code's permission prompts off. It is the one flag an
-// agent is started again with, when the user gave it.
+// skipFlag turns Claude Code's permission prompts off. It is the one flag that
+// stays when a prompt follows it, and one that old saved files hold on its own.
 const skipFlag = "--dangerously-skip-permissions"
 
-// skipsPermissions reports whether the line gives skipFlag to what it starts by
-// name. It looks no further than a quote, a comment or the next command: the
-// flag there is only text.
-func skipsPermissions(line, name string) bool {
+const (
+	// maxArgs bounds the words of flags kept for an agent.
+	maxArgs = 12
+	// maxArg bounds each of them.
+	maxArg = 128
+)
+
+var (
+	// flagWord is a flag as typed: dashes, a name, and maybe =value. It has no
+	// character a shell reads as more than text.
+	flagWord = regexp.MustCompile(`^--?[0-9A-Za-z][0-9A-Za-z_.-]{0,63}(=[0-9A-Za-z_./:@,+-]{0,128})?$`)
+	// valueWord is what may follow a flag as its value.
+	valueWord = regexp.MustCompile(`^[0-9A-Za-z_./:@,+][0-9A-Za-z_./:@,+-]{0,127}$`)
+)
+
+// flagsThatChoose are the flags that pick the conversation or the mode, which
+// reopening picks itself, or that do not open the agent at all. They are never
+// kept: a value they take goes with them.
+var flagsThatChoose = []string{"resume", "r", "continue", "c", "session", "session-id",
+	"restore-chat-history", "fork-session", "from-pr", "print", "p", "version", "v", "help", "h"}
+
+// chooses reports whether flag, as typed, is one of flagsThatChoose.
+func chooses(flag string) bool {
+	name, _, _ := strings.Cut(strings.TrimLeft(flag, "-"), "=")
+	return slices.Contains(flagsThatChoose, name)
+}
+
+// launchArgs are the flags the line gives to what it starts by name, as typed,
+// to start the agent again with them. It keeps only flags and the one value a
+// flag may take, made of safe characters, up to the first word that is
+// anything else: a quote, a comment, the next command or the prompt. A word
+// after a flag may be its value or the start of a prompt; where that cannot be
+// told the flag is left out, except skipFlag, which takes no value.
+func launchArgs(line, name string) []string {
 	words := strings.Fields(line)
-	for i := len(words) - 1; i >= 0; i-- {
-		if words[i] != name {
-			continue
+	i := len(words) - 1
+	for i >= 0 && (name == "" || words[i] != name) {
+		i--
+	}
+	if i < 0 {
+		return nil
+	}
+	rest := words[i+1:]
+	bare := func(j int) bool {
+		return j < len(rest) && valueWord.MatchString(rest[j]) && !flagWord.MatchString(rest[j])
+	}
+	var args []string
+	for j := 0; j < len(rest) && len(args) < maxArgs; j++ {
+		flag := rest[j]
+		if !flagWord.MatchString(flag) {
+			break
 		}
-		for _, word := range words[i+1:] {
+		var value string
+		ambiguous := false
+		if !strings.Contains(flag, "=") && j+1 < len(rest) && flag != skipFlag {
 			switch {
-			case word == skipFlag:
-				return true
-			case word == "--" || strings.ContainsAny(word, "\"'#;&|"):
-				return false
+			case bare(j+1) && !bare(j+2):
+				value, j = rest[j+1], j+1 // a value: a flag, a quote or the end follows
+			case flagWord.MatchString(rest[j+1]): // a flag with no value
+			default:
+				ambiguous = true // a prompt may follow, or a quoted value
 			}
 		}
-		return false
+		switch {
+		case ambiguous:
+			return args
+		case chooses(flag):
+		case value != "":
+			args = append(args, flag, value)
+		default:
+			args = append(args, flag)
+		}
 	}
-	return false
+	return args
+}
+
+// cleanArgs are args as they may be typed: a flag and its value in turn, each
+// of safe characters. One that is not, as in a file edited by hand, cancels all.
+func cleanArgs(args []string) []string {
+	if len(args) > maxArgs {
+		return nil
+	}
+	for i, a := range args {
+		isFlag := flagWord.MatchString(a)
+		switch {
+		case isFlag && chooses(a):
+			return nil
+		case isFlag, i > 0 && valueWord.MatchString(a) && flagWord.MatchString(args[i-1]) && !strings.Contains(args[i-1], "="):
+		default:
+			return nil
+		}
+	}
+	return args
 }
 
 // savedAgent is an agent that ran in a terminal, to be started again.
@@ -92,7 +166,10 @@ type savedAgent struct {
 	Name string `json:"name,omitempty"`
 	// Alias is the other name it was started with.
 	Alias string `json:"alias,omitempty"`
-	// SkipPermissions says that Claude Code was started with skipFlag.
+	// Args are the flags it was started with, see launchArgs.
+	Args []string `json:"args,omitempty"`
+	// SkipPermissions is how older files tell that Claude Code was started with
+	// skipFlag; it is read, and no longer written.
 	SkipPermissions bool `json:"skipPermissions,omitempty"`
 	// Session names its conversation, where the agent tells.
 	Session string `json:"session,omitempty"`
@@ -115,9 +192,13 @@ func (a savedAgent) command() string {
 	if command != "" && isCalled(a.Alias, a.Name) {
 		command = a.Alias + strings.TrimPrefix(command, a.Name)
 	}
-	if a.Name == "claude" && a.SkipPermissions {
+	args := cleanArgs(slices.Clone(a.Args))
+	if a.Name == "claude" && a.SkipPermissions && !slices.Contains(args, skipFlag) {
+		args = append([]string{skipFlag}, args...)
+	}
+	if command != "" && len(args) > 0 {
 		name, rest, _ := strings.Cut(command, " ")
-		command = strings.TrimSpace(name + " " + skipFlag + " " + rest)
+		command = strings.TrimSpace(name + " " + strings.Join(args, " ") + " " + rest)
 	}
 	return command
 }
@@ -228,7 +309,7 @@ func agentOf(t *terminal) savedAgent {
 	if a.Alias = t.launcher; a.Alias == a.Name {
 		a.Alias = ""
 	}
-	a.SkipPermissions = a.Name == "claude" && t.skipPermissions
+	a.Args, a.SkipPermissions = t.args, false
 	return a
 }
 
