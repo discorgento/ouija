@@ -1128,12 +1128,14 @@ func (w *workspace) dialogLayout() (box, yes, no Rect) {
 	return box, yes, no
 }
 
-// overlay draws the content in a rounded box of r's place over the screen.
-func (w *workspace) overlay(rows []string, r Rect, accent color.Color, content []string) {
+// overlay draws the content in a rounded box of r's place over the screen. Every
+// box has the same frame: what is at stake shows in its buttons and its warning,
+// not in a color of its own.
+func (w *workspace) overlay(rows []string, r Rect, content []string) {
 	if r.W < 4 {
 		return
 	}
-	edge := paint(accent)
+	edge := paint(theme.Lavender)
 	inner := r.W - 2
 	lines := []string{edge.Render("╭" + strings.Repeat("─", inner) + "╮")}
 	for _, s := range content {
@@ -1188,11 +1190,7 @@ func (w *workspace) overlayDialog(rows []string) {
 		"  "+button(d.button(), d.onAction || w.hovered(yes), accent, resting)+
 			"  "+button("Cancel (esc)", !d.onAction || w.hovered(no), theme.Purple, theme.Silver),
 		"")
-	border := color.Color(theme.Amber)
-	if d.safe { // nothing is at stake: no warning color
-		border = theme.Lavender
-	}
-	w.overlay(rows, box, border, content)
+	w.overlay(rows, box, content)
 }
 
 // pickRow is where the list of a chooser starts inside box: under the margin,
@@ -1273,7 +1271,7 @@ func (w *workspace) overlayHelp(rows []string) {
 	}
 	width, height := min(dialogWidth, max(w.width, 0)), len(content)+2
 	box := Rect{(max(w.width, 0) - width) / 2, max((w.height-height)/2, 0), width, height}
-	w.overlay(rows, box, theme.Lavender, content)
+	w.overlay(rows, box, content)
 }
 
 // termName is what a terminal runs, or its shell when it runs nothing.
