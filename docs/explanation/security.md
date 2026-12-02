@@ -598,6 +598,16 @@ can change a release could then run code on every machine that updates, with no
 one asking. Set `"update": "notify"` or `"off"` to decide each time. Neither
 check protects against malicious code merged into `main`.
 
+The install scripts download the archive, check it against `SHA256SUMS` (and the
+build provenance, as above) and only then run the `ouija` they unpacked: the
+checks never depend on the binary they are checking. That `ouija install` step
+changes your computer in one way, and only after you answer yes: it adds the
+install folder to your `PATH`, as one line in your shell's rc file (`~/.zshrc`,
+`~/.bashrc`, `~/.bash_profile` or `~/.config/fish/conf.d/ouija.fish`), or in the
+user `PATH` in the registry on Windows (no administrator needed). It refuses a
+folder whose name has a character that would run as code in the rc file. Without
+a terminal, or with `--no-prompt`, it changes nothing and prints what to do.
+
 ## Reporting a vulnerability
 
 See [SECURITY.md](../../SECURITY.md) to report privately through GitHub

@@ -8,13 +8,16 @@
 
 ## Requirements
 
-- **Go 1.26+**. ouija uses `iter.Seq2`, `log/slog`, `slices`, `errors.Join`,
-  `clear` and `range-over-int`.
+- Nothing, to install a release with [the quick way](#the-quick-way): the
+  script and the archive carry everything.
+- **Go 1.26+**, only to build from source. ouija uses `iter.Seq2`, `log/slog`,
+  `slices`, `errors.Join`, `clear` and `range-over-int`.
 - For the workspace, only the agents you want to run in it, installed and logged
   in.
 - For the optional chat and totems, at least one configured provider (the
   service that runs the model): an API key entered with `ouija setup`, or a local
-  Ollama, which needs no key.
+  Ollama, which needs no key. The installer offers this step; skipping it costs
+  the workspace nothing.
 - `make` (optional). Every target has a plain `go` equivalent.
 - **Windows:** the `bash` tool needs a POSIX shell on `PATH`, such as the
   `sh.exe` that [Git for Windows](https://gitforwindows.org) installs. Without
