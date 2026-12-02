@@ -1,11 +1,15 @@
 # Installs ouija on Windows from a GitHub release: downloads the archive,
 # checks it against the release's SHA256SUMS, puts ouija.exe and
 # ouija-mcp.exe in a folder of your user and offers to add it to your PATH.
+# In a console it then asks whether you also want ouija's own chat (which
+# needs a provider and an API key); the workspace alone is the default.
 #
 #   irm https://raw.githubusercontent.com/discorgento/ouija/main/scripts/install.ps1 | iex
 #
 # Or, saved, with options:
 #   .\install.ps1 -Version 0.2.0 -InstallDir C:\tools\ouija -NoPath -NoPrompt
+#   .\install.ps1 -WithChat    # also set up the chat, without asking
+#   .\install.ps1 -NoChat      # only the workspace, without asking
 #
 # Nothing needs administrator rights: the folder and the PATH are your
 # user's. ouija is a terminal program - after this, open a new terminal and
@@ -15,6 +19,8 @@ param(
     [string]$InstallDir = (Join-Path $env:LOCALAPPDATA "Programs\ouija"),
     [switch]$NoPath, # never change the PATH
     [switch]$AddToPath, # add the folder to your PATH without asking
+    [switch]$WithChat, # also set up ouija's own chat, without asking
+    [switch]$NoChat, # only the workspace: do not ask about the chat
     [switch]$NoPrompt, # ask nothing (no PATH change unless -AddToPath, no setup); CI never asks
     [switch]$Prerelease, # let "latest" be a pre-release too (default: stable only)
     [switch]$RequireProvenance # refuse to install unless the build provenance is verified (needs gh)
@@ -23,6 +29,15 @@ param(
 $ErrorActionPreference = "Stop"
 $ProgressPreference = "SilentlyContinue" # the progress bar slows downloads a lot
 $repo = "discorgento/ouija"
+if ($WithChat -and $NoChat) { throw "-WithChat and -NoChat do not go together." }
+
+# The steps of the whole install, numbered the same way in `ouija install`.
+$color = $Host.UI.SupportsVirtualTerminal -and -not $env:NO_COLOR
+function Step($n, $name) {
+    $e = [char]27
+    if ($color) { Write-Host ""; Write-Host "$e[1;38;5;141m[$n/5] $name$e[0m" }
+    else { Write-Host ""; Write-Host "[$n/5] $name" }
+}
 
 # A relative folder on PATH is looked up from whatever directory a shell is
 # in: a repository could put its own ouija.exe first.
@@ -72,6 +87,7 @@ if ($Version -eq "latest") {
     if (-not $found) { throw "release $tag has no Windows archive or no SHA256SUMS (if it was cut minutes ago, CI may still be building it)." }
 }
 $asset, $sums = $found
+Step 1 "Download"
 Write-Host "ouija $($release.tag_name) - $($asset.name)"
 
 # Download and verify.
@@ -83,6 +99,7 @@ try {
     $sumsFile = Join-Path $tmp "SHA256SUMS"
     Invoke-WebRequest -Uri $sums.browser_download_url -OutFile $sumsFile -UseBasicParsing
 
+    Step 2 "Verify"
     $line = Get-Content $sumsFile | Where-Object { $_ -match ("\s\*?" + [regex]::Escape($asset.name) + '$') } | Select-Object -First 1
     if (-not $line) { throw "$($asset.name) is not listed in SHA256SUMS." }
     $want = ($line -split '\s+')[0].ToLowerInvariant()
@@ -129,6 +146,7 @@ try {
         Write-Warning "gh attestation verify $($asset.name) --repo $repo --signer-workflow $workflow --source-ref $sourceRef"
     }
 
+    Step 3 "Install"
     # Extract (tar ships with Windows 10+ for the old .tar.gz).
     $out = Join-Path $tmp "x"
     New-Item -ItemType Directory -Path $out | Out-Null
@@ -165,6 +183,29 @@ if ($provenance) {
 # In a console, questions are asked; never in CI or with -NoPrompt.
 $interactive = -not $NoPrompt -and -not $env:CI -and [Environment]::UserInteractive -and -not [Console]::IsInputRedirected
 
+# In a console, ouija draws the rest itself (the PATH and the chat), like its
+# setup. It comes after the checks above: a binary that is not checked yet
+# cannot be the one to check itself. A release without `install` (one asked for
+# with -Version) or a screen that did not finish falls back to the text below.
+$ouija = Join-Path $InstallDir "ouija.exe"
+if ($interactive -and -not $AddToPath) {
+    $handed = $false
+    $ErrorActionPreference = "Continue"
+    & $ouija install --help *> $null
+    if ($LASTEXITCODE -eq 0) {
+        $installArgs = @("install", "--dir", $InstallDir)
+        if ($NoPath) { $installArgs += "--no-path" }
+        if ($WithChat) { $installArgs += "--with-chat" }
+        if ($NoChat) { $installArgs += "--no-chat" }
+        & $ouija @installArgs
+        $handed = ($LASTEXITCODE -eq 0)
+    }
+    $ErrorActionPreference = "Stop"
+    if ($handed) { return }
+    Write-Host "the install screen did not finish: asking here instead"
+}
+
+Step 4 "PATH"
 # The user's PATH (no admin) changes only when you say so: in a console the
 # installer asks (default no), elsewhere -AddToPath does it. This session's
 # PATH gets the folder either way, for the calls below.
@@ -188,23 +229,36 @@ if (-not $NoPath) {
     if (($env:Path -split ';') -notcontains $InstallDir) { $env:Path = "$env:Path;$InstallDir" }
 }
 
-& (Join-Path $InstallDir "ouija.exe") version
+& $ouija version
+Step 5 "What to use"
+$chat = [bool]$WithChat
+if (-not $WithChat -and -not $NoChat -and $interactive) {
+    Write-Host ""
+    Write-Host "What do you want to use?"
+    Write-Host "  1) the workspace: your projects and agents, side by side (default)"
+    Write-Host "  2) the workspace and ouija's own chat (asks for a provider and an API key)"
+    $chat = (Read-Host "Choose [1/2]") -eq "2"
+}
 Write-Host ""
-if ($interactive) {
-    $answer = Read-Host "Optional: set up ouija's own chat now (provider, API key, model)? [y/N]"
-    if ($answer -match '^(y|yes|s|sim)$') {
-        & (Join-Path $InstallDir "ouija.exe") setup
-        Write-Host ""
-        Write-Host "Next: open a new terminal, cd into a project and run"
-        Write-Host "  ouija            # your projects and agents, side by side"
-        Write-Host "  ouija chat       # ouija's own chat"
-        Write-Host "The bash tool needs Git for Windows (its sh.exe): https://gitforwindows.org"
-        return
+if ($chat -and $interactive) {
+    & $ouija setup
+    Write-Host ""
+    Write-Host "Next: open a new terminal, cd into a project and run"
+    Write-Host "  ouija            # your projects and agents, side by side"
+    Write-Host "  ouija chat       # ouija's own chat"
+} elseif ($chat) {
+    Write-Host "Next: open a new terminal, cd into a project and run"
+    Write-Host "  ouija            # your projects and agents, side by side"
+    Write-Host "To set up ouija's own chat, in a terminal:"
+    Write-Host "  ouija setup      # provider, API key and default model (or Ollama: local and free)"
+    Write-Host "  ouija chat"
+} else {
+    Write-Host "Next: open a new terminal, cd into a project and run"
+    Write-Host "  ouija            # your projects and agents, side by side"
+    if (-not $NoChat) {
+        Write-Host "Optional, for ouija's own chat:"
+        Write-Host "  ouija setup      # provider, API key and default model (or Ollama: local and free)"
+        Write-Host "  ouija chat"
     }
 }
-Write-Host "Next: open a new terminal, cd into a project and run"
-Write-Host "  ouija            # your projects and agents, side by side"
-Write-Host "Optional, for ouija's own chat:"
-Write-Host "  ouija setup      # provider, API key and default model (or Ollama: local and free)"
-Write-Host "  ouija chat"
 Write-Host "The bash tool needs Git for Windows (its sh.exe): https://gitforwindows.org"
