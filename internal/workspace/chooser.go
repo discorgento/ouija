@@ -45,14 +45,6 @@ func (p *picker) scroll() {
 	p.first = min(max(p.first, p.at-p.rows+1), p.at)
 }
 
-// lines are the rows of the list in sight, and each one's index in shown.
-func (p *picker) lines() (at []int) {
-	for i := p.first; i < min(p.first+p.rows, len(p.shown)); i++ {
-		at = append(at, i)
-	}
-	return at
-}
-
 // isKey reports whether msg is the key named, whatever the lock keys say.
 func isKey(msg tea.KeyPressMsg, name string) bool {
 	msg.Mod &^= lockMods

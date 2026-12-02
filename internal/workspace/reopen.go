@@ -68,12 +68,8 @@ func launcherIn(line, agent string) (name string) {
 // stays when a prompt follows it, and one that old saved files hold on its own.
 const skipFlag = "--dangerously-skip-permissions"
 
-const (
-	// maxArgs bounds the words of flags kept for an agent.
-	maxArgs = 12
-	// maxArg bounds each of them.
-	maxArg = 128
-)
+// maxArgs bounds the words of flags kept for an agent.
+const maxArgs = 12
 
 var (
 	// flagWord is a flag as typed: dashes, a name, and maybe =value. It has no
