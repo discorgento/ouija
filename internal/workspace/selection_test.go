@@ -85,7 +85,7 @@ func TestDragTakesWideCharactersWhole(t *testing.T) {
 }
 
 func TestDragMarksAndHoldsTheScreen(t *testing.T) {
-	w, p, screen := selecting(t, "claude", "an answer", true)
+	w, p, screen := selecting(t, "opencode", "an answer", true)
 	click(w, screen.X, screen.Y)
 	plain := w.View().Content
 	w.Update(tea.MouseMotionMsg{X: screen.X + 1, Y: screen.Y, Button: tea.MouseLeft})
@@ -122,6 +122,43 @@ func TestDragAndTheProgramsMouse(t *testing.T) {
 	w, p, screen = selecting(t, "vim", "text", true)
 	if got := copied(w, cell{0, 0}, cell{3, 0}, screen); got != "" || len(p.mouse) != 3 {
 		t.Errorf("vim: copied %q, mouse %v", got, p.mouse)
+	}
+}
+
+// Claude Code in fullscreen selects, scrolls and copies by itself, from all it
+// has said: a drag over it is its own, and holds even when the mouse leaves its
+// screen.
+func TestDragInClaudeIsClaudes(t *testing.T) {
+	w, p, screen := selecting(t, "claude", "an answer", true)
+	click(w, screen.X+2, screen.Y+1)
+	w.Update(tea.MouseMotionMsg{X: screen.X + 5, Y: screen.Y + 3, Button: tea.MouseLeft})
+	// Below it, and over the sidebar: the edge of the screen, at the same column
+	// of the screen.
+	w.Update(tea.MouseMotionMsg{X: screen.X + 6, Y: screen.Y + screen.H + 4, Button: tea.MouseLeft})
+	w.Update(tea.MouseMotionMsg{X: 0, Y: screen.Y + 1, Button: tea.MouseLeft})
+	w.Update(tea.MouseReleaseMsg{X: 0, Y: screen.Y + 1, Button: tea.MouseLeft})
+	if w.selecting != nil || w.passing != nil {
+		t.Errorf("still held: %v, %v", w.selecting, w.passing)
+	}
+	want := []cell{{2, 1}, {5, 3}, {6, screen.H - 1}, {0, 1}, {0, 1}}
+	if len(p.mouse) != len(want) {
+		t.Fatalf("the program got %d events: %v", len(p.mouse), p.mouse)
+	}
+	for i, c := range want {
+		if m := p.mouse[i].Mouse(); m.X != c.x || m.Y != c.y {
+			t.Errorf("event %d at %d,%d, want %d,%d", i, m.X, m.Y, c.x, c.y)
+		}
+	}
+	// Not a drag of the program's any more: out of its screen, nothing reaches it.
+	w.Update(tea.MouseMotionMsg{X: 0, Y: screen.Y + 2, Button: tea.MouseLeft})
+	if len(p.mouse) != len(want) {
+		t.Errorf("a motion after the release: %v", p.mouse)
+	}
+
+	// Claude with no mouse asked, in the plain screen: ouija sees all of it.
+	w, _, screen = selecting(t, "claude", "chat", false)
+	if got := copied(w, cell{0, 0}, cell{3, 0}, screen); got != "chat" {
+		t.Errorf("claude on the plain screen: copied %q", got)
 	}
 }
 

@@ -25,11 +25,65 @@ type textPane interface {
 // asked for the mouse keeps it, unless it is an agent: copying from its chat
 // comes first, and it still gets the clicks.
 func selectable(t *terminal) bool {
+	if keepsDrag(t) {
+		return false
+	}
 	if isAgent(t) {
 		return true
 	}
 	p, ok := t.pane.(textPane)
 	return ok && !p.TakesMouse()
+}
+
+// keepsDrag reports whether t selects and copies by itself, so that a drag over
+// it is for the program. Claude Code in fullscreen keeps its own history on the
+// alternate screen: ouija sees only what is on show, but it scrolls while the
+// mouse is at an edge and copies all that was marked.
+func keepsDrag(t *terminal) bool {
+	p, ok := t.pane.(textPane)
+	return ok && t.command == "claude" && isAgent(t) && p.TakesMouse()
+}
+
+// passing is a drag that goes on in a program, which asked for it: the button's
+// motion and release reach it also past the edges of its screen, where they
+// are as at the edge, or it would never know the button was let go.
+type passing struct {
+	term   *terminal
+	screen Rect
+}
+
+// passMouse follows the mouse while a program is selecting, and reports whether
+// msg was part of that.
+func (w *workspace) passMouse(msg tea.MouseMsg) bool {
+	s := w.passing
+	if s == nil {
+		return false
+	}
+	m := msg.Mouse()
+	p, ok := s.term.pane.(mousePane)
+	at := uv.Mouse{
+		X: max(min(m.X-s.screen.X, s.screen.W-1), 0), Y: max(min(m.Y-s.screen.Y, s.screen.H-1), 0),
+		Button: m.Button, Mod: m.Mod,
+	}
+	switch msg.(type) {
+	case tea.MouseWheelMsg: // it goes on
+		return false
+	case tea.MouseReleaseMsg:
+		w.passing = nil
+		if ok {
+			p.SendMouse(uv.MouseReleaseEvent(at))
+		}
+		return true
+	case tea.MouseMotionMsg:
+		if m.Button == tea.MouseLeft {
+			if ok {
+				p.SendMouse(uv.MouseMotionEvent(at))
+			}
+			return true
+		}
+	}
+	w.passing = nil // the release did not reach ouija
+	return false
 }
 
 // cell is a place on a terminal's screen.

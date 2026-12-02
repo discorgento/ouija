@@ -192,7 +192,8 @@ type workspace struct {
 	top           int   // the first project in sight, while the cursor allows
 	held          *drag // what the left button is dragging, if anything
 	selecting     *selection
-	note          string // what was just done, on the status line until the next key or click
+	passing       *passing // a drag that a program has, until the button is let go
+	note          string   // what was just done, on the status line until the next key or click
 	// clipboard writes to the system's clipboard; nil leaves it to the terminal.
 	clipboard func(string) error
 	copies    bool    // the terminal is known to take what is copied through it
@@ -818,7 +819,7 @@ func (w *workspace) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return w, tea.Batch(sound, nextRead())
 	case tea.WindowSizeMsg:
 		w.width, w.height = msg.Width, msg.Height
-		w.selecting = nil // its terminal is not where it was
+		w.selecting, w.passing = nil, nil // their terminal is not where it was
 		w.resize()
 		w.reopen() // the first time there is a size to give them
 		if w.editing() {
@@ -837,7 +838,7 @@ func (w *workspace) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case tea.MouseMsg:
 		return w, w.mouse(msg)
 	case tea.KeyPressMsg:
-		w.held, w.selecting, w.note = nil, nil, ""
+		w.held, w.selecting, w.passing, w.note = nil, nil, nil, ""
 		switch {
 		case w.help: // any key closes it
 			w.help = false
@@ -1028,6 +1029,9 @@ func (w *workspace) mouse(msg tea.MouseMsg) tea.Cmd {
 	if cmd, taken := w.selectMouse(msg); taken {
 		return cmd
 	}
+	if w.passMouse(msg) {
+		return nil
+	}
 	// The mouse moving on its own only lights what it is over.
 	if _, motion := msg.(tea.MouseMotionMsg); motion && m.Button == tea.MouseNone {
 		return nil
@@ -1186,6 +1190,9 @@ func (w *workspace) paneMouse(p *project, msg tea.MouseMsg) {
 		if click && m.Button == tea.MouseLeft && screen.has(m.X, m.Y) && selectable(t.terms[i]) {
 			w.selecting = startSelection(t.terms[i], screen, m.X, m.Y)
 			return
+		}
+		if click && m.Button == tea.MouseLeft && screen.has(m.X, m.Y) && keepsDrag(t.terms[i]) {
+			w.passing = &passing{t.terms[i], screen}
 		}
 		pane, ok := t.terms[i].pane.(mousePane)
 		// Only the wheel reaches a terminal the keys do not go to.

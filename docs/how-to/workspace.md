@@ -157,9 +157,12 @@ earlier output, scroll to it with the wheel first.
   terminal (`Alt+Shift+Z`), hide the sidebar (`b` in the menu) or enlarge the
   window.
 - Lines break where they do on the screen.
-- Agents get your clicks as before, but a drag over them selects. Other programs
-  that ask for the mouse, such as editors, keep the drag too: use theirs, or
-  hold `Shift`.
+- Agents get your clicks as before, but a drag over them selects. Claude Code in
+  fullscreen (`"tui": "fullscreen"`) is the exception: it keeps its own history,
+  which ouija cannot see, so the drag is Claude's. Drag to the top or bottom of
+  its screen and it scrolls and keeps selecting, then copies all of it. Other
+  programs that ask for the mouse, such as editors, keep the drag too: use
+  theirs, or hold `Shift`.
 - `Shift`+drag selects with your own terminal (in most terminals), across
   everything on the screen.
 
