@@ -125,6 +125,8 @@ project never touches your files.
 | `/` (menu) or `Alt+Shift+F` | | Go to a project or tab by name |
 | `p` / `P` (menu) | `⚑` | Pin the tab / the project: it stays first and asks before it closes |
 | `m` (menu) | | Mute or unmute the bell and the sound of the agents |
+| `r` / `R` (menu) | right-click | Rename the tab / the project |
+| `Tab` (menu) | click a terminal | Choose a terminal of a split tab |
 | `x` / `d` (menu) | `×` | Close a terminal / delete the project |
 | `b` (menu) | `«` / `»` | Hide or show the sidebar |
 | `z` (menu) or `Alt+Shift+Z` | | Zoom a terminal of a split tab |
@@ -183,6 +185,8 @@ ouija task "describe X"    # one-shot: a verified plan from several independent 
 | Command | What it does |
 |---|---|
 | `ouija` | The workspace |
+| `ouija update` | Install the latest release (`--check` only looks, `--rollback` goes back) |
+| `ouija version` | Print the version |
 | `ouija chat` | The terminal chat: tools, streaming, approvals |
 | `ouija task "..."` | Verified implementation plan: scout → N passes → reconcile → checklist |
 | `ouija review` | Review the branch's changes: find problems → a skeptic verifies each → what holds |
@@ -195,8 +199,10 @@ ouija task "describe X"    # one-shot: a verified plan from several independent 
 | `ouija generate totem` | Scaffold a new totem |
 | `ouija doctor` | Diagnose config, provider key, sandbox and harness wiring |
 
-Every command but the first belongs to the optional harness. Flags, slash
-commands, shortcuts and exit codes: [CLI reference](docs/reference/cli.md).
+Every command from `ouija chat` down belongs to the optional harness.
+`ouija install` also exists, but the install script runs it for you: it asks
+about the `PATH` and the chat. Flags, slash commands, shortcuts and exit codes:
+[CLI reference](docs/reference/cli.md).
 
 ## Install
 
@@ -247,6 +253,9 @@ Conventional Commits. [CONTRIBUTING.md](CONTRIBUTING.md) ·
 <a href="https://github.com/discorgento/ouija/graphs/contributors">
   <img alt="Contributors" src="https://contrib.rocks/image?repo=discorgento/ouija&max=48&columns=12">
 </a>
+
+Also thanks to **Gabriel Fonseca**, who wrote renaming tabs and projects
+(shipped in 0.9.0, inside [#40](https://github.com/discorgento/ouija/pull/40)).
 
 ## License
 
