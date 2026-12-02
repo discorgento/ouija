@@ -83,6 +83,28 @@ From the keys, in the menu:
 Only the order changes, and it comes back the next time. A project keeps its
 name, folder and branch, even with another tab first.
 
+## Pin projects and tabs
+
+Press `p` in the menu to pin the active tab and `P` (`Shift+P`) to pin the
+selected project, or click the flag (`⚑`) beside its `×`. A pinned one turns
+pink and moves to the front of its list, and it stays among the pinned ones
+when you drag it or move it with the keys.
+
+A pinned project or tab does not close by accident: `×`, `x` or `d` ask you to
+**Unpin** it first. Pin again to let it go. Pins come back the next time.
+
+## Bring back a closed tab
+
+ouija remembers the tabs you closed. Press `T` in the menu, or `Alt+Shift+T`
+anywhere, to bring back the last one, in its place and with its agents started
+again in their conversations. Press `C` in the menu to choose which of the closed
+tabs to bring back, or click the button for it on the tab bar.
+
+## Go to a project or tab by name
+
+Press `/` in the menu, or `Alt+Shift+F` anywhere. Type to filter, move with `↑`
+and `↓`, and press `Enter` to go there.
+
 ## Find your agents
 
 The lower half of the sidebar lists every terminal running a known agent, under

@@ -1,9 +1,9 @@
 <p align="center">
-  <img src="assets/banner.svg" alt="ouija — your coding agents, side by side" width="460">
+  <img src="assets/banner.svg" alt="ouija: your coding agents, side by side" width="460">
 </p>
 
 <p align="center">
-  <strong>Run Claude Code, Codex, OpenCode — any agent you like — side by side, in one terminal.</strong>
+  <strong>Run Claude Code, Codex, OpenCode, or any agent you like, side by side, in one terminal.</strong>
 </p>
 
 <p align="center">
@@ -46,6 +46,8 @@ setup: your agents keep their own logins.
 - **Know who needs you.** The sidebar lists every agent by project and says
   whether it is idle, working, done, stuck on an error or waiting for you, with a
   sound when it stops. `a` jumps to the one that needs you.
+- **Pin what you keep.** A pinned project or tab stays first and asks before it
+  closes; a closed tab comes back with `T`.
 - **Comes back as you left it.** Projects, tabs and folders are restored, and
   your agents start again in the conversations they were in.
 - **Stays up to date.** An installed release fetches the next one on its own and
@@ -121,7 +123,10 @@ project never touches your files.
 | `T` (menu) or `Alt+Shift+T` | | Bring back the tab closed last |
 | `C` (menu) | | Choose which closed tab to bring back |
 | `/` (menu) or `Alt+Shift+F` | | Go to a project or tab by name |
+| `p` / `P` (menu) | `⚑` | Pin the tab / the project: it stays first and asks before it closes |
 | `m` (menu) | | Mute or unmute the bell and the sound of the agents |
+| `r` / `R` (menu) | right-click | Rename the tab / the project |
+| `Tab` (menu) | click a terminal | Choose a terminal of a split tab |
 | `x` / `d` (menu) | `×` | Close a terminal / delete the project |
 | `b` (menu) | `«` / `»` | Hide or show the sidebar |
 | `z` (menu) or `Alt+Shift+Z` | | Zoom a terminal of a split tab |
@@ -149,7 +154,7 @@ The full guide: [Use the workspace](docs/how-to/workspace.md).
 
 ouija also ships a coding agent of its own, for models you pay by the token or
 run for free. Nothing above needs it. Set it up once, then use it in a terminal
-of its own — in the workspace or anywhere:
+of its own, in the workspace or anywhere:
 
 ```sh
 ouija setup                # provider, key and model (Ollama or openrouter/free cost nothing)
@@ -180,10 +185,12 @@ ouija task "describe X"    # one-shot: a verified plan from several independent 
 | Command | What it does |
 |---|---|
 | `ouija` | The workspace |
+| `ouija update` | Install the latest release (`--check` only looks, `--rollback` goes back) |
+| `ouija version` | Print the version |
 | `ouija chat` | The terminal chat: tools, streaming, approvals |
 | `ouija task "..."` | Verified implementation plan: scout → N passes → reconcile → checklist |
 | `ouija review` | Review the branch's changes: find problems → a skeptic verifies each → what holds |
-| `ouija doc "..."` | Code-verified client document — HTML + PDF + technical MD |
+| `ouija doc "..."` | Code-verified client document: HTML + PDF + technical MD |
 | `ouija sticker` | Laptop sticker SVG from real project metrics |
 | `ouija setup` / `ouija init` | Global defaults / per-project config |
 | `ouija trust` | Apply a project config you did not write (permissions, allowlist, apiKey, provider/model, budget, rules, …) |
@@ -192,8 +199,10 @@ ouija task "describe X"    # one-shot: a verified plan from several independent 
 | `ouija generate totem` | Scaffold a new totem |
 | `ouija doctor` | Diagnose config, provider key, sandbox and harness wiring |
 
-Every command but the first belongs to the optional harness. Flags, slash
-commands, shortcuts and exit codes: [CLI reference](docs/reference/cli.md).
+Every command from `ouija chat` down belongs to the optional harness.
+`ouija install` also exists, but the install script runs it for you: it asks
+about the `PATH` and the chat. Flags, slash commands, shortcuts and exit codes:
+[CLI reference](docs/reference/cli.md).
 
 ## Install
 
@@ -247,4 +256,4 @@ Conventional Commits. [CONTRIBUTING.md](CONTRIBUTING.md) ·
 
 ## License
 
-[MIT](LICENSE) — © 2026 [discorgento](https://discorgento.com/).
+[MIT](LICENSE). © 2026 [discorgento](https://discorgento.com/).

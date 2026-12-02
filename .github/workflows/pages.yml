@@ -28,7 +28,7 @@ jobs:
       - name: Assemble the site
         run: |
           mkdir -p _site/assets/screens
-          cp site/index.html site/404.html _site/
+          cp site/index.html site/404.html site/robots.txt site/sitemap.xml _site/
           cp assets/logo.svg assets/workspace.gif assets/demo.gif assets/install.gif assets/social.png _site/assets/
           cp assets/screens/*.png _site/assets/screens/
           touch _site/.nojekyll
