@@ -15,6 +15,7 @@ import (
 	"strings"
 	"sync"
 	"sync/atomic"
+	"syscall"
 	"time"
 
 	tea "charm.land/bubbletea/v2"
@@ -28,6 +29,9 @@ const (
 	// drainTimeout bounds the wait for the last output of an exited process. A
 	// background child it left behind can keep the terminal open for ever.
 	drainTimeout = 500 * time.Millisecond
+	// hangUpGrace is how long a program has to end after the hangup before it is
+	// killed.
+	hangUpGrace = 300 * time.Millisecond
 	// closeTimeout bounds each wait of Close.
 	closeTimeout = 500 * time.Millisecond
 	// inputQueue is how many chunks of input wait for a program that is not
@@ -58,7 +62,8 @@ type Pane struct {
 	inputDone  chan struct{} // closed when nothing reads from emu any more
 	closeOnce  sync.Once
 
-	mouse atomic.Uint32 // a bit for each of mouseModes that is on
+	lastOut atomic.Int64  // when the program last wrote, as UnixNano
+	mouse   atomic.Uint32 // a bit for each of mouseModes that is on
 	// back is how many lines up the screen is scrolled, when the scrollback
 	// had length lines. Both belong to whoever draws and types.
 	back, length int
@@ -96,6 +101,7 @@ func StartPane(argv []string, dir string, w, h int, changed chan<- struct{}) (*P
 	pane := &Pane{Title: strings.Join(argv, " "), cmd: cmd, pty: p,
 		emu: vt.NewSafeEmulator(w, h), done: make(chan struct{}),
 		outputDone: make(chan struct{}), inputDone: make(chan struct{}), sizeW: w, sizeH: h}
+	pane.lastOut.Store(time.Now().UnixNano())
 
 	// Set before anything is written: the emulator calls these from Write.
 	pane.emu.SetCallbacks(vt.Callbacks{
@@ -125,6 +131,7 @@ func StartPane(argv []string, dir string, w, h int, changed chan<- struct{}) (*P
 		for {
 			n, err := p.Read(buf)
 			if n > 0 {
+				pane.lastOut.Store(time.Now().UnixNano())
 				_, _ = pane.emu.Write(strs.filter(buf[:n]))
 				notify()
 			}
@@ -170,6 +177,11 @@ func StartPane(argv []string, dir string, w, h int, changed chan<- struct{}) (*P
 
 // resizeDelay is how long the size must hold still before the program is told.
 const resizeDelay = 150 * time.Millisecond
+
+// Quiet is how long the program has written nothing.
+func (p *Pane) Quiet() time.Duration {
+	return time.Since(time.Unix(0, p.lastOut.Load()))
+}
 
 // Resize changes the size of the emulator at once, so that the screen fits its
 // place, and tells the program once the size has held still for resizeDelay.
@@ -346,6 +358,12 @@ func (p *Pane) Close() {
 		}
 		p.sizeMu.Unlock()
 		if !p.Exited() && p.cmd.Process != nil {
+			// Ask first, so that a program can save what it holds, then end
+			// what is left, in every group the terminal had.
+			groups := p.groups()
+			p.signalGroups(groups, syscall.SIGHUP)
+			wait(p.done, hangUpGrace)
+			p.signalGroups(groups, syscall.SIGKILL)
 			_ = p.cmd.Process.Kill()
 			wait(p.done, closeTimeout+drainTimeout)
 		}

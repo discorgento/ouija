@@ -1,9 +1,11 @@
 package workspace
 
 import (
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -215,7 +217,7 @@ func TestClaudeComesBackByTheNameItWasStartedWith(t *testing.T) {
 	for _, p := range *opened {
 		typed = append(typed, p.pastes...)
 	}
-	const second2 = "claude2 --dangerously-skip-permissions --resume bbbb-2222"
+	const second2 = "claude2 --dangerously-skip-permissions --model claude-opus --resume bbbb-2222"
 	want := []string{"claude --resume aaaa-1111", second2}
 	if !slices.Equal(typed, want) {
 		t.Fatalf("typed %q", typed)
@@ -259,28 +261,90 @@ func TestLauncherIn(t *testing.T) {
 	}
 }
 
-// The flag is kept only where it is given to the agent, never from text.
-func TestSkipsPermissions(t *testing.T) {
-	for line, want := range map[string]bool{
-		"$ claude2 --dangerously-skip-permissions":            true,
-		"$ claude2 --model x --dangerously-skip-permissions":  true,
-		"on claude2 ❯ claude2 --dangerously-skip-permissions": true,
-		"$ claude2": false,
-		"$ claude2 \"explain --dangerously-skip-permissions\"":  false,
-		"$ claude2 # --dangerously-skip-permissions":            false,
-		"$ claude2; echo --dangerously-skip-permissions":        false,
-		"$ claude2 && x --dangerously-skip-permissions":         false,
-		"$ claude2 -- --dangerously-skip-permissions":           false,
-		"$ echo --dangerously-skip-permissions; claude2":        false,
-		"$ claude2 --allow-dangerously-skip-permissions":        false,
-		"$ claude2 --dangerously-skip-permissions-not-this-one": false,
+// Flags are kept only where they are given to the agent, never from text.
+func TestLaunchArgs(t *testing.T) {
+	for line, want := range map[string][]string{
+		"$ claude2 --dangerously-skip-permissions":            {skipFlag},
+		"$ claude2 --model x --dangerously-skip-permissions":  {"--model", "x", skipFlag},
+		"on claude2 ❯ claude2 --dangerously-skip-permissions": {skipFlag},
+		"$ claude2":                                nil,
+		"$ claude2 --model opus":                   {"--model", "opus"},
+		"$ claude2 --model=opus --verbose":         {"--model=opus", "--verbose"},
+		"$ claude2 --add-dir /tmp/a.b-c --verbose": {"--add-dir", "/tmp/a.b-c", "--verbose"},
+		// a prompt or a quoted value may follow: the flag is left out
+		"$ claude2 --model opus fix the bug":     nil,
+		"$ claude2 --model \"opus 4\"":           nil,
+		"$ claude2 --verbose \"fix it\"":         nil,
+		"$ claude2 -x --verbose \"fix it\"":      {"-x"},
+		"$ claude2 " + skipFlag + " \"fix it\"":  {skipFlag},
+		"$ claude2 " + skipFlag + " fix the bug": {skipFlag},
+		"$ claude2 fix the bug --verbose":        nil,
+		// the conversation is the reopening's to choose
+		"$ claude2 --resume ab-1 --verbose": {"--verbose"},
+		"$ claude2 --continue --model x":    {"--model", "x"},
+		"$ claude2 -c":                      nil,
+		"$ claude2 --resume=ab-1":           nil,
+		"$ claude2 -p \"hello\"":            nil,
+		// nothing a shell reads is kept
+		"$ claude2 \"explain --dangerously-skip-permissions\"": nil,
+		"$ claude2 # --dangerously-skip-permissions":           nil,
+		"$ claude2; echo --dangerously-skip-permissions":       nil,
+		"$ claude2 && x --dangerously-skip-permissions":        nil,
+		"$ claude2 -- --dangerously-skip-permissions":          nil,
+		"$ claude2 --x=$(id)":                                  nil,
+		"$ claude2 --x=`id`":                                   nil,
+		"$ claude2 --x=a;b":                                    nil,
+		"$ claude2 --x --y>f":                                  nil,
+		"$ claude2 --model ~/x":                                nil,
+		"$ echo --dangerously-skip-permissions; claude2":       nil,
+		"$ claude2 --yolo \"fix it\"":                          {"--yolo"},
+		"$ claude2 --yolo fix the bug":                         {"--yolo"},
+		"$ claude2 --auto-approve --model opus":                {"--auto-approve", "--model", "opus"},
+		"$ claude2 --yolo-ish=x \"fix it\"":                    {"--yolo-ish=x"},
+		// another agent's flags are kept the same way
+		"$ codex --dangerously-bypass-approvals-and-sandbox": {"--dangerously-bypass-approvals-and-sandbox"},
 	} {
-		if got := skipsPermissions(line, "claude2"); got != want {
-			t.Errorf("skipsPermissions(%q) = %v", line, got)
+		name := "claude2"
+		if strings.Contains(line, "codex") {
+			name = "codex"
+		}
+		if got := launchArgs(line, name); !slices.Equal(got, want) {
+			t.Errorf("launchArgs(%q) = %q, want %q", line, got, want)
 		}
 	}
-	if skipsPermissions("$ cc --dangerously-skip-permissions", "") {
-		t.Error("with no name")
+	if got := launchArgs("$ cc --dangerously-skip-permissions", ""); got != nil {
+		t.Errorf("with no name: %q", got)
+	}
+	long := "claude2" + strings.Repeat(" --a", 40)
+	if got := launchArgs(long, "claude2"); len(got) != maxArgs {
+		t.Errorf("too many flags: %d kept", len(got))
+	}
+}
+
+// What a saved file says is typed only if every word is a safe flag or value.
+func TestCleanArgs(t *testing.T) {
+	for _, c := range []struct {
+		args []string
+		ok   bool
+	}{
+		{nil, true},
+		{[]string{"--model", "opus", "--verbose"}, true},
+		{[]string{"--model=opus"}, true},
+		{[]string{"opus"}, false},          // a value with no flag
+		{[]string{"--a", "b", "c"}, false}, // two values
+		{[]string{"--a=b", "c"}, false},    // a value after one that has it
+		{[]string{"--a; rm -rf /"}, false},
+		{[]string{"--a", "$(id)"}, false},
+		{[]string{"--a", "x y"}, false},
+		{[]string{"--a\n"}, false},
+		{[]string{"--resume"}, false},
+		{[]string{"-c"}, false},
+		{make([]string, maxArgs+1), false},
+	} {
+		got := cleanArgs(c.args)
+		if (got != nil) != (c.ok && len(c.args) > 0) && !(c.ok && len(c.args) == 0 && got == nil) {
+			t.Errorf("cleanArgs(%q) = %q, ok should be %v", c.args, got, c.ok)
+		}
 	}
 }
 
@@ -337,7 +401,18 @@ func TestOnlyKnownCommandsAreTyped(t *testing.T) {
 			"claude2 --dangerously-skip-permissions --resume ab-1"},
 		{savedAgent{Name: "claude", Fresh: true, SkipPermissions: true}, "claude --dangerously-skip-permissions"},
 		{savedAgent{Name: "claude", SkipPermissions: true}, "claude --dangerously-skip-permissions --continue"},
+		{savedAgent{Name: "claude", SkipPermissions: true, Args: []string{skipFlag}},
+			"claude --dangerously-skip-permissions --continue"},
 		{savedAgent{Name: "codex", SkipPermissions: true}, "codex resume --last"},
+		{savedAgent{Name: "claude", Args: []string{"--model", "opus"}}, "claude --model opus --continue"},
+		{savedAgent{Name: "codex", Args: []string{"--yolo"}}, "codex --yolo resume --last"},
+		{savedAgent{Name: "amp", Args: []string{"--x=1"}}, "amp --x=1"},
+		{savedAgent{Name: "claude", Alias: "claude2", Args: []string{"--verbose"}, Session: "ab-1"},
+			"claude2 --verbose --resume ab-1"},
+		{savedAgent{Name: "claude", Args: []string{"--a; rm -rf /"}}, "claude --continue"},
+		{savedAgent{Name: "claude", Args: []string{"--model", "$(id)"}}, "claude --continue"},
+		{savedAgent{Name: "claude", Args: []string{"--resume", "x"}}, "claude --continue"},
+		{savedAgent{Name: "rm", Args: []string{"--x"}}, ""},
 		{savedAgent{Name: "claude", Alias: "-claude"}, "claude --continue"},
 		{savedAgent{Name: "claude", Alias: "./claude"}, "claude --continue"},
 		{savedAgent{Name: "claude", Alias: "claude; rm -rf /"}, "claude --continue"},
@@ -371,4 +446,115 @@ func TestClaudeSessionIgnoresBadRecords(t *testing.T) {
 		t.Error("a record that is not there")
 	}
 	_ = os.Remove(dir)
+}
+
+// Two agents that would resume the same latest conversation of a folder do not
+// both start: the second stays asleep. Those of Claude Code, which has the id of
+// each, and those of another account or of another kind, all do.
+func TestOnlyOneAgentResumesTheSameConversation(t *testing.T) {
+	folder, claude := t.TempDir(), t.TempDir()
+	path := filepath.Join(t.TempDir(), "workspace.json")
+	for pid, id := range map[string]string{"100": "aaaa-1111", "101": "bbbb-2222"} {
+		write(t, filepath.Join(claude, "sessions", pid+".json"), `{"sessionId":"`+id+`","cwd":"/x"}`)
+		write(t, filepath.Join(claude, "projects", "-x", id+".jsonl"), "{}")
+	}
+	w, opened := savedWorkspace(path, claude)
+	w.dir = folder
+	w.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
+	press(w, keyEnter, keyCtrlQ, keyS, keyCtrlQ, keyT, keyCtrlQ, keyN, keyCtrlQ)
+	for i, command := range []string{"claude", "claude", "codex", "codex"} {
+		(*opened)[i].command = command
+	}
+	w.View()
+	w.close()
+
+	w, opened = savedWorkspace(path, claude)
+	w.restore()
+	w.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
+	var typed []string
+	for _, p := range *opened {
+		typed = append(typed, strings.Join(p.pastes, " "))
+	}
+	want := []string{"claude --resume aaaa-1111", "claude --resume bbbb-2222", "codex resume --last"}
+	if !slices.Equal(typed, want) {
+		t.Fatalf("typed %q", typed)
+	}
+	if !strings.Contains(w.note, "1 agent(s) left asleep") {
+		t.Errorf("note %q", w.note)
+	}
+	var asleepOnes int
+	for _, term := range w.terms() {
+		if asleep(term) {
+			asleepOnes++
+			if term.reopen == nil {
+				t.Error("the one left asleep forgot its agent")
+			}
+		}
+	}
+	if asleepOnes != 1 {
+		t.Errorf("%d asleep", asleepOnes)
+	}
+}
+
+// The line ouija types to bring an agent back holds the flags that resume it:
+// reading them back as the user's would grow them at every run.
+func TestFlagsDoNotGrowAtEveryRun(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "workspace.json")
+	folder := t.TempDir()
+	saved := savedState{Version: stateVersion, Projects: []savedProject{{Tabs: []savedTab{{
+		Folders: []string{folder, folder},
+		Agents: []savedAgent{{Name: "codex", Args: []string{"--yolo"}},
+			{Name: "claude", Fresh: true, Args: []string{"--model", "opus"}}},
+	}}}}}
+	data, _ := json.Marshal(saved)
+	write(t, path, string(data))
+	for run := 0; run < 3; run++ {
+		w, opened := savedWorkspace(path, t.TempDir())
+		w.restore()
+		w.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
+		want := []string{"codex --yolo resume --last", "claude --model opus"}
+		for i, p := range *opened {
+			if got := strings.Join(p.pastes, " "); got != want[i] {
+				t.Fatalf("run %d typed %q, want %q", run, got, want[i])
+			}
+		}
+		(*opened)[0].command, (*opened)[1].command = "codex", "claude"
+		w.View()
+		w.close()
+	}
+}
+
+// The folder a Claude Code record names is taken for the terminal's only where it
+// is a folder; a file named like a records folder is not looked into.
+func TestRecordFolderMustExist(t *testing.T) {
+	for _, c := range []struct {
+		name   string
+		cwd    func(real string) string
+		wantIt bool
+	}{
+		{"a folder", func(real string) string { return real }, true},
+		{"gone", func(real string) string { return filepath.Join(real, "gone") }, false},
+		{"a file", func(real string) string { return filepath.Join(real, "file") }, false},
+		{"relative", func(string) string { return "x/y" }, false},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			root, claude, real := t.TempDir(), t.TempDir(), t.TempDir()
+			write(t, filepath.Join(real, "file"), "x")
+			write(t, filepath.Join(root, ".claude-file"), "not a folder")
+			write(t, filepath.Join(claude, "sessions", "100.json"),
+				`{"sessionId":"aaaa-1111","cwd":`+strconv.Quote(c.cwd(real))+`}`)
+			w, opened := savedWorkspace(filepath.Join(root, "workspace.json"), claude)
+			w.dir = real
+			w.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
+			press(w, keyEnter)
+			(*opened)[0].command, (*opened)[0].dir = "claude", ""
+			w.View()
+			w.noteSessions(true)
+			w.locate()
+			term := w.terms()[0]
+			if took := term.dir == c.cwd(real); took != c.wantIt {
+				t.Errorf("took the record's folder %v, want %v (dir %q)", took, c.wantIt, term.dir)
+			}
+		})
+	}
 }

@@ -23,8 +23,12 @@ agents there run with your permissions, can reach the network and any file you
 can, and are bound only by their own safeguards.
 
 What the workspace does with their output: it draws it through a terminal
-emulator into its own screen. It saves the folders of your terminals, never what
-ran or was printed in them, in a file only you can read.
+emulator into its own screen. It saves the folders of your terminals, which agent
+ran in each and the flags you typed after its name, never what was printed in
+them or typed to the agent, in a file only you can read. Those flags come back
+typed into a shell when the agent starts again, so ouija keeps only plain ones
+and checks them again when it reads the file: see
+[Come back later](../how-to/workspace.md#come-back-later).
 
 ## Layer 1: Filesystem sandbox
 
@@ -593,6 +597,16 @@ Without it, only the checksum is checked, and it comes from the same release: wh
 can change a release could then run code on every machine that updates, with no
 one asking. Set `"update": "notify"` or `"off"` to decide each time. Neither
 check protects against malicious code merged into `main`.
+
+The install scripts download the archive, check it against `SHA256SUMS` (and the
+build provenance, as above) and only then run the `ouija` they unpacked: the
+checks never depend on the binary they are checking. That `ouija install` step
+changes your computer in one way, and only after you answer yes: it adds the
+install folder to your `PATH`, as one line in your shell's rc file (`~/.zshrc`,
+`~/.bashrc`, `~/.bash_profile` or `~/.config/fish/conf.d/ouija.fish`), or in the
+user `PATH` in the registry on Windows (no administrator needed). It refuses a
+folder whose name has a character that would run as code in the rc file. Without
+a terminal, or with `--no-prompt`, it changes nothing and prints what to do.
 
 ## Reporting a vulnerability
 

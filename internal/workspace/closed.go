@@ -1,6 +1,10 @@
 package workspace
 
-import "slices"
+import (
+	"slices"
+
+	tea "charm.land/bubbletea/v2"
+)
 
 // maxClosed is how many closed tabs are kept to bring back.
 const maxClosed = 10
@@ -21,15 +25,20 @@ func (w *workspace) remember(p *project, i int) {
 	}
 }
 
-// reopenClosed brings back the tab that was closed last, in its place, and goes
-// into it. Its agents start in the conversations they were in.
+// reopenClosed brings back the tab that was closed last. Its agents start in
+// the conversations they were in.
 func (w *workspace) reopenClosed() {
 	if len(w.closed) == 0 {
 		w.note = "No closed tab to bring back."
 		return
 	}
-	c := w.closed[len(w.closed)-1]
-	w.closed = w.closed[:len(w.closed)-1]
+	w.reopenAt(len(w.closed) - 1)
+}
+
+// reopenAt brings back the closed tab i, in its place, and goes into it.
+func (w *workspace) reopenAt(i int) {
+	c := w.closed[i]
+	w.closed = slices.Delete(w.closed, i, i+1)
 	t, _ := restoredTab(c.tab)
 	if t == nil {
 		return
@@ -46,4 +55,14 @@ func (w *workspace) reopenClosed() {
 	w.resizeTab(t)
 	w.reopen()
 	w.wake()
+}
+
+// clickReopen is the button of the tab bar: with one closed tab it brings it
+// back, with more it asks which.
+func (w *workspace) clickReopen() tea.Cmd {
+	if len(w.closed) > 1 {
+		return w.askReopen()
+	}
+	w.reopenClosed()
+	return nil
 }

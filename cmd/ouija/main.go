@@ -80,6 +80,7 @@ func help() string {
 
 	b.WriteString("\n  ◆ Info\n")
 	b.WriteString("      update     Install the latest release (--check: only look · --rollback: go back)\n")
+	b.WriteString("      install    The end of an install: the PATH and the chat (run by the install script)\n")
 	b.WriteString("      version            Print the version\n")
 	b.WriteString("      help               Show this help\n")
 
@@ -149,6 +150,8 @@ func run(args []string, stdout, stderr io.Writer) int {
 		return cmdMcp(args[2:], stdout, stderr)
 	case "update":
 		return runCommand(commands.Update, args[2:], stderr)
+	case "install":
+		return runCommand(commands.Install, args[2:], stderr)
 	case "doctor":
 		if err := commands.Doctor(stdout); err != nil {
 			fmt.Fprintf(stderr, "error: %v\n", err)
@@ -368,6 +371,7 @@ var commandUsage = map[string]string{
 	"generate": "usage: ouija generate totem [--external [dir]]\n  Scaffold a totem: in this ouija checkout, or as a standalone module with --external.",
 	"chat":     "usage: ouija chat [--continue|-c] [--config <file>] [--trace-file <file>]\n  Interactive chat with the project; --continue resumes this project's latest conversation.",
 	"update":   "usage: ouija update [--check|--rollback]\n  Install the latest release over this one; --check only says whether there is a newer one,\n  --rollback puts back the version the last update replaced.",
+	"install":  "usage: ouija install [--dir DIR] [--with-chat|--no-chat]\n  The end of an install, run by the install script: puts DIR on your PATH if you agree and asks whether to set up ouija's own chat.\n  Without a terminal it asks nothing and says what to do next.",
 	"mcp":      "usage: ouija mcp [serve|install|status]\n  serve (default): the MCP server on stdio · install: register it with the harnesses found · status: show them.",
 }
 

@@ -9,14 +9,17 @@
 #   --version 0.2.0   a given release instead of the latest
 #   --prerelease      let the latest be a pre-release too (default: stable only)
 #   --dir DIR         where the binaries go (default ~/.local/bin)
+#   --with-chat       also set up ouija's own chat (runs `ouija setup`)
+#   --no-chat         only the workspace: do not ask about the chat
 #   --no-prompt       ask nothing: no PATH change, no setup
 #   --require-provenance  refuse to install unless the archive's build
 #                     provenance is verified (needs gh, logged in)
 #
 # Nothing needs root: the folder is your user's. In a terminal it offers to
-# add the folder to your PATH and, optionally, to run `ouija setup` (only
-# ouija's own chat and totems need it); anywhere else (CI, a pipe without a
-# terminal) it only prints what to do.
+# add the folder to your PATH and asks whether you want only the workspace
+# (the default) or ouija's own chat too, which needs a provider and an API
+# key (`ouija setup`); anywhere else (CI, a pipe without a terminal) it only
+# prints what to do.
 set -eu
 
 repo="discorgento/ouija"
@@ -25,6 +28,7 @@ dir="${HOME}/.local/bin"
 prompt=yes
 require_provenance=no
 prerelease=no
+chat=ask # ask, yes (--with-chat) or no (--no-chat)
 
 while [ $# -gt 0 ]; do
     case "$1" in
@@ -32,15 +36,24 @@ while [ $# -gt 0 ]; do
         --version=*) version="${1#*=}"; shift ;;
         --dir) dir="${2:?--dir needs a value}"; shift 2 ;;
         --dir=*) dir="${1#*=}"; shift ;;
+        --with-chat) chat=yes; shift ;;
+        --no-chat) chat=no; shift ;;
         --no-prompt) prompt=no; shift ;;
         --prerelease) prerelease=yes; shift ;;
         --require-provenance) require_provenance=yes; shift ;;
-        -h|--help) sed -n '2,18p' "$0" 2>/dev/null | sed 's/^# \{0,1\}//'; exit 0 ;;
+        -h|--help) sed -n '2,22p' "$0" 2>/dev/null | sed 's/^# \{0,1\}//'; exit 0 ;;
         *) echo "install.sh: unknown option $1 (try --help)" >&2; exit 2 ;;
     esac
 done
 
 say() { printf '%s\n' "$*"; }
+# The steps of the whole install, numbered the same way in ouija install.
+if [ -t 1 ] && [ -z "${NO_COLOR:-}" ]; then
+    c_step=$(printf '\033[1;38;5;141m'); c_off=$(printf '\033[0m')
+else
+    c_step=''; c_off=''
+fi
+step() { printf '\n%s[%s/5] %s%s\n' "$c_step" "$1" "$2" "$c_off"; }
 die() { printf 'install.sh: %s\n' "$*" >&2; exit 1; }
 
 # The folder goes into a shell rc file inside double quotes, where $, `, \
@@ -129,6 +142,7 @@ fi
 archive_url=${found% *}
 sums_url=${found#* }
 name=${archive_url##*/}
+step 1 "Download"
 say "ouija $(printf '%s' "$archive_url" | sed 's#.*/download/\([^/]*\)/.*#\1#') - ${name}"
 
 tmp=$(mktemp -d 2>/dev/null || mktemp -d -t ouija-install)
@@ -136,6 +150,7 @@ trap 'rm -rf "$tmp"' EXIT INT TERM
 fetch "$archive_url" "$tmp/$name" || die "could not download ${name}."
 fetch "$sums_url" "$tmp/SHA256SUMS" || die "could not download SHA256SUMS."
 
+step 2 "Verify"
 want=$(awk -v n="$name" '{ f = $2; sub(/^\*/, "", f); if (f == n) { print tolower($1); exit } }' "$tmp/SHA256SUMS")
 [ -n "$want" ] || die "${name} is not listed in SHA256SUMS."
 got=$(sha "$tmp/$name" | tr 'A-F' 'a-f')
@@ -168,6 +183,7 @@ else
     say "         gh attestation verify ${name} --repo ${repo} --signer-workflow ${workflow} --source-ref ${source_ref}"
 fi
 
+step 3 "Install"
 mkdir -p "$tmp/x"
 tar -xzf "$tmp/$name" -C "$tmp/x" || die "could not extract ${name}."
 bin=$(find "$tmp/x" -type f -name ouija | head -n 1)
@@ -210,13 +226,34 @@ ask() {
     read -r answer </dev/tty || answer=n
     case "$answer" in ""|y|Y|yes|s|S|sim) return 0 ;; *) return 1 ;; esac
 }
-# For an optional step: only an explicit yes accepts it.
-ask_optional() {
-    printf '%s [y/N] ' "$1" >/dev/tty
-    read -r answer </dev/tty || answer=n
-    case "$answer" in y|Y|yes|s|S|sim) return 0 ;; *) return 1 ;; esac
+# The one question about what to set up: 1 is the workspace alone, and the
+# default; only an explicit 2 adds the chat.
+wants_chat() {
+    {
+        printf '\nWhat do you want to use?\n'
+        printf '  1) the workspace: your projects and agents, side by side (default)\n'
+        printf '  2) the workspace and ouija'"'"'s own chat (asks for a provider and an API key)\n'
+        printf 'Choose [1/2]: '
+    } >/dev/tty
+    read -r answer </dev/tty || answer=1
+    [ "$answer" = 2 ]
 }
 
+# On a terminal, ouija draws the rest itself (the PATH and the chat), like its
+# setup. It comes after the checks above: a binary that is not checked yet
+# cannot be the one to check itself. A release without `install` (one asked for
+# with --version) or a screen that did not finish falls back to the text below.
+if [ "$interactive" = yes ] && "$dir/ouija" install --help >/dev/null 2>&1; then
+    set -- --dir "$dir"
+    [ "$chat" = yes ] && set -- "$@" --with-chat
+    [ "$chat" = no ] && set -- "$@" --no-chat
+    if "$dir/ouija" install "$@" </dev/tty >/dev/tty 2>&1; then
+        exit 0
+    fi
+    say "the install screen did not finish: asking here instead"
+fi
+
+step 4 "PATH"
 on_path=yes
 case ":${PATH}:" in *":${dir}:"*) ;; *) on_path=no ;; esac
 if [ "$on_path" = no ]; then
@@ -225,7 +262,6 @@ if [ "$on_path" = no ]; then
         */fish) rc="$HOME/.config/fish/conf.d/ouija.fish"; line="fish_add_path \"${dir}\"" ;;
         *) rc="$HOME/.bashrc"; [ "$(uname -s)" = Darwin ] && rc="$HOME/.bash_profile"; line="export PATH=\"${dir}:\$PATH\"" ;;
     esac
-    say ""
     if [ "$interactive" = yes ] && ask "${dir} is not on your PATH. Add it in ${rc}?"; then
         mkdir -p "$(dirname "$rc")"
         grep -qsF "$line" "$rc" || printf '\n# ouija\n%s\n' "$line" >> "$rc"
@@ -237,17 +273,28 @@ if [ "$on_path" = no ]; then
     PATH="${dir}:${PATH}" # this script's own calls below
 fi
 
-say ""
-if [ "$interactive" = yes ] && ask_optional "Optional: set up ouija's own chat now (provider, API key, model)?"; then
+step 5 "What to use"
+if [ "$chat" = ask ] && [ "$interactive" = yes ] && wants_chat; then
+    chat=yes
+fi
+if [ "$chat" = yes ] && [ "$interactive" = yes ]; then
     "$dir/ouija" setup </dev/tty >/dev/tty 2>&1 || say "setup did not finish: run \`ouija setup\` to try again"
     say ""
     say "Next, in a project folder:"
     say "  ouija            # your projects and agents, side by side"
     say "  ouija chat       # ouija's own chat"
+elif [ "$chat" = yes ]; then
+    say "Next, in a project folder:"
+    say "  ouija            # your projects and agents, side by side"
+    say "To set up ouija's own chat, in a terminal:"
+    say "  ouija setup      # provider, API key and default model (or Ollama: local and free)"
+    say "  ouija chat"
 else
     say "Next, in a project folder:"
     say "  ouija            # your projects and agents, side by side"
-    say "Optional, for ouija's own chat:"
-    say "  ouija setup      # provider, API key and default model (or Ollama: local and free)"
-    say "  ouija chat"
+    if [ "$chat" = ask ]; then
+        say "Optional, for ouija's own chat:"
+        say "  ouija setup      # provider, API key and default model (or Ollama: local and free)"
+        say "  ouija chat"
+    fi
 fi

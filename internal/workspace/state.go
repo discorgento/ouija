@@ -23,6 +23,7 @@ const stateVersion = 1
 type savedState struct {
 	Version   int            `json:"version"`
 	Collapsed bool           `json:"collapsed,omitempty"`
+	Muted     bool           `json:"muted,omitempty"`
 	Selected  int            `json:"selected,omitempty"` // as the cursor
 	Projects  []savedProject `json:"projects"`
 }
@@ -147,7 +148,7 @@ func restoredTab(st savedTab) (t *tab, first *terminal) {
 
 // snapshot is the workspace as it is saved.
 func (w *workspace) snapshot() savedState {
-	s := savedState{Version: stateVersion, Collapsed: w.collapsed, Selected: w.cursor,
+	s := savedState{Version: stateVersion, Collapsed: w.collapsed, Muted: w.muted, Selected: w.cursor,
 		Projects: []savedProject{}}
 	for _, p := range w.projects {
 		saved := savedProject{Name: p.title, Pinned: p.pinned, Active: p.active}
@@ -197,7 +198,7 @@ func (w *workspace) restore() {
 		}
 		return
 	}
-	w.saved, w.collapsed = data, s.Collapsed
+	w.saved, w.collapsed, w.muted = data, s.Collapsed, s.Muted
 	for _, saved := range s.Projects {
 		p := &project{title: cleanTitle(saved.Name), pinned: saved.Pinned}
 		for _, st := range saved.Tabs {
