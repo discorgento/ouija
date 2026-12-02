@@ -217,9 +217,10 @@ comes back without them.
 Only plain flags are kept, and the one value a flag takes: letters, digits and
 `_ . / : @ , + - =`. Reading stops at the first word that is anything else, such
 as a quote, a `;` or `$(…)`, or at a prompt. Where a word after a flag could be
-its value or the start of a prompt, the flag is left out (except
-`--dangerously-skip-permissions`, which takes no value), so a task is never
-sent again. The flags that choose the conversation or do not open the agent
+its value or the start of a prompt, the flag is left out, so a task is never
+sent again. The flags that turn an agent's questions or sandbox off take no
+value, so they are kept before a prompt: those named with `dangerously`, `yolo`,
+`bypass`, `skip-permissions`, `auto-approve`, `always-approve` or `no-sandbox`. The flags that choose the conversation or do not open the agent
 (`--resume`, `--continue`, `-p`, `--help`…) are never kept, and neither are
 variables. A saved file with anything else in it has all its flags ignored.
 

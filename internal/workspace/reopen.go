@@ -100,7 +100,7 @@ func chooses(flag string) bool {
 // flag may take, made of safe characters, up to the first word that is
 // anything else: a quote, a comment, the next command or the prompt. A word
 // after a flag may be its value or the start of a prompt; where that cannot be
-// told the flag is left out, except skipFlag, which takes no value.
+// told the flag is left out, except a switch (see isSwitch), which takes no value.
 func launchArgs(line, name string) []string {
 	words := strings.Fields(line)
 	i := len(words) - 1
@@ -122,7 +122,7 @@ func launchArgs(line, name string) []string {
 		}
 		var value string
 		ambiguous := false
-		if !strings.Contains(flag, "=") && j+1 < len(rest) && flag != skipFlag {
+		if !strings.Contains(flag, "=") && j+1 < len(rest) && !isSwitch(flag) {
 			switch {
 			case bare(j+1) && !bare(j+2):
 				value, j = rest[j+1], j+1 // a value: a flag, a quote or the end follows
@@ -142,6 +142,18 @@ func launchArgs(line, name string) []string {
 		}
 	}
 	return args
+}
+
+// switchWords are what a flag that turns the agent's questions or its sandbox off
+// is named by, in the agents' own words. Such a flag is a switch: it takes no
+// value, so what follows it is not one.
+var switchWords = []string{"dangerously", "yolo", "bypass", "skip-permissions", "auto-approve",
+	"always-approve", "no-sandbox"}
+
+// isSwitch reports whether flag is one of those.
+func isSwitch(flag string) bool {
+	flag = strings.ToLower(flag)
+	return !strings.Contains(flag, "=") && slices.ContainsFunc(switchWords, func(w string) bool { return strings.Contains(flag, w) })
 }
 
 // cleanArgs are args as they may be typed: a flag and its value in turn, each
@@ -179,6 +191,16 @@ type savedAgent struct {
 	Fresh bool `json:"fresh,omitempty"`
 }
 
+// flags are the flags it is started with: those saved that may be typed, and
+// skipFlag for a file that tells it the old way.
+func (a savedAgent) flags() []string {
+	args := cleanArgs(slices.Clone(a.Args))
+	if a.Name == "claude" && a.SkipPermissions && !slices.Contains(args, skipFlag) {
+		args = append([]string{skipFlag}, args...)
+	}
+	return args
+}
+
 // command is what is typed to start a again, or "" for what is not an agent.
 func (a savedAgent) command() string {
 	command := reopenCommands[a.Name]
@@ -194,10 +216,7 @@ func (a savedAgent) command() string {
 	if command != "" && isCalled(a.Alias, a.Name) {
 		command = a.Alias + strings.TrimPrefix(command, a.Name)
 	}
-	args := cleanArgs(slices.Clone(a.Args))
-	if a.Name == "claude" && a.SkipPermissions && !slices.Contains(args, skipFlag) {
-		args = append([]string{skipFlag}, args...)
-	}
+	args := a.flags()
 	if command != "" && len(args) > 0 {
 		name, rest, _ := strings.Cut(command, " ")
 		command = strings.TrimSpace(name + " " + strings.Join(args, " ") + " " + rest)
@@ -366,7 +385,8 @@ func (w *workspace) reopen() {
 					taken[key] = true
 				}
 				w.open(term, boxes[i])
-				term.entered = term.reopen.command() // how it is started this time
+				term.entered, term.ourLine = term.reopen.command(), true // how it is started this time
+				term.enteredArgs = term.reopen.flags()
 				w.queue(term)
 			}
 		}

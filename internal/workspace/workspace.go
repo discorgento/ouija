@@ -32,7 +32,11 @@ type terminal struct {
 	command string // what it runs in the foreground
 	pane    paneView
 
-	entered      string // the line last given to the shell; never saved
+	entered string // the line last given to the shell; never saved
+	// enteredArgs are the flags of entered when ouija typed it, which it knows
+	// without reading them back: the line holds the ones that resume too.
+	enteredArgs  []string
+	ourLine      bool   // entered is a line ouija typed
 	launcher     string // the name on it that started the agent it runs
 	otherAccount bool   // that agent keeps its records outside the usual folder
 
@@ -274,7 +278,7 @@ func installedAgents() (found []string) {
 func (w *workspace) startAgent(name string) {
 	w.newProject()
 	t := w.focused()
-	t.entered = name
+	t.entered, t.ourLine = name, false
 	t.pane.Paste(name)
 	t.pane.SendKey(tea.KeyPressMsg{Code: tea.KeyEnter})
 }
@@ -874,7 +878,7 @@ func (w *workspace) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				}
 				t.typed(msg, shown)
 			} else if p, ok := t.pane.(linePane); ok && t.command == "" && msg.Keystroke() == "enter" {
-				t.entered = p.Line() // before the shell takes it
+				t.entered, t.ourLine = p.Line(), false // before the shell takes it
 			}
 			w.focused().pane.SendKey(msg)
 		}
@@ -1265,7 +1269,11 @@ func (w *workspace) locate() {
 			t.located, t.otherAccount = false, false
 			if slices.Contains(agentNames, command) {
 				t.launcher = launcherIn(t.entered, command)
-				t.args = launchArgs(t.entered, t.launcher)
+				if t.ourLine {
+					t.args = t.enteredArgs
+				} else {
+					t.args = launchArgs(t.entered, t.launcher)
+				}
 			}
 		}
 		if dir != "" {

@@ -1,6 +1,7 @@
 package workspace
 
 import (
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"slices"
@@ -295,6 +296,10 @@ func TestLaunchArgs(t *testing.T) {
 		"$ claude2 --x --y>f":                                  nil,
 		"$ claude2 --model ~/x":                                nil,
 		"$ echo --dangerously-skip-permissions; claude2":       nil,
+		"$ claude2 --yolo \"fix it\"":                          {"--yolo"},
+		"$ claude2 --yolo fix the bug":                         {"--yolo"},
+		"$ claude2 --auto-approve --model opus":                {"--auto-approve", "--model", "opus"},
+		"$ claude2 --yolo-ish=x \"fix it\"":                    {"--yolo-ish=x"},
 		// another agent's flags are kept the same way
 		"$ codex --dangerously-bypass-approvals-and-sandbox": {"--dangerously-bypass-approvals-and-sandbox"},
 	} {
@@ -487,5 +492,33 @@ func TestOnlyOneAgentResumesTheSameConversation(t *testing.T) {
 	}
 	if asleepOnes != 1 {
 		t.Errorf("%d asleep", asleepOnes)
+	}
+}
+
+// The line ouija types to bring an agent back holds the flags that resume it:
+// reading them back as the user's would grow them at every run.
+func TestFlagsDoNotGrowAtEveryRun(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "workspace.json")
+	folder := t.TempDir()
+	saved := savedState{Version: stateVersion, Projects: []savedProject{{Tabs: []savedTab{{
+		Folders: []string{folder, folder},
+		Agents: []savedAgent{{Name: "codex", Args: []string{"--yolo"}},
+			{Name: "claude", Fresh: true, Args: []string{"--model", "opus"}}},
+	}}}}}
+	data, _ := json.Marshal(saved)
+	write(t, path, string(data))
+	for run := 0; run < 3; run++ {
+		w, opened := savedWorkspace(path, t.TempDir())
+		w.restore()
+		w.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
+		want := []string{"codex --yolo resume --last", "claude --model opus"}
+		for i, p := range *opened {
+			if got := strings.Join(p.pastes, " "); got != want[i] {
+				t.Fatalf("run %d typed %q, want %q", run, got, want[i])
+			}
+		}
+		(*opened)[0].command, (*opened)[1].command = "codex", "claude"
+		w.View()
+		w.close()
 	}
 }
