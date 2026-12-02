@@ -23,8 +23,12 @@ agents there run with your permissions, can reach the network and any file you
 can, and are bound only by their own safeguards.
 
 What the workspace does with their output: it draws it through a terminal
-emulator into its own screen. It saves the folders of your terminals, never what
-ran or was printed in them, in a file only you can read.
+emulator into its own screen. It saves the folders of your terminals, which agent
+ran in each and the flags you typed after its name, never what was printed in
+them or typed to the agent, in a file only you can read. Those flags come back
+typed into a shell when the agent starts again, so ouija keeps only plain ones
+and checks them again when it reads the file: see
+[Come back later](../how-to/workspace.md#come-back-later).
 
 ## Layer 1: Filesystem sandbox
 

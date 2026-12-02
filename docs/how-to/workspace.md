@@ -184,7 +184,7 @@ project removes it from the list and ends its terminals; your files stay.
 ## Come back later
 
 ouija saves the projects, their tabs, the names you gave them, the folder of each
-terminal and the agent that ran in it. The next run opens on the project you were
+terminal, the agent that ran in it and the flags you gave it. The next run opens on the project you were
 on and **starts every agent again**, in sight or not, resuming its conversation:
 
 | Agent | Started again with |
@@ -220,9 +220,13 @@ as a quote, a `;` or `$(…)`, or at a prompt. Where a word after a flag could b
 its value or the start of a prompt, the flag is left out, so a task is never
 sent again. The flags that turn an agent's questions or sandbox off take no
 value, so they are kept before a prompt: those named with `dangerously`, `yolo`,
-`bypass`, `skip-permissions`, `auto-approve`, `always-approve` or `no-sandbox`. The flags that choose the conversation or do not open the agent
-(`--resume`, `--continue`, `-p`, `--help`…) are never kept, and neither are
-variables. A saved file with anything else in it has all its flags ignored.
+`bypass`, `skip-permissions`, `auto-approve`, `always-approve` or `no-sandbox`.
+
+The flags that choose the conversation or do not open the agent (`--resume`,
+`--continue`, `-p`, `--help`…) are never kept, and neither are variables. The
+flags go right after the agent's name, before what ouija adds to resume, as in
+`codex --yolo resume --last`. A saved file with anything else in it has all its
+flags ignored.
 
 For `claude`, ouija looks for the conversation in `~/.claude` and in the other
 folders of your home named `.claude…`. A second account kept elsewhere resumes
@@ -231,9 +235,9 @@ its latest conversation instead.
 An agent you quit before closing ouija is not started again. Except for
 `claude`, two terminals of one agent in the same folder would resume the same,
 latest, conversation, and write to it at once: only one of them starts, and the
-other stays asleep, with a note, until you go in. The commands for agents other than
-`claude`, `opencode` and `ouija` come from their documentation and have not been
-tried.
+other stays asleep, with a note, until you go in. An agent already running
+counts as the first. The commands for agents other than `claude`, `opencode` and
+`ouija` come from their documentation and have not been tried.
 
 The command is typed into the shell once the shell is quiet and shows its
 prompt, so that a startup file that asks something first, such as an update
@@ -253,8 +257,12 @@ tab, in the folder it was in. Other programs are not restarted.
 Only one workspace is open at a time. A second `ouija` says so and exits; other
 commands, such as `ouija chat`, still run.
 
-Closing ouija ends every process in it. The file it saves, and its location, are
-in the [CLI reference](../reference/cli.md#ouija).
+Closing ouija, or a terminal, ends every process in it: they are asked to end
+first, as a closed terminal would, and a third of a second later what is left
+is killed, in the shell's group and in the one running in front. A program that
+starts a session of its own, such as a daemon, is not reached. On Windows ouija
+ends the program it started, and not each process under it. The file it saves,
+and its location, are in the [CLI reference](../reference/cli.md#ouija).
 
 ## Know the limits
 
