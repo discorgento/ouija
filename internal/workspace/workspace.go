@@ -198,6 +198,7 @@ type workspace struct {
 	copies    bool    // the terminal is known to take what is copied through it
 	typing    bool    // keys go to the focused terminal of the selected project
 	collapsed bool    // the sidebar is hidden
+	muted     bool    // no bell or sound when an agent has news
 	dialog    *dialog // the question that waits for an answer, if any
 	help      bool    // the list of keys is shown
 	mouseAt   Rect    // the cell the mouse is over; empty until it moves
@@ -720,6 +721,15 @@ func (w *workspace) waiting() (n int) {
 	return n
 }
 
+// toggleMute silences the bell and the sound of the news, or brings them back.
+func (w *workspace) toggleMute() {
+	w.muted = !w.muted
+	w.note = "Sound on."
+	if w.muted {
+		w.note = "Sound off: no bell or sound for the agents."
+	}
+}
+
 // toggleSidebar hides or shows the sidebar.
 func (w *workspace) toggleSidebar() {
 	w.collapsed = !w.collapsed
@@ -808,7 +818,7 @@ func (w *workspace) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return w, w.waitForChange()
 	case statusMsg:
 		var sound tea.Cmd
-		if news := w.readStates(msg.at); news != stateRunning {
+		if news := w.readStates(msg.at); news != stateRunning && !w.muted {
 			sound = notify(news)
 		}
 		w.spin++
@@ -976,6 +986,8 @@ func (w *workspace) menuKey(key string) tea.Cmd {
 		return nil
 	case "b":
 		w.toggleSidebar()
+	case "m":
+		w.toggleMute()
 	case "?":
 		w.help = true
 	case "u":
@@ -1059,7 +1071,14 @@ func (w *workspace) mouse(msg tea.MouseMsg) tea.Cmd {
 		return nil
 	}
 	if w.dialog != nil {
-		_, yes, no := w.dialogLayout()
+		box, yes, no := w.dialogLayout()
+		if p := w.dialog.pick; left && p != nil {
+			if i := m.Y - box.Y - pickRow; i >= 0 && i < p.rows && p.first+i < len(p.shown) &&
+				m.X > box.X && m.X < box.X+box.W-1 {
+				p.at = p.first + i
+				return w.answer(true)
+			}
+		}
 		switch {
 		case left && yes.has(m.X, m.Y):
 			return w.answer(true)
@@ -1125,6 +1144,8 @@ func (w *workspace) sidebarMouse(msg tea.MouseMsg) tea.Cmd {
 		return nil
 	}
 	switch {
+	case w.muteButton(side.W).has(m.X, m.Y):
+		w.toggleMute()
 	case searchButton(side.W).has(m.X, m.Y):
 		return w.askSwitch()
 	case m.Y == logoRow && m.X >= side.W-closeWidth-1:

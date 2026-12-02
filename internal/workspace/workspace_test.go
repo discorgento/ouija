@@ -655,6 +655,7 @@ func TestWorkspaceViewFillsTheScreen(t *testing.T) {
 
 func TestWorkspaceShowsTheKeys(t *testing.T) {
 	w, opened := testWorkspace()
+	w.Update(tea.WindowSizeMsg{Width: 100, Height: 40}) // room for every key
 	press(w, keyEnter, keyCtrlQ, tea.KeyPressMsg{Code: '?', Text: "?"})
 	shows(t, w, "Keys", "delete the project", "scroll back", "HELP",
 		"rename the tab (or right-click)", "rename the project (or right-click)")

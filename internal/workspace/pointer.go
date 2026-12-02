@@ -20,7 +20,7 @@ func (w *workspace) onIcon(x, y int) bool {
 	case a.side.has(x, y):
 		s := w.sidebarRows()
 		project := s.first + (y-listRow)/cardRows
-		if searchButton(a.side.W).has(x, y) {
+		if searchButton(a.side.W).has(x, y) || w.muteButton(a.side.W).has(x, y) {
 			return true
 		}
 		if y < listRow || project >= s.first+s.count {

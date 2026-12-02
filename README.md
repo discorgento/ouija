@@ -121,6 +121,7 @@ project never touches your files.
 | `T` (menu) or `Alt+Shift+T` | | Bring back the tab closed last |
 | `C` (menu) | | Choose which closed tab to bring back |
 | `/` (menu) or `Alt+Shift+F` | | Go to a project or tab by name |
+| `m` (menu) | | Mute or unmute the bell and the sound of the agents |
 | `x` / `d` (menu) | `×` | Close a terminal / delete the project |
 | `b` (menu) | `«` / `»` | Hide or show the sidebar |
 | `z` (menu) or `Alt+Shift+Z` | | Zoom a terminal of a split tab |

@@ -122,7 +122,9 @@ working agent shows a still `⠿`.
 When an agent is done, fails or starts waiting, ouija rings the terminal's bell
 and plays a sound of the system: with `pw-play` or `paplay` on Linux, `afplay` on
 macOS and PowerShell on Windows. It stays silent for the terminal you are typing
-into, unless your terminal reports that its window lost the focus.
+into, unless your terminal reports that its window lost the focus. Press `m` in
+the menu, or click `♪ on` in the AGENTS heading, to mute both; it then reads
+`♪ off`, in red, and the choice is kept for the next run.
 
 The heading counts the agents that wait (`AGENTS · 1 waiting`). Press `a` in the
 menu, or `Alt+Shift+A` anywhere, to go to the one that needs you most: waiting

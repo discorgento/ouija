@@ -29,8 +29,8 @@ func TestSwitcherGoesToATabByName(t *testing.T) {
 		t.Fatal("the box did not open")
 	}
 	typeIn(w, "beta")
-	if got := w.dialog.body[0]; !strings.Contains(got, "beta") || !strings.HasPrefix(got, "› ") {
-		t.Fatalf("first match: %q", got)
+	if got := w.dialog.pick.shown; len(got) != 1 || !strings.Contains(got[0].label(), "beta") {
+		t.Fatalf("matches: %v", got)
 	}
 	press(w, keyEnter)
 	if w.dialog != nil || w.selected() != w.projects[1] || !w.typing {
@@ -60,8 +60,8 @@ func TestSwitcherSaysWhenNothingMatchesAndEscCloses(t *testing.T) {
 	withProjects(w, opened, "alpha")
 	press(w, keySlash)
 	typeIn(w, "zzz")
-	if w.dialog.body[0] != "Nothing by that name." {
-		t.Errorf("body: %q", w.dialog.body[0])
+	if len(w.dialog.pick.shown) != 0 || !strings.Contains(text(w), "Nothing by that name.") {
+		t.Errorf("matches %v", w.dialog.pick.shown)
 	}
 	cursor := w.cursor
 	press(w, keyEnter) // nothing to go to
@@ -108,9 +108,6 @@ func TestSearchButtonOnTheSidebarOpensTheSwitcher(t *testing.T) {
 	withProjects(w, opened, "alpha")
 	w.View()
 	b := searchButton(w.layout().side.W)
-	if b.W == 0 {
-		t.Fatal("no button")
-	}
 	click(w, b.X+1, b.Y)
 	if w.dialog == nil || w.dialog.title != "Go to" {
 		t.Errorf("dialog %v", w.dialog)
@@ -154,5 +151,38 @@ func TestReopenButtonShowsOnlyWithAClosedTab(t *testing.T) {
 	}
 	if _, ok := has(); ok {
 		t.Error("button stays with nothing closed")
+	}
+}
+
+func TestMuteByKeyAndByButtonAndItIsSaved(t *testing.T) {
+	w, opened := testWorkspace()
+	withProjects(w, opened, "alpha")
+	w.View()
+	press(w, tea.KeyPressMsg{Code: 'm', Text: "m"})
+	if !w.muted {
+		t.Fatal("not muted by the key")
+	}
+	b := w.muteButton(w.layout().side.W)
+	click(w, b.X+1, b.Y)
+	if w.muted {
+		t.Fatal("still muted after the click")
+	}
+	click(w, b.X+1, b.Y)
+	if !w.muted || !w.onIcon(b.X+1, b.Y) {
+		t.Fatal("button did not mute, or no hand over it")
+	}
+	if s := w.snapshot(); !s.Muted {
+		t.Error("mute not saved")
+	}
+}
+
+func TestSwitcherRowsAreClickable(t *testing.T) {
+	w, opened := testWorkspace()
+	withProjects(w, opened, "alpha", "beta", "gamma")
+	press(w, keySlash)
+	box, _, _ := w.dialogLayout()
+	click(w, box.X+4, box.Y+pickRow+1) // the second row
+	if w.dialog != nil || w.cursor != 2 || !w.typing {
+		t.Errorf("dialog %v, cursor %d", w.dialog, w.cursor)
 	}
 }

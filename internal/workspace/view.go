@@ -147,6 +147,7 @@ type dialog struct {
 	// or that ↑ or ↓ was pressed (-1 or 1).
 	onEdit func()
 	onMove func(int)
+	pick   *picker // a list to choose from, drawn in place of the body
 }
 
 // button is the label of the button that goes ahead, with its key.
@@ -273,20 +274,32 @@ func (w *workspace) pinMark(r Rect, bg color.Color, pinned bool) string {
 	return ink(theme.Muted, bg).Render(" ⚑")
 }
 
-// searchButton is where the sidebar's header goes to a tab by name, left of the
-// button that hides the sidebar; a narrow sidebar has none.
+// searchButton is where the heading of the projects goes to a tab by name. Its
+// glyph is in the column of the × of the cards below.
 func searchButton(width int) Rect {
-	if width < 28 {
-		return Rect{}
-	}
-	n := ansi.StringWidth(searchLabel(width))
-	return Rect{width - closeWidth - 1 - n, logoRow, n, 1}
+	n := ansi.StringWidth(searchLabel)
+	return Rect{width - 1 - n, listRow - 1, n, 1}
 }
 
-// searchLabel is the sign of the button: a glyph that fills its cell, since a
-// terminal draws every cell at one size.
-func searchLabel(width int) string {
-	return " ⌕ "
+// searchLabel is the sign of the button.
+const searchLabel = " ⌕ find "
+
+// muteLabel says whether the bell and the sound are on.
+func (w *workspace) muteLabel() string {
+	if w.muted {
+		return " ♪ off "
+	}
+	return " ♪ on "
+}
+
+// muteButton is where the heading of the agents silences the bell and the sound
+// they ask for, or brings them back; with no heading there is none.
+func (w *workspace) muteButton(width int) Rect {
+	if s := w.sidebarRows(); s.showAgents {
+		n := ansi.StringWidth(w.muteLabel())
+		return Rect{width - 1 - n, s.agentTop - 2, n, 1}
+	}
+	return Rect{}
 }
 
 // pinButton is where the card at y pins its project; the tab bar has its own.
@@ -429,15 +442,7 @@ func (w *workspace) sidebar(width, height int) []string {
 	if w.hovered(Rect{width - closeWidth - 1, logoRow, closeWidth + 1, 1}) {
 		hide = paint(theme.Pink).Bold(true)
 	}
-	find := ""
-	if b := searchButton(width); b.W > 0 {
-		room -= b.W
-		find = paint(theme.Gray).Bold(true).Render(searchLabel(width))
-		if w.hovered(b) {
-			find = paint(theme.Pink).Bold(true).Render(searchLabel(width))
-		}
-	}
-	set(logoRow, line(ansi.Truncate(title, room, "…"), room, nil)+find+hide.Render(" « "))
+	set(logoRow, line(ansi.Truncate(title, room, "…"), room, nil)+hide.Render(" « "))
 
 	fg, bg := theme.Lavender, color.Color(highlight)
 	if w.cursor == 0 || w.hovered(Rect{0, buttonRow, width, 1}) {
@@ -447,7 +452,11 @@ func (w *workspace) sidebar(width, height int) []string {
 	pad := max(inner-ansi.StringWidth(label), 0)
 	set(buttonRow, " "+w.pill(strings.Repeat(" ", pad/2)+label+strings.Repeat(" ", pad-pad/2), fg, bg))
 
-	set(listRow-1, " "+heading.Render("PROJECTS"))
+	look := paint(theme.Gray)
+	if b := searchButton(width); w.hovered(b) {
+		look = paint(theme.Pink).Bold(true)
+	}
+	set(listRow-1, line(" "+heading.Render("PROJECTS"), searchButton(width).X, nil)+look.Render(searchLabel))
 	s := w.sidebarRows()
 	if len(w.projects) == 0 {
 		set(listRow+1, "   "+paint(theme.Muted).Render("none yet"))
@@ -477,7 +486,16 @@ func (w *workspace) sidebar(width, height int) []string {
 		if n := w.waiting(); n > 0 {
 			title += paint(theme.Amber).Bold(true).Render(fmt.Sprintf(" · %d waiting", n))
 		}
-		set(s.agentTop-2, " "+title)
+		sound, mute := paint(theme.Gray), w.muteButton(width)
+		switch {
+		case w.muted && w.hovered(mute):
+			sound = paint(theme.Red).Bold(true)
+		case w.muted:
+			sound = paint(theme.Red)
+		case w.hovered(mute):
+			sound = paint(theme.Pink).Bold(true)
+		}
+		set(s.agentTop-2, line(" "+title, mute.X, nil)+sound.Render(w.muteLabel()))
 		list := w.agentLines()
 		if len(list) == 0 {
 			set(s.agentTop, "   "+paint(theme.Muted).Render("none running"))
@@ -1156,8 +1174,12 @@ func (w *workspace) overlayDialog(rows []string) {
 	if d.safe {
 		accent, resting = theme.Purple, theme.Silver
 	}
-	for _, s := range d.body {
-		content = append(content, text(paint(theme.Silver), s))
+	if d.pick != nil {
+		content = append(content, w.pickLines(d, box, room)...)
+	} else {
+		for _, s := range d.body {
+			content = append(content, text(paint(theme.Silver), s))
+		}
 	}
 	if d.warning != "" {
 		content = append(content, text(paint(theme.Amber).Bold(true), d.warning))
@@ -1173,6 +1195,39 @@ func (w *workspace) overlayDialog(rows []string) {
 	w.overlay(rows, box, border, content)
 }
 
+// pickRow is where the list of a chooser starts inside box: under the margin,
+// the title, a blank line and the field.
+const pickRow = 5
+
+// pickLines draws the list of a chooser: the one marked, or under the mouse, on
+// a filled bar, and the line of hints.
+func (w *workspace) pickLines(d *dialog, box Rect, room int) (lines []string) {
+	p := d.pick
+	for i := range p.rows {
+		row := Rect{box.X + 1, box.Y + pickRow + i, box.W - 2, 1}
+		at := p.first + i
+		switch {
+		case at >= len(p.shown):
+			text := ""
+			if i == 0 && len(p.shown) == 0 {
+				text = "  " + paint(theme.Muted).Render(p.none)
+			}
+			lines = append(lines, text)
+		case at == p.at || w.hovered(row):
+			c := p.shown[at]
+			bar := ansi.Truncate(" "+c.label(), room+2, "…")
+			lines = append(lines, " "+ink(theme.Bright, highlight).Bold(true).Render(
+				bar+strings.Repeat(" ", max(room+2-ansi.StringWidth(bar), 0))))
+		default:
+			c := p.shown[at]
+			lines = append(lines, "  "+ansi.Truncate(
+				paint(theme.Silver).Render(c.group)+paint(theme.Muted).Render(" › ")+paint(theme.Gray).Render(c.name),
+				room, "…"))
+		}
+	}
+	return append(lines, "  "+paint(theme.Muted).Render("↑ ↓ choose · enter go · esc cancel"))
+}
+
 // shortcuts is the list the "?" key shows.
 var shortcuts = [][2]string{
 	{"↑ ↓", "choose a project"},
@@ -1184,8 +1239,7 @@ var shortcuts = [][2]string{
 	{"a", "who needs you (also alt+shift+a)"},
 	{"n", "new project"},
 	{"t", "new tab"},
-	{"T", "bring back the tab closed last (also alt+shift+t)"},
-	{"C", "choose which closed tab to bring back"},
+	{"T C", "bring back the closed tab (also alt+shift+t), or choose one"},
 	{"/", "go to a project or tab by name (also alt+shift+f)"},
 	{"s", "split the tab"},
 	{"z", "zoom a terminal (also alt+shift+z)"},
@@ -1197,6 +1251,7 @@ var shortcuts = [][2]string{
 	{"r", "rename the tab (or right-click)"},
 	{"R", "rename the project (or right-click)"},
 	{"b", "hide or show the sidebar"},
+	{"m", "mute or unmute the bell and sound (or click ♪ on/off)"},
 	{"u", "restart into an update, or see why not"},
 	{"q", "quit"},
 	{"wheel", "scroll back through the output"},

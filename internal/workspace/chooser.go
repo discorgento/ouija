@@ -16,8 +16,41 @@ const chooserRows = 8
 
 // choice is one line of a chooser, and what choosing it does.
 type choice struct {
-	label string
-	do    func()
+	group, name string // "project", "tab": the line reads group › name
+	do          func()
+}
+
+func (c choice) label() string { return c.group + " › " + c.name }
+
+// picker is the list of a chooser: the choices that match, the one marked, and
+// how many lines it shows.
+type picker struct {
+	shown []choice
+	at    int
+	first int // the first one in sight
+	rows  int
+	none  string // what the list says when nothing matches
+}
+
+// move marks another choice, wrapping around, keeping it in sight.
+func (p *picker) move(by int) {
+	if len(p.shown) > 0 {
+		p.at = step(p.at, by, len(p.shown))
+		p.scroll()
+	}
+}
+
+// scroll keeps the one marked in sight.
+func (p *picker) scroll() {
+	p.first = min(max(p.first, p.at-p.rows+1), p.at)
+}
+
+// lines are the rows of the list in sight, and each one's index in shown.
+func (p *picker) lines() (at []int) {
+	for i := p.first; i < min(p.first+p.rows, len(p.shown)); i++ {
+		at = append(at, i)
+	}
+	return at
 }
 
 // isKey reports whether msg is the key named, whatever the lock keys say.
@@ -32,6 +65,7 @@ func isKey(msg tea.KeyPressMsg, name string) bool {
 func (w *workspace) choose(title, action, none string, all []choice) tea.Cmd {
 	input := textinput.New()
 	input.CharLimit = maxTitle
+	input.Prompt = "⌕ "
 	input.Placeholder = "type to filter"
 	styles := input.Styles()
 	styles.Focused.Prompt = paint(theme.Lavender)
@@ -40,45 +74,23 @@ func (w *workspace) choose(title, action, none string, all []choice) tea.Cmd {
 	styles.Cursor.Color = theme.Lavender
 	input.SetStyles(styles)
 
-	d := &dialog{title: title, input: &input, action: action, onAction: true, safe: true}
-	var shown []choice
-	at := 0
-	draw := func() {
-		first := max(min(at-chooserRows+1, len(shown)-chooserRows), 0)
-		d.body = d.body[:0]
-		for i := first; i < min(first+chooserRows, len(shown)); i++ {
-			mark := "  "
-			if i == at {
-				mark = "› "
-			}
-			d.body = append(d.body, mark+shown[i].label)
-		}
-		if len(shown) == 0 {
-			d.body = append(d.body, none)
-		}
-		for len(d.body) < chooserRows { // the box keeps its size while typing
-			d.body = append(d.body, "")
-		}
-	}
+	// The box is as tall as the list needs, and keeps its size while filtering.
+	pick := &picker{rows: max(min(len(all), chooserRows), 1), none: none}
+	d := &dialog{title: title, input: &input, action: action, onAction: true, safe: true, pick: pick}
+	d.body = make([]string, pick.rows+1) // the list and the line of hints
 	d.onEdit = func() {
-		shown, at = shown[:0], 0
+		pick.shown, pick.at, pick.first = pick.shown[:0], 0, 0
 		query := strings.ToLower(strings.TrimSpace(input.Value()))
 		for _, c := range all {
-			if strings.Contains(strings.ToLower(c.label), query) {
-				shown = append(shown, c)
+			if strings.Contains(strings.ToLower(c.label()), query) {
+				pick.shown = append(pick.shown, c)
 			}
 		}
-		draw()
 	}
-	d.onMove = func(by int) {
-		if len(shown) > 0 {
-			at = step(at, by, len(shown))
-			draw()
-		}
-	}
+	d.onMove = pick.move
 	d.act = func() tea.Cmd {
-		if at < len(shown) {
-			shown[at].do()
+		if pick.at < len(pick.shown) {
+			pick.shown[pick.at].do()
 		}
 		return nil
 	}
@@ -94,7 +106,7 @@ func (w *workspace) askSwitch() tea.Cmd {
 	for pi, p := range w.projects {
 		for ti, t := range p.tabs {
 			all = append(all, choice{
-				label: termsafe.Clean(w.name(p)) + " › " + w.tabName(t),
+				group: termsafe.Clean(w.name(p)), name: w.tabName(t),
 				do: func() {
 					w.cursor, p.active, w.typing = pi+1, ti, true
 				},
@@ -119,8 +131,8 @@ func (w *workspace) askReopen() tea.Cmd {
 			name = filepath.Base(c.tab.Folders[0])
 		}
 		all = append(all, choice{
-			label: termsafe.Clean(w.name(c.project)) + " › " + termsafe.Clean(name),
-			do:    func() { w.reopenAt(i) },
+			group: termsafe.Clean(w.name(c.project)), name: termsafe.Clean(name),
+			do: func() { w.reopenAt(i) },
 		})
 	}
 	return w.choose("Bring back", "Bring back", "Nothing by that name.", all)
