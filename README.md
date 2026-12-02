@@ -46,6 +46,8 @@ setup: your agents keep their own logins.
 - **Know who needs you.** The sidebar lists every agent by project and says
   whether it is idle, working, done, stuck on an error or waiting for you, with a
   sound when it stops. `a` jumps to the one that needs you.
+- **Pin what you keep.** A pinned project or tab stays first and asks before it
+  closes; a closed tab comes back with `T`.
 - **Comes back as you left it.** Projects, tabs and folders are restored, and
   your agents start again in the conversations they were in.
 - **Stays up to date.** An installed release fetches the next one on its own and
@@ -121,6 +123,7 @@ project never touches your files.
 | `T` (menu) or `Alt+Shift+T` | | Bring back the tab closed last |
 | `C` (menu) | | Choose which closed tab to bring back |
 | `/` (menu) or `Alt+Shift+F` | | Go to a project or tab by name |
+| `p` / `P` (menu) | `⚑` | Pin the tab / the project: it stays first and asks before it closes |
 | `m` (menu) | | Mute or unmute the bell and the sound of the agents |
 | `x` / `d` (menu) | `×` | Close a terminal / delete the project |
 | `b` (menu) | `«` / `»` | Hide or show the sidebar |

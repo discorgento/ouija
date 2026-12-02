@@ -70,6 +70,9 @@ runs yet.
 3. Run `ouija` again. You are back on your project, and the agents start again
    in the conversations they were in.
 
+Two habits worth having from the start: press `p` in the menu to **pin** a tab
+you never want to close by accident, and `T` to bring back a tab you did close.
+
 Everything else about the workspace is in
 [Use the workspace](../how-to/workspace.md). You can stop here.
 

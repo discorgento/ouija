@@ -88,6 +88,7 @@ followed and no agent is listed.
 | Menu | `R` | | Rename the selected project |
 | Both | | right click a tab | Rename that tab, without switching to it |
 | Both | | right click a project | Rename that project, without selecting it |
+| Menu | `p` / `P` | click the `⚑` of a tab / a project | Pin the active tab / the selected project: it moves to the front, and closing it asks to unpin it first. Kept between runs |
 | Menu | `d` / `Delete` | click a project's `×` | Delete the project |
 | Menu | `a` | | Go to the agent that needs you: waiting, then error, then done |
 | Menu | `b` | click `«` / `»` | Hide or show the sidebar |
