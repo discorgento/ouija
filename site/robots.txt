@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://discorgento.github.io/ouija/sitemap.xml
