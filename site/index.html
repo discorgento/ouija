@@ -460,7 +460,29 @@ footer a { color: var(--muted); }
 .panel .note .ni { display: inline-block; width: 20px; height: 20px; margin-right: 9px; vertical-align: -4px; color: var(--ok); }
 .steps li { transition: transform .3s cubic-bezier(.34, 1.56, .64, 1), border-color .2s; }
 .steps li:hover { transform: translateY(-4px); border-color: color-mix(in srgb, var(--accent) 55%, var(--line)); }
-@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .caret, .pane .l, .ghost .planchette, .ghost .glow, .ghost .shade, .mote { animation: none !important; } #boot { display: none; } .wm.drawn.hov svg .st, .wm.drawn.hov svg .dot { animation: none; } .tile:hover, .key:hover, .limit:hover, .pt:hover, .state:hover, .chip:hover, .tries button:hover { transform: none !important; } }
+
+/* the star call, right at the top */
+@property --a { syntax: "<angle>"; initial-value: 0deg; inherits: false; }
+@keyframes spin { to { --a: 360deg; } }
+.starrow { position: relative; z-index: 2; display: flex; justify-content: center; margin: 0 auto 30px; }
+.starcta { position: relative; overflow: hidden; display: inline-flex; align-items: center; gap: 12px; padding: 9px 10px 9px 16px; border: 1.5px solid transparent; border-radius: 999px; text-decoration: none; color: var(--text); font: 500 15px var(--sans);
+  background: linear-gradient(var(--surface), var(--surface)) padding-box, conic-gradient(from var(--a), #e9c46a, #8b5cf6, #f0abfc, #e9c46a) border-box; animation: spin 5s linear infinite;
+  box-shadow: 0 14px 40px -18px rgba(233, 196, 106, .7); transition: transform .35s cubic-bezier(.34, 1.56, .64, 1), box-shadow .3s; }
+.starcta b { font-weight: 700; }
+.starcta .sico { width: 22px; height: 22px; fill: #e9c46a; stroke: #b8892a; stroke-width: 1; stroke-linejoin: round; filter: drop-shadow(0 0 6px rgba(233, 196, 106, .8)); animation: twinkle 2.6s ease-in-out infinite; }
+@keyframes twinkle { 0%, 100% { transform: scale(1) rotate(0); } 50% { transform: scale(1.18) rotate(14deg); filter: drop-shadow(0 0 12px rgba(255, 214, 120, 1)); } }
+.starcta .sn { padding: 3px 11px; border-radius: 999px; background: color-mix(in srgb, #e9c46a 22%, var(--surface)); color: var(--text); font: 700 13px var(--mono); }
+.starcta .sn::before { content: "★ "; color: #d69e22; }
+.starcta .shine { position: absolute; top: 0; bottom: 0; left: -40%; width: 30%; transform: skewX(-20deg); background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .35), transparent); animation: shine 4.5s ease-in-out infinite; pointer-events: none; }
+@keyframes shine { 0%, 55% { left: -40%; } 100% { left: 130%; } }
+@media (hover: hover) {
+  .starcta:hover { transform: translateY(-3px) scale(1.03); box-shadow: 0 20px 50px -16px rgba(233, 196, 106, .95); }
+  .starcta:hover .sico { animation: starspin .7s cubic-bezier(.34, 1.56, .64, 1) both; }
+  @keyframes starspin { from { transform: rotate(0) scale(1); } to { transform: rotate(144deg) scale(1.3); } }
+}
+.starcta:active { transform: scale(.97); }
+@media (max-width: 560px) { .starcta .stxt { font-size: 13.5px; } .starcta { gap: 9px; padding-left: 13px; } }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .caret, .pane .l, .ghost .planchette, .ghost .glow, .ghost .shade, .mote { animation: none !important; } #boot { display: none; } .starcta, .starcta .sico, .starcta .shine { animation: none !important; } .wm.drawn.hov svg .st, .wm.drawn.hov svg .dot { animation: none; } .tile:hover, .key:hover, .limit:hover, .pt:hover, .state:hover, .chip:hover, .tries button:hover { transform: none !important; } }
 </style>
 </head>
 <body>
@@ -511,6 +533,14 @@ footer a { color: var(--muted); }
 
 <main id="top">
 <div class="hero" id="hero">
+  <div class="starrow">
+    <a class="starcta" href="https://github.com/discorgento/ouija" target="_blank" rel="noopener">
+      <svg class="sico" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2.500 2.900 6 6.600.9-4.800 4.600 1.200 6.500L12 17.400 6.100 20.500l1.200-6.500L2.500 9.400l6.600-.9z"/></svg>
+      <span class="stxt"><b>Enjoying ouija?</b> Give it a star on GitHub</span>
+      <span class="sn" id="starn" hidden></span>
+      <i class="shine" aria-hidden="true"></i>
+    </a>
+  </div>
   <div class="hero-grid">
     <div class="board" aria-hidden="true">
       <div class="ghost"><div class="glow"></div><img class="planchette" src="assets/logo.svg" alt="" width="220" height="220"><div class="shade"></div></div>
@@ -1132,7 +1162,7 @@ footer a { color: var(--muted); }
     document.documentElement.classList.add('js');
 
     // the top of the page arrives in sequence
-    var introEls = [['.ghost', 0], ['.wm', .1], ['.tag', .2], ['.hero-text .pun', .3], ['.hero-text .lede', .38], ['.hero .install-box', .48], ['.hero .meta', .58]];
+    var introEls = [['.starrow', 0], ['.ghost', 0], ['.wm', .1], ['.tag', .2], ['.hero-text .pun', .3], ['.hero-text .lede', .38], ['.hero .install-box', .48], ['.hero .meta', .58]];
     introEls.forEach(function (x) { var el = document.querySelector(x[0]); if (el) { el.style.opacity = 0; } });
     bootDone.then(function () {
       introEls.forEach(function (x) { var el = document.querySelector(x[0]); if (el) { el.style.opacity = ''; el.classList.add('intro'); el.style.setProperty('--d', x[1] + 's'); } });
@@ -1219,6 +1249,7 @@ footer a { color: var(--muted); }
       if (!j || typeof j.stargazers_count !== 'number') return;
       var st = $('stars');
       st.textContent = '★ ' + j.stargazers_count + (j.stargazers_count === 1 ? ' star' : ' stars'); st.hidden = false;
+      var sn = $('starn'); if (sn && j.stargazers_count >= 10) { sn.textContent = j.stargazers_count; sn.hidden = false; }
     }).catch(function () {});
   fetch('https://api.github.com/repos/discorgento/ouija/releases/latest')
     .then(function (r) { return r.ok ? r.json() : null; })
