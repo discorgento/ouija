@@ -162,6 +162,44 @@ func TestDragInClaudeIsClaudes(t *testing.T) {
 	}
 }
 
+// Only the left button starts a drag that is Claude's, and a key, a resize or
+// anything but the button's motion ends it: after that nothing is passed on.
+func TestDragInClaudeEnds(t *testing.T) {
+	w, p, screen := selecting(t, "claude", "an answer", true)
+	// Out of its screen, where only a drag of the program's reaches it.
+	motion := tea.MouseMotionMsg{X: 0, Y: screen.Y + screen.H + 4, Button: tea.MouseLeft}
+
+	w.Update(tea.MouseClickMsg{X: screen.X, Y: screen.Y, Button: tea.MouseRight})
+	if w.passing != nil {
+		t.Error("the right button started a drag of the program's")
+	}
+
+	click(w, screen.X, screen.Y)
+	if w.passing == nil {
+		t.Fatal("the left button did not start a drag of the program's")
+	}
+	// The wheel goes on its way and the drag holds.
+	w.Update(tea.MouseWheelMsg{X: screen.X, Y: screen.Y, Button: tea.MouseWheelDown})
+	if w.passing == nil {
+		t.Error("the wheel ended the drag")
+	}
+	press(w, keyEsc)
+	if w.passing != nil {
+		t.Error("a key did not end the drag")
+	}
+	before := len(p.mouse)
+	w.Update(motion)
+	if len(p.mouse) != before {
+		t.Errorf("a motion after the key reached the program: %v", p.mouse[before:])
+	}
+
+	click(w, screen.X, screen.Y)
+	w.Update(tea.WindowSizeMsg{Width: 120, Height: 40})
+	if w.passing != nil {
+		t.Error("a resize did not end the drag")
+	}
+}
+
 // With no clipboard tool, a terminal that may not copy gets a hint; one that
 // does is left to it.
 func TestCopySaysWhenItMayNotPaste(t *testing.T) {
