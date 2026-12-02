@@ -203,9 +203,12 @@ func installIntro() string {
 // terminal, and otherwise saying how. On Windows the PATH is the user's one in
 // the registry, elsewhere a line in the shell's rc file.
 func (p installPlan) pathStep(out *colorprofile.Writer) error {
-	where, line, add := "", "", func() error { return nil }
+	var (
+		where, line string
+		add         func() error
+	)
 	if p.goos == "windows" {
-		where, add = "", func() error { return p.addWinPath(p.dir) }
+		add = func() error { return p.addWinPath(p.dir) }
 	} else {
 		rc, l, ok := shellRC(p.shell, p.home, p.goos, p.dir)
 		if !ok {
