@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.13.1](https://github.com/discorgento/ouija/compare/v0.13.0...v0.13.1) (2026-12-02)
+
+
+### Bug Fixes
+
+* **workspace:** let Claude Code in fullscreen select and copy long text ([#64](https://github.com/discorgento/ouija/issues/64)) ([c284493](https://github.com/discorgento/ouija/commit/c2844933c639a50a69eb3447bf3ec5eff269240d))
+
+
+### Documentation
+
+* **site:** add a canonical link and the share image description ([#63](https://github.com/discorgento/ouija/issues/63)) ([a6adfd3](https://github.com/discorgento/ouija/commit/a6adfd30a4c4315bde688166c93aed3d3e26eeb3))
+* **site:** redesign the landing page and document pins, closed tabs and go-to ([#62](https://github.com/discorgento/ouija/issues/62)) ([eb55065](https://github.com/discorgento/ouija/commit/eb55065c80eed9ed15af556869fc3d25db0f8ee5))
+
 ## [0.13.0](https://github.com/discorgento/ouija/compare/v0.12.0...v0.13.0) (2026-12-02)
 
 
