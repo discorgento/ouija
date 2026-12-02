@@ -8,6 +8,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/atotto/clipboard"
+	"github.com/charmbracelet/x/ansi"
 
 	"github.com/discorgento/ouija/internal/update"
 )
@@ -53,6 +54,9 @@ func run(u *update.Updater) (again bool, err error) {
 	defer stop() // after close: an installation under way is waited for
 	defer w.close()
 	_, err = tea.NewProgram(w).Run()
+	if w.shape == handPointer { // the terminal keeps the hand otherwise
+		fmt.Fprint(os.Stdout, ansi.SetPointerShape(defaultPointer))
+	}
 	return w.restarting, err
 }
 

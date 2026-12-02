@@ -202,6 +202,7 @@ type workspace struct {
 	help      bool    // the list of keys is shown
 	mouseAt   Rect    // the cell the mouse is over; empty until it moves
 	rounded   bool    // the terminal draws the round ends of the pills
+	shape     string  // the shape of the mouse pointer asked of the terminal; "" is its own
 	moving    bool    // the welcome is animating
 	tick      int     // how far the animation went
 	run       int     // which run of the animation this is
@@ -835,7 +836,8 @@ func (w *workspace) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			w.focused().pane.Paste(msg.Content)
 		}
 	case tea.MouseMsg:
-		return w, w.mouse(msg)
+		cmd := w.mouse(msg)
+		return w, tea.Batch(cmd, w.pointer(msg.Mouse()))
 	case tea.KeyPressMsg:
 		w.held, w.selecting, w.note = nil, nil, ""
 		switch {

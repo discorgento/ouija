@@ -676,8 +676,8 @@ func TestWorkspaceHover(t *testing.T) {
 	press(w, keyEnter)
 	plain := w.View().Content
 	x, y := find(t, w, "×")
-	_, cmd := w.Update(tea.MouseMotionMsg{X: x, Y: y})
-	if cmd != nil || w.View().Content == plain || ansi.Strip(w.View().Content) != ansi.Strip(plain) {
+	w.Update(tea.MouseMotionMsg{X: x, Y: y}) // what it asks of the terminal is the pointer's
+	if w.View().Content == plain || ansi.Strip(w.View().Content) != ansi.Strip(plain) {
 		t.Error("the × under the mouse did not light up")
 	}
 	screen := inside(w.paneBoxes(1)[0])
