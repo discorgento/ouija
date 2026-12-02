@@ -45,6 +45,8 @@ type terminal struct {
 
 	activity activity
 	reopen   *savedAgent // the agent on its way back, until it is seen
+	queued   string      // what waits to be typed into the shell, once it is ready
+	queuedAt time.Time   // since when
 	record   savedAgent  // the conversation it was last read to be in
 	noted    time.Time   // when
 	draft    []rune      // the line being typed to the agent
@@ -774,7 +776,7 @@ func (w *workspace) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			w.focused().activity.touched = true
 		}
 	}
-	if !w.reading && len(w.agents()) > 0 {
+	if !w.reading && (len(w.agents()) > 0 || w.queuedAny()) {
 		w.reading = true
 		cmd = tea.Batch(cmd, nextRead())
 	}
@@ -822,7 +824,8 @@ func (w *workspace) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			sound = notify(news)
 		}
 		w.spin++
-		if len(w.agents()) == 0 {
+		w.typeQueued(msg.at)
+		if len(w.agents()) == 0 && !w.queuedAny() {
 			w.reading = false
 			return w, sound
 		}
@@ -863,7 +866,7 @@ func (w *workspace) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		case msg.String() == "ctrl+q": // the one key ouija keeps
 			w.typing = false
 		default:
-			w.focused().reopen = nil // the user has the terminal now
+			w.focused().reopen, w.focused().queued = nil, "" // the user has the terminal now
 			if t := w.focused(); isAgent(t) {
 				shown := ""
 				if p, ok := t.pane.(promptPane); ok && msg.Keystroke() == "enter" {

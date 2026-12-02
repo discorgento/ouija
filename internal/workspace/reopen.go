@@ -10,6 +10,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	tea "charm.land/bubbletea/v2"
 )
@@ -366,13 +367,81 @@ func (w *workspace) reopen() {
 				}
 				w.open(term, boxes[i])
 				term.entered = term.reopen.command() // how it is started this time
-				// The shell reads it once it is ready.
-				term.pane.Paste(term.entered)
-				term.pane.SendKey(tea.KeyPressMsg{Code: tea.KeyEnter})
+				w.queue(term)
 			}
 		}
 	}
 	if left > 0 {
 		w.note = fmt.Sprintf("%d agent(s) left asleep: they would resume the conversation of another in the same folder.", left)
+	}
+}
+
+const (
+	// shellQuiet is how long a shell must write nothing to be taken as waiting.
+	shellQuiet = 300 * time.Millisecond
+	// shellWait is how long a quiet shell that shows no prompt is waited for: it
+	// may ask something, or draw a prompt ouija does not know.
+	shellWait = 3 * time.Second
+	// shellGiveUp is how long a shell that keeps writing is waited for.
+	shellGiveUp = 8 * time.Second
+)
+
+// quietPane is a pane that can tell how long its program has been silent.
+type quietPane interface {
+	Quiet() time.Duration
+}
+
+// queue types t.entered into the shell of t: at once for a pane that cannot tell
+// when its shell is ready, and else when it is, see typeQueued.
+func (w *workspace) queue(t *terminal) {
+	_, quiet := t.pane.(quietPane)
+	_, line := t.pane.(linePane)
+	if !quiet || !line {
+		w.typeEntered(t)
+		return
+	}
+	t.queued, t.queuedAt = t.entered, time.Now()
+}
+
+// typeEntered types what was queued, as the user would.
+func (w *workspace) typeEntered(t *terminal) {
+	t.pane.Paste(t.entered)
+	t.pane.SendKey(tea.KeyPressMsg{Code: tea.KeyEnter})
+	t.queued = ""
+}
+
+// queuedAny reports whether any terminal waits for its shell to be ready.
+func (w *workspace) queuedAny() bool {
+	return slices.ContainsFunc(w.terms(), func(t *terminal) bool { return t.queued != "" })
+}
+
+// promptLike reports whether line, the one the cursor is on, ends as a shell's
+// prompt does.
+func promptLike(line string) bool {
+	line = strings.TrimRight(line, " \u00a0")
+	r, _ := utf8.DecodeLastRuneInString(line)
+	return line != "" && strings.ContainsRune("$%#>❯›»➜λ→", r)
+}
+
+// typeQueued types into each shell that has become ready what waits for it. A
+// shell is ready once it has been quiet and shows its prompt: one that reads an
+// answer first, as a startup file may ask, would take the command for it. With
+// no prompt to see, it gets the command after shellWait of quiet, or at last
+// after shellGiveUp.
+func (w *workspace) typeQueued(now time.Time) {
+	for _, t := range w.terms() {
+		if t.queued == "" {
+			continue
+		}
+		if t.pane.Exited() {
+			t.queued = ""
+			continue
+		}
+		quiet, _ := t.pane.(quietPane)
+		line, _ := t.pane.(linePane)
+		waited, silent := now.Sub(t.queuedAt), quiet.Quiet() >= shellQuiet
+		if silent && promptLike(line.Line()) || silent && waited >= shellWait || waited >= shellGiveUp {
+			w.typeEntered(t)
+		}
 	}
 }

@@ -234,6 +234,12 @@ other stays asleep, with a note, until you go in. The commands for agents other 
 `claude`, `opencode` and `ouija` come from their documentation and have not been
 tried.
 
+The command is typed into the shell once the shell is quiet and shows its
+prompt, so that a startup file that asks something first, such as an update
+prompt, does not take the command for its answer. A shell with no prompt ouija
+recognizes gets it after three seconds of quiet, and any shell after eight. If
+you type into the terminal before that, nothing more is typed for you.
+
 An agent is started again only in the folder it ran in. One whose folder ouija
 could not read, such as a program running as administrator on Windows, is not
 started again. If a folder is gone, its terminal comes back asleep, and the agent
