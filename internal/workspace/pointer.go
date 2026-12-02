@@ -5,19 +5,23 @@ import (
 	"github.com/charmbracelet/x/ansi"
 )
 
-// The mouse pointer turns into a hand over the flag and the × of a card or a
-// tab, which are clicked on their own cells. A terminal that does not know the
+// The mouse pointer turns into a hand over what is clicked on its own: the flag
+// and the × of a card or a tab, the button of a new project, the one that hides
+// the sidebar or shows it again. A terminal that does not know the
 // sequence ignores it.
 const (
 	handPointer    = "pointer"
 	defaultPointer = "default"
 )
 
-// onIcon reports whether the cell at x, y is a flag or a × of a card or a tab.
+// onIcon reports whether the cell at x, y is one of those.
 func (w *workspace) onIcon(x, y int) bool {
 	a := w.layout()
 	switch p := w.selected(); {
 	case a.side.has(x, y):
+		if y == buttonRow || y == logoRow && x >= a.side.W-closeWidth-1 {
+			return true
+		}
 		s := w.sidebarRows()
 		project := s.first + (y-listRow)/cardRows
 		if searchButton(a.side.W).has(x, y) || w.muteButton(a.side.W).has(x, y) {
@@ -28,7 +32,12 @@ func (w *workspace) onIcon(x, y int) bool {
 		}
 		top := listRow + (project-s.first)*cardRows
 		return pinButton(a.side.W, top).has(x, y) || deleteButton(a.side.W, top).has(x, y)
-	case p != nil && a.tabs.has(x, y):
+	case w.collapsed && y == a.tabs.Y && x >= a.tabs.X && x <= a.tabs.X+w.expanderWidth():
+		return true
+	case p == nil:
+		_, button, _ := w.welcome()
+		return button.has(x, y)
+	case a.tabs.has(x, y):
 		for _, l := range w.tabLabels(p) {
 			end := l.x + l.width()
 			onPair := l.tab >= 0 && y == a.tabs.Y && (x == end-4 || x == end-2)

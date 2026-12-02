@@ -78,3 +78,37 @@ func TestPointerIsAHandOverTheIconsOfTabs(t *testing.T) {
 		t.Errorf("on the name: %q", got)
 	}
 }
+
+func TestPointerIsAHandOverTheButtons(t *testing.T) {
+	w, opened := testWorkspace()
+	withProjects(w, opened, "a")
+	side := w.layout().side.W
+	for name, at := range map[string]cell{
+		"new project":  {3, buttonRow},
+		"hide sidebar": {side - closeWidth, logoRow},
+	} {
+		if !w.onIcon(at.x, at.y) {
+			t.Errorf("%s at %v is not a hand", name, at)
+		}
+	}
+	if w.onIcon(3, buttonRow+1) || w.onIcon(3, logoRow) {
+		t.Error("beside the buttons is a hand")
+	}
+	w.toggleSidebar()
+	a := w.layout()
+	if !w.onIcon(a.tabs.X+1, a.tabs.Y) {
+		t.Error("show sidebar is not a hand")
+	}
+}
+
+func TestPointerIsAHandOverTheWelcomeButton(t *testing.T) {
+	w, _ := testWorkspace()
+	w.View()
+	_, button, _ := w.welcome()
+	if !w.onIcon(button.X+1, button.Y) {
+		t.Errorf("new project on the welcome screen at %v is not a hand", button)
+	}
+	if w.onIcon(button.X-1, button.Y) {
+		t.Error("beside it is a hand")
+	}
+}
