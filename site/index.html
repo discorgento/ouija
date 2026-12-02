@@ -14,906 +14,707 @@
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <script>try { var t = localStorage.getItem("ouija-theme"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}</script>
-<meta name="theme-color" content="#0b0614">
+<meta name="theme-color" content="#0b0b0e">
 <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,400;0,600;0,800;1,400&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
 :root {
-  --bg: #0b0614;
-  --pane: #120a22;
-  --pane-2: #1a1030;
-  --line: #3a2a63;
-  --line-hi: #8b5cf6;
-  --text: #e9e3fb;
-  --muted: #a99cc9;
-  --dim: #6f6294;
-  --violet: #8b5cf6;
-  --lilac: #c39bff;
-  --orchid: #e7a6ff;
-  --ok: #7ee2b8;
-  --warn: #ffd27a;
-  --err: #ff7a9a;
-  --cyan: #8bd5ff;
-  --grad: linear-gradient(90deg, #c39bff, #a78bfa, #8b5cf6, #6d28d9, #a78bfa, #c39bff);
-  --code-bg: #08040f;
-  --status-bg: #0f081c;
-  --scan: rgba(255, 255, 255, .018);
-  color-scheme: dark;
+  --bg: #0b0b0e;
+  --surface: #121217;
+  --line: #24242c;
+  --text: #ececf1;
+  --muted: #9b9bab;
+  --accent: #a78bfa;
+  --btn: #7c3aed;
+  --ok: #6ee7b7;
+  --sans: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color-scheme: dark;
 }
-/* light: only when the visitor picks it in the title bar */
 :root[data-theme="light"] {
-  --bg: #f7f4fd;
-  --pane: #ffffff;
-  --pane-2: #efe9fb;
-  --line: #d9cdf3;
-  --line-hi: #7c3aed;
-  --text: #1d1233;
-  --muted: #4f4470;
-  --dim: #85799f;
-  --violet: #7c3aed;
-  --lilac: #6d28d9;
-  --orchid: #a21caf;
-  --ok: #047857;
-  --warn: #a16207;
-  --err: #be123c;
-  --cyan: #0369a1;
-  --grad: linear-gradient(90deg, #7c3aed, #9333ea, #6d28d9, #a21caf, #7c3aed);
-  --code-bg: #140b26;
-  --status-bg: #ece6fa;
-  --scan: rgba(60, 20, 120, .025);
-  color-scheme: light;
+  --bg: #fafaf9; --surface: #ffffff; --line: #e4e4e7; --text: #16161a; --muted: #5b5b6a;
+  --accent: #6d28d9; --btn: #6d28d9; --ok: #047857; color-scheme: light;
 }
-/* terminals stay dark in either theme */
-.window, pre.code {
-  --bg: #0b0614;
-  --pane: #120a22;
-  --pane-2: #1a1030;
-  --line: #3a2a63;
-  --line-hi: #8b5cf6;
-  --text: #e9e3fb;
-  --muted: #a99cc9;
-  --dim: #6f6294;
-  --violet: #8b5cf6;
-  --lilac: #c39bff;
-  --orchid: #e7a6ff;
-  --ok: #7ee2b8;
-  --warn: #ffd27a;
-  --err: #ff7a9a;
-  --cyan: #8bd5ff;
-  --grad: linear-gradient(90deg, #c39bff, #a78bfa, #8b5cf6, #6d28d9, #a78bfa, #c39bff);
-  color: var(--text);
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme]) {
+    --bg: #fafaf9; --surface: #ffffff; --line: #e4e4e7; --text: #16161a; --muted: #5b5b6a;
+    --accent: #6d28d9; --btn: #6d28d9; --ok: #047857; color-scheme: light;
+  }
 }
 * { box-sizing: border-box; }
-html { scroll-behavior: smooth; scroll-padding-top: 24px; }
-body {
-  margin: 0; padding-bottom: 44px;
-  background: var(--bg);
-  color: var(--text);
-  font: 15px/1.7 var(--mono);
-  -webkit-font-smoothing: antialiased;
-  overflow-x: hidden;
-}
-/* faint scanlines + a violet glow, like a CRT left on */
-body::before {
-  content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 50;
-  background: repeating-linear-gradient(0deg, var(--scan) 0 1px, transparent 1px 3px);
-}
-body::after {
-  content: ""; position: fixed; inset: -30% -20% auto; height: 90vh; pointer-events: none; z-index: -1;
-  background: radial-gradient(40% 50% at 50% 30%, rgba(139, 92, 246, .22), transparent 70%);
-}
-a { color: var(--lilac); text-decoration: underline; text-decoration-color: rgba(195, 155, 255, .35); text-underline-offset: 3px; }
-a:hover { color: var(--orchid); text-decoration-color: currentColor; }
-img { max-width: 100%; display: block; }
-::selection { background: var(--violet); color: #fff; }
-.wrap { max-width: 1080px; margin: 0 auto; padding: 0 24px; }
+html { scroll-behavior: smooth; scroll-padding-top: 72px; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 17px/1.6 var(--sans); -webkit-font-smoothing: antialiased; }
+a { color: var(--text); text-decoration-color: var(--line); text-underline-offset: 4px; }
+a:hover { text-decoration-color: currentColor; }
+img { max-width: 100%; height: auto; display: block; }
+code, kbd { font-family: var(--mono); font-size: .88em; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
+::selection { background: var(--btn); color: #fff; }
+.wrap { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+.ic { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; flex: none; }
 
-/* colors as in the TUI */
-.v { color: var(--violet); } .l { color: var(--lilac); } .o { color: var(--orchid); }
-.ok { color: var(--ok); } .w { color: var(--warn); } .e { color: var(--err); }
-.d { color: var(--dim); } .m { color: var(--muted); } .c { color: var(--cyan); }
-.b { font-weight: 800; }
-.g { background: var(--grad); background-size: 200% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: shimmer 8s linear infinite; }
-@keyframes shimmer { to { background-position: 200% 0; } }
+/* nav */
+.nav { position: sticky; top: 0; z-index: 10; background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
+.nav .wrap { display: flex; align-items: center; gap: 28px; height: 60px; }
+.brand { display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 18px; text-decoration: none; letter-spacing: -.01em; }
+.brand img { width: 24px; height: 24px; }
+.nav nav { display: flex; gap: 24px; margin-left: auto; font-size: 15px; }
+.nav nav a { color: var(--muted); text-decoration: none; }
+.nav nav a:hover { color: var(--text); }
+.tbtn { font: inherit; font-size: 14px; cursor: pointer; color: var(--muted); background: none; border: 1px solid var(--line); border-radius: 8px; padding: 4px 11px; }
+.tbtn:hover { color: var(--text); }
 
-/* ── the prompt line that opens every section ──── */
-.prompt { display: flex; flex-wrap: wrap; gap: 0 10px; align-items: baseline; font-size: 15px; margin: 0 0 18px; }
-.prompt .path { color: var(--lilac); }
-.prompt .branch { color: var(--dim); }
-.prompt .sym { color: var(--orchid); font-weight: 800; }
-.prompt .cmd { color: var(--text); }
-.cursor { display: inline-block; width: .6em; height: 1.15em; background: var(--orchid); vertical-align: -3px; margin-left: 2px; animation: blink 1.1s steps(1) infinite; }
+.brand:hover img { animation: wiggle .6s ease; }
+@keyframes wiggle { 25% { transform: rotate(-12deg); } 75% { transform: rotate(10deg); } }
+
+/* hero */
+.hero { padding: 56px 24px 0; text-align: center; }
+h1 { font-size: clamp(40px, 6.4vw, 76px); line-height: 1.03; letter-spacing: -.035em; font-weight: 700; margin: 0 auto; max-width: 15ch; }
+h1 em { font-style: normal; color: var(--accent); }
+.hero .lede { font-size: clamp(18px, 2vw, 21px); color: var(--muted); max-width: 560px; margin: 22px auto 0; }
+.install-box { margin: 32px auto 0; max-width: 860px; text-align: left; }
+.cmd { position: relative; display: block; margin: 0; padding: 15px 76px 15px 18px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; font: 13px/1.6 var(--mono); overflow-x: auto; white-space: pre; }
+.cmd .p, .cmd .cm { color: var(--muted); }
+.cmd .p { user-select: none; }
+.copy { position: absolute; top: 9px; right: 9px; font: 500 12.5px var(--sans); cursor: pointer; color: var(--muted); background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 3px 10px; }
+.copy:hover { color: var(--text); }
+.alt { margin: 10px 0 0; font-size: 13px; color: var(--muted); text-align: center; }
+.alt code { color: var(--text); overflow-wrap: anywhere; background: none; border: 0; padding: 0; }
+.meta { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 22px; margin-top: 22px; font-size: 14.5px; color: var(--muted); }
+.meta a { color: var(--muted); }
+.meta .live { color: var(--ok); }
+
+/* the terminal in the hero: always dark, drawn like the real workspace */
+.stage { margin: 48px auto 0; max-width: 1120px; padding: 0 24px; }
+.term { --acc: #ee9a6c; --t-bg: #231a38; --t-line: #4d3f7c; --t-text: #ece7f8; --t-dim: #8a82a8; --t-claude: #ee9a6c; --t-open: #7c9cff; --t-lav: #a98bf5; --t-ok: #8fd694; --t-warn: #ffb347; --t-err: #ff7a9a; --t-pill: #322c66; --t-sel: #322a5c;
+  display: block; text-align: left; background: var(--t-bg); color: var(--t-text); border: 1px solid var(--t-line); border-radius: 12px; overflow: hidden; font: 14.5px/1.55 var(--mono);
+  box-shadow: 0 30px 80px -30px rgba(0, 0, 0, .65); }
+.tbody { display: grid; grid-template-columns: 296px 1fr; height: 580px; }
+.side { border-right: 1px solid var(--t-line); padding: 18px 14px 12px; display: flex; flex-direction: column; min-width: 0; }
+.side .logo { display: flex; align-items: center; gap: 9px; margin-bottom: 14px; padding: 0 4px; }
+.side .logo img { width: 20px; height: 20px; }
+.side .logo b { color: var(--t-lav); }
+.side .fold { margin-left: auto; color: var(--t-dim); }
+.dim { color: var(--t-dim); }
+.side .newp { background: var(--t-pill); color: var(--t-lav); text-align: center; border-radius: 999px; font-weight: 700; margin-bottom: 26px; }
+.side h5 { display: flex; justify-content: space-between; margin: 0 0 14px; padding: 0 4px; font: 700 12px var(--mono); color: var(--t-dim); }
+.side h5 span { font-weight: 400; }
+.proj { padding: 5px 10px; border: 1px solid transparent; border-radius: 8px; margin-bottom: 14px; }
+.proj.on { border-color: var(--acc); }
+.proj .r, .proj .br { display: flex; align-items: baseline; gap: 6px; white-space: nowrap; }
+.proj .r .ntabs { color: var(--t-dim); margin-left: auto; }
+.proj .r .x { color: var(--t-dim); }
+.proj .br { color: var(--t-lav); }
+.proj .br .mk { margin-left: auto; display: flex; gap: 6px; }
+.dot { color: #cfc9e0; font-size: 10px; }
+.flag { color: #6b6a9a; }
+.agents { margin-top: auto; border-top: 1px solid var(--t-line); padding-top: 18px; }
+.ar { display: flex; justify-content: space-between; align-items: baseline; padding: 1px 6px; border-radius: 6px; white-space: nowrap; }
+.ar.sel { background: var(--t-sel); }
+.ar .tree { color: var(--t-dim); }
+.ar .nm { flex: 1; }
+.lastp { color: var(--t-dim); font-style: italic; padding: 0 4px 0 30px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.grp { padding: 0 4px; }
+.main { display: flex; flex-direction: column; min-width: 0; }
+.tabrow { display: flex; align-items: center; gap: 8px; padding: 16px 18px 14px; white-space: nowrap; overflow: hidden; }
+.tab { padding: 1px 14px; border-radius: 999px; color: var(--t-dim); }
+.tab.on { background: var(--t-sel); color: var(--t-text); }
+.tab .n { font-weight: 700; margin-right: 6px; }
+.tabrow .plus { color: var(--t-lav); font-weight: 700; margin-left: 8px; }
+.tabrow .undo { color: var(--t-lav); margin-left: 12px; }
+.tabrow .split { margin-left: auto; color: var(--t-lav); font-weight: 700; }
+.pane { flex: 1; margin: 0 18px 14px; border: 1px solid var(--acc); border-radius: 8px; display: flex; flex-direction: column; min-height: 0; transition: border-color .3s; }
+.pane header { display: flex; gap: 10px; padding: 5px 14px; border-bottom: 1px solid var(--acc); white-space: nowrap; }
+.pane header b { font-weight: 600; }
+.pane header .cwd { color: var(--t-dim); flex: 1; }
+.pane header .x { color: var(--t-dim); }
+.pbody { flex: 1; display: flex; flex-direction: column; padding: 12px 16px 10px; min-height: 0; overflow: hidden; }
+.out { flex: 1; overflow: hidden; min-height: 0; }
+.out .l, .foot .l { white-space: pre-wrap; overflow-wrap: anywhere; animation: in .25s ease both; }
+@keyframes in { from { opacity: 0; transform: translateY(3px); } }
+.rule { border-top: 1px solid var(--t-line); margin: 6px 0; }
+.inp { display: flex; gap: 8px; }
+.inp .g { color: #ff5fb4; font-weight: 700; }
+.foot { color: var(--t-dim); }
+.foot .hl { color: var(--t-lav); } .foot .au { color: var(--t-warn); }
+.splash { display: flex; gap: 18px; align-items: center; padding-top: 6px; }
+.splash svg { flex: none; }
+.splash b { color: var(--t-text); font-weight: 600; }
+.sh .pk { color: #ff5fb4; } .sh .pb { color: #7aa7ff; } .sh .pg { color: #6ee7b7; }
+.ocbox { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; gap: 16px; }
+.ocw { font: 800 60px/1 var(--mono); letter-spacing: -.045em; color: #bdb8cf; }
+.ocw b { color: #fff; }
+.ocin { width: min(520px, 92%); background: #2a2144; border-left: 2px solid var(--t-lav); padding: 12px 16px; }
+.ocin small { display: block; margin-top: 8px; color: var(--t-dim); font-size: 12px; }
+.ocin small i { font-style: normal; color: var(--t-lav); }
+.pbody.oc { padding: 10px 16px; }
+.ocwrap { flex: 1; display: flex; flex-direction: column; background: #1c1531; min-height: 0; }
+.octabs { display: flex; gap: 18px; padding: 6px 14px; color: var(--t-dim); white-space: nowrap; overflow: hidden; }
+.octabs .on { background: #2c2348; color: var(--t-text); padding: 0 8px; }
+.octabs .new { margin-left: auto; background: #2c2348; color: var(--t-text); font-weight: 600; padding: 0 12px; }
+.ocfoot { display: flex; gap: 18px; padding: 6px 18px 10px; color: var(--t-dim); white-space: nowrap; overflow: hidden; }
+.ocfoot .r { margin-left: auto; }
+.ocpath { display: flex; gap: 18px; width: min(520px, 92%); color: var(--t-dim); font-size: 13px; margin-top: -4px; }
+.ocpath .r { margin-left: auto; }
+.ocpath b { color: var(--t-text); font-weight: 500; }
+.ctx { color: var(--t-dim); }
+.ctx i { display: inline-block; width: 3.2em; height: .8em; background: #3a3158; vertical-align: -1px; margin: 0 4px; position: relative; }
+.ctx i::after { content: ""; position: absolute; inset: 0 auto 0 0; width: 25%; background: var(--t-lav); }
+.ctx .cg { color: var(--t-ok); }
+.pk2 { color: #ff5fb4; } .pb2 { color: #7aa7ff; }
+.caret { display: inline-block; width: .55em; height: 1.05em; background: var(--t-text); vertical-align: -2px; animation: blink 1s steps(1) infinite; }
 @keyframes blink { 50% { opacity: 0; } }
+.sbar { display: flex; align-items: center; gap: 12px; height: 46px; padding: 0 18px; color: var(--t-dim); white-space: nowrap; overflow: hidden; border-top: 1px solid var(--t-line); }
+.sbar .mode { background: var(--acc); color: #1b1020; font-weight: 700; padding: 0 10px; border-radius: 999px; }
+.sbar b { color: var(--t-lav); }
+.c-claude { color: var(--t-claude); } .c-open { color: var(--t-open); } .c-dim { color: var(--t-dim); } .c-ok { color: var(--t-ok); } .c-warn { color: var(--t-warn); } .c-lav { color: var(--t-lav); } .c-err { color: var(--t-err); }
+.b { font-weight: 700; }
+.wd { display: inline-block; width: 1.1em; text-align: center; }
 
-/* ── panes: a rounded border with its title in the border, like lipgloss ── */
-fieldset.pane {
-  margin: 0; min-width: 0; padding: 18px 22px 20px;
-  border: 1px solid var(--line); border-radius: 10px;
-  background: color-mix(in srgb, var(--pane) 82%, transparent);
-  transition: border-color .2s;
-}
-fieldset.pane:hover { border-color: var(--line-hi); }
-fieldset.pane > legend { padding: 0 8px; margin-left: -4px; background: var(--bg); border-radius: 4px; color: var(--lilac); font-weight: 600; font-size: 13.5px; }
-fieldset.pane > legend .d { font-weight: 400; }
-fieldset.hi { border-color: var(--line-hi); box-shadow: 0 0 0 1px rgba(139, 92, 246, .25), 0 20px 60px rgba(139, 92, 246, .18); }
+/* strip of agents */
+.works { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px 10px; margin: 44px auto 0; max-width: 820px; padding: 0 24px; color: var(--muted); font-size: 14px; }
+.works span.l { margin-right: 6px; }
+.chip { font: 500 13px var(--mono); padding: 4px 12px; border: 1px solid var(--line); border-radius: 999px; color: var(--text); background: var(--surface); }
 
-/* ── top bar: the window's title ───────────────── */
-.titlebar {
-  display: flex; align-items: center; gap: 10px; height: 44px; padding: 0 16px;
-  border-bottom: 1px solid var(--line); background: var(--pane); font-size: 13px; color: var(--dim);
-}
-.titlebar i { width: 11px; height: 11px; border-radius: 50%; display: inline-block; }
-.titlebar i:nth-child(1) { background: #ff6b8b; } .titlebar i:nth-child(2) { background: #ffd27a; } .titlebar i:nth-child(3) { background: #7ee2b8; }
-.titlebar .t { margin: 0 auto; }
-.titlebar a { color: var(--muted); text-decoration: none; }
-.titlebar a:hover { color: var(--text); }
+/* sections */
+section { padding: 112px 0 0; }
+.eyebrow { font: 500 13px var(--mono); letter-spacing: .04em; text-transform: uppercase; color: var(--accent); margin: 0 0 14px; }
+h2 { font-size: clamp(28px, 3.8vw, 42px); line-height: 1.12; letter-spacing: -.025em; font-weight: 650; margin: 0 0 14px; max-width: 18ch; }
+.sub { color: var(--muted); max-width: 560px; margin: 0; }
+p code, li code, td code { background: var(--surface); border: 1px solid var(--line); border-radius: 5px; padding: 1px 5px; color: var(--text); }
+.head-c { text-align: center; }
+.head-c h2, .head-c .sub { margin-left: auto; margin-right: auto; }
 
-/* ── hero ──────────────────────────────────────── */
-.hero { padding: 64px 0 40px; }
-.hero-grid { display: grid; grid-template-columns: 170px 1fr; gap: 36px; align-items: center; }
-.planchette { width: 150px; filter: drop-shadow(0 14px 34px rgba(139, 92, 246, .55)); animation: drift 7s ease-in-out infinite; }
-@keyframes drift {
-  0%, 100% { transform: translate(0, 0) rotate(-3deg); }
-  25% { transform: translate(10px, -6px) rotate(2deg); }
-  50% { transform: translate(-4px, -10px) rotate(4deg); }
-  75% { transform: translate(-10px, -3px) rotate(-2deg); }
-}
-.wordmark { font-size: clamp(54px, 10vw, 104px); line-height: .95; font-weight: 800; letter-spacing: -4px; margin: 0; }
-.tagline { font-size: clamp(17px, 2.4vw, 22px); margin: 14px 0 0; color: var(--text); }
-.tagline .o { font-weight: 600; }
-.lede { color: var(--muted); max-width: 680px; margin: 14px 0 0; }
-.lede b { color: var(--text); font-weight: 600; }
-.badges { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 22px; font-size: 13px; }
-.badge { padding: 2px 10px; border: 1px solid var(--line); border-radius: 6px; color: var(--muted); }
-.badge.live { border-color: rgba(126, 226, 184, .45); color: var(--ok); }
-.badge.live::before { content: "● "; }
+/* tiles with icons */
+.tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-top: 52px; }
+.tile { padding: 22px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
+.tile .ic { color: var(--accent); width: 26px; height: 26px; margin-bottom: 18px; }
+.tile h3 { margin: 0 0 4px; font-size: 17px; font-weight: 600; letter-spacing: -.01em; }
+.tile p { margin: 0; color: var(--muted); font-size: 15px; line-height: 1.5; }
 
-.typed { margin-top: 34px; }
-.typed .prompt { margin: 0; font-size: 16px; }
-.typed-out { margin-top: 10px; color: var(--muted); min-height: 7.2em; }
-.typed-out .row { white-space: pre-wrap; }
-.typed-out .nw { display: inline-block; white-space: pre; margin-right: 1.5ch; }
-.typed-out .row { opacity: 0; transition: opacity .25s; }
-.typed-out .row.on { opacity: 1; }
+/* status legend */
+.states { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 28px; }
+.state { display: inline-flex; align-items: center; gap: 9px; padding: 7px 14px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); font: 500 13.5px var(--mono); }
+.state i { font-style: normal; font-weight: 700; }
+.state.working i { color: #e8946a; } .state.done i { color: var(--ok); } .state.waiting i { color: #d99a1c; } .state.error i { color: #e5486b; } .state.idle i { color: var(--muted); }
 
-.actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 26px; }
-.key-btn {
-  display: inline-flex; align-items: center; gap: 10px; padding: 9px 16px; border-radius: 8px;
-  border: 1px solid var(--line); background: var(--pane-2); color: var(--text); text-decoration: none; font-weight: 600;
-  transition: transform .12s, border-color .12s, box-shadow .12s;
-}
-.key-btn kbd { font: inherit; font-size: 12px; padding: 0 6px; border-radius: 4px; background: var(--bg); border: 1px solid var(--line); color: var(--dim); }
-.key-btn:hover { color: var(--text); border-color: var(--line-hi); transform: translateY(-2px); }
-.key-btn.primary { background: var(--violet); border-color: var(--violet); color: #fff; box-shadow: 0 8px 26px rgba(139, 92, 246, .45); }
-.key-btn.primary kbd { background: rgba(0, 0, 0, .25); border-color: transparent; color: #f0e8ff; }
-.key-btn.primary:hover { color: #fff; box-shadow: 0 12px 32px rgba(139, 92, 246, .6); }
-
-/* ── the demo, as a terminal window ────────────── */
-.window { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--code-bg); box-shadow: 0 40px 100px rgba(0, 0, 0, .6), 0 0 0 1px rgba(139, 92, 246, .12); }
-.window .titlebar { height: 38px; }
-.window img { width: 100%; height: auto; }
-.window.shot { border: 0; background: none; } /* the screenshot carries its own frame */
-.demo { margin-top: 48px; }
-
-/* ── sections ──────────────────────────────────── */
-section { padding: 72px 0 24px; }
-h2 { font-size: clamp(22px, 3.4vw, 32px); line-height: 1.2; margin: 0 0 10px; font-weight: 800; letter-spacing: -.5px; }
-h2::before { content: "## "; color: var(--violet); }
-.sub { color: var(--muted); max-width: 720px; margin: 0 0 30px; }
-.sub code, td code, li code, p code { color: var(--orchid); }
-
-.grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
-.grid p { margin: 0; color: var(--muted); font-size: 14px; }
-.grid .lead { color: var(--text); margin-bottom: 6px; font-weight: 600; font-size: 15px; }
-.grid .lead::before { content: "▸ "; color: var(--orchid); }
-
-/* séance */
-.seance { display: grid; grid-template-columns: 1fr auto 1.25fr auto 1fr; gap: 14px; align-items: center; }
-.seance p { margin: 0; color: var(--muted); font-size: 14px; }
-.pass { display: block; padding: 6px 0; border-bottom: 1px dashed var(--line); }
-.pass:last-child { border-bottom: 0; }
-.flow { color: var(--violet); font-size: 22px; text-align: center; }
-.spin { display: inline-block; width: 1ch; }
-.note { color: var(--dim); font-size: 13.5px; margin: 16px 0 0; }
-.note::before { content: "# "; }
-
-/* tool line, like the TUI's turn summary */
-.turn { font-size: 14px; color: var(--muted); }
-.turn .tool { color: var(--ok); }
-
-/* gallery */
-.gallery { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
-.gallery figure { margin: 0; }
-.gallery .wide { grid-column: 1 / -1; }
-.gallery figcaption { margin-top: 10px; color: var(--muted); font-size: 13.5px; }
-.gallery figcaption::before { content: "└─ "; color: var(--dim); }
-.gallery .window { transition: transform .2s, border-color .2s; }
-.gallery figure:hover .window { transform: translateY(-3px); border-color: var(--line-hi); }
-
-.keys { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-top: 22px; }
-.keys div { padding: 12px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--pane); font-size: 13.5px; color: var(--muted); }
-.keys kbd { display: inline-block; font: inherit; font-weight: 600; color: var(--text); padding: 0 7px; margin-right: 6px; border: 1px solid var(--line); border-bottom-width: 3px; border-radius: 5px; background: var(--pane-2); }
+.row { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 56px; align-items: center; margin-top: 96px; }
+.row.flip { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); }
+.row.flip .text { order: 2; }
+.row h3 { font-size: 28px; line-height: 1.15; letter-spacing: -.02em; margin: 0 0 12px; font-weight: 650; }
+.row p { color: var(--muted); margin: 0; }
+.shot { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: #0b0b0e; }
+.shot img { width: 100%; }
 
 /* install */
-.split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr); gap: 24px; align-items: start; }
-.agent, .install { display: grid; gap: 20px; }
-.agent .side { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: start; }
-.steps { list-style: none; margin: 0; padding: 0; }
-.steps li { padding: 0 0 16px; color: var(--muted); }
-.steps li .n { color: var(--orchid); font-weight: 800; margin-right: 8px; }
-.steps li b { color: var(--text); }
-.check { list-style: none; padding: 0; margin: 10px 0 0; font-size: 13.5px; }
-.check li::before { content: "✓ "; color: var(--ok); }
-.check li { color: var(--muted); }
-.tabs { display: flex; flex-wrap: wrap; gap: 4px; margin: -4px 0 14px; }
-.tabs button {
-  font: inherit; font-size: 13.5px; cursor: pointer; padding: 3px 12px; border-radius: 6px;
-  border: 1px solid transparent; background: transparent; color: var(--dim);
-}
-.tabs button::before { content: "  "; white-space: pre; }
-.tabs button[aria-selected="true"] { color: var(--text); background: var(--pane-2); border-color: var(--line); }
-.tabs button[aria-selected="true"]::before { content: "▸ "; color: var(--orchid); }
+.tabs { display: flex; gap: 4px; margin: 34px 0 12px; border-bottom: 1px solid var(--line); }
+.tabs button { font: 500 15px var(--sans); cursor: pointer; color: var(--muted); background: none; border: 0; border-bottom: 2px solid transparent; padding: 8px 14px; margin-bottom: -1px; }
+.tabs button[aria-selected="true"] { color: var(--text); border-bottom-color: var(--accent); }
 .panel[hidden] { display: none; }
-pre.code {
-  position: relative; margin: 0; padding: 14px 76px 14px 16px; overflow-x: auto;
-  border-radius: 8px; background: var(--code-bg); border: 1px solid var(--line);
-  font: 13.5px/1.75 var(--mono); color: #d9d0f5;
+.panel .cmd { max-width: 760px; }
+.panel .note { margin: 12px 0 0; font-size: 15px; color: var(--muted); max-width: 760px; }
+.steps { list-style: none; counter-reset: s; padding: 0; margin: 44px 0 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+.steps li { counter-increment: s; padding: 20px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); color: var(--muted); font-size: 15.5px; }
+.steps li::before { content: counter(s); display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--btn); color: #fff; font: 600 13px var(--mono); margin-bottom: 14px; }
+.steps b { display: block; color: var(--text); font-weight: 600; margin-bottom: 2px; }
+
+/* keys */
+.keys { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-top: 48px; }
+.key { padding: 20px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
+.key .caps { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; min-height: 36px; align-items: center; }
+kbd { display: inline-block; padding: 3px 10px; border: 1px solid var(--line); border-bottom-width: 3px; border-radius: 8px; background: var(--bg); font-size: 14px; font-weight: 500; }
+.key p { margin: 0; color: var(--muted); font-size: 15px; line-height: 1.45; }
+.small { margin: 22px 0 0; color: var(--muted); font-size: 15px; }
+
+/* limits */
+.limits { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-top: 44px; }
+.limit { padding: 20px; border: 1px dashed var(--line); border-radius: 14px; }
+.limit .ic { color: #d99a1c; margin-bottom: 12px; }
+.limit b { display: block; font-weight: 600; margin-bottom: 4px; font-size: 16px; }
+.limit p { margin: 0; color: var(--muted); font-size: 14.5px; line-height: 1.5; }
+
+/* harness */
+.two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 48px; align-items: center; margin-top: 44px; }
+.pts { display: grid; gap: 22px; }
+.pt { display: flex; gap: 14px; }
+.pt .ic { color: var(--accent); margin-top: 2px; }
+.pt b { display: block; font-weight: 600; }
+.pt span { color: var(--muted); font-size: 15.5px; }
+.links { margin-top: 28px; display: flex; flex-wrap: wrap; gap: 8px 24px; font-size: 16px; }
+
+footer { margin-top: 120px; padding: 36px 0 48px; border-top: 1px solid var(--line); color: var(--muted); font-size: 14.5px; }
+footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px 28px; }
+footer nav { display: flex; flex-wrap: wrap; gap: 8px 22px; }
+footer a { color: var(--muted); }
+
+@media (max-width: 960px) {
+  .tiles, .keys, .limits { grid-template-columns: repeat(2, 1fr); }
 }
-pre.code .p { color: var(--orchid); user-select: none; }
-pre.code .cm { color: var(--dim); }
-pre.code .k { color: var(--orchid); }
-pre.code .s { color: var(--ok); }
-pre.code .f { color: var(--lilac); }
-.copy {
-  position: absolute; top: 8px; right: 8px; font: inherit; font-size: 12px; cursor: pointer;
-  border: 1px solid var(--line); background: var(--pane-2); color: var(--muted); border-radius: 5px; padding: 1px 9px;
+@media (max-width: 860px) {
+  section { padding-top: 84px; }
+  .row, .row.flip, .two { grid-template-columns: 1fr; gap: 28px; margin-top: 64px; }
+  .two { margin-top: 36px; }
+  .row.flip .text { order: 0; }
+  .steps { grid-template-columns: 1fr; }
+  .nav nav a:not(.keep) { display: none; }
+  .tbody { grid-template-columns: 1fr; height: 440px; }
+  .side { display: none; }
 }
-.copy:hover { color: var(--text); border-color: var(--line-hi); }
-.chips { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 14px; font-size: 13.5px; }
-.chips span::before { content: "◆ "; color: var(--violet); }
-.chips .free { color: var(--ok); }
-
-/* help output */
-.help { font-size: 14px; }
-.help .row { display: grid; grid-template-columns: 250px 1fr; gap: 18px; padding: 3px 0; }
-.help .row span:first-child { color: var(--orchid); white-space: nowrap; }
-.help .row span:last-child { color: var(--muted); }
-.help .head { color: var(--text); font-weight: 800; margin: 14px 0 4px; }
-.help .head:first-child { margin-top: 0; }
-
-/* final */
-.final { text-align: center; padding: 34px 20px 28px; }
-.final .planchette { width: 70px; margin: 0 auto 14px; }
-.final h3 { font-size: clamp(24px, 4vw, 36px); margin: 0 0 8px; }
-.final p { color: var(--muted); margin: 0 auto; max-width: 560px; }
-.final .actions { justify-content: center; }
-.goodbye { margin-top: 26px; letter-spacing: 10px; color: var(--dim); font-size: 13px; }
-
-footer { padding: 40px 0 30px; color: var(--dim); font-size: 13px; }
-footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px 24px; }
-footer nav { display: flex; flex-wrap: wrap; gap: 6px 18px; }
-footer a { color: var(--muted); text-decoration: none; }
-
-/* ── tmux-style status bar ─────────────────────── */
-.status {
-  position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; height: 32px;
-  display: flex; align-items: stretch; font-size: 13px;
-  background: var(--status-bg); border-top: 1px solid var(--line);
+@media (max-width: 560px) {
+  body { font-size: 16px; }
+  .wrap, .stage, .works { padding-left: 16px; padding-right: 16px; }
+  .hero { padding: 52px 16px 0; }
+  .nav .wrap { gap: 14px; }
+  .cmd { font-size: 12px; padding-right: 70px; }
+  .tiles, .keys, .limits { grid-template-columns: 1fr; }
+  .term { font-size: 11.5px; }
+  .letters { display: none; }
 }
-.status .sess { display: flex; align-items: center; padding: 0 14px; background: var(--violet); color: #fff; font-weight: 800; }
-.status .wins { display: flex; overflow-x: auto; scrollbar-width: none; }
-.status .wins::-webkit-scrollbar { display: none; }
-.status .wins a { display: flex; align-items: center; padding: 0 12px; color: var(--dim); text-decoration: none; white-space: nowrap; }
-.status .wins a:hover { color: var(--text); }
-.status .wins a.on { color: var(--text); background: var(--pane-2); }
-.status .wins a.on::after { content: "*"; color: var(--orchid); }
-.status .right { margin-left: auto; display: flex; align-items: center; gap: 14px; padding: 0 14px; color: var(--dim); white-space: nowrap; }
-.status .right .ok { color: var(--ok); }
 
-.reveal { opacity: 0; transform: translateY(14px); transition: opacity .6s ease, transform .6s ease; }
-.reveal.in { opacity: 1; transform: none; }
 
-.bar { color: var(--violet); letter-spacing: -1px; }
-.bar .f { color: var(--lilac); }
-
-/* séance pane, finished */
-.pane.done { border-color: var(--ok); box-shadow: 0 0 0 1px rgba(126, 226, 184, .3), 0 0 40px rgba(126, 226, 184, .18); }
-.pane.done legend { color: var(--ok); }
-.pass .bar { margin-left: 8px; }
-
-/* prompt file vs totem */
-.vs { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); gap: 20px; align-items: start; }
-.vs-l pre.code { color: var(--muted); }
-.xs, .check { list-style: none; padding: 0; margin: 14px 0 0; font-size: 13.5px; }
-.xs li { color: var(--muted); }
-.xs li::before { content: "✗ "; color: var(--err); }
-
-/* first five minutes */
-.timeline .tl { display: grid; grid-template-columns: 48px minmax(0, 1.1fr) minmax(0, 1fr); gap: 18px; padding: 9px 0; border-bottom: 1px dashed var(--line); font-size: 14px; }
-.timeline .tl:last-of-type { border-bottom: 0; }
-.timeline .at { color: var(--dim); }
-.timeline .cmd { color: var(--orchid); overflow-wrap: anywhere; }
-.timeline .cmd::before { content: "❯ "; color: var(--violet); }
-.timeline .tl span:last-child { color: var(--muted); }
-
-/* the install pane flashes when a button jumps to it */
-@keyframes flash { 0%, 100% { box-shadow: 0 0 0 1px rgba(139, 92, 246, .25), 0 20px 60px rgba(139, 92, 246, .18); } 30% { box-shadow: 0 0 0 3px var(--orchid), 0 0 70px rgba(231, 166, 255, .5); } }
-.flash { animation: flash 1.6s ease; }
-
-/* theme switch in the title bar */
-.tbtn { font: inherit; font-size: 13px; cursor: pointer; color: var(--muted); background: transparent; border: 1px solid var(--line); border-radius: 6px; padding: 1px 9px; margin-left: 12px; }
-.tbtn:hover { color: var(--text); border-color: var(--line-hi); }
-
-@media (prefers-reduced-motion: reduce) {
-  .planchette, .g, .cursor { animation: none; }
-  .reveal { opacity: 1; transform: none; transition: none; }
-  .typed-out .row { opacity: 1; }
-  html { scroll-behavior: auto; }
-}
+/* hero: the logo floats big beside the wordmark, with sparks rising */
+.hero { position: relative; padding: 56px 24px 0; text-align: center; overflow: hidden; }
+.hero-grid { position: relative; z-index: 1; display: grid; grid-template-columns: 300px 1fr; gap: 48px; align-items: center; max-width: 1040px; margin: 0 auto; text-align: left; }
+.board { text-align: center; }
+.ghost { position: relative; width: 260px; height: 260px; margin: 0 auto; display: grid; place-items: center; }
+.ghost .planchette { position: relative; z-index: 1; width: 220px; height: auto; animation: float 6.5s ease-in-out infinite; filter: drop-shadow(0 18px 38px rgba(139, 92, 246, .55)); }
+.ghost .glow { position: absolute; inset: -40px; border-radius: 50%; background: radial-gradient(closest-side, rgba(139, 92, 246, .30), transparent); animation: breathe 6.5s ease-in-out infinite; }
+.ghost .shade { position: absolute; bottom: 6px; left: 50%; width: 120px; height: 10px; margin-left: -60px; border-radius: 50%; background: rgba(139, 92, 246, .35); filter: blur(7px); animation: shade 6.5s ease-in-out infinite; }
+@keyframes float { 0%, 100% { transform: translate(0, 4px) rotate(-3deg); opacity: .94; } 25% { transform: translate(8px, -6px) rotate(2deg); } 50% { transform: translate(0, -16px) rotate(4deg); opacity: 1; } 75% { transform: translate(-8px, -6px) rotate(-1deg); } }
+@keyframes breathe { 0%, 100% { opacity: .55; transform: scale(.94); } 50% { opacity: 1; transform: scale(1.06); } }
+@keyframes shade { 0%, 100% { transform: scaleX(1); opacity: .9; } 50% { transform: scaleX(.6); opacity: .45; } }
+.board .yn { display: flex; justify-content: space-between; font: 500 13px var(--mono); letter-spacing: .32em; color: var(--muted); opacity: .75; padding: 0 12px; margin-top: 6px; }
+.letters { font: 400 11.5px var(--mono); letter-spacing: .26em; color: var(--muted); opacity: .38; margin: 4px 0 0; padding-left: .5em; user-select: none; }
+.pun { font: 500 13px var(--mono); letter-spacing: .05em; color: var(--accent); }
+.pun s { text-decoration: none; opacity: .55; }
+.hero-text h1 { max-width: none; margin: 0; }
+.wm { display: block; font-size: clamp(72px, 11vw, 136px); line-height: .9; letter-spacing: -.055em; font-weight: 800; }
+.tag { display: block; margin-top: 16px; font-size: clamp(24px, 3.1vw, 38px); line-height: 1.12; letter-spacing: -.03em; font-weight: 650; }
+.tag em { font-style: normal; color: var(--accent); }
+.hero-text .pun { margin: 18px 0 0; }
+.hero-text .lede { margin: 14px 0 0; max-width: 520px; }
+.hero .install-box, .hero .meta { position: relative; z-index: 1; }
+.mote { position: absolute; bottom: -10px; width: 4px; height: 4px; border-radius: 50%; background: #e9c46a; opacity: 0; filter: blur(.5px); animation: rise linear infinite; pointer-events: none; }
+@keyframes rise { 0% { transform: translate(0, 0); opacity: 0; } 15% { opacity: .8; } 100% { transform: translate(var(--dx, 20px), -620px); opacity: 0; } }
 @media (max-width: 900px) {
-  .grid { grid-template-columns: 1fr 1fr; }
-  .split { grid-template-columns: 1fr; }
-  .vs { grid-template-columns: 1fr; }
-  .timeline .tl { grid-template-columns: 44px 1fr; gap: 2px 12px; }
-  .timeline .tl span:last-child { grid-column: 2; }
-  pre.code { font-size: 12px; padding-right: 16px; }
-  .copy { display: none; }
-  .agent .side { grid-template-columns: 1fr; }
-  .keys { grid-template-columns: 1fr 1fr; }
-  .seance { grid-template-columns: 1fr; }
-  .flow { transform: rotate(90deg); }
-  .help .row { grid-template-columns: 1fr; gap: 0; padding: 6px 0; }
-  .status .right .hide-sm { display: none; }
+  .hero-grid { grid-template-columns: 1fr; gap: 8px; text-align: center; }
+  .ghost { width: 180px; height: 190px; } .ghost .planchette { width: 140px; }
+  .board .yn, .letters { display: none; }
+  .hero-text .lede { margin-left: auto; margin-right: auto; }
 }
-@media (max-width: 640px) {
-  body { font-size: 14px; }
-  .wrap { padding: 0 16px; }
-  .hero { padding: 40px 0 24px; }
-  .hero-grid { grid-template-columns: 1fr; gap: 18px; }
-  .planchette { width: 96px; }
-  .grid, .gallery, .keys { grid-template-columns: 1fr; }
-  fieldset.pane { padding: 14px 14px 16px; }
-  .titlebar .t { font-size: 12px; }
-  .titlebar .links { display: none; }
-  .status .right { display: none; }
-}
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .caret, .pane .l, .ghost .planchette, .ghost .glow, .ghost .shade, .mote { animation: none !important; } }
 </style>
 </head>
 <body>
 
-<div class="titlebar">
-  <i></i><i></i><i></i>
-  <span class="t">ouija — ~/your-project — 120×40</span>
-  <span class="links"><a href="https://github.com/discorgento/ouija">github</a> · <a href="https://github.com/discorgento/ouija/tree/main/docs">docs</a></span><button class="tbtn" id="theme" type="button">☀ light</button>
-</div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-split" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16"/></symbol>
+    <symbol id="i-folder" viewBox="0 0 24 24"><path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.7-.9l-.8-1.2A2 2 0 0 0 7.9 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2z"/></symbol>
+    <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></symbol>
+    <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 17v5"/><path d="M5 17h14v-1.8a2 2 0 0 0-1.1-1.8l-1.9-1V6h1a2 2 0 0 0 0-4H8a2 2 0 0 0 0 4h1v6.4l-1.9 1A2 2 0 0 0 6 15.2V17z"/></symbol>
+    <symbol id="i-restore" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7.5"/><path d="m21 21-4.3-4.3"/></symbol>
+    <symbol id="i-mouse" viewBox="0 0 24 24"><path d="M3 3l7.07 16.97 2.51-7.39 7.39-2.51L3 3z"/><path d="m13 13 6 6"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></symbol>
+    <symbol id="i-terminal" viewBox="0 0 24 24"><path d="m4 17 6-6-6-6"/><path d="M12 19h8"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></symbol>
+    <symbol id="i-chat" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></symbol>
+    <symbol id="i-cpu" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2"/><path d="M9 9h6v6H9zM9 1v4M15 1v4M9 19v4M15 19v4M1 9h4M1 15h4M19 9h4M19 15h4"/></symbol>
+    <symbol id="i-code" viewBox="0 0 24 24"><path d="m16 18 6-6-6-6"/><path d="m8 6-6 6 6 6"/></symbol>
+    <symbol id="i-plug" viewBox="0 0 24 24"><path d="M12 22v-5"/><path d="M9 8V2M15 8V2"/><path d="M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8z"/></symbol>
+  </defs>
+</svg>
 
-<header class="hero" id="top">
+<header class="nav">
   <div class="wrap">
-    <div class="hero-grid">
-      <img class="planchette" src="assets/logo.svg" alt="ouija planchette">
-      <div class="hero-text">
-        <h1 class="wordmark g">ouija</h1>
-        <p class="tagline">Your coding agents, <span class="o">side by side</span>, in one terminal.</p>
-        <p class="lede">ouija is an <b>agent workspace</b>. Each project gets its own <b>tabs and splits</b>, you run <b>whatever agent you like</b> in them, and a sidebar shows every agent that is running and takes you to it. No account, no API key, no setup: your agents keep their own logins.</p>
-        <div class="badges">
-          <span class="badge live" id="ver">latest release</span>
-          <span class="badge" id="stars" hidden></span>
-          <span class="badge">MIT</span>
-          <span class="badge">Go 1.26+</span>
-          <span class="badge">linux · macos and windows untried</span>
-        </div>
-        <div class="actions">
-          <a class="key-btn primary" href="#install"><kbd>i</kbd> install</a>
-          <a class="key-btn" href="#workspace"><kbd>w</kbd> see the workspace</a>
-          <a class="key-btn" href="https://github.com/discorgento/ouija">★ star on github</a>
-        </div>
-      </div>
-    </div>
-
-
-    <div class="window shot demo reveal">
-      <img src="assets/workspace.gif" width="800" height="554" alt="The ouija workspace: a new project opens a terminal, claude starts in it, codex joins it side by side, opencode runs in a second project, and a shortcut goes back">
-    </div>
+    <a class="brand" href="#top"><img src="assets/logo.svg" alt="" width="24" height="24">ouija</a>
+    <nav>
+      <a href="#features">Features</a>
+      <a href="#install">Install</a>
+      <a href="#keys">Keys</a>
+      <a class="keep" href="https://github.com/discorgento/ouija/blob/main/docs/index.md">Docs</a>
+      <a class="keep" href="https://github.com/discorgento/ouija">GitHub</a>
+    </nav>
+    <button class="tbtn" id="theme" type="button" aria-label="Switch theme">Theme</button>
   </div>
 </header>
 
-<section id="features" data-win="features">
+<main id="top">
+<div class="hero" id="hero">
+  <div class="hero-grid">
+    <div class="board" aria-hidden="true">
+      <div class="ghost"><div class="glow"></div><img class="planchette" src="assets/logo.svg" alt="" width="220" height="220"><div class="shade"></div></div>
+      <div class="yn"><span>YES</span><span>NO</span></div>
+      <p class="letters">A B C D E F G H I J K L M<br>N O P Q R S T U V W X Y Z</p>
+    </div>
+    <div class="hero-text">
+      <h1><span class="wm">ouija</span><span class="tag">Your coding agents, <em>side by side.</em></span></h1>
+      <p class="pun">oui + ja <s>=</s> yes, yes. Summon your agents.</p>
+      <p class="lede">One terminal for Claude Code, Codex, OpenCode and any other agent. Projects, tabs, splits, and a list of who needs you.</p>
+    </div>
+  </div>
+
+  <div class="install-box">
+    <pre class="cmd"><button class="copy" type="button">Copy</button><span class="p">$ </span>curl -fsSL https://raw.githubusercontent.com/discorgento/ouija/main/scripts/install.sh | sh</pre>
+    <p class="alt">Windows: <code>irm https://raw.githubusercontent.com/discorgento/ouija/main/scripts/install.ps1 | iex</code></p>
+  </div>
+
+  <div class="meta">
+    <span class="live" id="ver">Latest release</span>
+    <span id="stars" hidden></span>
+    <span>MIT</span>
+    <span>No account, no API key</span>
+    <a href="https://github.com/discorgento/ouija/blob/main/docs/tutorial/getting-started.md">Getting started →</a>
+  </div>
+</div>
+
+<div class="stage">
+  <div class="term" id="demo" role="img" aria-label="Animated demo of the ouija workspace: claude works in one tab, opencode in another, and the sidebar lists both with what each is doing.">
+    <div class="tbody">
+      <aside class="side">
+        <div class="logo"><img src="assets/logo.svg" alt=""><b>ouija</b><span class="dim" id="ver2">v0.13.0</span><span class="fold">«</span></div>
+        <div class="newp">+ New project</div>
+        <h5>PROJECTS <span>⌕ find</span></h5>
+        <div class="proj"><div class="r"><span class="dot">●</span><span>gearcrew</span><span class="ntabs flag">⚑</span><span class="x">×</span></div><div class="br"><span class="dim">⎇</span>magento/magento-2…<span class="mk"><span class="c-claude">●</span></span></div></div>
+        <div class="proj on" id="pcard"><div class="r"><span class="dot">●</span><span>ouija</span><span class="ntabs" id="ptabs">1 tab</span><span class="flag">⚑</span><span class="x">×</span></div><div class="br"><span class="dim">⎇</span>feat/workspace-ag…<span class="mk" id="pmk"></span></div></div>
+        <div class="agents"><h5 id="aghead">AGENTS <span>♪ on</span></h5><div id="aglist"></div></div>
+      </aside>
+      <div class="main">
+        <div class="tabrow" id="tabrow"></div>
+        <div class="pane" id="pane">
+          <header><span class="wd" id="ph-m"></span><b id="ph-t">zsh</b><span class="cwd">~/projects/ouija</span><span class="x">×</span></header>
+          <div class="pbody" id="pbody"></div>
+        </div>
+        <div class="sbar" id="sbar"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="works">
+  <span class="l">Any agent you can summon in a terminal:</span>
+  <span class="chip">claude</span><span class="chip">codex</span><span class="chip">opencode</span><span class="chip">gemini</span><span class="chip">aider</span><span class="chip">copilot</span><span class="chip">cursor-agent</span><span class="chip">your shell</span>
+</div>
+
+<section id="features">
   <div class="wrap">
-    <div class="prompt reveal"><span class="path">~/ouija</span><span class="sym">❯</span><span class="cmd">cat FEATURES.md</span></div>
-    <h2 class="reveal">One window for every agent at work</h2>
-    <p class="sub reveal">Stop hunting for the terminal where an agent is running. Everything sits in one place, with the projects on the left.</p>
-    <div class="grid">
-      <fieldset class="pane reveal"><legend>agents <span class="d">· any</span></legend>
-        <p class="lead">As you already use them</p>
-        <p>A terminal is a terminal: <code>claude</code>, <code>codex</code>, <code>opencode</code>, <code>gemini</code>, <code>aider</code>, a dev server or a plain shell.</p>
-      </fieldset>
-      <fieldset class="pane reveal"><legend>projects <span class="d">· workspaces</span></legend>
-        <p class="lead">Each with its own tabs</p>
-        <p>A project is named after its folder, with the git branch beside it. Nothing is scanned: a project is what you open.</p>
-      </fieldset>
-      <fieldset class="pane reveal"><legend>splits <span class="d">· up to 4</span></legend>
-        <p class="lead">Side by side</p>
-        <p>One agent writes while another reviews, in the same tab and the same folder.</p>
-      </fieldset>
-      <fieldset class="pane reveal"><legend>sidebar <span class="d">· agents</span></legend>
-        <p class="lead">Who needs you</p>
-        <p>Every agent listed by project: idle, working, done, error or waiting, with a sound when it stops. One key takes you there.</p>
-      </fieldset>
-      <fieldset class="pane reveal"><legend>restore <span class="d">· resume</span></legend>
-        <p class="lead">Comes back as you left it</p>
-        <p>Projects, tabs and folders return on the next run, and your agents start again in the conversations they were in.</p>
-      </fieldset>
-      <fieldset class="pane reveal"><legend>terminal <span class="d">· real</span></legend>
-        <p class="lead">Mouse and keyboard</p>
-        <p>Colors, scrollback with the wheel, paste, <code>Shift+Enter</code>, shortcuts that work from inside the agent, and your own terminal background.</p>
-      </fieldset>
+    <div class="head-c">
+      <p class="eyebrow">Workspace</p>
+      <h2>A home for restless agents.</h2>
+    </div>
+    <div class="tiles">
+      <div class="tile"><svg class="ic"><use href="#i-split"/></svg><h3>Splits</h3><p>Up to four terminals in a tab. One writes, another reviews.</p></div>
+      <div class="tile"><svg class="ic"><use href="#i-folder"/></svg><h3>Projects</h3><p>Each with its own tabs and git branch. Nothing is scanned.</p></div>
+      <div class="tile"><svg class="ic"><use href="#i-bell"/></svg><h3>Alerts</h3><p>A sound when an agent finishes, fails or calls for you.</p></div>
+      <div class="tile"><svg class="ic"><use href="#i-restore"/></svg><h3>Return</h3><p>Reopen ouija and every agent comes back from the other side, mid-conversation.</p></div>
+      <div class="tile"><svg class="ic"><use href="#i-pin"/></svg><h3>Pins</h3><p>Pinned tabs and projects stay first and ask before closing.</p></div>
+      <div class="tile"><svg class="ic"><use href="#i-search"/></svg><h3>Go to</h3><p>Press <code>/</code> and type the name of a project or tab.</p></div>
+      <div class="tile"><svg class="ic"><use href="#i-mouse"/></svg><h3>Mouse too</h3><p>Click, drag to reorder, drag over text to copy.</p></div>
+      <div class="tile"><svg class="ic"><use href="#i-download"/></svg><h3>Self-updating</h3><p>Fetches new releases and rises into them when you say so.</p></div>
+    </div>
+
+    <div class="row">
+      <div class="text">
+        <h3>Know who is calling.</h3>
+        <p>Every agent is listed by project with its state. Press <code>a</code> to jump to the one that is waiting.</p>
+        <div class="states">
+          <span class="state idle"><i>●</i>idle</span>
+          <span class="state working"><i>⠹</i>working</span>
+          <span class="state done"><i>✓</i>done</span>
+          <span class="state error"><i>✗</i>error</span>
+          <span class="state waiting"><i>!</i>waiting</span>
+        </div>
+      </div>
+      <div class="shot"><img src="assets/screens/workspace-split.png" width="1600" height="1108" alt="Two projects in the sidebar, claude and codex side by side in the first, and the three running agents listed by project, with what each is doing" loading="lazy"></div>
+    </div>
+
+    <div class="row flip">
+      <div class="text">
+        <h3>Nothing closes by surprise.</h3>
+        <p>Closing anything that still runs asks first, and your files are never touched. Closed a tab by mistake? <code>T</code> brings it back.</p>
+      </div>
+      <div class="shot"><img src="assets/screens/workspace-delete.png" width="1600" height="1108" alt="The question asked before deleting a project: how many terminals end, and that files are not touched" loading="lazy"></div>
     </div>
   </div>
 </section>
 
-<section id="workspace" data-win="workspace">
+<section id="install">
   <div class="wrap">
-    <div class="prompt reveal"><span class="path">~/code</span><span class="sym">❯</span><span class="cmd">ouija</span></div>
-    <h2 class="reveal">Open a project. Run your agent. Open another.</h2>
-    <p class="sub reveal">Choose <b>+ New project</b>: a terminal opens with your shell. <code>cd</code> into the folder and run the agent you want. Add a tab with <b>+</b>, or <b>split</b> to put a second one beside it.</p>
-    <div class="gallery">
-      <figure class="wide reveal">
-        <div class="window shot"><img src="assets/screens/workspace-split.png" width="1600" height="1108" alt="Two projects in the sidebar, claude and codex side by side in the first, and the three running agents listed by project, with what each is doing" loading="lazy"></div>
-        <figcaption>two projects, two agents side by side, and the three that are running listed below</figcaption>
-      </figure>
-      <figure class="reveal">
-        <div class="window shot"><img src="assets/screens/workspace-welcome.png" width="1600" height="1108" alt="The welcome screen: the ouija logo and the New project button, beside an empty sidebar" loading="lazy"></div>
-        <figcaption>nothing runs until you ask</figcaption>
-      </figure>
-      <figure class="reveal">
-        <div class="window shot"><img src="assets/screens/workspace-delete.png" width="1600" height="1108" alt="The question asked before deleting a project: how many terminals end, and that files are not touched" loading="lazy"></div>
-        <figcaption>closing what runs asks first; your files are never touched</figcaption>
-      </figure>
+    <div class="head-c">
+      <p class="eyebrow">Install</p>
+      <h2>Summon it in one command.</h2>
     </div>
-    <div class="keys reveal">
-      <div><kbd>Ctrl+Q</kbd>menu</div>
-      <div><kbd>Alt+Shift+←→</kbd>tab</div>
-      <div><kbd>Alt+Shift+↑↓</kbd>project</div>
-      <div><kbd>?</kbd>every key</div>
-    </div>
-    <p class="note reveal">not yet: agent states are read from the screen and can be wrong, closing ouija ends what runs in it, and your agents run without ouija's sandbox</p>
-  </div>
-</section>
-
-<section id="install" data-win="install">
-  <div class="wrap">
-    <div class="prompt reveal"><span class="path">~</span><span class="sym">❯</span><span class="cmd">ouija</span></div>
-    <h2 class="reveal">One command, then open your first project</h2>
-    <p class="sub reveal">ouija is a terminal program: "installed" means <code>ouija</code> is on your <code>PATH</code>.</p>
-    <div class="install">
-      <fieldset class="pane hi reveal"><legend>install</legend>
-        <div class="tabs" role="tablist">
-          <button role="tab" aria-selected="true" data-tab="win">windows</button>
-          <button role="tab" aria-selected="false" data-tab="nix">macos · linux</button>
-          <button role="tab" aria-selected="false" data-tab="go">from source</button>
-        </div>
-        <div class="panel" data-panel="win">
-<pre class="code"><button class="copy">copy</button><span class="cm"># PowerShell, no administrator rights needed</span>
-<span class="p">PS&gt; </span>irm https://raw.githubusercontent.com/discorgento/ouija/main/scripts/install.ps1 | iex
-
-<span class="cm"># then, in a new terminal</span>
-<span class="cm"># the setup it offers is optional</span>
-<span class="p">PS&gt; </span>ouija</pre>
-          <p class="note">installs to %LOCALAPPDATA%\Programs\ouija and adds it to PATH · the agent's bash tool needs <a href="https://gitforwindows.org">Git for Windows</a></p>
-        </div>
-        <div class="panel" data-panel="nix" hidden>
-<pre class="code"><button class="copy">copy</button><span class="cm"># no sudo: it goes to ~/.local/bin</span>
+    <div style="max-width: 760px; margin: 0 auto;">
+      <div class="tabs" role="tablist">
+        <button role="tab" aria-selected="true" data-tab="nix">macOS · Linux</button>
+        <button role="tab" aria-selected="false" data-tab="win">Windows</button>
+        <button role="tab" aria-selected="false" data-tab="go">From source</button>
+      </div>
+      <div class="panel" data-panel="nix">
+<pre class="cmd"><button class="copy" type="button">Copy</button><span class="cm"># no sudo: it goes to ~/.local/bin</span>
 <span class="p">$ </span>curl -fsSL https://raw.githubusercontent.com/discorgento/ouija/main/scripts/install.sh | sh
-
-<span class="cm"># the setup it offers is optional</span>
 <span class="p">$ </span>ouija</pre>
-          <p class="note">checks the archive against SHA256SUMS · linux and macos, amd64 and arm64 · to install by hand, download an archive from the latest <a href="https://github.com/discorgento/ouija/releases/latest">GitHub Release</a></p>
-        </div>
-        <div class="panel" data-panel="go" hidden>
-<pre class="code"><button class="copy">copy</button><span class="cm"># Go 1.26+</span>
+        <p class="note">Verified against <code>SHA256SUMS</code>. amd64 and arm64. <a href="https://github.com/discorgento/ouija/releases/latest">Download by hand</a>.</p>
+      </div>
+      <div class="panel" data-panel="win" hidden>
+<pre class="cmd"><button class="copy" type="button">Copy</button><span class="cm"># PowerShell, no administrator rights</span>
+<span class="p">PS&gt; </span>irm https://raw.githubusercontent.com/discorgento/ouija/main/scripts/install.ps1 | iex
+<span class="p">PS&gt; </span>ouija</pre>
+        <p class="note">Open a new terminal afterwards. The agent's bash tool needs <a href="https://gitforwindows.org">Git for Windows</a>.</p>
+      </div>
+      <div class="panel" data-panel="go" hidden>
+<pre class="cmd"><button class="copy" type="button">Copy</button><span class="cm"># Go 1.26+</span>
 <span class="p">$ </span>git clone https://github.com/discorgento/ouija.git
 <span class="p">$ </span>cd ouija
-<span class="p">$ </span>make install   <span class="cm"># ouija + ouija-mcp into $GOBIN</span>
-
-<span class="p">$ </span>ouija</pre>
-          <p class="note">without make: go install ./cmd/ouija ./cmd/ouija-mcp · <a href="https://github.com/discorgento/ouija/blob/main/docs/how-to/install.md">install guide</a></p>
-        </div>
-      </fieldset>
-      <fieldset class="pane reveal"><legend>3 steps</legend>
-        <ol class="steps">
-          <li><span class="n">1</span><b>run the command</b> for your platform</li>
-          <li><span class="n">2</span><b>type ouija</b> and choose + New project</li>
-          <li><span class="n">3</span><b>cd your-project &amp;&amp; claude</b>, or any agent you use</li>
-        </ol>
-        <ul class="check">
-          <li>bring your agents installed and logged in</li>
-          <li>no provider or API key for the workspace</li>
-          <li>release archives ship with <code>SHA256SUMS</code> checksums and build provenance</li>
-        </ul>
-      </fieldset>
-    </div>
-  </div>
-</section>
-
-<section id="first" data-win="first">
-  <div class="wrap">
-    <div class="prompt reveal"><span class="path">~/code</span><span class="sym">❯</span><span class="cmd">history | head -6</span></div>
-    <h2 class="reveal">Your first five minutes</h2>
-    <p class="sub reveal">From a fresh install to two agents on your own code.</p>
-    <fieldset class="pane timeline reveal"><legend>history</legend>
-      <div class="tl"><span class="at">0:00</span><span class="cmd">ouija</span><span>the welcome screen: nothing runs yet</span></div>
-      <div class="tl"><span class="at">0:10</span><span class="cmd">+ New project</span><span>a terminal opens with your shell</span></div>
-      <div class="tl"><span class="at">0:30</span><span class="cmd">cd your-project &amp;&amp; claude</span><span>the project takes the folder's name, and claude joins the agent list</span></div>
-      <div class="tl"><span class="at">2:00</span><span class="cmd">split, then codex</span><span>a second agent reviews beside the first</span></div>
-      <div class="tl"><span class="at">3:30</span><span class="cmd">+ New project</span><span>another repository, its own tabs; Alt+Shift+↑ goes back</span></div>
-      <div class="tl"><span class="at">5:00</span><span class="cmd">q, then ouija again</span><span>your projects are back, ready when you go in</span></div>
-      <p class="note">the full guide: <a href="https://github.com/discorgento/ouija/blob/main/docs/how-to/workspace.md">use the workspace</a> · <a href="https://github.com/discorgento/ouija/blob/main/docs/tutorial/getting-started.md">getting started</a></p>
-    </fieldset>
-  </div>
-</section>
-
-<section id="commands" data-win="help">
-  <div class="wrap">
-    <div class="prompt reveal"><span class="path">~</span><span class="sym">❯</span><span class="cmd">ouija --help</span></div>
-    <fieldset class="pane help reveal"><legend>usage: ouija &lt;command&gt; [flags]</legend>
-      <div class="head">Workspace</div>
-      <div class="row"><span>ouija</span><span>projects with tabs and splits where your agents run</span></div>
-      <div class="head">Optional: ouija's own harness</div>
-      <div class="row"><span>ouija chat</span><span>interactive terminal chat: tools, streaming, diffs, approvals</span></div>
-      <div class="row"><span>ouija chat -c</span><span>resume the last conversation</span></div>
-      <div class="head">Totems</div>
-      <div class="row"><span>ouija task "…"</span><span>verified plan: scout → N passes → reconcile → checklist</span></div>
-      <div class="row"><span>ouija review</span><span>review the branch: find problems → a skeptic verifies each → what holds</span></div>
-      <div class="row"><span>ouija doc "…"</span><span>client-facing document checked against the code — HTML + PDF + technical Markdown</span></div>
-      <div class="row"><span>ouija sticker</span><span>laptop sticker SVG from real project metrics</span></div>
-      <div class="row"><span>ouija generate totem</span><span>scaffold a new totem</span></div>
-      <div class="head">Project</div>
-      <div class="row"><span>ouija setup · ouija init</span><span>global defaults · per-project config</span></div>
-      <div class="row"><span>ouija learn "fact"</span><span>save project knowledge for the chat and the task totem</span></div>
-      <div class="row"><span>ouija trust</span><span>apply a project config you did not write: permissions, tools, apiKey, provider/model, budget…</span></div>
-      <div class="row"><span>ouija mcp install</span><span>register ouija in Claude Code, Cursor or OpenCode</span></div>
-      <div class="row"><span>ouija doctor</span><span>check the config, the provider key, the bash sandbox and which editors are connected</span></div>
-      <p class="note">flags, slash commands, shortcuts and exit codes: <a href="https://github.com/discorgento/ouija/blob/main/docs/reference/cli.md">CLI reference</a></p>
-    </fieldset>
-  </div>
-</section>
-
-<section id="why" data-win="why">
-  <div class="wrap">
-    <div class="prompt reveal"><span class="path">~/ouija</span><span class="sym">❯</span><span class="cmd">cat OPTIONAL.md</span></div>
-    <h2 class="reveal">Optional: ouija's own harness</h2>
-    <p class="sub reveal">The workspace needs none of this. ouija also ships a coding agent of its own, for models you pay by the token or run for free: a chat, and agents you write in Go, where each step is code the model cannot skip. Its sandbox, budget and tracing cover this harness only.</p>
-    <div class="grid">
-      <fieldset class="pane reveal"><legend>totems <span class="d">· go</span></legend>
-        <p class="lead">Agents are Go types</p>
-        <p>A totem is an agent written as a Go type. It lives in <em>your</em> repo with unit tests and golden files, and <code>go build</code> turns it into a standalone binary.</p>
-      </fieldset>
-      <fieldset class="pane reveal"><legend>sandbox <span class="d">· fail closed</span></legend>
-        <p class="lead">When in doubt, it denies</p>
-        <p>A filesystem sandbox, an OS sandbox for bash (on by default on Linux and macOS), protected paths, permission levels and a bash allowlist limit what an agent can touch. The engine also stops an agent that repeats the same call in a loop and sanitizes the environment that commands see.</p>
-      </fieldset>
-      <fieldset class="pane reveal"><legend>budget <span class="d">· $</span></legend>
-        <p class="lead">Every cent on screen</p>
-        <p>Each run has a token and cost ceiling, and every reply shows its time, tokens and cost.</p>
-      </fieldset>
-      <fieldset class="pane reveal"><legend>trace <span class="d">· json</span></legend>
-        <p class="lead">Traced end to end</p>
-        <p>ouija records every model call and tool run in a trace you can read later: what was asked, what ran and what it cost.</p>
-      </fieldset>
-      <fieldset class="pane reveal"><legend>chat <span class="d">· tui</span></legend>
-        <p class="lead">Shows its work</p>
-        <p>The chat shows each tool as it runs and each diff side by side, and asks before it writes a file. It also has <code>/undo</code>, <code>@file</code>, search, themes and resume.</p>
-      </fieldset>
-      <fieldset class="pane reveal"><legend>mcp <span class="d">· editors</span></legend>
-        <p class="lead">Plugs into your editor</p>
-        <p>MCP is the protocol editors use to call outside tools. <code>ouija mcp install</code> registers every totem as a tool in Claude Code, Cursor or OpenCode.</p>
-      </fieldset>
-    </div>
-  </div>
-</section>
-
-<section id="chat" data-win="chat">
-  <div class="wrap">
-    <div class="prompt reveal"><span class="path">~/your-project</span><span class="sym">❯</span><span class="cmd">ouija chat</span></div>
-    <h2 class="reveal">Every reply says what it did</h2>
-    <p class="sub reveal">Each reply lists its tools on one line, with the last output lines of any command that failed, followed by its time, tokens and cost. Every file change appears as a diff.</p>
-    <fieldset class="pane reveal" style="margin-bottom: 22px;"><legend>last turn</legend>
-      <div class="turn"><span class="tool">✓ read</span> cache.go · <span class="tool">✓ grep</span> "Client" · <span class="e">✗ bash</span> go test ./... · <span class="tool">✓ edit</span> client.go <span class="d">+18 −4</span></div>
-      <div class="turn d">  12s · 8.4k tokens · $0.02 · /undo to take it back</div>
-    </fieldset>
-    <div class="gallery">
-      <figure class="reveal">
-        <div class="window shot"><img src="assets/screens/chat-welcome.png" width="1600" height="1108" alt="The welcome screen: the logo and four places to start" loading="lazy"></div>
-        <figcaption>four places to start: <code>@file</code> <code>/task</code> <code>/learn</code> <code>/help</code></figcaption>
-      </figure>
-      <figure class="reveal">
-        <div class="window shot"><img src="assets/screens/chat-conversation.png" width="1600" height="1108" alt="A reply with its tools, a failed test's output and the diff it applied" loading="lazy"></div>
-        <figcaption>the tools, the end of a failed test's output and the diff it applied</figcaption>
-      </figure>
-      <figure class="wide reveal">
-        <div class="window shot"><img src="assets/screens/chat-diff.png" width="1600" height="982" alt="A diff side by side, syntax-highlighted" loading="lazy"></div>
-        <figcaption>on a wide terminal, diffs appear side by side with syntax highlighting; you approve each one before it is written</figcaption>
-      </figure>
-      <figure class="wide reveal">
-        <div class="window shot"><img src="assets/screens/chat-task.png" width="1600" height="1108" alt="/task in the chat: the scout and the passes drawn live" loading="lazy"></div>
-        <figcaption>run totems from the chat: <code>/task "add a cache"</code> draws the scout and the passes live</figcaption>
-      </figure>
-    </div>
-    <div class="keys reveal">
-      <div><kbd>@file</kbd>attach a file</div>
-      <div><kbd>/undo</kbd>take a change back</div>
-      <div><kbd>Ctrl+F</kbd>search</div>
-      <div><kbd>-c</kbd>resume last chat</div>
-    </div>
-  </div>
-</section>
-
-<section id="vs" data-win="vs">
-  <div class="wrap">
-    <div class="prompt reveal"><span class="path">~/ouija</span><span class="sym">❯</span><span class="cmd">diff AGENT.md totems/plan/plan.go</span></div>
-    <h2 class="reveal">A prompt asks. A totem does.</h2>
-    <p class="sub reveal">The same three steps, written twice. On the left, the model decides whether to follow them. On the right, the steps are the program, so they always run.</p>
-    <div class="vs">
-      <fieldset class="pane vs-l reveal"><legend>AGENT.md <span class="d">· a request</span></legend>
-<pre class="code"><span class="cm">## Planning</span>
-1. Read the relevant files first.
-2. Write three independent plans.
-3. Verify them, then reconcile.
-
-<span class="w">IMPORTANT: never skip step 3!!</span></pre>
-        <ul class="xs">
-          <li>the model may still skip a step; "IMPORTANT" is only a hope</li>
-          <li>no code to unit-test or to review</li>
-          <li>cost and tool use are left to chance</li>
-        </ul>
-      </fieldset>
-      <fieldset class="pane hi vs-r reveal"><legend>plan.go <span class="d">· a program</span></legend>
-<pre class="code"><span class="cm">// 1. read first</span>
-scout, err := eng.<span class="f">Run</span>(ctx, scoutReq(args.Task))
-<span class="k">if</span> err != <span class="k">nil</span> {
-    <span class="k">return</span> <span class="k">nil</span>, err
-}
-<span class="cm">// 2. three independent passes, in parallel</span>
-plans := <span class="f">make</span>([]<span class="k">string</span>, 3)
-g, ctx := errgroup.<span class="f">WithContext</span>(ctx)
-<span class="k">for</span> i := <span class="k">range</span> plans {
-    g.<span class="f">Go</span>(<span class="k">func</span>() <span class="k">error</span> {
-        res, err := eng.<span class="f">Run</span>(ctx, passReq(scout.Text, i))
-        <span class="k">if</span> err == <span class="k">nil</span> {
-            plans[i] = res.Text
-        }
-        <span class="k">return</span> err
-    })
-}
-<span class="k">if</span> err := g.<span class="f">Wait</span>(); err != <span class="k">nil</span> {
-    <span class="k">return</span> <span class="k">nil</span>, err
-}
-<span class="cm">// 3. the next line: it always runs</span>
-<span class="k">return</span> <span class="f">reconcile</span>(ctx, eng, plans)</pre>
-        <ul class="check">
-          <li>step 3 is the next line, so it always runs</li>
-          <li><code>go test</code> and golden files check the whole flow</li>
-          <li>budget, sandbox and trace come from the engine</li>
-        </ul>
-      </fieldset>
-    </div>
-  </div>
-</section>
-
-<section id="seance" data-win="seance">
-  <div class="wrap">
-    <div class="prompt reveal"><span class="path">~/ouija</span><span class="sym">❯</span><span class="cmd">ouija task <span class="s ok">"add a cache"</span></span></div>
-    <h2 class="reveal">Several hands spell one answer</h2>
-    <p class="sub reveal">A ouija board needs several hands, and so does a good plan. The <code>task</code> totem first scouts the code, then asks the model for several independent plans, called passes, and finally reconciles them, keeping what they agree on.</p>
-    <div class="seance reveal">
-      <fieldset class="pane"><legend>01 scout</legend><p>Reads the code the task touches and maps it.</p></fieldset>
-      <div class="flow">→</div>
-      <fieldset class="pane hi"><legend>02 passes <span class="d">· in parallel</span></legend>
-        <span class="pass"><span class="l">⠋</span> <b>pass 1</b><span class="bar">░░░░░░░░░░░░░░</span></span>
-        <span class="pass"><span class="l">⠋</span> <b>pass 2</b><span class="bar">░░░░░░░░░░░░░░</span></span>
-        <span class="pass"><span class="l">⠋</span> <b>pass N</b><span class="bar">░░░░░░░░░░░░░░</span></span>
-      </fieldset>
-      <div class="flow">→</div>
-      <fieldset class="pane"><legend>03 reconcile</legend><p>Merges the passes into one <span class="ok">verified plan</span> and a checklist.</p></fieldset>
-    </div>
-    <p class="note reveal">the engine knows nothing about tasks or documents; each totem defines its own steps and shares the engine's budget, sandbox and tracing</p>
-  </div>
-</section>
-
-<section id="agent" data-win="agent">
-  <div class="wrap">
-    <div class="prompt reveal"><span class="path">~/your-agents</span><span class="sym">❯</span><span class="cmd">ouija generate totem --external</span></div>
-    <h2 class="reveal">Go decides the steps. The model only judges.</h2>
-    <p class="sub reveal">A code reviewer in about 50 lines. Go reads the diff, and the model looks for problems: <code>System</code> tells it how to work, <code>Prompt</code> gives it the data, and <code>Schema</code> fixes the shape of its answer. Then a second call, the skeptic, checks each finding, because the Go loop says so. The totem is a Go type in your own repo, so you need no fork, and it inherits the engine's budget, sandbox, tracing and MCP. <a href="https://github.com/discorgento/ouija/blob/main/docs/how-to/add-totem.md#walkthrough-a-useful-totem-piece-by-piece">Piece by piece →</a></p>
-    <div class="agent">
-      <fieldset class="pane hi reveal"><legend>code</legend>
-        <div class="tabs" role="tablist">
-          <button role="tab" aria-selected="true" data-tab="totem">totems/review/review.go</button>
-          <button role="tab" aria-selected="false" data-tab="host">cmd/my-totem/main.go</button>
-        </div>
-        <div class="panel" data-panel="totem">
-<pre class="code"><button class="copy">copy</button><span class="k">package</span> review
-
-<span class="k">import</span> (
-    <span class="s">&quot;context&quot;</span>
-    <span class="s">&quot;encoding/json&quot;</span>
-    <span class="s">&quot;os/exec&quot;</span>
-
-    <span class="s">&quot;github.com/discorgento/ouija/engine&quot;</span>
-    <span class="s">&quot;github.com/discorgento/ouija/registry&quot;</span>
-    <span class="s">&quot;github.com/discorgento/ouija/schema&quot;</span>
-)
-
-<span class="k">type</span> Totem <span class="k">struct</span>{}
-
-<span class="k">func</span> (t *Totem) Name() <span class="k">string</span>    { <span class="k">return</span> <span class="s">&quot;review&quot;</span> }
-<span class="k">func</span> (t *Totem) Summary() <span class="k">string</span> { <span class="k">return</span> <span class="s">&quot;Review the branch: find problems, verify each one&quot;</span> }
-
-<span class="k">func</span> (t *Totem) Run(ctx context.Context, eng *engine.Engine, args registry.Args) (<span class="k">any</span>, <span class="k">error</span>) {
-    <span class="cm">// 1. Go gathers the context — what changed since main. Nothing to guess.</span>
-    cmd := exec.<span class="f">CommandContext</span>(ctx, <span class="s">&quot;git&quot;</span>, <span class="s">&quot;diff&quot;</span>, <span class="s">&quot;--no-ext-diff&quot;</span>, <span class="s">&quot;--merge-base&quot;</span>, <span class="s">&quot;main&quot;</span>)
-    cmd.Dir = eng.<span class="f">Config</span>().ProjectRoot
-    diff, <span class="k">err</span> := cmd.<span class="f">Output</span>()
-    <span class="k">if</span> <span class="k">err</span> != <span class="k">nil</span> {
-        <span class="k">return</span> <span class="k">nil</span>, <span class="k">err</span>
-    }
-
-    <span class="cm">// 2. The model judges. System: how to work. Prompt: this call&#x27;s data.</span>
-    <span class="cm">//    UseTools: it may open files. Schema: the shape the answer must have.</span>
-    found, <span class="k">err</span> := eng.<span class="f">Run</span>(ctx, engine.RunRequest{
-        Label:    <span class="s">&quot;find&quot;</span>,
-        System:   <span class="s">&quot;You review code changes. Report real bugs only, never style.&quot;</span>,
-        Prompt:   <span class="s">&quot;Focus: &quot;</span> + args.Task + <span class="s">&quot;\n\nDIFF:\n&quot;</span> + <span class="k">string</span>(diff),
-        UseTools: true,
-        Schema:   schema.<span class="f">Obj</span>(<span class="k">map</span>[<span class="k">string</span>]<span class="k">any</span>{<span class="s">&quot;findings&quot;</span>: schema.<span class="f">Arr</span>(<span class="s">&quot;one problem each: file, line, why&quot;</span>)}, <span class="s">&quot;findings&quot;</span>),
-    })
-    <span class="k">if</span> <span class="k">err</span> != <span class="k">nil</span> {
-        <span class="k">return</span> <span class="k">nil</span>, <span class="k">err</span>
-    }
-    <span class="k">var</span> out <span class="k">struct</span>{ Findings []<span class="k">string</span> }
-    <span class="k">if</span> <span class="k">err</span> := json.<span class="f">Unmarshal</span>([]byte(found.Text), &amp;out); <span class="k">err</span> != <span class="k">nil</span> {
-        <span class="k">return</span> <span class="k">nil</span>, <span class="k">err</span>
-    }
-
-    <span class="cm">// 3. A rule in Go, not a request in a prompt: a skeptic checks every</span>
-    <span class="cm">//    finding, and only the confirmed ones are kept.</span>
-    <span class="k">var</span> confirmed []<span class="k">string</span>
-    <span class="k">for</span> _, f := <span class="k">range</span> out.Findings {
-        v, <span class="k">err</span> := eng.<span class="f">Run</span>(ctx, engine.RunRequest{
-            Label:    <span class="s">&quot;verify&quot;</span>,
-            System:   <span class="s">&quot;You are a skeptic. Read the code; say yes only if the problem is real.&quot;</span>,
-            Prompt:   f,
-            UseTools: true,
-            Schema:   schema.<span class="f">Obj</span>(<span class="k">map</span>[<span class="k">string</span>]<span class="k">any</span>{<span class="s">&quot;real&quot;</span>: schema.<span class="f">Enum</span>(<span class="s">&quot;is it real&quot;</span>, <span class="s">&quot;yes&quot;</span>, <span class="s">&quot;no&quot;</span>)}, <span class="s">&quot;real&quot;</span>),
-        })
-        <span class="k">var</span> verdict <span class="k">struct</span>{ Real <span class="k">string</span> }
-        <span class="k">if</span> <span class="k">err</span> == <span class="k">nil</span> &amp;&amp; json.<span class="f">Unmarshal</span>([]byte(v.Text), &amp;verdict) == <span class="k">nil</span> &amp;&amp; verdict.Real == <span class="s">&quot;yes&quot;</span> {
-            confirmed = append(confirmed, f)
-        }
-    }
-    <span class="k">return</span> <span class="k">map</span>[<span class="k">string</span>]<span class="k">any</span>{<span class="s">&quot;confirmed&quot;</span>: confirmed}, <span class="k">nil</span>
-}
-
-<span class="k">func</span> init() { registry.<span class="f">Register</span>(&amp;Totem{}) }</pre>
-        </div>
-        <div class="panel" data-panel="host" hidden>
-<pre class="code"><button class="copy">copy</button><span class="k">package</span> main
-
-<span class="k">import</span> (
-    <span class="s">&quot;os&quot;</span>
-
-    <span class="s">&quot;github.com/discorgento/ouija/bootstrap&quot;</span>
-    _ <span class="s">&quot;github.com/you/your-agents/totems/review&quot;</span>
-)
-
-<span class="k">func</span> main() { os.<span class="f">Exit</span>(bootstrap.<span class="f">Main</span>(bootstrap.<span class="f">WithName</span>(<span class="s">&quot;my-totem&quot;</span>))) }</pre>
-        </div>
-      </fieldset>
-      <div class="side">
-        <fieldset class="pane reveal"><legend>build &amp; run</legend>
-<pre class="code"><button class="copy">copy</button><span class="p">$ </span>go build -o my-totem ./cmd/my-totem
-<span class="p">$ </span>my-totem review "concurrency"
-<span class="p">$ </span>my-totem mcp   <span class="cm"># tools in your editor</span></pre>
-        </fieldset>
-        <fieldset class="pane reveal"><legend>inherited for free</legend>
-          <ul class="check">
-            <li>5 providers and their keys</li>
-            <li>cost budget and token ceilings</li>
-            <li>sandbox and permission levels</li>
-            <li>tracing of every call</li>
-            <li>CLI, typed inputs and MCP server</li>
-          </ul>
-          <p class="note"><a href="https://github.com/discorgento/ouija/blob/main/docs/how-to/add-totem.md">add a totem</a> · <a href="https://github.com/discorgento/ouija/blob/main/docs/explanation/totems.md">why totems</a></p>
-        </fieldset>
+<span class="p">$ </span>make install</pre>
+        <p class="note">Without <code>make</code>: <code>go install ./cmd/ouija ./cmd/ouija-mcp</code>. <a href="https://github.com/discorgento/ouija/blob/main/docs/how-to/install.md">Install guide</a>.</p>
       </div>
     </div>
+    <ol class="steps">
+      <li><b>Summon</b>Run the command for your platform.</li>
+      <li><b>Open the board</b>Type <code>ouija</code> and choose <i>+ New project</i>.</li>
+      <li><b>Call an agent</b><code>cd your-project &amp;&amp; claude</code></li>
+    </ol>
   </div>
 </section>
 
-<section data-win="exit">
+<section id="keys">
   <div class="wrap">
-    <fieldset class="pane hi final reveal"><legend>the board</legend>
-      <img class="planchette" src="assets/logo.svg" alt="">
-      <h3 class="g">Ask the board.</h3>
-      <p>Install ouija, open your projects and put every agent you use in one window.</p>
-      <div class="actions">
-        <a class="key-btn primary" href="#install"><kbd>i</kbd> install ouija</a>
-        <a class="key-btn" href="https://github.com/discorgento/ouija/tree/main/docs"><kbd>d</kbd> read the docs</a>
-      </div>
-      <div class="goodbye">GOOD BYE</div>
-    </fieldset>
+    <div class="head-c">
+      <p class="eyebrow">Keys</p>
+      <h2>Spell it out.</h2>
+      <p class="sub"><kbd>Ctrl+Q</kbd> leaves a terminal for the menu. <kbd>?</kbd> there lists every key.</p>
+    </div>
+    <div class="keys">
+      <div class="key"><div class="caps"><kbd>Alt+Shift</kbd><kbd>←</kbd><kbd>→</kbd></div><p>Previous or next tab</p></div>
+      <div class="key"><div class="caps"><kbd>Alt+Shift</kbd><kbd>↑</kbd><kbd>↓</kbd></div><p>Previous or next project</p></div>
+      <div class="key"><div class="caps"><kbd>a</kbd></div><p>Go to the agent that needs you</p></div>
+      <div class="key"><div class="caps"><kbd>n</kbd><kbd>t</kbd><kbd>s</kbd></div><p>New project, tab or split</p></div>
+      <div class="key"><div class="caps"><kbd>p</kbd><kbd>P</kbd></div><p>Pin the tab, or the project</p></div>
+      <div class="key"><div class="caps"><kbd>T</kbd><kbd>C</kbd></div><p>Bring back a closed tab, or choose one</p></div>
+      <div class="key"><div class="caps"><kbd>/</kbd></div><p>Go to a project or tab by name</p></div>
+      <div class="key"><div class="caps"><kbd>z</kbd></div><p>Zoom one terminal of a split</p></div>
+    </div>
+    <p class="small head-c">Every key and mouse action: <a href="https://github.com/discorgento/ouija/blob/main/docs/reference/cli.md#ouija">CLI reference</a>.</p>
   </div>
 </section>
+
+<section id="limits">
+  <div class="wrap">
+    <div class="head-c">
+      <p class="eyebrow">Honest limits</p>
+      <h2>Unfinished business.</h2>
+    </div>
+    <div class="limits">
+      <div class="limit"><svg class="ic"><use href="#i-alert"/></svg><b>No sandbox</b><p>Agents run with your own permissions, as in any terminal.</p></div>
+      <div class="limit"><svg class="ic"><use href="#i-alert"/></svg><b>Quit ends work</b><p>Agents restart on the next run, but not a task in progress.</p></div>
+      <div class="limit"><svg class="ic"><use href="#i-alert"/></svg><b>States are guesses</b><p>They are read from the screen, so they can be wrong.</p></div>
+      <div class="limit"><svg class="ic"><use href="#i-alert"/></svg><b>Tested on Linux</b><p>macOS and Windows are untried with real agents.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="harness">
+  <div class="wrap">
+    <div class="head-c">
+      <p class="eyebrow">Optional</p>
+      <h2>Its own spirit, if you want one.</h2>
+      <p class="sub">The workspace needs none of this.</p>
+    </div>
+    <div class="two">
+      <div class="shot"><img src="assets/screens/chat-conversation.png" width="1600" height="1108" alt="A reply of ouija's chat with its tools, a failed test's output and the diff it applied" loading="lazy"></div>
+      <div class="pts">
+        <div class="pt"><svg class="ic"><use href="#i-chat"/></svg><div><b>Chat</b><span>Tools, diffs and approvals in the terminal.</span></div></div>
+        <div class="pt"><svg class="ic"><use href="#i-shield"/></svg><div><b>Sandboxed</b><span>No network and no reads outside the project.</span></div></div>
+        <div class="pt"><svg class="ic"><use href="#i-cpu"/></svg><div><b>Any model</b><span>Anthropic, OpenAI, OpenRouter, OpenCode or Ollama.</span></div></div>
+        <div class="pt"><svg class="ic"><use href="#i-code"/></svg><div><b>Totems</b><span>Agents written in Go, with steps the model cannot skip.</span></div></div>
+        <div class="pt"><svg class="ic"><use href="#i-plug"/></svg><div><b>MCP</b><span>Use them from Claude Code, Cursor or OpenCode.</span></div></div>
+      </div>
+    </div>
+    <div class="links head-c" style="justify-content:center">
+      <a href="https://github.com/discorgento/ouija/blob/main/docs/how-to/chat.md">Chat →</a>
+      <a href="https://github.com/discorgento/ouija/blob/main/docs/explanation/totems.md">Totems →</a>
+      <a href="https://github.com/discorgento/ouija/blob/main/docs/explanation/security.md">Security →</a>
+    </div>
+  </div>
+</section>
+</main>
 
 <footer>
   <div class="wrap">
-    <span>MIT · © 2026 <a href="https://discorgento.com/">discorgento</a></span>
+    <span>ouija · oui + ja = yes, yes · MIT · © 2026 <a href="https://discorgento.com/">discorgento</a></span>
     <nav>
-      <a href="https://github.com/discorgento/ouija">github</a>
-      <a href="https://github.com/discorgento/ouija/releases">releases</a>
-      <a href="https://github.com/discorgento/ouija/tree/main/docs">docs</a>
-      <a href="https://github.com/discorgento/ouija/blob/main/CHANGELOG.md">changelog</a>
-      <a href="https://github.com/discorgento/ouija/blob/main/SECURITY.md">security</a>
+      <a href="https://github.com/discorgento/ouija">GitHub</a>
+      <a href="https://github.com/discorgento/ouija/blob/main/docs/index.md">Docs</a>
+      <a href="https://github.com/discorgento/ouija/blob/main/CHANGELOG.md">Changelog</a>
+      <a href="https://github.com/discorgento/ouija/releases">Releases</a>
+      <a href="https://github.com/discorgento/ouija/blob/main/SECURITY.md">Security</a>
     </nav>
   </div>
 </footer>
 
-<div class="status" role="navigation" aria-label="sections">
-  <span class="sess">ouija</span>
-  <div class="wins">
-    <a href="#top" data-for="top">0:home</a>
-    <a href="#features" data-for="features">1:features</a>
-    <a href="#workspace" data-for="workspace">2:workspace</a>
-    <a href="#install" data-for="install">3:install</a>
-    <a href="#first" data-for="first">4:5min</a>
-    <a href="#commands" data-for="commands">5:help</a>
-    <a href="#why" data-for="why">6:harness</a>
-    <a href="#chat" data-for="chat">7:chat</a>
-    <a href="#agent" data-for="agent">8:totems</a>
-  </div>
-  <div class="right"><span class="hide-sm">press <span class="o">i</span> install</span><span class="ok">● online</span><span id="clock">--:--</span></div>
-</div>
-
 <script>
 (function () {
   var still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var $ = function (id) { return document.getElementById(id); };
 
-  // the same one-cell spinner frames as the TUI
-  var frames = '⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏';
+  // ── sparks rising over the top of the page ──
+  (function () {
+    if (still) return;
+    var hero = $('hero');
+    for (var m = 0; m < 16; m++) {
+      var d = document.createElement('i'); d.className = 'mote';
+      d.style.left = (3 + Math.random() * 94) + '%'; d.style.setProperty('--dx', (Math.random() * 70 - 35) + 'px');
+      d.style.animationDuration = (8 + Math.random() * 8) + 's'; d.style.animationDelay = (-Math.random() * 14) + 's';
+      hero.appendChild(d);
+    }
+  })();
 
-  // a 14-cell progress bar, as the TUI draws it
-  function bar(p) { var n = Math.round(p * 14); return '<span class="bar"><span class="f">' + '█'.repeat(n) + '</span>' + '░'.repeat(14 - n) + '</span>'; }
-
-  // ── the séance section: the passes fill in parallel, then reconcile lights up ──
-  var seance = document.querySelector('.seance');
-  var passEls = seance.querySelectorAll('.pass');
-  var recon = seance.querySelector('.pane:last-of-type');
-  var running = false, seen = false;
-  function seanceLoop() {
-    if (running) return; running = true;
-    recon.classList.remove('done');
-    var ps = Array.prototype.map.call(passEls, function (el, k) { return { el: el, p: 0, v: .006 + k * .003 + Math.random() * .004 }; });
-    var names = ['pass 1', 'pass 2', 'pass N'];
-    (function tick() {
-      var all = true;
-      ps.forEach(function (x, k) {
-        x.p = still ? 1 : Math.min(1, x.p + x.v);
-        if (x.p < 1) all = false;
-        x.el.innerHTML = (x.p < 1 ? '<span class="l">' + frames[Math.floor(x.p * 80 + k * 3) % frames.length] + '</span>' : '<span class="ok">✓</span>') +
-          ' <b>' + names[k] + '</b>' + bar(x.p);
-      });
-      if (!all) { setTimeout(tick, 50); return; }
-      recon.classList.add('done');
-      running = false;
-      if (!still) setTimeout(function () { if (seen) seanceLoop(); }, 3800);
+  // ── the terminal in the hero: claude in one tab, opencode in another ──
+  var timers = [], frames = '⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏', fi = 0;
+  var COLORS = { claude: '#ee9a6c', opencode: '#7c9cff', zsh: '#a98bf5' };
+  var tabs = [], act = 0, ag = {}, lastp = {};
+  function at(ms, fn) { timers.push(setTimeout(fn, ms)); }
+  function esc(t) { return t.replace(/&/g, '&amp;').replace(/</g, '&lt;'); }
+  function typeInto(el, prefix, text, done) {
+    var d = document.createElement('div'); d.className = 'l'; d.innerHTML = prefix + '<span></span><span class="caret"></span>'; el.appendChild(d);
+    var s = d.children[0], i = 0;
+    (function k() {
+      if (i < text.length) { s.textContent += text[i++]; timers.push(setTimeout(k, still ? 0 : 50)); }
+      else { var c = d.querySelector('.caret'); if (c) c.remove(); if (done) done(); }
     })();
   }
-  if ('IntersectionObserver' in window) {
-    new IntersectionObserver(function (es) { seen = es[0].isIntersecting; if (seen) seanceLoop(); }, { threshold: .4 }).observe(seance);
-  } else seanceLoop();
+  function add(el, html) { var d = document.createElement('div'); d.className = 'l'; d.innerHTML = html; el.appendChild(d); }
+  function mk(st) {
+    return st === 'working' ? '<span style="color:#ee9a6c">' + frames[fi] + '</span>' : st === 'waiting' ? '<span class="c-warn b">!</span>' :
+      st === 'done' ? '<span class="c-ok">✓</span>' : st === 'idle' ? '<span class="c-dim">●</span>' : '';
+  }
+  function dotc(name, st) { return '<span style="color:' + COLORS[name] + '">' + (st === 'working' ? frames[fi] : '●') + '</span>'; }
+  function word(st) {
+    return st === 'working' ? '<span class="c-claude">working</span>' : st === 'waiting' ? '<span class="c-warn b">waiting</span>' :
+      st === 'done' ? '<span class="c-ok">done</span>' : '<span class="c-dim">idle</span>';
+  }
+  function agrow(tree, name, on) {
+    var st = ag[name], r = '<div class="ar' + (on ? ' sel' : '') + '"><span class="tree">' + tree + '</span>&nbsp;<span class="wd">' + dotc(name, st) + '</span><span class="nm">' + name + '</span>' + word(st) + '</div>';
+    if (st === 'working' && lastp[name]) r += '<div class="lastp">❯ ' + esc(lastp[name]) + '</div>';
+    return r;
+  }
+  function render() {
+    var cur = tabs[act] ? tabs[act].name : 'zsh', col = COLORS[cur] || COLORS.zsh;
+    $('demo').style.setProperty('--acc', col);
+    // tabs
+    var t = '';
+    tabs.forEach(function (x, i) {
+      var c = COLORS[x.name] || COLORS.zsh;
+      t += '<span class="tab' + (i === act ? ' on' : '') + '"><span class="n" style="color:' + c + '">' + (i + 1) + '</span>' + (ag[x.name] ? dotc(x.name, ag[x.name]) + ' ' : '') + x.name + ' <span class="flag">⚑</span> <span class="c-dim">×</span></span>';
+    });
+    $('tabrow').innerHTML = t + '<span class="plus">+</span><span class="undo">↶</span><span class="split">◫ split</span>';
+    $('ptabs').textContent = tabs.length + (tabs.length === 1 ? ' tab' : ' tabs');
+    var m = ''; ['claude', 'opencode'].forEach(function (n) { if (ag[n]) m += dotc(n, ag[n]); });
+    $('pmk').innerHTML = m;
+    // pane header
+    $('ph-t').textContent = cur; $('ph-m').innerHTML = ag[cur] ? dotc(cur, ag[cur]) : '';
+    // agents
+    var h = '', both = ag.claude && ag.opencode;
+    if (ag.claude || ag.opencode) {
+      h += '<div class="grp"><span class="c-lav">▾</span> ouija</div>';
+      if (ag.claude) h += agrow(ag.opencode ? '├─' : '└─', 'claude', cur === 'claude');
+      if (ag.opencode) h += agrow('└─', 'opencode', cur === 'opencode');
+    }
+    $('aglist').innerHTML = h || '<div class="c-dim" style="padding:0 4px">none running</div>';
+    // status
+    $('sbar').innerHTML = '<span class="mode">TERMINAL</span><b>ctrl+q</b> menu <span>·</span><b>alt+shift+arrows</b> switch <span>·</span><b>wheel</b> scroll';
+  }
+  var MASCOT = '<svg viewBox="0 0 17 10" width="68" height="40" shape-rendering="crispEdges" fill="#d97757"><rect x="2" y="0" width="13" height="6"/><rect x="0" y="2" width="2" height="2"/><rect x="15" y="2" width="2" height="2"/><rect x="3" y="6" width="2" height="3"/><rect x="6" y="6" width="2" height="3"/><rect x="9" y="6" width="2" height="3"/><rect x="12" y="6" width="2" height="3"/><rect x="4" y="2" width="2" height="2" fill="#2a1a2e"/><rect x="11" y="2" width="2" height="2" fill="#2a1a2e"/></svg>';
+  var SHELL = '<span class="pk">jonatan@machado-rog</span> <span class="pb">~/projects/ouija</span> <span class="c-dim">⎇ feat/workspace-agent…</span>\n<span class="pg">➜</span> ';
+  function setBody(html, cls) { var b = $('pbody'); b.className = 'pbody' + (cls ? ' ' + cls : ''); b.innerHTML = html; }
+  function shell() { setBody('<div class="out sh" id="out"></div>'); add($('out'), SHELL.split('\n')[0]); }
+  function claudeScreen(placeholder) {
+    setBody('<div class="out" id="out"><div class="splash">' + MASCOT + '<div><b>Claude Code</b> <span class="c-dim">v2.1.334</span><br><span class="c-dim">Sonnet 5.5 · Claude Pro<br>~/projects/ouija</span></div></div></div>' +
+      '<div class="rule"></div><div class="inp" id="inp"><span class="g">❯</span><span id="inptxt" class="c-dim">' + (placeholder || '') + '</span></div><div class="rule"></div>' +
+      '<div class="foot"><div class="l"><span class="c-lav">◆</span> Sonnet 5.5 <span class="c-dim">(medium)</span> <span class="ctx"> · ctx<i></i>25% · cache <span class="cg">●</span> 59m 98%</span></div>' +
+      '<div class="l"><span class="pk2">jonatan@machado-rog</span> <span class="pb2">~/projects/ouija</span> <span class="c-dim">⎇ feat/workspace-agent-reo…</span></div>' +
+      '<div class="l"><span class="au">⏵⏵ auto mode on</span> (shift+tab to cycle) · ← for agents</div></div>');
+  }
+  function opencodeScreen() {
+    setBody('<div class="ocwrap"><div class="octabs"><span>‹2</span><span>Greeting</span><span>Refactor cart</span><span class="on">• Fix tests</span><span>Release notes</span><span class="new">+ New session</span></div>' +
+      '<div class="out" id="out"><div class="ocbox"><div class="ocw">open<b>code</b></div><div class="ocin"><span id="ocq" class="c-dim">Ask anything… "What is the tech stack of this project?"</span><small><i>Code-Generator</i> · <b>Big Pickle</b> Default / OpenCode</small></div>' +
+      '<div class="ocpath"><span>…/workspace-agent-reopen-and-p…</span><span class="r"><b>shift+tab</b> agents &nbsp; <b>ctrl+p</b> commands</span></div></div></div>' +
+      '<div class="ocfoot"><span><span class="c-err">⊙</span> 1 MCP failed /mcps</span><span><span class="c-err">⊙</span> 1 plugin failed</span><span class="r">2.4.3</span></div></div>', 'oc');
+  }
+  function reset() {
+    timers.forEach(clearTimeout); timers = [];
+    tabs = [{ name: 'zsh' }]; act = 0; ag = {}; lastp = {};
+    shell(); render();
+  }
+  function play() {
+    reset();
+    var out = $('out');
+    typeInto(out, '<span class="pg">➜&nbsp;</span>', 'claude', function () {
+      at(350, function () {
+        tabs[0].name = 'claude'; ag.claude = 'idle'; claudeScreen('Try "write a test for server.go"'); render();
+        at(900, function () {
+          $('inptxt').className = ''; $('inptxt').textContent = '';
+          var q = 'add free shipping over $50', i = 0;
+          (function k() { if (i < q.length) { $('inptxt').textContent += q[i++]; timers.push(setTimeout(k, 45)); } else go(); })();
+          function go() {
+            at(300, function () {
+              lastp.claude = q; ag.claude = 'working'; $('inptxt').textContent = ''; $('inptxt').className = 'c-dim'; $('inptxt').textContent = 'Try "write a test for server.go"';
+              var o = $('out'); o.innerHTML = '';
+              add(o, '<span class="c-dim">❯ ' + q + '</span>'); render();
+              at(500, function () { add(o, '● I\'ll check the cart total.'); add(o, '<span class="c-dim">  └ Read src/cart/total.ts</span>'); });
+              at(1300, function () { add(o, '● Edit src/cart/total.ts'); add(o, '  <span class="c-dim">└</span> <span class="c-ok">+12</span> <span class="c-dim">-2</span>'); });
+              at(2100, function () { add(o, '● Running the tests…'); });
+              at(2800, function () { add(o, '  <span class="c-dim">└</span> <span class="c-ok">✓ 48 passed</span>'); ag.claude = 'idle'; render(); });
+              // a second tab, a second agent
+              at(3800, function () { tabs.push({ name: 'zsh' }); act = 1; shell(); render(); typeInto($('out'), '<span class="pg">➜&nbsp;</span>', 'opencode', function () {
+                at(350, function () {
+                  tabs[1].name = 'opencode'; ag.opencode = 'idle'; opencodeScreen(); render();
+                  at(900, function () {
+                    var q2 = 'What is the tech stack of this project?', j = 0; $('ocq').className = ''; $('ocq').textContent = '';
+                    (function k2() { if (j < q2.length) { $('ocq').textContent += q2[j++]; timers.push(setTimeout(k2, 40)); } else done2(); })();
+                    function done2() {
+                      at(300, function () {
+                        lastp.opencode = q2; ag.opencode = 'working'; render();
+                        setBody('<div class="out" id="out"></div>'); var o2 = $('out');
+                        add(o2, '<span class="c-dim">❯ ' + q2 + '</span>');
+                        at(600, function () { add(o2, '<span class="c-open">●</span> Reading go.mod and cmd/ouija…'); });
+                        at(1500, function () { add(o2, 'A Go 1.26 project: Bubble Tea for the TUI, Chroma for highlighting, Landlock for the sandbox.'); ag.opencode = 'idle'; render(); });
+                        // and back to the first tab, as with Alt+Shift+←
+                        at(3600, function () { act = 0; claudeScreen('Try "write a test for server.go"'); $('out').innerHTML = '<div class="l c-dim">❯ ' + q + '</div><div class="l">● Edit src/cart/total.ts</div><div class="l"><span class="c-dim">  └</span> <span class="c-ok">✓ 48 passed</span></div>'; render(); });
+                        at(8200, play);
+                      });
+                    }
+                  });
+                });
+              }); });
+            });
+          }
+        });
+      });
+    });
+  }
+  function still_state() {
+    tabs = [{ name: 'claude' }, { name: 'opencode' }]; act = 1; ag = { claude: 'idle', opencode: 'idle' };
+    opencodeScreen(); render();
+  }
+  if (still) still_state(); else {
+    reset();
+    // the braille spinner, as in the real thing
+    setInterval(function () { fi = (fi + 1) % frames.length; if (ag.claude === 'working' || ag.opencode === 'working') render(); }, 90);
+    // play while it is on screen, pause when it is not
+    var running = false;
+    if ('IntersectionObserver' in window) {
+      new IntersectionObserver(function (es) {
+        if (es[0].isIntersecting && !running) { running = true; play(); }
+        else if (!es[0].isIntersecting && running) { running = false; timers.forEach(clearTimeout); timers = []; }
+      }, { threshold: .25 }).observe($('demo'));
+    } else play();
+  }
 
   // tabs: each tab list switches the panels beside it
   document.querySelectorAll('.tabs').forEach(function (list) {
@@ -924,8 +725,8 @@ g, ctx := errgroup.<span class="f">WithContext</span>(ctx)
       panels.forEach(function (p) { p.hidden = p.dataset.panel !== b.dataset.tab; });
     });
   });
-  if (!/Win/.test(navigator.platform || navigator.userAgent)) {
-    var nix = document.querySelector('[data-tab="nix"]'); if (nix) nix.click();
+  if (/Win/.test(navigator.platform || navigator.userAgent)) {
+    var win = document.querySelector('[data-tab="win"]'); if (win) win.click();
   }
 
   // copy: the block's commands, without comments, prompts or the button
@@ -936,73 +737,16 @@ g, ctx := errgroup.<span class="f">WithContext</span>(ctx)
       var text = pre.textContent.split('\n').map(function (l) { return l.replace(/\s+$/, ''); })
         .join('\n').replace(/\n{3,}/g, '\n\n').trim();
       navigator.clipboard.writeText(text).then(function () {
-        btn.textContent = 'copied ✓'; setTimeout(function () { btn.textContent = 'copy'; }, 1400);
+        btn.textContent = 'Copied'; setTimeout(function () { btn.textContent = 'Copy'; }, 1400);
       }).catch(function () {});
     });
   });
 
-  // keys, like the TUI: i install · w workspace · c chat · a totems
-  var jump = { i: 'install', w: 'workspace', c: 'chat', a: 'agent', h: 'commands', g: 'top' };
-  document.addEventListener('keydown', function (e) {
-    if (e.ctrlKey || e.metaKey || e.altKey || /input|textarea/i.test(e.target.tagName)) return;
-    var id = jump[e.key]; if (id) go(id);
-  });
-
-  // status bar: mark the section on screen
-  var links = document.querySelectorAll('.status .wins a');
-  function mark(id) { links.forEach(function (a) { a.classList.toggle('on', a.dataset.for === id); }); }
-  mark('top');
-  if ('IntersectionObserver' in window) {
-    var secs = ['top', 'features', 'workspace', 'install', 'first', 'commands', 'why', 'chat', 'vs', 'seance', 'agent'].map(function (id) { return document.getElementById(id); });
-    var so = new IntersectionObserver(function (es) {
-      es.forEach(function (e) { if (e.isIntersecting) mark(e.target.id); });
-    }, { rootMargin: '-45% 0px -50% 0px' });
-    secs.forEach(function (s) { so.observe(s); });
-
-    var io = new IntersectionObserver(function (es) {
-      es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } });
-    }, { rootMargin: '0px 0px -40px 0px' });
-    document.querySelectorAll('.reveal').forEach(function (r) { io.observe(r); });
-  } else {
-    document.querySelectorAll('.reveal').forEach(function (r) { r.classList.add('in'); });
-  }
-
-  // clock on the status bar
-  function tick() { var d = new Date(); document.getElementById('clock').textContent = ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
-  tick(); setInterval(tick, 15000);
-
-
-  // in-page links: scroll there, then land again where the section really
-  // is — images and the demo can move things while the page scrolls
-  function flashInstall() {
-    var p = document.querySelector('#install fieldset.hi'); if (!p) return;
-    p.classList.remove('flash'); void p.offsetWidth; p.classList.add('flash');
-  }
-  function go(id) {
-    var el = document.getElementById(id); if (!el) return;
-    function y() { return Math.max(0, el.getBoundingClientRect().top + window.scrollY - 16); }
-    var landed = false;
-    function land() {
-      if (landed) return; landed = true;
-      if (Math.abs(el.getBoundingClientRect().top - 16) > 4) window.scrollTo({ top: y(), behavior: 'auto' });
-      if (id === 'install') flashInstall();
-    }
-    window.scrollTo({ top: y(), behavior: still ? 'auto' : 'smooth' });
-    if ('onscrollend' in window) window.addEventListener('scrollend', land, { once: true });
-    setTimeout(land, still ? 0 : 1400);
-    try { history.replaceState(null, '', id === 'top' ? location.pathname : '#' + id); } catch (e) {}
-  }
-  document.addEventListener('click', function (e) {
-    var a = e.target.closest && e.target.closest('a[href^="#"]'); if (!a) return;
-    var id = a.getAttribute('href').slice(1);
-    if (!document.getElementById(id)) return;
-    e.preventDefault(); go(id);
-  });
-
-  // theme switch: dark, the terminal's, unless the visitor picks light
-  var root = document.documentElement, tb = document.getElementById('theme');
-  function theme() { return root.dataset.theme === 'light' ? 'light' : 'dark'; }
-  function label() { tb.textContent = theme() === 'light' ? '☾ dark' : '☀ light'; }
+  // theme: follows the system until the visitor picks one
+  var root = document.documentElement, tb = $('theme');
+  var mq = window.matchMedia('(prefers-color-scheme: light)');
+  function theme() { return root.dataset.theme || (mq.matches ? 'light' : 'dark'); }
+  function label() { tb.textContent = theme() === 'light' ? 'Dark' : 'Light'; }
   label();
   tb.addEventListener('click', function () {
     root.dataset.theme = theme() === 'light' ? 'dark' : 'light';
@@ -1010,19 +754,17 @@ g, ctx := errgroup.<span class="f">WithContext</span>(ctx)
     label();
   });
 
-  // stars, live
+  // stars and version, live
   fetch('https://api.github.com/repos/discorgento/ouija')
     .then(function (r) { return r.ok ? r.json() : null; })
     .then(function (j) {
       if (!j || typeof j.stargazers_count !== 'number') return;
-      var st = document.getElementById('stars');
+      var st = $('stars');
       st.textContent = '★ ' + j.stargazers_count + (j.stargazers_count === 1 ? ' star' : ' stars'); st.hidden = false;
     }).catch(function () {});
-
-  // the latest release's version
   fetch('https://api.github.com/repos/discorgento/ouija/releases/latest')
     .then(function (r) { return r.ok ? r.json() : null; })
-    .then(function (j) { if (j && j.tag_name) document.getElementById('ver').textContent = j.tag_name + ' out now'; })
+    .then(function (j) { if (j && j.tag_name) { $('ver').textContent = j.tag_name; $('ver2').textContent = j.tag_name; } })
     .catch(function () {});
 })();
 </script>
