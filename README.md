@@ -1,9 +1,9 @@
 <p align="center">
-  <img src="assets/banner.svg" alt="ouija — your coding agents, side by side" width="460">
+  <img src="assets/banner.svg" alt="ouija: your coding agents, side by side" width="460">
 </p>
 
 <p align="center">
-  <strong>Run Claude Code, Codex, OpenCode — any agent you like — side by side, in one terminal.</strong>
+  <strong>Run Claude Code, Codex, OpenCode, or any agent you like, side by side, in one terminal.</strong>
 </p>
 
 <p align="center">
@@ -154,7 +154,7 @@ The full guide: [Use the workspace](docs/how-to/workspace.md).
 
 ouija also ships a coding agent of its own, for models you pay by the token or
 run for free. Nothing above needs it. Set it up once, then use it in a terminal
-of its own — in the workspace or anywhere:
+of its own, in the workspace or anywhere:
 
 ```sh
 ouija setup                # provider, key and model (Ollama or openrouter/free cost nothing)
@@ -190,7 +190,7 @@ ouija task "describe X"    # one-shot: a verified plan from several independent 
 | `ouija chat` | The terminal chat: tools, streaming, approvals |
 | `ouija task "..."` | Verified implementation plan: scout → N passes → reconcile → checklist |
 | `ouija review` | Review the branch's changes: find problems → a skeptic verifies each → what holds |
-| `ouija doc "..."` | Code-verified client document — HTML + PDF + technical MD |
+| `ouija doc "..."` | Code-verified client document: HTML + PDF + technical MD |
 | `ouija sticker` | Laptop sticker SVG from real project metrics |
 | `ouija setup` / `ouija init` | Global defaults / per-project config |
 | `ouija trust` | Apply a project config you did not write (permissions, allowlist, apiKey, provider/model, budget, rules, …) |
@@ -256,4 +256,4 @@ Conventional Commits. [CONTRIBUTING.md](CONTRIBUTING.md) ·
 
 ## License
 
-[MIT](LICENSE) — © 2026 [discorgento](https://discorgento.com/).
+[MIT](LICENSE). © 2026 [discorgento](https://discorgento.com/).
