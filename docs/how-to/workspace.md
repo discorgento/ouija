@@ -174,12 +174,11 @@ programs that ask for the mouse receive it instead.
 ## Copy text
 
 Drag over a terminal's text and release: what is marked is copied. The selection
-stays inside that terminal, and its screen holds still while you drag. To copy
-earlier output, scroll to it with the wheel first.
+stays inside that terminal, and its screen holds still while you drag.
 
-- Only what is on the screen can be selected at once. To fit more, zoom the
-  terminal (`Alt+Shift+Z`), hide the sidebar (`b` in the menu) or enlarge the
-  window.
+- Hold the mouse at the top or bottom edge of the terminal, or past it, and the
+  screen scrolls and goes on selecting through the earlier output. Release to
+  copy all of it.
 - Lines break where they do on the screen.
 - Agents get your clicks as before, but a drag over them selects. Claude Code in
   fullscreen (`"tui": "fullscreen"`) is the exception: it keeps its own history,

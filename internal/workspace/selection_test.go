@@ -2,6 +2,7 @@ package workspace
 
 import (
 	"errors"
+	"fmt"
 	"strings"
 	"testing"
 
@@ -227,5 +228,83 @@ func TestSelectionEnds(t *testing.T) {
 	w.Update(tea.MouseMotionMsg{X: screen.X, Y: screen.Y})
 	if w.selecting != nil {
 		t.Error("still selecting with no button")
+	}
+}
+
+// rollFake is a terminal with a history: its screen is the h lines that end
+// where it is scrolled, which Roll and Top move and tell.
+type rollFake struct {
+	*textFake
+	hist    []string
+	h, back int
+}
+
+func (p *rollFake) Top() int { return len(p.hist) - p.h - p.back }
+
+func (p *rollFake) Render() string {
+	return strings.Join(p.hist[p.Top():p.Top()+p.h], "\n")
+}
+
+func (p *rollFake) Roll(n int) bool {
+	back := max(min(p.back+n, len(p.hist)-p.h), 0)
+	moved := back != p.back
+	p.back = back
+	return moved
+}
+
+// Held at the top edge, the screen scrolls and the selection goes on through
+// what was above it; at the bottom it comes back; and it stops where the
+// history does, and when the mouse comes back or the button is let go.
+func TestDragScrollsThroughTheHistory(t *testing.T) {
+	w, p, screen := selecting(t, "claude", "", false)
+	rolling := &rollFake{textFake: &textFake{p, false}, h: screen.H}
+	for i := range 60 {
+		rolling.hist = append(rolling.hist, fmt.Sprintf("line %02d", i))
+	}
+	w.projects[0].tabs[0].terms[0].pane = rolling
+	w.View()
+	w.clipboard = func(string) error { return nil }
+
+	first := len(rolling.hist) - screen.H // the line at the top of the screen
+	click(w, screen.X, screen.Y+screen.H-1)
+	// To the top edge: it asks for the screen to roll.
+	_, cmd := w.Update(tea.MouseMotionMsg{X: screen.X + 4, Y: screen.Y, Button: tea.MouseLeft})
+	if cmd == nil {
+		t.Fatal("at the top edge nothing was set to scroll")
+	}
+	for range 3 {
+		w.Update(edgeMsg{w.selecting})
+	}
+	if rolling.back != 3 {
+		t.Fatalf("scrolled %d lines, want 3", rolling.back)
+	}
+	// Back inside: it stops.
+	w.Update(tea.MouseMotionMsg{X: screen.X + 4, Y: screen.Y + 2, Button: tea.MouseLeft})
+	if _, again := w.Update(edgeMsg{w.selecting}); again != nil || rolling.back != 3 {
+		t.Errorf("it went on with the mouse inside: %d", rolling.back)
+	}
+	// To the top edge once more, and let go there.
+	w.Update(tea.MouseMotionMsg{X: screen.X + 4, Y: screen.Y, Button: tea.MouseLeft})
+	w.Update(edgeMsg{w.selecting})
+	var got string
+	w.clipboard = func(s string) error { got = s; return nil }
+	_, cmd = w.Update(tea.MouseReleaseMsg{X: screen.X + 4, Y: screen.Y, Button: tea.MouseLeft})
+	if batch, ok := cmd().(tea.BatchMsg); ok {
+		for _, c := range batch {
+			c()
+		}
+	}
+	// From the 5th column of the line 4 above the screen, down to the first
+	// column of the last line, with the lines that left the screen between.
+	lines := strings.Split(got, "\n")
+	top := first - rolling.back
+	if want := screen.H + rolling.back; len(lines) != want {
+		t.Fatalf("copied %d lines, want %d: %q", len(lines), want, got)
+	}
+	if lines[0] != rolling.hist[top][4:] || lines[1] != rolling.hist[top+1] || lines[len(lines)-1] != "l" {
+		t.Errorf("copied %q ... %q", lines[:2], lines[len(lines)-1])
+	}
+	if w.selecting != nil {
+		t.Error("the selection is still held")
 	}
 }

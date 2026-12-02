@@ -165,6 +165,13 @@ type scrollPane interface {
 	Scrolled() int
 }
 
+// rollPane is a pane that scrolls through its history by itself: Roll moves the
+// screen and Top says where it is, so that what was in sight can be told apart.
+type rollPane interface {
+	Roll(lines int) bool
+	Top() int
+}
+
 // statusMsg says that it is time to read the agents' screens again.
 type statusMsg struct{ at time.Time }
 
@@ -823,6 +830,8 @@ func (w *workspace) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case redrawMsg:
 		w.locate() // an agent may have just started
 		return w, w.waitForChange()
+	case edgeMsg:
+		return w, w.roll(msg.s)
 	case statusMsg:
 		var sound tea.Cmd
 		if news := w.readStates(msg.at); news != stateRunning && !w.muted {
