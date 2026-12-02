@@ -845,6 +845,8 @@ func (w *workspace) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			w.help = false
 		case w.dialog != nil:
 			return w, w.dialogKey(msg)
+		case isKey(msg, "alt+shift+f"):
+			return w, w.askSwitch()
 		case w.jump(msg):
 		case !w.typing:
 			return w, w.menuKey(msg.String())
@@ -882,8 +884,17 @@ func (w *workspace) dialogKey(msg tea.KeyPressMsg) tea.Cmd {
 			return w.answer(true)
 		case "esc":
 			return w.answer(false)
+		case "up", "ctrl+p", "down", "ctrl+n":
+			if move := w.dialog.onMove; move != nil {
+				move(map[bool]int{true: -1, false: 1}[key == "up" || key == "ctrl+p"])
+				return nil
+			}
 		}
-		return w.edit(msg)
+		cmd := w.edit(msg)
+		if w.dialog.onEdit != nil {
+			w.dialog.onEdit()
+		}
+		return cmd
 	}
 	switch key {
 	case "y":
@@ -956,6 +967,10 @@ func (w *workspace) menuKey(key string) tea.Cmd {
 		w.newProject()
 	case "T":
 		w.reopenClosed()
+	case "C":
+		return w.askReopen()
+	case "/":
+		return w.askSwitch()
 	case "a":
 		w.attend()
 		return nil
@@ -1110,6 +1125,8 @@ func (w *workspace) sidebarMouse(msg tea.MouseMsg) tea.Cmd {
 		return nil
 	}
 	switch {
+	case searchButton(side.W).has(m.X, m.Y):
+		return w.askSwitch()
 	case m.Y == logoRow && m.X >= side.W-closeWidth-1:
 		w.toggleSidebar()
 	case (w.canApply() || w.hasProblem()) && w.updatePlace().has(m.X, m.Y):
@@ -1154,6 +1171,8 @@ func (w *workspace) barClick(p *project, x int, button tea.MouseButton) tea.Cmd 
 			w.newTab(p, p.current().current().dir)
 		case l.tab == addSplit:
 			w.split(p)
+		case l.tab == reopenTab:
+			return w.clickReopen()
 		case x == end-2:
 			w.askCloseTab(p, l.tab)
 		case x == end-4:

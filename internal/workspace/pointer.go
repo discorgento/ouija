@@ -20,6 +20,9 @@ func (w *workspace) onIcon(x, y int) bool {
 	case a.side.has(x, y):
 		s := w.sidebarRows()
 		project := s.first + (y-listRow)/cardRows
+		if searchButton(a.side.W).has(x, y) {
+			return true
+		}
 		if y < listRow || project >= s.first+s.count {
 			return false
 		}
@@ -27,7 +30,10 @@ func (w *workspace) onIcon(x, y int) bool {
 		return pinButton(a.side.W, top).has(x, y) || deleteButton(a.side.W, top).has(x, y)
 	case p != nil && a.tabs.has(x, y):
 		for _, l := range w.tabLabels(p) {
-			if end := l.x + l.width(); l.tab >= 0 && y == a.tabs.Y && (x == end-4 || x == end-2) {
+			end := l.x + l.width()
+			onPair := l.tab >= 0 && y == a.tabs.Y && (x == end-4 || x == end-2)
+			onReopen := l.tab == reopenTab && (Rect{l.x, a.tabs.Y, l.width(), 1}).has(x, y)
+			if onPair || onReopen {
 				return true
 			}
 		}

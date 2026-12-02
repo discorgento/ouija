@@ -55,8 +55,11 @@ const (
 	// The round ends of a pill, from the Powerline symbols.
 	leftCap, rightCap = "", ""
 	// What a label of the tab bar does when it is not a tab.
-	addTab   = -1
-	addSplit = -2
+	addTab    = -1
+	addSplit  = -2
+	reopenTab = -3
+	// reopenLabel brings a closed tab back; it shows only while there is one.
+	reopenLabel = " ↶ "
 )
 
 // The screen keeps the terminal's own background; these go over it.
@@ -140,6 +143,10 @@ type dialog struct {
 	act      func() tea.Cmd
 	warning  string // a line after the body that must not be missed
 	safe     bool   // going ahead ends nothing
+	// onEdit and onMove, when set, tell a list in the body that the field changed
+	// or that ↑ or ↓ was pressed (-1 or 1).
+	onEdit func()
+	onMove func(int)
 }
 
 // button is the label of the button that goes ahead, with its key.
@@ -264,6 +271,22 @@ func (w *workspace) pinMark(r Rect, bg color.Color, pinned bool) string {
 		return ink(theme.Pink, bg).Bold(true).Render(" ⚑")
 	}
 	return ink(theme.Muted, bg).Render(" ⚑")
+}
+
+// searchButton is where the sidebar's header goes to a tab by name, left of the
+// button that hides the sidebar; a narrow sidebar has none.
+func searchButton(width int) Rect {
+	if width < 28 {
+		return Rect{}
+	}
+	n := ansi.StringWidth(searchLabel(width))
+	return Rect{width - closeWidth - 1 - n, logoRow, n, 1}
+}
+
+// searchLabel is the sign of the button: a glyph that fills its cell, since a
+// terminal draws every cell at one size.
+func searchLabel(width int) string {
+	return " ⌕ "
 }
 
 // pinButton is where the card at y pins its project; the tab bar has its own.
@@ -406,7 +429,15 @@ func (w *workspace) sidebar(width, height int) []string {
 	if w.hovered(Rect{width - closeWidth - 1, logoRow, closeWidth + 1, 1}) {
 		hide = paint(theme.Pink).Bold(true)
 	}
-	set(logoRow, line(ansi.Truncate(title, room, "…"), room, nil)+hide.Render(" « "))
+	find := ""
+	if b := searchButton(width); b.W > 0 {
+		room -= b.W
+		find = paint(theme.Gray).Bold(true).Render(searchLabel(width))
+		if w.hovered(b) {
+			find = paint(theme.Pink).Bold(true).Render(searchLabel(width))
+		}
+	}
+	set(logoRow, line(ansi.Truncate(title, room, "…"), room, nil)+find+hide.Render(" « "))
 
 	fg, bg := theme.Lavender, color.Color(highlight)
 	if w.cursor == 0 || w.hovered(Rect{0, buttonRow, width, 1}) {
@@ -938,6 +969,10 @@ func (w *workspace) tabLabels(p *project) []tabLabel {
 	}
 	if x+len(newTabLabel) <= end {
 		labels = append(labels, tabLabel{x: x, text: newTabLabel, tab: addTab})
+		x += len(newTabLabel) + 1
+	}
+	if len(w.closed) > 0 && x+len(reopenLabel) <= end {
+		labels = append(labels, tabLabel{x: x, text: reopenLabel, tab: reopenTab})
 	}
 	return append(labels, split...)
 }
@@ -1150,6 +1185,8 @@ var shortcuts = [][2]string{
 	{"n", "new project"},
 	{"t", "new tab"},
 	{"T", "bring back the tab closed last (also alt+shift+t)"},
+	{"C", "choose which closed tab to bring back"},
+	{"/", "go to a project or tab by name (also alt+shift+f)"},
 	{"s", "split the tab"},
 	{"z", "zoom a terminal (also alt+shift+z)"},
 	{"shift ↑↓", "move the project (K J, or drag)"},
