@@ -5,6 +5,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 
@@ -82,6 +83,15 @@ func TestAddLineOnce(t *testing.T) {
 	}
 }
 
+// unixOnly skips a test that goes through a shell's rc file with real folders:
+// on Windows the PATH is in the registry, and a folder has backslashes.
+func unixOnly(t *testing.T) {
+	t.Helper()
+	if runtime.GOOS == "windows" {
+		t.Skip("the rc files are for Linux and macOS")
+	}
+}
+
 type installRecord struct {
 	paths, chats, setups   int
 	setupErr               error
@@ -110,6 +120,7 @@ func runPlan(t *testing.T, p installPlan) string {
 }
 
 func TestInstallWithoutATerminalAsksNothing(t *testing.T) {
+	unixOnly(t)
 	home := t.TempDir()
 	r := &installRecord{pathAnswer: true, chatAnswer: true}
 	out := runPlan(t, r.plan(home, false))
@@ -127,6 +138,7 @@ func TestInstallWithoutATerminalAsksNothing(t *testing.T) {
 }
 
 func TestInstallAsksAndDoesWhatIsAnswered(t *testing.T) {
+	unixOnly(t)
 	home := t.TempDir()
 	r := &installRecord{pathAnswer: true, chatAnswer: false}
 	out := runPlan(t, r.plan(home, true))
@@ -258,6 +270,7 @@ func TestInstallWindowsPath(t *testing.T) {
 }
 
 func TestInstallNoPathLeavesThePathAlone(t *testing.T) {
+	unixOnly(t)
 	home := t.TempDir()
 	r := &installRecord{pathAnswer: true}
 	p := r.plan(home, true)

@@ -5,6 +5,7 @@ import (
 	"flag"
 	"fmt"
 	"os"
+	"path"
 	"path/filepath"
 	"runtime"
 	"slices"
@@ -329,21 +330,21 @@ func onPath(path, dir string) bool {
 }
 
 // shellRC is the file that puts dir on the PATH of the user's shell, and the
-// line to add to it. ok is false where it is not known (Windows keeps the PATH
+// line to add to it. Its paths are the slash ones of Linux and macOS. ok is false where it is not known (Windows keeps the PATH
 // elsewhere) or where dir has a character that would run as code in the file.
 func shellRC(shell, home, goos, dir string) (rc, line string, ok bool) {
-	if goos == "windows" || home == "" || !filepath.IsAbs(dir) || strings.ContainsAny(dir, "\"$`\\\n") {
+	if goos == "windows" || home == "" || !path.IsAbs(dir) || strings.ContainsAny(dir, "\"$`\\\n") {
 		return "", "", false
 	}
 	switch {
 	case strings.HasSuffix(shell, "/zsh"):
-		return filepath.Join(home, ".zshrc"), `export PATH="` + dir + `:$PATH"`, true
+		return path.Join(home, ".zshrc"), `export PATH="` + dir + `:$PATH"`, true
 	case strings.HasSuffix(shell, "/fish"):
-		return filepath.Join(home, ".config", "fish", "conf.d", "ouija.fish"), `fish_add_path "` + dir + `"`, true
+		return path.Join(home, ".config", "fish", "conf.d", "ouija.fish"), `fish_add_path "` + dir + `"`, true
 	case goos == "darwin":
-		return filepath.Join(home, ".bash_profile"), `export PATH="` + dir + `:$PATH"`, true
+		return path.Join(home, ".bash_profile"), `export PATH="` + dir + `:$PATH"`, true
 	}
-	return filepath.Join(home, ".bashrc"), `export PATH="` + dir + `:$PATH"`, true
+	return path.Join(home, ".bashrc"), `export PATH="` + dir + `:$PATH"`, true
 }
 
 // addLine appends line to the file rc under a "# ouija" comment, unless it is
