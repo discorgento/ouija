@@ -270,6 +270,22 @@ func (p *Pane) Wheel(m uv.MouseWheelEvent) {
 	}
 }
 
+// Roll scrolls the screen n lines up, or down when n is negative, through what
+// has left it, and reports whether it moved. The alternate screen has none.
+func (p *Pane) Roll(n int) bool {
+	if p.emu.IsAltScreen() {
+		return false
+	}
+	before := p.Scrolled()
+	p.back = max(min(before+n, p.emu.ScrollbackLen()), 0)
+	p.length = p.emu.ScrollbackLen()
+	return p.back != before
+}
+
+// Top is the place of the first line in sight, counted from the oldest line of
+// the history: it holds still while output arrives.
+func (p *Pane) Top() int { return p.emu.ScrollbackLen() - p.Scrolled() }
+
 // Scrolled is how many lines up the screen is scrolled. Output that arrives
 // meanwhile does not move what is in sight.
 func (p *Pane) Scrolled() int {

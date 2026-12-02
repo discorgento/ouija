@@ -108,12 +108,16 @@ func TestSearchButtonOnTheSidebarOpensTheSwitcher(t *testing.T) {
 	withProjects(w, opened, "alpha")
 	w.View()
 	b := searchButton(w.layout().side.W)
+	if !w.onIcon(b.X+1, b.Y) {
+		t.Error("no hand over it")
+	}
 	click(w, b.X+1, b.Y)
 	if w.dialog == nil || w.dialog.title != "Go to" {
 		t.Errorf("dialog %v", w.dialog)
 	}
-	if !w.onIcon(b.X+1, b.Y) {
-		t.Error("no hand over it")
+	// Under the dialog it is not clicked on any more.
+	if w.onIcon(b.X+1, b.Y) {
+		t.Error("a hand over it under the dialog")
 	}
 }
 
