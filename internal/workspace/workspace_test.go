@@ -655,6 +655,7 @@ func TestWorkspaceViewFillsTheScreen(t *testing.T) {
 
 func TestWorkspaceShowsTheKeys(t *testing.T) {
 	w, opened := testWorkspace()
+	w.Update(tea.WindowSizeMsg{Width: 100, Height: 40}) // room for every key
 	press(w, keyEnter, keyCtrlQ, tea.KeyPressMsg{Code: '?', Text: "?"})
 	shows(t, w, "Keys", "delete the project", "scroll back", "HELP",
 		"rename the tab (or right-click)", "rename the project (or right-click)")
@@ -676,8 +677,8 @@ func TestWorkspaceHover(t *testing.T) {
 	press(w, keyEnter)
 	plain := w.View().Content
 	x, y := find(t, w, "×")
-	_, cmd := w.Update(tea.MouseMotionMsg{X: x, Y: y})
-	if cmd != nil || w.View().Content == plain || ansi.Strip(w.View().Content) != ansi.Strip(plain) {
+	w.Update(tea.MouseMotionMsg{X: x, Y: y}) // what it asks of the terminal is the pointer's
+	if w.View().Content == plain || ansi.Strip(w.View().Content) != ansi.Strip(plain) {
 		t.Error("the × under the mouse did not light up")
 	}
 	screen := inside(w.paneBoxes(1)[0])

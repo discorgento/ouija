@@ -2,6 +2,7 @@ package workspace
 
 import (
 	tea "charm.land/bubbletea/v2"
+	"github.com/charmbracelet/x/ansi"
 	"os"
 	"path/filepath"
 	"slices"
@@ -123,12 +124,12 @@ func TestPinByClicking(t *testing.T) {
 	withProjects(w, opened, "a", "b")
 	// The ◇ of the second card.
 	r := pinButton(w.layout().side.W, listRow+cardRows)
-	click(w, r.X+1, r.Y)
+	click(w, r.X, r.Y)
 	if got := projectNames(w); !slices.Equal(got, []string{"b", "a"}) || !w.projects[0].pinned {
 		t.Fatalf("pinned by click: %q", got)
 	}
 	shows(t, w, "⚑")
-	click(w, r.X+1, listRow+1) // the same button, now on the first card
+	click(w, r.X, listRow+1) // the same button, now on the first card
 	if got := projectNames(w); !slices.Equal(got, []string{"b", "a"}) || w.projects[0].pinned {
 		t.Errorf("let go by click: %q", got)
 	}
@@ -136,8 +137,22 @@ func TestPinByClicking(t *testing.T) {
 	w, opened = testWorkspace()
 	p := withTabs(w, opened, "x", "y")
 	l := labelAt(t, w, 1)
-	click(w, l.x+l.width()-closeWidth-1, tabRow) // the flag of the second tab
+	click(w, l.x+l.width()-4, tabRow) // the flag of the second tab
 	if got := tabNames(w, p); !slices.Equal(got, []string{"y", "x"}) || !p.tabs[0].pinned {
 		t.Errorf("tab pinned by click: %q", got)
+	}
+}
+
+func TestFlagChangesColorUnderTheMouse(t *testing.T) {
+	w, _ := testWorkspace()
+	r := Rect{10, 3, 1, 1}
+	for _, pinned := range []bool{false, true} {
+		w.mouseAt = Rect{}
+		idle := w.pinMark(r, nil, pinned)
+		w.mouseAt = r
+		over := w.pinMark(r, nil, pinned)
+		if idle == over || ansi.Strip(idle) != ansi.Strip(over) {
+			t.Errorf("pinned %v: %q, then %q", pinned, idle, over)
+		}
 	}
 }

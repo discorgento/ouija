@@ -12,6 +12,17 @@ own harness, which is **optional**.
 
 ## 1. Install
 
+The quickest way is the install script, which checks what it downloads and
+asks two things at the end: whether to put ouija on your `PATH`, and whether you
+want only the workspace (the default) or ouija's own chat too.
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/discorgento/ouija/main/scripts/install.sh | sh   # Linux, macOS
+irm https://raw.githubusercontent.com/discorgento/ouija/main/scripts/install.ps1 | iex       # Windows
+```
+
+Or build it from a checkout, with Go 1.26+:
+
 ```sh
 git clone https://github.com/discorgento/ouija.git
 cd ouija
@@ -59,12 +70,16 @@ runs yet.
 3. Run `ouija` again. You are back on your project, and the agents start again
    in the conversations they were in.
 
+Two habits worth having from the start: press `p` in the menu to **pin** a tab
+you never want to close by accident, and `T` to bring back a tab you did close.
+
 Everything else about the workspace is in
 [Use the workspace](../how-to/workspace.md). You can stop here.
 
 ## 5. (Optional) Configure a provider
 
-ouija's chat and totems call a model themselves, so they need a provider.
+ouija's chat and totems call a model themselves, so they need a provider. If
+you chose the chat in the installer, this step already ran.
 
 ```sh
 ouija setup

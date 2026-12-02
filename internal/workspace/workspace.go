@@ -32,11 +32,15 @@ type terminal struct {
 	command string // what it runs in the foreground
 	pane    paneView
 
-	entered      string // the line last given to the shell; never saved
+	entered string // the line last given to the shell; never saved
+	// enteredArgs are the flags of entered when ouija typed it, which it knows
+	// without reading them back: the line holds the ones that resume too.
+	enteredArgs  []string
+	ourLine      bool   // entered is a line ouija typed
 	launcher     string // the name on it that started the agent it runs
 	otherAccount bool   // that agent keeps its records outside the usual folder
 
-	skipPermissions bool // it was started with skipFlag
+	args []string // the flags it was started with; see launchArgs
 
 	state state     // what the agent it runs is doing
 	next  state     // seen since then, and not shown yet; see observe
@@ -45,6 +49,8 @@ type terminal struct {
 
 	activity activity
 	reopen   *savedAgent // the agent on its way back, until it is seen
+	queued   string      // what waits to be typed into the shell, once it is ready
+	queuedAt time.Time   // since when
 	record   savedAgent  // the conversation it was last read to be in
 	noted    time.Time   // when
 	draft    []rune      // the line being typed to the agent
@@ -199,10 +205,12 @@ type workspace struct {
 	copies    bool    // the terminal is known to take what is copied through it
 	typing    bool    // keys go to the focused terminal of the selected project
 	collapsed bool    // the sidebar is hidden
+	muted     bool    // no bell or sound when an agent has news
 	dialog    *dialog // the question that waits for an answer, if any
 	help      bool    // the list of keys is shown
 	mouseAt   Rect    // the cell the mouse is over; empty until it moves
 	rounded   bool    // the terminal draws the round ends of the pills
+	shape     string  // the shape of the mouse pointer asked of the terminal; "" is its own
 	moving    bool    // the welcome is animating
 	tick      int     // how far the animation went
 	run       int     // which run of the animation this is
@@ -271,7 +279,7 @@ func installedAgents() (found []string) {
 func (w *workspace) startAgent(name string) {
 	w.newProject()
 	t := w.focused()
-	t.entered = name
+	t.entered, t.ourLine = name, false
 	t.pane.Paste(name)
 	t.pane.SendKey(tea.KeyPressMsg{Code: tea.KeyEnter})
 }
@@ -720,6 +728,15 @@ func (w *workspace) waiting() (n int) {
 	return n
 }
 
+// toggleMute silences the bell and the sound of the news, or brings them back.
+func (w *workspace) toggleMute() {
+	w.muted = !w.muted
+	w.note = "Sound on."
+	if w.muted {
+		w.note = "Sound off: no bell or sound for the agents."
+	}
+}
+
 // toggleSidebar hides or shows the sidebar.
 func (w *workspace) toggleSidebar() {
 	w.collapsed = !w.collapsed
@@ -764,7 +781,7 @@ func (w *workspace) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			w.focused().activity.touched = true
 		}
 	}
-	if !w.reading && len(w.agents()) > 0 {
+	if !w.reading && (len(w.agents()) > 0 || w.queuedAny()) {
 		w.reading = true
 		cmd = tea.Batch(cmd, nextRead())
 	}
@@ -808,11 +825,12 @@ func (w *workspace) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return w, w.waitForChange()
 	case statusMsg:
 		var sound tea.Cmd
-		if news := w.readStates(msg.at); news != stateRunning {
+		if news := w.readStates(msg.at); news != stateRunning && !w.muted {
 			sound = notify(news)
 		}
 		w.spin++
-		if len(w.agents()) == 0 {
+		w.typeQueued(msg.at)
+		if len(w.agents()) == 0 && !w.queuedAny() {
 			w.reading = false
 			return w, sound
 		}
@@ -836,7 +854,8 @@ func (w *workspace) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			w.focused().pane.Paste(msg.Content)
 		}
 	case tea.MouseMsg:
-		return w, w.mouse(msg)
+		cmd := w.mouse(msg)
+		return w, tea.Batch(cmd, w.pointer(msg.Mouse()))
 	case tea.KeyPressMsg:
 		w.held, w.selecting, w.passing, w.note = nil, nil, nil, ""
 		switch {
@@ -844,13 +863,15 @@ func (w *workspace) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			w.help = false
 		case w.dialog != nil:
 			return w, w.dialogKey(msg)
+		case isKey(msg, "alt+shift+f"):
+			return w, w.askSwitch()
 		case w.jump(msg):
 		case !w.typing:
 			return w, w.menuKey(msg.String())
 		case msg.String() == "ctrl+q": // the one key ouija keeps
 			w.typing = false
 		default:
-			w.focused().reopen = nil // the user has the terminal now
+			w.focused().reopen, w.focused().queued = nil, "" // the user has the terminal now
 			if t := w.focused(); isAgent(t) {
 				shown := ""
 				if p, ok := t.pane.(promptPane); ok && msg.Keystroke() == "enter" {
@@ -858,7 +879,7 @@ func (w *workspace) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				}
 				t.typed(msg, shown)
 			} else if p, ok := t.pane.(linePane); ok && t.command == "" && msg.Keystroke() == "enter" {
-				t.entered = p.Line() // before the shell takes it
+				t.entered, t.ourLine = p.Line(), false // before the shell takes it
 			}
 			w.focused().pane.SendKey(msg)
 		}
@@ -881,8 +902,17 @@ func (w *workspace) dialogKey(msg tea.KeyPressMsg) tea.Cmd {
 			return w.answer(true)
 		case "esc":
 			return w.answer(false)
+		case "up", "ctrl+p", "down", "ctrl+n":
+			if move := w.dialog.onMove; move != nil {
+				move(map[bool]int{true: -1, false: 1}[key == "up" || key == "ctrl+p"])
+				return nil
+			}
 		}
-		return w.edit(msg)
+		cmd := w.edit(msg)
+		if w.dialog.onEdit != nil {
+			w.dialog.onEdit()
+		}
+		return cmd
 	}
 	switch key {
 	case "y":
@@ -955,11 +985,17 @@ func (w *workspace) menuKey(key string) tea.Cmd {
 		w.newProject()
 	case "T":
 		w.reopenClosed()
+	case "C":
+		return w.askReopen()
+	case "/":
+		return w.askSwitch()
 	case "a":
 		w.attend()
 		return nil
 	case "b":
 		w.toggleSidebar()
+	case "m":
+		w.toggleMute()
 	case "?":
 		w.help = true
 	case "u":
@@ -1046,7 +1082,14 @@ func (w *workspace) mouse(msg tea.MouseMsg) tea.Cmd {
 		return nil
 	}
 	if w.dialog != nil {
-		_, yes, no := w.dialogLayout()
+		box, yes, no := w.dialogLayout()
+		if p := w.dialog.pick; left && p != nil {
+			if i := m.Y - box.Y - pickRow; i >= 0 && i < p.rows && p.first+i < len(p.shown) &&
+				m.X > box.X && m.X < box.X+box.W-1 {
+				p.at = p.first + i
+				return w.answer(true)
+			}
+		}
 		switch {
 		case left && yes.has(m.X, m.Y):
 			return w.answer(true)
@@ -1112,6 +1155,10 @@ func (w *workspace) sidebarMouse(msg tea.MouseMsg) tea.Cmd {
 		return nil
 	}
 	switch {
+	case w.muteButton(side.W).has(m.X, m.Y):
+		w.toggleMute()
+	case searchButton(side.W).has(m.X, m.Y):
+		return w.askSwitch()
 	case m.Y == logoRow && m.X >= side.W-closeWidth-1:
 		w.toggleSidebar()
 	case (w.canApply() || w.hasProblem()) && w.updatePlace().has(m.X, m.Y):
@@ -1121,10 +1168,10 @@ func (w *workspace) sidebarMouse(msg tea.MouseMsg) tea.Cmd {
 	case onCard:
 		y := listRow + (project-s.first)*cardRows
 		switch {
-		case deleteButton(side.W, y).has(m.X, m.Y):
-			w.askDelete(w.projects[project])
 		case pinButton(side.W, y).has(m.X, m.Y):
 			w.pinProject(w.projects[project])
+		case deleteButton(side.W, y).has(m.X, m.Y):
+			w.askDelete(w.projects[project])
 		default:
 			w.cursor, w.typing = project+1, true
 			w.held = &drag{project: w.projects[project]}
@@ -1156,9 +1203,11 @@ func (w *workspace) barClick(p *project, x int, button tea.MouseButton) tea.Cmd 
 			w.newTab(p, p.current().current().dir)
 		case l.tab == addSplit:
 			w.split(p)
-		case x >= end-closeWidth:
+		case l.tab == reopenTab:
+			return w.clickReopen()
+		case x == end-2:
 			w.askCloseTab(p, l.tab)
-		case x >= end-closeWidth-pinWidth:
+		case x == end-4:
 			w.pinTab(p, p.tabs[l.tab])
 		default:
 			p.active, w.typing = l.tab, true
@@ -1227,7 +1276,11 @@ func (w *workspace) locate() {
 			t.located, t.otherAccount = false, false
 			if slices.Contains(agentNames, command) {
 				t.launcher = launcherIn(t.entered, command)
-				t.skipPermissions = skipsPermissions(t.entered, t.launcher)
+				if t.ourLine {
+					t.args = t.enteredArgs
+				} else {
+					t.args = launchArgs(t.entered, t.launcher)
+				}
 			}
 		}
 		if dir != "" {

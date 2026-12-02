@@ -81,10 +81,14 @@ followed and no agent is listed.
 | Menu | `n` | click `+ New project` | New project |
 | Menu | | click an agent on the welcome screen | New project that starts that agent |
 | Both | `T` (menu) or `Alt+Shift+T` | | Bring back the tab closed last, with its agents in their conversations |
+| Menu | `C` | | Choose which of the closed tabs to bring back |
+| Both | `/` (menu) or `Alt+Shift+F` | | Go to a project or tab by name: type to filter, ↑ ↓ to move, enter to go |
+| Menu | `m` | | Mute or unmute the bell and the sound when an agent is done, fails or waits; also the `♪ on` / `♪ off` button in the AGENTS heading. Kept between runs |
 | Menu | `r` | | Rename the active tab |
 | Menu | `R` | | Rename the selected project |
 | Both | | right click a tab | Rename that tab, without switching to it |
 | Both | | right click a project | Rename that project, without selecting it |
+| Menu | `p` / `P` | click the `⚑` of a tab / a project | Pin the active tab / the selected project: it moves to the front, and closing it asks to unpin it first. Kept between runs |
 | Menu | `d` / `Delete` | click a project's `×` | Delete the project |
 | Menu | `a` | | Go to the agent that needs you: waiting, then error, then done |
 | Menu | `b` | click `«` / `»` | Hide or show the sidebar |
@@ -129,6 +133,22 @@ ouija 1.2.3   # 0.0.0 for a build from source before the first release
 ```
 
 `ouija -v` / `ouija --version` are aliases.
+
+### `ouija install [--dir DIR] [--with-chat|--no-chat] [--no-path]`
+
+The end of an install, run by the install scripts after they have downloaded,
+checked and put the binaries in place (steps 4 and 5 of 5). It asks whether to
+add `DIR` to your `PATH` (a line in the shell's rc file, or the user `PATH` in
+the registry on Windows) and what to use: the workspace alone, or with ouija's
+own chat, which runs `ouija setup`. Without a terminal it asks nothing and says
+what to do next. You rarely run it yourself.
+
+| Flag | Default | Description |
+|---|---|---|
+| `--dir` | where this `ouija` is | The folder the binaries were put in |
+| `--with-chat` | `false` | Also set up the chat, without asking |
+| `--no-chat` | `false` | Only the workspace: do not ask about the chat. Not with `--with-chat` |
+| `--no-path` | `false` | Do not touch the `PATH` |
 
 ### `ouija update [--check] [--rollback]`
 

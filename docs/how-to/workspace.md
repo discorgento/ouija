@@ -83,6 +83,28 @@ From the keys, in the menu:
 Only the order changes, and it comes back the next time. A project keeps its
 name, folder and branch, even with another tab first.
 
+## Pin projects and tabs
+
+Press `p` in the menu to pin the active tab and `P` (`Shift+P`) to pin the
+selected project, or click the flag (`⚑`) beside its `×`. A pinned one turns
+pink and moves to the front of its list, and it stays among the pinned ones
+when you drag it or move it with the keys.
+
+A pinned project or tab does not close by accident: `×`, `x` or `d` ask you to
+**Unpin** it first. Pin again to let it go. Pins come back the next time.
+
+## Bring back a closed tab
+
+ouija remembers the tabs you closed. Press `T` in the menu, or `Alt+Shift+T`
+anywhere, to bring back the last one, in its place and with its agents started
+again in their conversations. Press `C` in the menu to choose which of the closed
+tabs to bring back, or click the button for it on the tab bar.
+
+## Go to a project or tab by name
+
+Press `/` in the menu, or `Alt+Shift+F` anywhere. Type to filter, move with `↑`
+and `↓`, and press `Enter` to go there.
+
 ## Find your agents
 
 The lower half of the sidebar lists every terminal running a known agent, under
@@ -122,7 +144,9 @@ working agent shows a still `⠿`.
 When an agent is done, fails or starts waiting, ouija rings the terminal's bell
 and plays a sound of the system: with `pw-play` or `paplay` on Linux, `afplay` on
 macOS and PowerShell on Windows. It stays silent for the terminal you are typing
-into, unless your terminal reports that its window lost the focus.
+into, unless your terminal reports that its window lost the focus. Press `m` in
+the menu, or click `♪ on` in the AGENTS heading, to mute both; it then reads
+`♪ off`, in red, and the choice is kept for the next run.
 
 The heading counts the agents that wait (`AGENTS · 1 waiting`). Press `a` in the
 menu, or `Alt+Shift+A` anywhere, to go to the one that needs you most: waiting
@@ -185,7 +209,7 @@ project removes it from the list and ends its terminals; your files stay.
 ## Come back later
 
 ouija saves the projects, their tabs, the names you gave them, the folder of each
-terminal and the agent that ran in it. The next run opens on the project you were
+terminal, the agent that ran in it and the flags you gave it. The next run opens on the project you were
 on and **starts every agent again**, in sight or not, resuming its conversation:
 
 | Agent | Started again with |
@@ -208,19 +232,43 @@ such as `claude-work` or `mycodex`; an alias such as `cc` is not recognized.
 The program that runs must still carry the agent's name: a script or link that
 keeps another one is not seen as an agent.
 
-Of the flags you type, only Claude Code's `--dangerously-skip-permissions` is
-kept: a `claude` you started with it comes back without asking for permission,
-with no confirmation from ouija. Other flags, and variables, are not saved.
+The flags you type after an agent's name come back with it, for every agent:
+`claude --model opus` returns as `claude --model opus --continue`, and an agent
+you started with a flag that turns its permission prompts off, such as Claude
+Code's `--dangerously-skip-permissions`, comes back without asking for
+permission, with no confirmation from ouija. An agent you started without them
+comes back without them.
+
+Only plain flags are kept, and the one value a flag takes: letters, digits and
+`_ . / : @ , + - =`. Reading stops at the first word that is anything else, such
+as a quote, a `;` or `$(…)`, or at a prompt. Where a word after a flag could be
+its value or the start of a prompt, the flag is left out, so a task is never
+sent again. The flags that turn an agent's questions or sandbox off take no
+value, so they are kept before a prompt: those named with `dangerously`, `yolo`,
+`bypass`, `skip-permissions`, `auto-approve`, `always-approve` or `no-sandbox`.
+
+The flags that choose the conversation or do not open the agent (`--resume`,
+`--continue`, `-p`, `--help`…) are never kept, and neither are variables. The
+flags go right after the agent's name, before what ouija adds to resume, as in
+`codex --yolo resume --last`. A saved file with anything else in it has all its
+flags ignored.
 
 For `claude`, ouija looks for the conversation in `~/.claude` and in the other
 folders of your home named `.claude…`. A second account kept elsewhere resumes
 its latest conversation instead.
 
 An agent you quit before closing ouija is not started again. Except for
-`claude`, two terminals of one agent in the same folder resume the same, latest,
-conversation. The commands for agents other than
-`claude`, `opencode` and `ouija` come from their documentation and have not been
-tried.
+`claude`, two terminals of one agent in the same folder would resume the same,
+latest, conversation, and write to it at once: only one of them starts, and the
+other stays asleep, with a note, until you go in. An agent already running
+counts as the first. The commands for agents other than `claude`, `opencode` and
+`ouija` come from their documentation and have not been tried.
+
+The command is typed into the shell once the shell is quiet and shows its
+prompt, so that a startup file that asks something first, such as an update
+prompt, does not take the command for its answer. A shell with no prompt ouija
+recognizes gets it after three seconds of quiet, and any shell after eight. If
+you type into the terminal before that, nothing more is typed for you.
 
 An agent is started again only in the folder it ran in. One whose folder ouija
 could not read, such as a program running as administrator on Windows, is not
@@ -234,8 +282,12 @@ tab, in the folder it was in. Other programs are not restarted.
 Only one workspace is open at a time. A second `ouija` says so and exits; other
 commands, such as `ouija chat`, still run.
 
-Closing ouija ends every process in it. The file it saves, and its location, are
-in the [CLI reference](../reference/cli.md#ouija).
+Closing ouija, or a terminal, ends every process in it: they are asked to end
+first, as a closed terminal would, and a third of a second later what is left
+is killed, in the shell's group and in the one running in front. A program that
+starts a session of its own, such as a daemon, is not reached. On Windows ouija
+ends the program it started, and not each process under it. The file it saves,
+and its location, are in the [CLI reference](../reference/cli.md#ouija).
 
 ## Know the limits
 
