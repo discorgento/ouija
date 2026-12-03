@@ -316,7 +316,7 @@ footer a { color: var(--muted); }
 .ghost { position: relative; width: 260px; height: 260px; margin: 0 auto; display: grid; place-items: center; }
 .ghost .pw { position: relative; z-index: 1; width: 220px; animation: float 6.5s ease-in-out infinite; filter: drop-shadow(0 18px 38px rgba(139, 92, 246, .55)); }
 .ghost .planchette { display: block; width: 100%; height: auto; transition: opacity .2s; }
-.dust { position: absolute; left: 0; top: 0; pointer-events: none; }
+.dust { display: none; position: absolute; left: 0; top: 0; pointer-events: none; }
 .wm { position: relative; }
 .wm.dusting svg { opacity: 0; }
 .wm.dusting.fading svg { opacity: 1; transition: opacity .6s ease; }
@@ -1712,7 +1712,7 @@ footer a { color: var(--muted); }
       PAD = Math.round(o.pad * Math.min(1, small / 140)); RR = Math.min(100, Math.max(24, small * .4)); FS = .55 + .45 * Math.min(1, small / 140);
       var org = o.origin ? o.origin() : { x: 0, y: 0 }; cw = lw + PAD * 2; ch = lh + PAD * 2;
       cv.width = cw * dpr; cv.height = ch * dpr;
-      cv.style.cssText = 'left:' + (org.x - PAD) + 'px;top:' + (org.y - PAD) + 'px;width:' + cw + 'px;height:' + ch + 'px';
+      cv.style.cssText = 'display:block;left:' + (org.x - PAD) + 'px;top:' + (org.y - PAD) + 'px;width:' + cw + 'px;height:' + ch + 'px';
       var off = document.createElement('canvas'); off.width = lw; off.height = lh;
       o.paint(off.getContext('2d'), lw, lh, function (err) {
         if (err) return done(err);
@@ -1725,7 +1725,8 @@ footer a { color: var(--muted); }
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, cw, ch);
       mvx *= 0.82; mvy *= 0.82;
       for (i = 0; i < n; i++) {
-        p = P[i]; dx = p.x - mx; dy = p.y - my; d2 = dx * dx + dy * dy;
+        p = P[i]; if (!(p.x === p.x && p.y === p.y && p.vx === p.vx && p.vy === p.vy)) { p.x = p.hx; p.y = p.hy; p.vx = p.vy = 0; }
+        dx = p.x - mx; dy = p.y - my; d2 = dx * dx + dy * dy;
         if (over && d2 < R2 && d2 > 0.01) {
           dd = Math.sqrt(d2); t = 1 - dd / R; f = t * Math.sqrt(t) * 12 * p.k * FS;
           p.vx += dx / dd * f - dy / dd * f * .45 * p.s + mvx * t * .42 + (Math.random() - .5) * f * 2.4;
@@ -1757,8 +1758,13 @@ footer a { color: var(--muted); }
       if (running) return; running = true; host.classList.add('dusting'); raf = requestAnimationFrame(frame);
     }
     function at(e) {
-      var r = cv.getBoundingClientRect(); mx = (e.clientX - r.left) * (cw / r.width); my = (e.clientY - r.top) * (ch / r.height);
+      var r = cv.getBoundingClientRect();
+      if (!ready || !r.width || !r.height) return;
+      var fresh = mx < -900;
+      mx = (e.clientX - r.left) * (cw / r.width); my = (e.clientY - r.top) * (ch / r.height);
+      if (fresh) { lx = mx; ly = my; mvx = mvy = 0; }
       mvx = mvx * .5 + (mx - lx) * .5; mvy = mvy * .5 + (my - ly) * .5; lx = mx; ly = my;
+      if (!isFinite(mvx) || !isFinite(mvy)) mvx = mvy = 0;
     }
     trig.addEventListener('pointerenter', function (e) { over = true; lx = mx; ly = my; at(e); mvx = mvy = 0; start(); });
     trig.addEventListener('pointermove', function (e) { over = true; at(e); start(); });
