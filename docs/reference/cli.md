@@ -54,9 +54,9 @@ does.
   (`✓`), `error` (`✗`) or `waiting` (`!`), read from its screen the same way for
   every agent: after you send something, a screen that keeps changing means working, and common phrases
   tell approvals, questions and errors. It can be wrong. Done, error and waiting
-  ring the terminal's bell and play a system sound (`pw-play` or `paplay`,
-  `afplay` on macOS, PowerShell on Windows), except for the terminal you are
-  typing into while its window has the focus.
+  ring the terminal's bell and play a soft tone of ouija's own, a different one
+  for each (three notes rising, two falling, a double knock), except for the
+  terminal you are typing into while its window has the focus.
 - **Closing.** Projects, tabs and terminals each have a `×`. Closing one that
   still runs, or quitting while any does, asks first: `y` confirms, `Esc`
   cancels, and `←` / `→` then `Enter` choose a button (Cancel is the selected

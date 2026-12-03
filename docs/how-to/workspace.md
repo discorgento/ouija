@@ -142,9 +142,12 @@ most pressing first, and how many more there are. With motion turned off, a
 working agent shows a still `⠿`.
 
 When an agent is done, fails or starts waiting, ouija rings the terminal's bell
-and plays a sound of the system: with `pw-play` or `paplay` on Linux, `afplay` on
-macOS and PowerShell on Windows. It stays silent for the terminal you are typing
-into, unless your terminal reports that its window lost the focus.
+and plays a soft tone that ouija makes itself, through the audio of the system, so
+it is the same on Linux, macOS and Windows and needs no player or sound file. Each
+news has its own: three notes rising when an agent is done, two falling when it
+fails, and a double knock when it waits for you. Where there is no audio, the bell
+alone tells you. It stays silent for the terminal you are typing into, unless your
+terminal reports that its window lost the focus.
 
 What an agent tells you is kept until you go to it, and shows in two places.
 
