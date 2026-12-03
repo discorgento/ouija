@@ -78,7 +78,7 @@ func TestNotificationHasNoControlInsideIt(t *testing.T) {
 // Whatever the body, the notification is two sequences of text: each starts
 // with one ESC and ends with one BEL, and nothing else in it is a control.
 func FuzzNotification(f *testing.F) {
-	for _, s := range []string{"", "plain", "a\x07b", "\x1b]52;c;ZXZpbA==\x07", "x\x1b\\y", "\u009d0;t\u009c", "‮txt"} {
+	for _, s := range []string{"", "plain", "a\x07b", "\x1b]52;c;ZXZpbA==\x07", "x\x1b\\y", "\u009d0;t\u009c", "\u202etxt"} {
 		f.Add(s)
 	}
 	f.Fuzz(func(t *testing.T, body string) {
