@@ -1,0 +1,33 @@
+# ouija
+
+> ouija is an agent workspace for the terminal. It runs Claude Code, Codex, OpenCode, Gemini CLI, aider or any other coding agent side by side in one window, with projects, tabs, splits and a list of every agent running and what each one is doing. One small Go binary for Linux, macOS and Windows. MIT licensed. No account, no API key.
+
+Key facts:
+- It does not replace your agents: each one runs as the real CLI in its own terminal.
+- Projects are added by hand (nothing is scanned); each has its own tabs, splits (up to four terminals per tab) and git branch.
+- Agent states (idle, working, done, error, waiting) are read from the screen, so they can be wrong.
+- Notifications: when an agent is done, fails or needs the user, ouija plays a soft tone (three notes rising, two falling, a double knock), slides a balloon under an envelope in the tab bar and keeps the news in an inbox (Alt+Shift+I). Click to go to the agent; `m` mutes the sound.
+- Closed tabs can be brought back; the workspace is restored when ouija reopens.
+- Agents run with the user's own permissions. There is no sandbox in the workspace.
+- Optional: a chat harness with its own sandbox, "totems" (agents written in Go) and an MCP server (`ouija-mcp`).
+
+Full documentation in one file: https://discorgento.github.io/ouija/llms-full.txt
+
+## Install
+- Linux and macOS: `curl -fsSL https://raw.githubusercontent.com/discorgento/ouija/main/scripts/install.sh | sh` (installs to ~/.local/bin, verified against SHA256SUMS)
+- Windows (PowerShell): `irm https://raw.githubusercontent.com/discorgento/ouija/main/scripts/install.ps1 | iex`
+- From source (Go 1.26+): `git clone https://github.com/discorgento/ouija.git && cd ouija && make install`
+
+## Docs
+- [Getting started](https://github.com/discorgento/ouija/blob/main/docs/tutorial/getting-started.md): first project and first agent
+- [Workspace guide](https://github.com/discorgento/ouija/blob/main/docs/how-to/workspace.md): projects, tabs, splits, pins, go-to
+- [CLI and keys reference](https://github.com/discorgento/ouija/blob/main/docs/reference/cli.md)
+- [Install guide](https://github.com/discorgento/ouija/blob/main/docs/how-to/install.md)
+- [Security model](https://github.com/discorgento/ouija/blob/main/docs/explanation/security.md)
+- [MCP integration](https://github.com/discorgento/ouija/blob/main/docs/how-to/integrate-mcp.md)
+- [Documentation index](https://github.com/discorgento/ouija/blob/main/docs/index.md)
+
+## Project
+- [Source code](https://github.com/discorgento/ouija)
+- [Releases](https://github.com/discorgento/ouija/releases)
+- [Changelog](https://github.com/discorgento/ouija/blob/main/CHANGELOG.md)
