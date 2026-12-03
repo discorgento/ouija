@@ -46,9 +46,11 @@
 <script>try { var t = localStorage.getItem("ouija-theme"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}</script>
 <meta name="theme-color" content="#0b0b0e">
 <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
+<link rel="preload" as="image" href="assets/logo.svg" type="image/svg+xml" fetchpriority="high">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap"></noscript>
 <style>
 :root {
   --bg: #0b0b0e;
@@ -86,7 +88,7 @@ code, kbd { font-family: var(--mono); font-size: .88em; }
 .ic { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; flex: none; }
 
 /* nav */
-.nav { position: sticky; top: 0; z-index: 10; background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
+.nav { position: sticky; top: 0; z-index: 10; background: color-mix(in srgb, var(--bg) 96%, transparent); border-bottom: 1px solid var(--line); }
 .nav .wrap { display: flex; align-items: center; gap: 28px; height: 60px; }
         .brand { display: flex; align-items: center; gap: 10px; font: 600 18px var(--sans); text-decoration: none; letter-spacing: -.03em; }
 .brand img { width: 24px; height: 24px; }
@@ -368,13 +370,15 @@ footer a { color: var(--muted); }
 .chip { transition: transform .3s cubic-bezier(.34, 1.56, .64, 1), border-color .2s, color .2s; }
 .chip:hover { transform: translateY(-3px) rotate(-2deg); border-color: var(--accent); color: var(--accent); }
 .copy { transition: transform .2s, background .2s; } .copy:active { transform: scale(.92); }
+#alerts, #install, #keys, #limits, #harness, #faq { content-visibility: auto; contain-intrinsic-size: auto 760px; }
+.hero.off *, .hero.off *::before, .hero.off *::after { animation-play-state: paused !important; }
 @media (prefers-reduced-motion: no-preference) {
-  .js .rv { opacity: 0; transform: translateY(28px) scale(.98); filter: blur(6px);
-    transition: opacity .8s cubic-bezier(.2, .7, .2, 1) var(--d, 0s), transform .8s cubic-bezier(.2, .7, .2, 1) var(--d, 0s), filter .8s var(--d, 0s); }
-  .js .rv.in { opacity: 1; transform: none; filter: none; }
+  .js .rv { opacity: 0; transform: translateY(28px) scale(.98);
+    transition: opacity .8s cubic-bezier(.2, .7, .2, 1) var(--d, 0s), transform .8s cubic-bezier(.2, .7, .2, 1) var(--d, 0s); }
+  .js .rv.in { opacity: 1; transform: none; }
   .js .rv.in.tile:hover, .js .rv.in.key:hover { transform: translateY(-4px); transition-delay: 0s; }
   .js .intro { animation: intro .9s cubic-bezier(.2, .7, .2, 1) both; animation-delay: var(--d, 0s); }
-  @keyframes intro { from { opacity: 0; transform: translateY(22px); filter: blur(8px); } }
+  @keyframes intro { from { opacity: 0; transform: translateY(22px); } }
   .wm.draw .st { stroke-dasharray: 1; stroke-dashoffset: 1; animation: drawst .8s cubic-bezier(.5, 0, .2, 1) forwards; animation-delay: calc(var(--i) * .13s); }
   .wm.draw .dot { opacity: 0; transform-box: fill-box; transform-origin: center; animation: popdot .5s cubic-bezier(.34, 1.56, .64, 1) forwards; animation-delay: 1s; }
   .wm.draw.drawn .st { animation: none; stroke-dasharray: none; stroke-dashoffset: 0; }
@@ -512,8 +516,8 @@ footer a { color: var(--muted); }
 @keyframes twinkle { 0%, 100% { transform: scale(1) rotate(0); } 50% { transform: scale(1.18) rotate(14deg); filter: drop-shadow(0 0 12px rgba(255, 214, 120, 1)); } }
 .starcta .sn { padding: 3px 11px; border-radius: 999px; background: color-mix(in srgb, #e9c46a 22%, var(--surface)); color: var(--text); font: 700 13px var(--mono); }
 .starcta .sn::before { content: "★ "; color: #d69e22; }
-.starcta .shine { position: absolute; top: 0; bottom: 0; left: -40%; width: 30%; transform: skewX(-20deg); background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .35), transparent); animation: shine 4.5s ease-in-out infinite; pointer-events: none; }
-@keyframes shine { 0%, 55% { left: -40%; } 100% { left: 130%; } }
+.starcta .shine { position: absolute; top: 0; bottom: 0; left: 0; width: 30%; transform: translateX(-133%) skewX(-20deg); will-change: transform; background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .35), transparent); animation: shine 4.5s ease-in-out infinite; pointer-events: none; }
+@keyframes shine { 0%, 55% { transform: translateX(-133%) skewX(-20deg); } 100% { transform: translateX(433%) skewX(-20deg); } }
 @media (hover: hover) {
   .starcta:hover { transform: translateY(-3px) scale(1.03); box-shadow: 0 20px 50px -16px rgba(233, 196, 106, .95); }
   .starcta:hover .sico { animation: starspin .7s cubic-bezier(.34, 1.56, .64, 1) both; }
@@ -617,7 +621,7 @@ footer a { color: var(--muted); }
   html { scroll-padding-top: 12px; }
   .hero { padding-top: 28px !important; }
   .appbar { display: grid; grid-template-columns: repeat(6, 1fr); position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
-    background: color-mix(in srgb, var(--bg) 88%, transparent); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); border-top: 1px solid var(--line); }
+    background: color-mix(in srgb, var(--bg) 96%, transparent); border-top: 1px solid var(--line); }
   .appbar a { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-height: 48px; border-radius: 12px; color: var(--muted); font: 500 11px/1 var(--sans); text-decoration: none; transition: color .2s, background .2s; -webkit-tap-highlight-color: transparent; }
   .appbar a .ic { width: 22px; height: 22px; }
   .appbar .abtn { position: static; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; width: auto; height: auto; min-height: 48px; padding: 0; border: 0; border-radius: 12px; background: none; color: var(--muted); font: 500 11px/1 var(--sans); cursor: pointer; -webkit-tap-highlight-color: transparent; }
@@ -779,7 +783,7 @@ footer a { color: var(--muted); }
   </div>
   <div class="hero-grid">
     <div class="board" aria-hidden="true">
-      <div class="ghost"><div class="glow"></div><div class="pw"><img class="planchette" src="assets/logo.svg" alt="" width="220" height="220"></div><div class="shade"></div></div>
+      <div class="ghost"><div class="glow"></div><div class="pw"><img class="planchette" src="assets/logo.svg" alt="" width="220" height="220" fetchpriority="high" decoding="async"></div><div class="shade"></div></div>
       <div class="yn"><span>YES</span><span>NO</span></div>
       <p class="letters">A B C D E F G H I J K L M<br>N O P Q R S T U V W X Y Z</p>
     </div>
@@ -874,7 +878,7 @@ footer a { color: var(--muted); }
           <span class="state waiting"><i>!</i>waiting</span>
         </div>
       </div>
-      <div class="shot"><img src="assets/screens/workspace-split.png" width="1600" height="1108" alt="Two projects in the sidebar, claude and codex side by side in the first, and the three running agents listed by project, with what each is doing" loading="lazy"></div>
+      <div class="shot"><picture><source type="image/avif" srcset="assets/screens/workspace-split.avif"><img src="assets/screens/workspace-split.png" width="1600" height="1108" alt="Two projects in the sidebar, claude and codex side by side in the first, and the three running agents listed by project, with what each is doing" loading="lazy" decoding="async"></picture></div>
     </div>
 
     <div class="row flip">
@@ -882,7 +886,7 @@ footer a { color: var(--muted); }
         <h3>Nothing closes by surprise.</h3>
         <p>Closing anything that still runs asks first, and your files are never touched. Closed a tab by mistake? <code>T</code> brings it back.</p>
       </div>
-      <div class="shot"><img src="assets/screens/workspace-delete.png" width="1600" height="1108" alt="The question asked before deleting a project: how many terminals end, and that files are not touched" loading="lazy"></div>
+      <div class="shot"><picture><source type="image/avif" srcset="assets/screens/workspace-delete.avif"><img src="assets/screens/workspace-delete.png" width="1600" height="1108" alt="The question asked before deleting a project: how many terminals end, and that files are not touched" loading="lazy" decoding="async"></picture></div>
     </div>
   </div>
 </section>
@@ -1027,7 +1031,7 @@ footer a { color: var(--muted); }
       <p class="sub">The workspace needs none of this.</p>
     </div>
     <div class="two">
-      <div class="shot"><img src="assets/screens/chat-conversation.png" width="1600" height="1108" alt="A reply of ouija's chat with its tools, a failed test's output and the diff it applied" loading="lazy"></div>
+      <div class="shot"><picture><source type="image/avif" srcset="assets/screens/chat-conversation.avif"><img src="assets/screens/chat-conversation.png" width="1600" height="1108" alt="A reply of ouija's chat with its tools, a failed test's output and the diff it applied" loading="lazy" decoding="async"></picture></div>
       <div class="pts">
         <div class="pt"><svg class="ic"><use href="#i-chat"/></svg><div><b>Chat</b><span>Tools, diffs and approvals in the terminal.</span></div></div>
         <div class="pt"><svg class="ic"><use href="#i-shield"/></svg><div><b>Sandboxed</b><span>No network and no reads outside the project.</span></div></div>
@@ -1239,7 +1243,7 @@ footer a { color: var(--muted); }
   if (still) still_state(); else {
     reset();
     // the braille spinner, as in the real thing
-    setInterval(function () { fi = (fi + 1) % frames.length; if (Object.keys(ag).some(function (k) { return ag[k] === 'working'; })) render(); }, 90);
+    setInterval(function () { fi = (fi + 1) % frames.length; if (running && Object.keys(ag).some(function (k) { return ag[k] === 'working'; })) render(); }, 90);
     // play while it is on screen, pause when it is not
     if ('IntersectionObserver' in window) {
       new IntersectionObserver(function (es) {
@@ -1452,8 +1456,12 @@ footer a { color: var(--muted); }
   // ── motion ──
   (function () {
     var bar = $('progress');
-    function prog() { var h = document.documentElement.scrollHeight - innerHeight; bar.style.transform = 'scaleX(' + (h > 0 ? Math.min(1, scrollY / h) : 0) + ')'; }
-    addEventListener('scroll', prog, { passive: true }); prog();
+    var h = 0;
+    function measure() { h = document.documentElement.scrollHeight - innerHeight; prog(); }
+    function prog() { bar.style.transform = 'scaleX(' + (h > 0 ? Math.min(1, scrollY / h) : 0) + ')'; }
+    addEventListener('scroll', prog, { passive: true }); addEventListener('resize', measure); addEventListener('load', measure);
+    if ('ResizeObserver' in window) new ResizeObserver(measure).observe(document.body);
+    measure();
 
     // spotlight follows the cursor inside each card
     document.querySelectorAll('.tile, .key').forEach(function (c) {
@@ -1503,6 +1511,9 @@ footer a { color: var(--muted); }
       es.forEach(function (en) { if (en.isIntersecting) { en.target.classList.add('in'); io.unobserve(en.target); } });
     }, { threshold: .12, rootMargin: '0px 0px -6% 0px' });
     document.querySelectorAll('.rv').forEach(function (el) { io.observe(el); });
+
+    // the hero's loops rest while it is off screen
+    if ('IntersectionObserver' in window) new IntersectionObserver(function (es) { $('hero').classList.toggle('off', !es[0].isIntersecting); }).observe($('hero'));
 
     // the logo leans toward the cursor, a little
     var g = document.querySelector('.ghost'), hero = $('hero');
