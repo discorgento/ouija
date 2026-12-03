@@ -28,9 +28,22 @@ jobs:
       - name: Assemble the site
         run: |
           mkdir -p _site/assets/screens
-          cp site/index.html site/404.html site/robots.txt site/sitemap.xml _site/
+          cp site/index.html site/404.html site/robots.txt site/sitemap.xml site/llms.txt _site/
           cp assets/logo.svg assets/workspace.gif assets/demo.gif assets/install.gif assets/social.png _site/assets/
-          cp assets/screens/*.png _site/assets/screens/
+          cp assets/screens/*.png assets/screens/*.avif _site/assets/screens/
+          mkdir -p _site/assets/sounds
+          cp assets/sounds/*.mp3 _site/assets/sounds/
+          # the date of the sitemap is the date of the build
+          sed -i "s|<lastmod>[^<]*</lastmod>|<lastmod>$(date -u +%F)</lastmod>|g" _site/sitemap.xml
+          # every page of the docs in one file, for the assistants that read the site
+          {
+            echo "# ouija documentation"
+            echo
+            for f in docs/index.md docs/tutorial/*.md docs/how-to/*.md docs/reference/*.md docs/explanation/*.md; do
+              echo "<!-- source: https://github.com/discorgento/ouija/blob/main/$f -->"
+              cat "$f"; echo; echo
+            done
+          } > _site/llms-full.txt
           touch _site/.nojekyll
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
