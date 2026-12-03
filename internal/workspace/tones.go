@@ -12,46 +12,58 @@ import (
 
 // The news is told with tones that ouija makes itself, through the audio of the
 // system: the same on every system, with no file to ship and no cgo.
+//
+// They are soft on purpose: they come while the user is on something else, and
+// must not startle. A triangle wave is round where a square one buzzes, each tone
+// fades in and dies away, and the pitches stay low.
 const (
 	toneRate   = 44100
-	toneVolume = 0.3 // a square wave carries more than a sine at the same level
+	toneVolume = 0.5
+	toneFade   = 8 * toneRate / 1000 // samples to fade in and out, so it does not click
+	toneDecay  = 1.5                 // how much a tone dies away along its length
 )
 
-// beep is one tone of a sound: its pitch in hertz at the start and at the end,
-// which slides between them, and how long it lasts. A pitch of zero is a rest.
+// beep is one tone of a sound: its pitch in hertz, which is zero for a rest, and
+// how long it lasts.
 type beep struct {
-	from, to float64
-	ms       int
+	hz float64
+	ms int
 }
 
-// tonesOf is the sound of some news, in the manner of an arcade game: a coin for
-// what is done, a game over for what failed and a siren for what needs the user.
+// tonesOf is the sound of some news: three notes rising for what is done, two
+// falling for what failed, and a double knock on one note for what needs the
+// user, which has no tune so that it is not taken for the others.
 func tonesOf(news state) []beep {
 	switch news {
 	case stateDone:
-		return []beep{{988, 988, 70}, {1319, 1319, 300}}
+		return []beep{{392, 80}, {494, 80}, {659, 200}}
 	case stateFailed:
-		return []beep{{392, 392, 150}, {330, 330, 150}, {262, 262, 150}, {196, 98, 450}}
+		return []beep{{392, 120}, {294, 300}}
 	}
-	return []beep{{880, 880, 70}, {660, 660, 70}, {880, 880, 70}, {660, 660, 70}, {880, 880, 70}, {660, 660, 70}}
+	return []beep{{523, 70}, {0, 70}, {523, 70}}
 }
 
-// pcm renders the tones as 16 bit stereo samples of a square wave, each tone with
-// a short fade at both ends so that it does not click.
+// triangle is a triangle wave at a phase of cycles.
+func triangle(phase float64) float64 {
+	p := phase - math.Floor(phase)
+	if p < 0.5 {
+		return 4*p - 1
+	}
+	return 3 - 4*p
+}
+
+// pcm renders the tones as 16 bit stereo samples.
 func pcm(tones []beep) []byte {
 	var buf bytes.Buffer
 	phase := 0.0
 	for _, b := range tones {
 		n := toneRate * b.ms / 1000
-		fade := min(toneRate/300, n/2)
+		fade := min(toneFade, n/2)
 		for i := range n {
 			v := 0.0
-			if b.from > 0 {
-				phase += (b.from + (b.to-b.from)*float64(i)/float64(n)) / toneRate
-				v = toneVolume
-				if phase-math.Floor(phase) >= 0.5 {
-					v = -v
-				}
+			if b.hz > 0 {
+				phase += b.hz / toneRate
+				v = triangle(phase) * toneVolume * math.Exp(-toneDecay*float64(i)/float64(n))
 				if i < fade {
 					v *= float64(i) / float64(fade)
 				} else if n-i < fade {
