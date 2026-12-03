@@ -41,15 +41,7 @@ const notifyAfter = 10 * time.Second
 // notifyCmd asks the terminal for a desktop notification: OSC 9 (iTerm2,
 // kitty, WezTerm, Windows Terminal) and OSC 777 (foot, GNOME's VTE). A
 // terminal that knows neither ignores both.
-func notifyCmd(body string) tea.Cmd {
-	body = strings.Map(func(r rune) rune { // no control bytes inside the OSC
-		if r < 0x20 || r == 0x7f {
-			return ' '
-		}
-		return r
-	}, termsafe.Clean(body))
-	return tea.Raw("\x1b]9;ouija: " + body + "\x07" + "\x1b]777;notify;ouija;" + body + "\x07")
-}
+func notifyCmd(body string) tea.Cmd { return tea.Raw(termsafe.Notification(body)) }
 
 // windowTitle says in the terminal tab what ouija is doing.
 func (m *model) windowTitle() string {

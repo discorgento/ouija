@@ -54,9 +54,9 @@ does.
   (`✓`), `error` (`✗`) or `waiting` (`!`), read from its screen the same way for
   every agent: after you send something, a screen that keeps changing means working, and common phrases
   tell approvals, questions and errors. It can be wrong. Done, error and waiting
-  ring the terminal's bell and play a system sound (`pw-play` or `paplay`,
-  `afplay` on macOS, PowerShell on Windows), except for the terminal you are
-  typing into while its window has the focus.
+  ring the terminal's bell and play a soft tone of ouija's own, a different one
+  for each (three notes rising, two falling, a double knock), except for the
+  terminal you are typing into while its window has the focus.
 - **Closing.** Projects, tabs and terminals each have a `×`. Closing one that
   still runs, or quitting while any does, asks first: `y` confirms, `Esc`
   cancels, and `←` / `→` then `Enter` choose a button (Cancel is the selected
@@ -83,6 +83,7 @@ followed and no agent is listed.
 | Both | `T` (menu) or `Alt+Shift+T` | | Bring back the tab closed last, with its agents in their conversations |
 | Menu | `C` | | Choose which of the closed tabs to bring back |
 | Both | `/` (menu) or `Alt+Shift+F` | | Go to a project or tab by name: type to filter, ↑ ↓ to move, enter to go |
+| Both | `f` or `Ctrl+F` (menu) or `Alt+Shift+S` | | Find text in the output of the terminal: type to filter its lines, ↑ ↓ to move, enter to scroll to the line. The last 10000 lines are kept |
 | Menu | `m` | | Mute or unmute the bell and the sound when an agent is done, fails or waits; also the `♪ on` / `♪ off` button in the AGENTS heading. Kept between runs |
 | Menu | `r` | | Rename the active tab |
 | Menu | `R` | | Rename the selected project |

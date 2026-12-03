@@ -105,6 +105,14 @@ tabs to bring back, or click the button for it on the tab bar.
 Press `/` in the menu, or `Alt+Shift+F` anywhere. Type to filter, move with `↑`
 and `↓`, and press `Enter` to go there.
 
+## Find text in the output
+
+Press `f` or `Ctrl+F` in the menu, or `Alt+Shift+S` anywhere. Type, and the box lists
+the lines of the terminal's output that have it, the newest first. Move with `↑` and
+`↓`, and press `Enter` to scroll the terminal to that line, which shows in the middle
+of its screen. A terminal remembers its last 10000 lines; a program that uses the
+whole screen, as Claude Code in fullscreen, keeps its own history, so search in it.
+
 ## Find your agents
 
 The lower half of the sidebar lists every terminal running a known agent, under
@@ -142,11 +150,44 @@ most pressing first, and how many more there are. With motion turned off, a
 working agent shows a still `⠿`.
 
 When an agent is done, fails or starts waiting, ouija rings the terminal's bell
-and plays a sound of the system: with `pw-play` or `paplay` on Linux, `afplay` on
-macOS and PowerShell on Windows. It stays silent for the terminal you are typing
-into, unless your terminal reports that its window lost the focus. Press `m` in
-the menu, or click `♪ on` in the AGENTS heading, to mute both; it then reads
-`♪ off`, in red, and the choice is kept for the next run.
+and plays a soft tone that ouija makes itself, through the audio of the system, so
+it is the same on Linux, macOS and Windows and needs no player or sound file. Each
+news has its own: three notes rising when an agent is done, two falling when it
+fails, and a double knock when it waits for you. Where there is no audio, the bell
+alone tells you. It stays silent for the terminal you are typing into, unless your
+terminal reports that its window lost the focus.
+
+What an agent tells you is kept until you go to it, and shows in two places.
+
+- **An envelope ✉** at the end of the tab bar, always there. It counts what you have
+  not opened and lights up when news comes in.
+- **A balloon under the envelope**, pointing to it, so it covers nothing of the
+  terminal you work in: `✓ claude is done` and `api — fix the login`. It slides in,
+  waits while the mouse is over it, and leaves by itself after eight seconds. Click
+  it to go to the agent, `+2 more` to open the list, `×` or right click to hide it.
+  The news stays in the list.
+- **The list, under the envelope, on the right.** Click the envelope, or press `i` in the
+  menu or `Alt+Shift+I` anywhere. It shows each agent that has not been opened, the
+  newest first, with its project, its task and how long ago. Click an entry to go
+  to its agent, which closes the list and clears the entry; its `×` or a right
+  click clears it without going. `clear all` (or `c`)
+  empties it. With the keyboard, `↑` `↓` (or `j` `k`) pick an entry, `Enter` goes
+  to it and `x` clears it; the wheel scrolls. `Esc`, `i`, the envelope or a click
+  away closes it, and so does a key of ouija itself, `Ctrl+Q` or an `Alt+Shift`
+  chord, which then does its part.
+
+An entry leaves the list on its own when the agent goes on or you go to it, and
+news from an agent takes the place of what it told before. Two projects with the
+same name are told apart as `api #1` and `api #2`. Both are ouija's own, so they
+work in every terminal; on a screen too small for the list, it does not open.
+
+A terminal also tells ouija when its window has the focus again, not what was
+clicked on. So when the window comes back within a minute of news that came while
+it was out of sight, ouija goes to the agent that sent it. Coming back later
+leaves you where you were.
+
+Press `m` in the menu, or click `♪ on` in the AGENTS heading, to mute the
+bell and the sound; it then reads `♪ off`, in red, and the choice is kept for the next run.
 
 The heading counts the agents that wait (`AGENTS · 1 waiting`). Press `a` in the
 menu, or `Alt+Shift+A` anywhere, to go to the one that needs you most: waiting

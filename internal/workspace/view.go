@@ -356,6 +356,9 @@ func (w *workspace) View() tea.View {
 		}
 		rows[y] = fit(rows[y]+right[y], w.width, 1)
 	}
+	w.overlayBell(rows)
+	w.overlayBanner(rows)
+	w.overlayInbox(rows)
 	switch {
 	case w.help:
 		w.overlayHelp(rows)
@@ -934,6 +937,9 @@ func (l tabLabel) width() int { return ansi.StringWidth(l.text) }
 func (w *workspace) tabLabels(p *project) []tabLabel {
 	bar := w.layout().tabs
 	x, end := bar.X+1, bar.X+bar.W-1
+	if bell := w.bellRect(); bell.W > 0 { // the split sits next to the bell, whatever it counts
+		end = bell.X
+	}
 	if w.collapsed {
 		x = bar.X + w.expanderWidth() + 1
 	}
@@ -1218,12 +1224,18 @@ func (w *workspace) pickLines(d *dialog, box Rect, room int) (lines []string) {
 				bar+strings.Repeat(" ", max(room+2-ansi.StringWidth(bar), 0))))
 		default:
 			c := p.shown[at]
-			lines = append(lines, "  "+ansi.Truncate(
-				paint(theme.Silver).Render(c.group)+paint(theme.Muted).Render(" › ")+paint(theme.Gray).Render(c.name),
-				room, "…"))
+			text := paint(theme.Silver).Render(c.group) + paint(theme.Muted).Render(" › ") + paint(theme.Gray).Render(c.name)
+			if c.plain {
+				text = paint(theme.Silver).Render(c.name)
+			}
+			lines = append(lines, "  "+ansi.Truncate(text, room, "…"))
 		}
 	}
-	return append(lines, "  "+paint(theme.Muted).Render("↑ ↓ choose · enter go · esc cancel"))
+	hint := p.hint
+	if hint == "" {
+		hint = "↑ ↓ choose · enter go · esc cancel"
+	}
+	return append(lines, "  "+paint(theme.Muted).Render(hint))
 }
 
 // shortcuts is the list the "?" key shows.
@@ -1239,6 +1251,7 @@ var shortcuts = [][2]string{
 	{"t", "new tab"},
 	{"T C", "bring back the closed tab (also alt+shift+t), or choose one"},
 	{"/", "go to a project or tab by name (also alt+shift+f)"},
+	{"f", "find text in the output (ctrl+f, or alt+shift+s anywhere)"},
 	{"s", "split the tab"},
 	{"z", "zoom a terminal (also alt+shift+z)"},
 	{"shift ↑↓", "move the project (K J, or drag)"},
@@ -1249,6 +1262,7 @@ var shortcuts = [][2]string{
 	{"r", "rename the tab (or right-click)"},
 	{"R", "rename the project (or right-click)"},
 	{"b", "hide or show the sidebar"},
+	{"i", "open what the agents told you (Alt+Shift+I anywhere)"},
 	{"m", "mute or unmute the bell and sound (or click ♪ on/off)"},
 	{"u", "restart into an update, or see why not"},
 	{"q", "quit"},

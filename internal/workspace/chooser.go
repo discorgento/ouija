@@ -18,9 +18,18 @@ const chooserRows = 8
 type choice struct {
 	group, name string // "project", "tab": the line reads group › name
 	do          func()
+	// hay is the text the filter looks in, in lower case, when it is not the
+	// line; plain says that the line is only name.
+	hay   string
+	plain bool
 }
 
-func (c choice) label() string { return c.group + " › " + c.name }
+func (c choice) label() string {
+	if c.plain {
+		return c.name
+	}
+	return c.group + " › " + c.name
+}
 
 // picker is the list of a chooser: the choices that match, the one marked, and
 // how many lines it shows.
@@ -30,6 +39,7 @@ type picker struct {
 	first int // the first one in sight
 	rows  int
 	none  string // what the list says when nothing matches
+	hint  string // the line under the list, or the usual one
 }
 
 // move marks another choice, wrapping around, keeping it in sight.
@@ -74,7 +84,14 @@ func (w *workspace) choose(title, action, none string, all []choice) tea.Cmd {
 		pick.shown, pick.at, pick.first = pick.shown[:0], 0, 0
 		query := strings.ToLower(strings.TrimSpace(input.Value()))
 		for _, c := range all {
-			if strings.Contains(strings.ToLower(c.label()), query) {
+			hay := c.hay
+			if hay == "" {
+				hay = strings.ToLower(c.label())
+			}
+			if strings.Contains(hay, query) {
+				if c.plain {
+					c.name = around(c.name, query)
+				}
 				pick.shown = append(pick.shown, c)
 			}
 		}

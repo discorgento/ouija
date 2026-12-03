@@ -1,0 +1,548 @@
+package workspace
+
+import (
+	"fmt"
+	"image/color"
+	"slices"
+	"strings"
+	"time"
+
+	tea "charm.land/bubbletea/v2"
+	"github.com/charmbracelet/x/ansi"
+
+	"github.com/discorgento/ouija/internal/theme"
+)
+
+// What agents tell the user is kept in an inbox until the user goes to them. A
+// bell at the end of the tab bar is always there and counts what is in it. News
+// that comes in rings the bell and shows for a while as a balloon under it, which
+// slides in, waits while the mouse is over it and leaves by itself, but stays in
+// the inbox. The inbox opens under the bell, from the keyboard or a click, and
+// lists all that has not been opened.
+const (
+	bannerFor    = 8 * time.Second       // how long the balloon stays
+	bannerStep   = 40 * time.Millisecond // a frame of its slide
+	bannerFrames = 8                     // how many frames the slide takes
+	balloonH     = 4                     // the frame and two lines
+	inboxWidth   = 48
+	inboxMin     = 34 // narrower than this, on a small screen, it does not open
+	inboxKept    = 30
+	noteRows     = 3 // lines of an entry of the inbox
+)
+
+// note is news from an agent that the user has not gone to.
+type note struct {
+	from     *terminal
+	news     state
+	headline string
+	project  string
+	task     string
+	at       time.Time
+}
+
+// noteMsg is a turn of the clock of the balloon.
+type noteMsg struct{}
+
+func noteTick(delay time.Duration) tea.Cmd {
+	return tea.Tick(delay, func(time.Time) tea.Msg { return noteMsg{} })
+}
+
+// addNote keeps news from the agent t and shows it in the balloon. News from an
+// agent takes the place of what was told of it before. It returns the command
+// that starts the clock, or nil when it already runs.
+func (w *workspace) addNote(t *terminal, news state, at time.Time) tea.Cmd {
+	project, headline, task := w.parts(t, news)
+	n := &note{from: t, news: news, headline: headline, project: project, task: task, at: at}
+	w.inbox = slices.DeleteFunc(w.inbox, func(o *note) bool { return o.from == t })
+	w.inbox = append(w.inbox, n)
+	if extra := len(w.inbox) - inboxKept; extra > 0 {
+		w.inbox = w.inbox[extra:]
+	}
+	if !w.inboxOpen {
+		w.banner, w.bannerLeft, w.bannerFrame = n, bannerFor, 0
+	}
+	if w.noting || w.banner == nil {
+		return nil
+	}
+	w.noting, w.noteDelay = true, bannerStep
+	return noteTick(bannerStep)
+}
+
+// dropStaleNotes takes away what is not news any more: the agent went on, the
+// user is at it, or it ended.
+func (w *workspace) dropStaleNotes() {
+	live := map[*terminal]bool{} // an agent whose terminal was closed is not there to go to
+	for _, a := range w.agents() {
+		live[a.project.tabs[a.tab].terms[a.term]] = true
+	}
+	w.inbox = slices.DeleteFunc(w.inbox, func(o *note) bool {
+		return !live[o.from] || !isAgent(o.from) || o.from.shown() != o.news || w.watching(o.from)
+	})
+	if w.banner != nil && !slices.Contains(w.inbox, w.banner) {
+		w.banner = nil
+	}
+	w.inboxTop = max(min(w.inboxTop, len(w.inbox)-1), 0)
+	w.inboxSel = max(min(w.inboxSel, len(w.inbox)-1), 0)
+}
+
+// stepNote moves the balloon one turn of the clock: it slides in, then runs out.
+// It returns the next turn, or nil once the balloon is gone.
+func (w *workspace) stepNote() tea.Cmd {
+	w.dropStaleNotes()
+	delay := time.Second
+	if w.banner != nil {
+		switch {
+		case w.bannerFrame < bannerFrames:
+			w.bannerFrame++
+			delay = bannerStep
+		case w.hovered(w.bannerAt().whole):
+			// Under the mouse it waits: there may be a click coming.
+		default:
+			w.bannerLeft -= w.noteDelay
+			if w.bannerLeft <= 0 {
+				w.banner = nil
+			}
+		}
+	}
+	if w.banner == nil {
+		w.noting = false
+		return nil
+	}
+	w.noteDelay = delay
+	return noteTick(delay)
+}
+
+// remove takes a note out of the inbox.
+func (w *workspace) remove(n *note) {
+	w.inbox = slices.DeleteFunc(w.inbox, func(o *note) bool { return o == n })
+	if w.banner == n {
+		w.banner = nil
+	}
+	w.inboxTop = max(min(w.inboxTop, len(w.inbox)-1), 0)
+}
+
+// openNote goes to the agent of a note, which clears it.
+func (w *workspace) openNote(n *note) {
+	w.goTo(n.from)
+	w.remove(n)
+}
+
+// ago says how long it has been, as short as it can.
+func ago(d time.Duration) string {
+	switch {
+	case d < time.Minute:
+		return "now"
+	case d < time.Hour:
+		return fmt.Sprintf("%dm", int(d.Minutes()))
+	case d < 24*time.Hour:
+		return fmt.Sprintf("%dh", int(d.Hours()))
+	}
+	return fmt.Sprintf("%dd", int(d.Hours()/24))
+}
+
+// glyph is the mark of news, in the color that says what it wants.
+func glyph(news state) string {
+	switch news {
+	case stateDone:
+		return paint(softGreen).Bold(true).Render("✓")
+	case stateFailed:
+		return paint(theme.Red).Bold(true).Render("✗")
+	}
+	return paint(theme.Amber).Bold(true).Render("!")
+}
+
+// accent is the color that says what news wants.
+func accent(news state) color.Color {
+	switch news {
+	case stateDone:
+		return softGreen
+	case stateFailed:
+		return theme.Red
+	}
+	return theme.Amber
+}
+
+// ── the bell ─────────────────────────────────────────────────────────
+
+// envelopeGap is what follows the envelope: many fonts draw it two cells wide
+// while the terminal counts one, and it needs the cell after it to spill over.
+const envelopeGap = "  "
+
+// bellLabel is the bell of the tab bar with what is in the inbox.
+func (w *workspace) bellLabel() string {
+	if n := len(w.inbox); n > 0 {
+		return fmt.Sprintf(" ✉%s%d ", envelopeGap, n)
+	}
+	return "✉" + envelopeGap[:1]
+}
+
+// bellRect is where the bell is: at the end of the tab bar, always. It is empty
+// when the screen is too narrow for it.
+func (w *workspace) bellRect() Rect {
+	t := w.layout().tabs
+	n := ansi.StringWidth(w.bellLabel())
+	if t.W < 40 {
+		return Rect{}
+	}
+	return Rect{t.X + t.W - 1 - n, t.Y, n, 1}
+}
+
+func (w *workspace) overlayBell(rows []string) {
+	b := w.bellRect()
+	if b.W == 0 {
+		return
+	}
+	style := paint(theme.Muted)
+	switch {
+	case len(w.inbox) > 0 && w.bannerFrame < bannerFrames && w.banner != nil && w.bannerFrame%2 == 1:
+		style = ink(theme.Surface, theme.Pink).Bold(true) // it rings
+	case len(w.inbox) > 0 && w.hovered(b):
+		style = ink(theme.Surface, theme.Pink).Bold(true)
+	case len(w.inbox) > 0:
+		style = ink(theme.Surface, theme.Amber).Bold(true)
+	case w.hovered(b) || w.inboxOpen:
+		style = paint(theme.Pink).Bold(true)
+	}
+	w.put(rows, b.Y, b.X, style.Render(w.bellLabel()))
+}
+
+// ── the balloon ──────────────────────────────────────────────────────
+
+// bar is the places of the balloon: all of it, the count of what else is in the
+// inbox, and the ×.
+type bar struct{ whole, more, cross Rect }
+
+func (w *workspace) bannerAt() (b bar) {
+	bell := w.bellRect()
+	a := w.layout()
+	width := min(44, max(w.width, 0)/2)
+	if w.banner == nil || w.dialog != nil || w.help || w.editing() || bell.W == 0 || width < 30 || a.status.Y-a.tabs.Y < balloonH+4 {
+		return b
+	}
+	behind := (bannerFrames - min(w.bannerFrame, bannerFrames)) * (width/bannerFrames + 1)
+	b.whole = Rect{bell.X + bell.W - width + behind, a.tabs.Y + 1, width, balloonH}
+	if b.whole.X >= max(w.width, 0) {
+		return bar{}
+	}
+	b.cross = headerButton(b.whole)
+	if n := len(w.inbox) - 1; n > 0 {
+		label := fmt.Sprintf(" +%d more ", n)
+		b.more = Rect{b.whole.X + b.whole.W - 1 - len(label), b.whole.Y + 2, len(label), 1}
+	}
+	return b
+}
+
+func (w *workspace) overlayBanner(rows []string) {
+	b := w.bannerAt()
+	if b.whole.W == 0 {
+		return
+	}
+	n, r := w.banner, b.whole
+	side := paint(accent(n.news)).Render("▎")
+	room := max(r.W-8-closeWidth, 0)
+	detail := strings.TrimSuffix(n.project+" — "+n.task, " — ")
+	w.overlay(rows, r, []string{
+		" " + side + " " + glyph(n.news) + " " + paint(theme.Bright).Bold(true).Render(ansi.Truncate(n.headline, room, "…")),
+		" " + side + "   " + paint(theme.Gray).Render(ansi.Truncate(detail, max(r.W-8-b.more.W, 0), "…")),
+	})
+	cross := paint(theme.Muted)
+	if w.hovered(b.cross) {
+		cross = paint(theme.Red).Bold(true)
+	}
+	w.put(rows, b.cross.Y, b.cross.X, cross.Render(" × "))
+	if b.more.W > 0 {
+		more := paint(theme.Muted)
+		if w.hovered(b.more) {
+			more = paint(theme.Pink).Bold(true)
+		}
+		w.put(rows, b.more.Y, b.more.X, more.Render(fmt.Sprintf(" +%d more ", len(w.inbox)-1)))
+	}
+	// A tail points to the bell, and the line along the bottom shortens with the
+	// time left.
+	bell := w.bellRect()
+	w.put(rows, r.Y, bell.X+bell.W/2, paint(theme.Lavender).Render("▲"))
+	inner := r.W - 2
+	left := min(max(int(int64(inner)*int64(w.bannerLeft)/int64(bannerFor)), 0), inner)
+	w.put(rows, r.Y+r.H-1, r.X+1,
+		paint(theme.Lavender).Render(strings.Repeat("━", left))+paint(theme.Muted).Render(strings.Repeat("─", inner-left)))
+}
+
+// put draws s over row y from column x.
+func (w *workspace) put(rows []string, y, x int, s string) {
+	if y >= 0 && y < len(rows) && x >= 0 {
+		after := ansi.TruncateLeft(rows[y], x+ansi.StringWidth(s), "")
+		rows[y] = fit(ansi.Truncate(rows[y], x, "")+ansi.ResetStyle+s+ansi.ResetStyle+after, w.width, 1)
+	}
+}
+
+// ── the inbox ────────────────────────────────────────────────────────
+
+// inboxRect is where the inbox opens: under the bell, at the right, down to the
+// status line. It is empty when the screen is too small.
+func (w *workspace) inboxRect() Rect {
+	a := w.layout()
+	width := min(inboxWidth, max(w.width, 0)/2)
+	y := a.tabs.Y + 1
+	if width < inboxMin || a.status.Y-y < 8 {
+		return Rect{}
+	}
+	return Rect{max(w.width, 0) - width - 1, y, width, a.status.Y - y}
+}
+
+// listed is the inbox from the newest.
+func (w *workspace) listed() []*note {
+	l := slices.Clone(w.inbox)
+	slices.Reverse(l)
+	return l
+}
+
+// entries are the notes in sight in the inbox, each with its place: under the
+// header and its rule, three lines each.
+func (w *workspace) entries() (list []*note, places []Rect) {
+	r := w.inboxRect()
+	if r.W == 0 {
+		return nil, nil
+	}
+	all := w.listed()
+	room := max((r.H-4)/noteRows, 0)
+	first := min(w.inboxTop, max(len(all)-1, 0))
+	for i, n := range all[first:min(first+room, len(all))] {
+		list = append(list, n)
+		places = append(places, Rect{r.X + 1, r.Y + 3 + i*noteRows, r.W - 2, noteRows})
+	}
+	return list, places
+}
+
+// inboxButtons are the × that closes the inbox and the button that clears it.
+func inboxButtons(r Rect) (shut, wipe Rect) {
+	shut = headerButton(r)
+	const label = " clear all "
+	return shut, Rect{shut.X - len(label), shut.Y, len(label), 1}
+}
+
+// entryCross is the × of an entry.
+func entryCross(at Rect) Rect { return Rect{at.X + at.W - closeWidth, at.Y, closeWidth, 1} }
+
+func (w *workspace) openInbox() {
+	if w.inboxRect().W == 0 {
+		w.note = "the screen is too small for the notifications"
+		return
+	}
+	w.inboxOpen, w.inboxTop, w.inboxSel, w.inboxKeyed, w.banner = true, 0, 0, false, nil
+}
+
+func (w *workspace) overlayInbox(rows []string) {
+	r := w.inboxRect()
+	if !w.inboxOpen || r.W == 0 {
+		return
+	}
+	title := " ✉" + envelopeGap + paint(theme.Bright).Bold(true).Render("Notifications")
+	if n := len(w.inbox); n > 0 {
+		title += " " + ink(theme.Surface, theme.Amber).Bold(true).Render(fmt.Sprintf(" %d ", n))
+	}
+	content := []string{title, " " + paint(theme.Muted).Render(strings.Repeat("─", r.W-4))}
+	list, places := w.entries()
+	room := max(r.W-8-closeWidth-5, 0)
+	for i, n := range list {
+		side := paint(accent(n.news)).Render("▎")
+		head := paint(theme.Bright).Bold(true)
+		picked := w.picked(i, places[i])
+		if picked {
+			head = paint(theme.Pink).Bold(true)
+		}
+		rows := []string{
+			" " + side + " " + glyph(n.news) + " " + head.Render(ansi.Truncate(n.headline, room, "…")),
+			" " + side + "   " + paint(theme.Gray).Render(ansi.Truncate(strings.TrimSuffix(n.project+" — "+n.task, " — "), max(r.W-8, 0), "…")),
+		}
+		content = append(content, append(rows, "")...)
+	}
+	if len(w.inbox) == 0 {
+		content = append(content, "", "   "+paint(theme.Muted).Render("You are all caught up."),
+			"   "+paint(theme.Muted).Render("Agents that need you show up here."))
+	}
+	for len(content) < r.H-2 {
+		content = append(content, "")
+	}
+	if hidden := len(w.inbox) - w.inboxTop - len(list); hidden > 0 {
+		content[r.H-3] = "   " + paint(theme.Muted).Render(fmt.Sprintf("↓ %d more · ↑↓ enter x", hidden))
+	}
+	w.overlay(rows, r, content[:r.H-2])
+	shut, wipe := inboxButtons(r)
+	cross, label := paint(theme.Muted), paint(theme.Gray)
+	if w.hovered(shut) {
+		cross = paint(theme.Red).Bold(true)
+	}
+	if w.hovered(wipe) {
+		label = paint(theme.Pink).Bold(true)
+	}
+	if len(w.inbox) > 0 {
+		w.put(rows, wipe.Y, wipe.X, label.Render(" clear all "))
+	}
+	w.put(rows, shut.Y, shut.X, cross.Render(" × "))
+	for i, n := range list {
+		x := entryCross(places[i])
+		c := paint(theme.Muted)
+		if w.hovered(x) {
+			c = paint(theme.Red).Bold(true)
+		}
+		age := paint(theme.Muted).Render(ago(time.Since(n.at)))
+		w.put(rows, x.Y, x.X-ansi.StringWidth(age)-1, age)
+		w.put(rows, x.Y, x.X, c.Render(" × "))
+	}
+}
+
+// ouijaKey reports whether k is a key of ouija itself, the ones that work from a
+// terminal too: Ctrl+Q and the Alt+Shift chords. The inbox does not hold on to
+// them, and closes to let them through. Alt+Shift+I is its own.
+func ouijaKey(k tea.KeyPressMsg) bool {
+	k.Mod &^= lockMods
+	s := k.Keystroke()
+	return s == "ctrl+q" || strings.HasPrefix(s, "alt+shift+") && s != "alt+shift+i"
+}
+
+// inboxKey takes the keys while the inbox is open.
+func (w *workspace) inboxKey(msg tea.KeyPressMsg) tea.Cmd {
+	all := w.listed()
+	switch msg.String() {
+	case "esc", "i", "q", "alt+shift+i":
+		w.inboxOpen = false
+	case "c":
+		w.inbox, w.banner, w.inboxTop, w.inboxSel = nil, nil, 0, 0
+	case "up", "k":
+		w.pick(w.inboxSel - 1)
+	case "down", "j":
+		w.pick(w.inboxSel + 1)
+	case "enter":
+		if w.inboxSel < len(all) {
+			w.inboxOpen = false
+			w.openNote(all[w.inboxSel])
+		}
+	case "x", "delete", "backspace":
+		if w.inboxSel < len(all) {
+			w.remove(all[w.inboxSel])
+			w.pick(w.inboxSel)
+		}
+	}
+	return nil
+}
+
+// picked reports whether the i-th entry in sight stands out: the mouse is on it,
+// or a key picked it.
+func (w *workspace) picked(i int, at Rect) bool {
+	return w.hovered(at) || w.inboxKeyed && w.inboxTop+i == w.inboxSel
+}
+
+// pick moves the entry the keys act on, and scrolls to keep it in sight.
+func (w *workspace) pick(to int) {
+	w.inboxKeyed = true
+	room := max((w.inboxRect().H-4)/noteRows, 1)
+	w.inboxSel = max(min(to, len(w.inbox)-1), 0)
+	w.inboxTop = max(min(w.inboxTop, w.inboxSel), w.inboxSel-room+1)
+	w.inboxTop = max(min(w.inboxTop, len(w.inbox)-1), 0)
+}
+
+// ── the mouse ────────────────────────────────────────────────────────
+
+// noticeMouse takes the mouse messages for the bell, the balloon and the inbox,
+// and reports whether the message was for them. The mouse is theirs only where
+// they are, and while the inbox is open, a click away from it closes it. The
+// release of a click they took is theirs; any other, such as the end of a drag
+// that began in a terminal, goes on to where the drag is.
+func (w *workspace) noticeMouse(msg tea.MouseMsg) bool {
+	if _, release := msg.(tea.MouseReleaseMsg); release {
+		held := w.noticeHeld
+		w.noticeHeld = false
+		return held
+	}
+	took := w.noticeClick(msg)
+	if _, click := msg.(tea.MouseClickMsg); click && took {
+		w.noticeHeld = true
+	}
+	return took
+}
+
+func (w *workspace) noticeClick(msg tea.MouseMsg) bool {
+	m := msg.Mouse()
+	_, click := msg.(tea.MouseClickMsg)
+	_, wheel := msg.(tea.MouseWheelMsg)
+	if bell := w.bellRect(); click && m.Button == tea.MouseLeft && bell.has(m.X, m.Y) {
+		if w.inboxOpen {
+			w.inboxOpen = false
+		} else {
+			w.openInbox()
+		}
+		return true
+	}
+	if w.inboxOpen {
+		r := w.inboxRect()
+		switch {
+		case r.W == 0:
+			w.inboxOpen = false
+			return false
+		case wheel && r.has(m.X, m.Y):
+			if m.Button == tea.MouseWheelUp {
+				w.inboxTop = max(w.inboxTop-1, 0)
+			} else {
+				w.inboxTop = max(min(w.inboxTop+1, len(w.inbox)-1), 0)
+			}
+			return true
+		case !click:
+			return false
+		case !r.has(m.X, m.Y):
+			w.inboxOpen = false
+			return true
+		}
+		shut, wipe := inboxButtons(r)
+		if m.Button == tea.MouseLeft && shut.has(m.X, m.Y) {
+			w.inboxOpen = false
+		} else if m.Button == tea.MouseLeft && wipe.has(m.X, m.Y) && len(w.inbox) > 0 {
+			w.inbox, w.banner, w.inboxTop = nil, nil, 0
+		}
+		list, places := w.entries()
+		for i, at := range places {
+			if !at.has(m.X, m.Y) {
+				continue
+			}
+			switch {
+			case m.Button == tea.MouseRight || m.Button == tea.MouseLeft && entryCross(at).has(m.X, m.Y):
+				w.remove(list[i])
+			case m.Button == tea.MouseLeft:
+				w.inboxOpen = false
+				w.openNote(list[i])
+			}
+		}
+		return true
+	}
+	b := w.bannerAt()
+	if !click || b.whole.W == 0 || w.bannerFrame < bannerFrames || !b.whole.has(m.X, m.Y) {
+		return false
+	}
+	switch {
+	case m.Button == tea.MouseRight || m.Button == tea.MouseLeft && b.cross.has(m.X, m.Y):
+		w.banner = nil
+	case m.Button == tea.MouseLeft && b.more.W > 0 && b.more.has(m.X, m.Y):
+		w.openInbox()
+	case m.Button == tea.MouseLeft:
+		w.openNote(w.banner)
+	}
+	return true
+}
+
+// noticeHand reports whether the cell at x, y is clicked on in the bell, the
+// balloon or the inbox.
+func (w *workspace) noticeHand(x, y int) bool {
+	if w.bellRect().has(x, y) {
+		return true
+	}
+	if w.inboxOpen {
+		r := w.inboxRect()
+		shut, wipe := inboxButtons(r)
+		if shut.has(x, y) || len(w.inbox) > 0 && wipe.has(x, y) {
+			return true
+		}
+		_, places := w.entries()
+		return slices.ContainsFunc(places, func(at Rect) bool { return at.has(x, y) })
+	}
+	b := w.bannerAt()
+	return b.whole.W > 0 && w.bannerFrame >= bannerFrames && b.whole.has(x, y)
+}

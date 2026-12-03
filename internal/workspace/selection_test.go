@@ -308,3 +308,30 @@ func TestDragScrollsThroughTheHistory(t *testing.T) {
 		t.Error("the selection is still held")
 	}
 }
+
+// A selection keeps the text it took, by the place of each line among all those
+// written, so that when the history is full and its oldest lines leave while the
+// user selects, what was marked is still what is copied.
+func TestSelectionHoldsWhenTheHistoryOverflows(t *testing.T) {
+	p := startPane(t, "sleep", "30")
+	p.keep, p.slack = 50, 20
+	feed(p, 1, 100)
+	p.Roll(10)
+	screen := Rect{W: 80, H: 24}
+	s := startSelection(&terminal{pane: p}, screen, 0, 0)
+	s.to = cell{9, 3}
+	want := s.text()
+
+	feed(p, 101, 40) // the history is full and its oldest lines are going
+	p.Roll(3)
+	s.view = p.Top()
+	s.grab()
+	for y, row := range s.doc {
+		if !strings.HasPrefix(row, fmt.Sprintf("line %d.", y+1)) {
+			t.Fatalf("place %d holds %q", y, strings.TrimSpace(row))
+		}
+	}
+	if got := s.text(); got != want {
+		t.Errorf("the selection changed:\n%q\nwas\n%q", got, want)
+	}
+}

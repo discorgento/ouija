@@ -9,6 +9,21 @@ import (
 	"unicode/utf8"
 )
 
+// Notification is the sequence that asks the terminal for a desktop
+// notification: OSC 9 (iTerm2, kitty, WezTerm, Ghostty, Windows Terminal) and
+// OSC 777 (foot, GNOME's VTE). A terminal that knows neither ignores both. The
+// body is cleaned and has no control byte left, which could end the sequence
+// early and let the rest act as a command.
+func Notification(body string) string {
+	body = strings.Map(func(r rune) rune {
+		if r < 0x20 || r == 0x7f {
+			return ' '
+		}
+		return r
+	}, Clean(body))
+	return "\x1b]9;ouija: " + body + "\x07" + "\x1b]777;notify;ouija;" + body + "\x07"
+}
+
 // Clean drops the control characters a terminal acts on — ESC and the other
 // C0 controls, DEL, the C1 range — keeping newline and tab. Text from a
 // repository or a model could otherwise set the clipboard (OSC 52), erase or
