@@ -20,6 +20,9 @@ func (w *workspace) onIcon(x, y int) bool {
 	if w.dialog != nil { // under a dialog, nothing is clicked on but its own
 		return w.onDialogButton(x, y)
 	}
+	if w.noticeHand(x, y) {
+		return true
+	}
 	a := w.layout()
 	switch p := w.selected(); {
 	case a.side.has(x, y):

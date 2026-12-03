@@ -356,6 +356,9 @@ func (w *workspace) View() tea.View {
 		}
 		rows[y] = fit(rows[y]+right[y], w.width, 1)
 	}
+	w.overlayBell(rows)
+	w.overlayBanner(rows)
+	w.overlayInbox(rows)
 	switch {
 	case w.help:
 		w.overlayHelp(rows)
@@ -934,6 +937,9 @@ func (l tabLabel) width() int { return ansi.StringWidth(l.text) }
 func (w *workspace) tabLabels(p *project) []tabLabel {
 	bar := w.layout().tabs
 	x, end := bar.X+1, bar.X+bar.W-1
+	if bell := w.bellRect(); bell.W > 0 { // the split sits next to the bell, whatever it counts
+		end = bell.X
+	}
 	if w.collapsed {
 		x = bar.X + w.expanderWidth() + 1
 	}
@@ -1249,6 +1255,7 @@ var shortcuts = [][2]string{
 	{"r", "rename the tab (or right-click)"},
 	{"R", "rename the project (or right-click)"},
 	{"b", "hide or show the sidebar"},
+	{"i", "open what the agents told you (Alt+Shift+I anywhere)"},
 	{"m", "mute or unmute the bell and sound (or click ♪ on/off)"},
 	{"u", "restart into an update, or see why not"},
 	{"q", "quit"},

@@ -208,22 +208,34 @@ type workspace struct {
 	passing       *passing // a drag that a program has, until the button is let go
 	note          string   // what was just done, on the status line until the next key or click
 	// clipboard writes to the system's clipboard; nil leaves it to the terminal.
-	clipboard func(string) error
-	copies    bool    // the terminal is known to take what is copied through it
-	typing    bool    // keys go to the focused terminal of the selected project
-	collapsed bool    // the sidebar is hidden
-	muted     bool    // no bell or sound when an agent has news
-	dialog    *dialog // the question that waits for an answer, if any
-	help      bool    // the list of keys is shown
-	mouseAt   Rect    // the cell the mouse is over; empty until it moves
-	rounded   bool    // the terminal draws the round ends of the pills
-	shape     string  // the shape of the mouse pointer asked of the terminal; "" is its own
-	moving    bool    // the welcome is animating
-	tick      int     // how far the animation went
-	run       int     // which run of the animation this is
-	reading   bool    // the agents' screens are being read, one read after another
-	blurred   bool    // the terminal said its window lost the focus
-	spin      int     // how far the spinner of the working agents went
+	clipboard   func(string) error
+	copies      bool          // the terminal is known to take what is copied through it
+	typing      bool          // keys go to the focused terminal of the selected project
+	collapsed   bool          // the sidebar is hidden
+	muted       bool          // no bell or sound when an agent has news
+	dialog      *dialog       // the question that waits for an answer, if any
+	help        bool          // the list of keys is shown
+	mouseAt     Rect          // the cell the mouse is over; empty until it moves
+	rounded     bool          // the terminal draws the round ends of the pills
+	shape       string        // the shape of the mouse pointer asked of the terminal; "" is its own
+	moving      bool          // the welcome is animating
+	tick        int           // how far the animation went
+	run         int           // which run of the animation this is
+	reading     bool          // the agents' screens are being read, one read after another
+	blurred     bool          // the terminal said its window lost the focus
+	noticed     notice        // the last news told to a window out of sight, to go back to
+	inbox       []*note       // what the agents told and the user has not gone to; the oldest first
+	inboxOpen   bool          // the list is open on the right
+	noticeHeld  bool          // the button pressed over the bell, balloon or inbox is still down
+	inboxKeyed  bool          // a key picked an entry, so it shows
+	inboxSel    int           // the entry the keys act on, from the newest
+	inboxTop    int           // the first entry in sight of the open list, from the newest
+	banner      *note         // the news in the bar over the status line
+	bannerLeft  time.Duration // before the bar leaves
+	bannerFrame int           // of its slide in
+	noting      bool          // the clock of the bar runs
+	noteDelay   time.Duration // how long the turn of the clock that runs lasts
+	spin        int           // how far the spinner of the working agents went
 
 	statePath string // where the workspace is saved; "" saves nothing
 	saved     []byte // what the file holds
@@ -681,18 +693,24 @@ func nextRead() tea.Cmd {
 
 // readStates takes note of what each agent is doing, in sight or not, and
 // returns the most pressing news of those the user is not watching; see observe.
-func (w *workspace) readStates(now time.Time) (news state) {
+func (w *workspace) readStates(now time.Time) state {
+	news, _ := w.readNews(now)
+	return news
+}
+
+// readNews is readStates, with the agent that the news is from.
+func (w *workspace) readNews(now time.Time) (news state, from *terminal) {
 	w.locate()
 	for _, t := range w.terms() {
 		if p, ok := t.pane.(screenPane); ok && isAgent(t) {
-			if told := t.observe(t.see(p.Screen()), now); !w.watching(t) {
-				news = max(news, told)
+			if told := t.observe(t.see(p.Screen()), now); !w.watching(t) && told > news {
+				news, from = told, t
 			}
 		} else {
 			t.forget()
 		}
 	}
-	return news
+	return news, from
 }
 
 // show goes to an agent's terminal.
@@ -825,6 +843,7 @@ func (w *workspace) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 	case tea.FocusMsg:
 		w.blurred = false
+		w.goToNotice(time.Now())
 	case tea.BlurMsg:
 		w.blurred = true
 	case redrawMsg:
@@ -832,10 +851,20 @@ func (w *workspace) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return w, w.waitForChange()
 	case edgeMsg:
 		return w, w.roll(msg.s)
+	case noteMsg:
+		return w, w.stepNote()
 	case statusMsg:
 		var sound tea.Cmd
-		if news := w.readStates(msg.at); news != stateRunning && !w.muted {
-			sound = notify(news)
+		news, from := w.readNews(msg.at)
+		w.dropStaleNotes()
+		if news != stateRunning && from != nil {
+			sound = w.addNote(from, news, msg.at)
+			if w.blurred {
+				w.noticed = notice{from, msg.at}
+			}
+		}
+		if news != stateRunning && !w.muted {
+			sound = tea.Batch(sound, notify(news))
 		}
 		w.spin++
 		w.typeQueued(msg.at)
@@ -872,6 +901,10 @@ func (w *workspace) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			w.help = false
 		case w.dialog != nil:
 			return w, w.dialogKey(msg)
+		case w.inboxOpen:
+			return w, w.inboxKey(msg)
+		case isKey(msg, "alt+shift+i"):
+			w.openInbox()
 		case isKey(msg, "alt+shift+f"):
 			return w, w.askSwitch()
 		case w.jump(msg):
@@ -992,6 +1025,8 @@ func (w *workspace) menuKey(key string) tea.Cmd {
 		w.cursor = min(w.cursor+1, len(w.projects))
 	case "n":
 		w.newProject()
+	case "i":
+		w.openInbox()
 	case "T":
 		w.reopenClosed()
 	case "C":
@@ -1088,6 +1123,9 @@ func (w *workspace) mouse(msg tea.MouseMsg) tea.Cmd {
 		if click {
 			w.help = false
 		}
+		return nil
+	}
+	if w.dialog == nil && w.noticeMouse(msg) {
 		return nil
 	}
 	if w.dialog != nil {
