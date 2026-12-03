@@ -1,26 +1,9 @@
 package workspace
 
 import (
-	"slices"
-	"strings"
 	"testing"
 	"time"
 )
-
-func TestEachSystemHasItsSounds(t *testing.T) {
-	for system, player := range map[string]string{"linux": "pw-play", "darwin": "afplay", "windows": "powershell"} {
-		done, needed := soundCommands(system, stateDone), soundCommands(system, stateWaiting)
-		if done[0][0] != player || needed[0][0] != player {
-			t.Errorf("%s: %q, %q", system, done, needed)
-		}
-		if slices.Equal(done[0], needed[0]) {
-			t.Errorf("%s: the same sound for both", system)
-		}
-		if got := strings.Join(soundCommands(system, stateFailed)[0], " "); got != strings.Join(needed[0], " ") {
-			t.Errorf("%s: a failure plays %q", system, got)
-		}
-	}
-}
 
 // A notice names the project, the agent and what it wants.
 func TestPartsNameTheAgentAndWhatItWants(t *testing.T) {
@@ -84,5 +67,20 @@ func TestComingBackGoesToTheAgentOfTheNotice(t *testing.T) {
 	w.goToNotice(at.Add(noticeFor + time.Second)) // too late
 	if w.selected() != w.projects[0] {
 		t.Error("it went long after the notice")
+	}
+}
+
+// Each kind of news has tones of its own, and they render as whole stereo samples.
+func TestTonesDifferByNews(t *testing.T) {
+	seen := map[string]state{}
+	for _, news := range []state{stateDone, stateFailed, stateWaiting} {
+		b := pcm(tonesOf(news))
+		if len(b) == 0 || len(b)%4 != 0 {
+			t.Fatalf("%v: %d bytes is not whole samples", news, len(b))
+		}
+		if other, ok := seen[string(b)]; ok {
+			t.Errorf("%v sounds like %v", news, other)
+		}
+		seen[string(b)] = news
 	}
 }
