@@ -19,7 +19,7 @@
 package version
 
 // Version is the ouija release version. Overridable with `-ldflags -X`.
-var Version = "0.14.0" // x-release-please-version
+var Version = "0.15.0" // x-release-please-version
 
 // Release is "true" in the binaries a release publishes (`make dist` sets it
 // with `-ldflags -X`), the only ones that update themselves. The version alone
