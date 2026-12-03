@@ -113,5 +113,4 @@ func playTones(news state) {
 	for p.IsPlaying() && time.Now().Before(deadline) {
 		time.Sleep(10 * time.Millisecond)
 	}
-	_ = p.Close()
 }
