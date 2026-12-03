@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.15.0](https://github.com/discorgento/ouija/compare/v0.14.0...v0.15.0) (2026-12-03)
+
+
+### Features
+
+* **workspace:** name agents by their tab in the notices and the sidebar ([#70](https://github.com/discorgento/ouija/issues/70)) ([e13b37e](https://github.com/discorgento/ouija/commit/e13b37eabdc54c9db252477bd056e194013e2234))
+
+
+### Documentation
+
+* **site:** rework the landing page for phones, add the notifications, SEO and performance ([#68](https://github.com/discorgento/ouija/issues/68)) ([6f15468](https://github.com/discorgento/ouija/commit/6f154680b3e767ea67252a1ce191fd5a5bc0e04f))
+
 ## [0.14.0](https://github.com/discorgento/ouija/compare/v0.13.1...v0.14.0) (2026-12-03)
 
 
