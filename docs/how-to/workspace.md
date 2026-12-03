@@ -173,7 +173,8 @@ What an agent tells you is kept until you go to it, and shows in two places.
   click clears it without going. `clear all` (or `c`)
   empties it. With the keyboard, `↑` `↓` (or `j` `k`) pick an entry, `Enter` goes
   to it and `x` clears it; the wheel scrolls. `Esc`, `i`, the envelope or a click
-  away closes it.
+  away closes it, and so does a key of ouija itself, `Ctrl+Q` or an `Alt+Shift`
+  chord, which then does its part.
 
 An entry leaves the list on its own when the agent goes on or you go to it, and
 news from an agent takes the place of what it told before. Two projects with the
