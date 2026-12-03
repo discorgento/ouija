@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.14.0](https://github.com/discorgento/ouija/compare/v0.13.1...v0.14.0) (2026-12-03)
+
+
+### Features
+
+* **workspace:** polish the notifications and the terminal history ([#66](https://github.com/discorgento/ouija/issues/66)) ([91a8693](https://github.com/discorgento/ouija/commit/91a8693c78c6d739742c874595ffbe7e24f517e2))
+
 ## [0.13.1](https://github.com/discorgento/ouija/compare/v0.13.0...v0.13.1) (2026-12-02)
 
 
