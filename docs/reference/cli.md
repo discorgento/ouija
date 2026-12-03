@@ -83,6 +83,7 @@ followed and no agent is listed.
 | Both | `T` (menu) or `Alt+Shift+T` | | Bring back the tab closed last, with its agents in their conversations |
 | Menu | `C` | | Choose which of the closed tabs to bring back |
 | Both | `/` (menu) or `Alt+Shift+F` | | Go to a project or tab by name: type to filter, ↑ ↓ to move, enter to go |
+| Both | `f` or `Ctrl+F` (menu) or `Alt+Shift+S` | | Find text in the output of the terminal: type to filter its lines, ↑ ↓ to move, enter to scroll to the line. The last 10000 lines are kept |
 | Menu | `m` | | Mute or unmute the bell and the sound when an agent is done, fails or waits; also the `♪ on` / `♪ off` button in the AGENTS heading. Kept between runs |
 | Menu | `r` | | Rename the active tab |
 | Menu | `R` | | Rename the selected project |

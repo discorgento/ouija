@@ -1224,12 +1224,18 @@ func (w *workspace) pickLines(d *dialog, box Rect, room int) (lines []string) {
 				bar+strings.Repeat(" ", max(room+2-ansi.StringWidth(bar), 0))))
 		default:
 			c := p.shown[at]
-			lines = append(lines, "  "+ansi.Truncate(
-				paint(theme.Silver).Render(c.group)+paint(theme.Muted).Render(" › ")+paint(theme.Gray).Render(c.name),
-				room, "…"))
+			text := paint(theme.Silver).Render(c.group) + paint(theme.Muted).Render(" › ") + paint(theme.Gray).Render(c.name)
+			if c.plain {
+				text = paint(theme.Silver).Render(c.name)
+			}
+			lines = append(lines, "  "+ansi.Truncate(text, room, "…"))
 		}
 	}
-	return append(lines, "  "+paint(theme.Muted).Render("↑ ↓ choose · enter go · esc cancel"))
+	hint := p.hint
+	if hint == "" {
+		hint = "↑ ↓ choose · enter go · esc cancel"
+	}
+	return append(lines, "  "+paint(theme.Muted).Render(hint))
 }
 
 // shortcuts is the list the "?" key shows.
@@ -1245,6 +1251,7 @@ var shortcuts = [][2]string{
 	{"t", "new tab"},
 	{"T C", "bring back the closed tab (also alt+shift+t), or choose one"},
 	{"/", "go to a project or tab by name (also alt+shift+f)"},
+	{"f", "find text in the output (ctrl+f, or alt+shift+s anywhere)"},
 	{"s", "split the tab"},
 	{"z", "zoom a terminal (also alt+shift+z)"},
 	{"shift ↑↓", "move the project (K J, or drag)"},

@@ -892,6 +892,8 @@ func (w *workspace) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			w.openInbox()
 		case isKey(msg, "alt+shift+f"):
 			return w, w.askSwitch()
+		case isKey(msg, "alt+shift+s"):
+			return w, w.askFind()
 		case w.jump(msg):
 		case !w.typing:
 			return w, w.menuKey(msg.String())
@@ -1018,6 +1020,8 @@ func (w *workspace) menuKey(key string) tea.Cmd {
 		return w.askReopen()
 	case "/":
 		return w.askSwitch()
+	case "f", "ctrl+f":
+		return w.askFind()
 	case "a":
 		w.attend()
 		return nil

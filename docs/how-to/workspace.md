@@ -105,6 +105,14 @@ tabs to bring back, or click the button for it on the tab bar.
 Press `/` in the menu, or `Alt+Shift+F` anywhere. Type to filter, move with `↑`
 and `↓`, and press `Enter` to go there.
 
+## Find text in the output
+
+Press `f` or `Ctrl+F` in the menu, or `Alt+Shift+S` anywhere. Type, and the box lists
+the lines of the terminal's output that have it, the newest first. Move with `↑` and
+`↓`, and press `Enter` to scroll the terminal to that line, which shows in the middle
+of its screen. A terminal remembers its last 10000 lines; a program that uses the
+whole screen, as Claude Code in fullscreen, keeps its own history, so search in it.
+
 ## Find your agents
 
 The lower half of the sidebar lists every terminal running a known agent, under

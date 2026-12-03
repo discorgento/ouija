@@ -124,6 +124,7 @@ project never touches your files.
 | `T` (menu) or `Alt+Shift+T` | | Bring back the tab closed last |
 | `C` (menu) | | Choose which closed tab to bring back |
 | `/` (menu) or `Alt+Shift+F` | | Go to a project or tab by name |
+| `f` or `Ctrl+F` (menu) or `Alt+Shift+S` | | Find text in the terminal's output |
 | `p` / `P` (menu) | `⚑` | Pin the tab / the project: it stays first and asks before it closes |
 | `i` (menu) or `Alt+Shift+I` | click the ✉ | Open what the agents told you |
 | `m` (menu) | | Mute or unmute the bell and the sound of the agents |
