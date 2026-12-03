@@ -1,6 +1,9 @@
 package termsafe
 
-import "testing"
+import (
+	"strings"
+	"testing"
+)
 
 func TestClean(t *testing.T) {
 	for in, want := range map[string]string{
@@ -57,4 +60,39 @@ func TestReveal(t *testing.T) {
 			t.Errorf("Hidden(%q) = %v", in, got)
 		}
 	}
+}
+
+func TestNotificationHasNoControlInsideIt(t *testing.T) {
+	got := Notification("a\x07b\x1b]0;x\x1b\\c")
+	// The controls of the body are gone: it cannot end the sequence early or
+	// start another, and what is left is text.
+	want := "\x1b]9;ouija: ab]0;x\\c\x07\x1b]777;notify;ouija;ab]0;x\\c\x07"
+	if got != want {
+		t.Errorf("got %q, want %q", got, want)
+	}
+	if n := strings.Count(got, "\x07") + strings.Count(got, "\x1b"); n != 4 {
+		t.Errorf("%d terminators and starts in %q, want 4", n, got)
+	}
+}
+
+// Whatever the body, the notification is two sequences of text: each starts
+// with one ESC and ends with one BEL, and nothing else in it is a control.
+func FuzzNotification(f *testing.F) {
+	for _, s := range []string{"", "plain", "a\x07b", "\x1b]52;c;ZXZpbA==\x07", "x\x1b\\y", "\u009d0;t\u009c", "‮txt"} {
+		f.Add(s)
+	}
+	f.Fuzz(func(t *testing.T, body string) {
+		got := Notification(body)
+		if n := strings.Count(got, "\x1b"); n != 2 {
+			t.Fatalf("%d ESC in %q", n, got)
+		}
+		if n := strings.Count(got, "\x07"); n != 2 {
+			t.Fatalf("%d BEL in %q", n, got)
+		}
+		for _, r := range got {
+			if r != 0x1b && r != 0x07 && (r < 0x20 || r == 0x7f || r >= 0x80 && r <= 0x9f) {
+				t.Fatalf("control %U in %q", r, got)
+			}
+		}
+	})
 }
