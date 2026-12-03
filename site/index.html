@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>ouija: your coding agents, side by side</title>
 <meta name="description" content="An agent workspace for the terminal: projects with tabs and splits, where Claude Code, Codex, OpenCode or any other agent run side by side. One small binary, no account and no setup.">
 <meta property="og:title" content="ouija: your coding agents, side by side">
@@ -15,7 +15,34 @@
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="The ouija shield logo and the line: your coding agents, side by side in one terminal, with claude, codex and opencode in one window.">
+<meta property="og:locale" content="en_US">
 <meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="ouija: your coding agents, side by side">
+<meta name="twitter:description" content="Run Claude Code, Codex, OpenCode or any agent side by side, in one terminal: projects, tabs, splits and a list of every agent running.">
+<meta name="twitter:image" content="https://discorgento.github.io/ouija/assets/social.png">
+<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
+<meta name="author" content="discorgento">
+<meta name="keywords" content="Claude Code, Codex, OpenCode, terminal multiplexer, AI coding agents, agent workspace, TUI, Go">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[
+{"@type":"Question","name":"What is ouija?","acceptedAnswer":{"@type":"Answer","text":"An agent workspace for the terminal. It runs Claude Code, Codex, OpenCode, Gemini CLI, aider or any other coding agent side by side in one window, with projects, tabs, splits and a list of every agent running and what each one is doing."}},
+{"@type":"Question","name":"Does it replace Claude Code or Codex?","acceptedAnswer":{"@type":"Answer","text":"No. Each agent runs as its own real CLI in its own terminal. ouija only gives them a shared home."}},
+{"@type":"Question","name":"Do I need an account or an API key?","acceptedAnswer":{"@type":"Answer","text":"No. The workspace needs neither. Your agents keep using whatever sign-in they already have."}},
+{"@type":"Question","name":"Which systems does it run on?","acceptedAnswer":{"@type":"Answer","text":"Linux, macOS and Windows, as a single small Go binary (amd64 and arm64). It is tested with real agents on Linux; macOS and Windows are still untried."}},
+{"@type":"Question","name":"How do I know when an agent needs me?","acceptedAnswer":{"@type":"Answer","text":"ouija tells you in three ways: a soft tone, a balloon that slides in under an envelope in the tab bar (covering no terminal), and an inbox that lists what you have not opened. Click any of them to go to the agent. The states are read from the screen, so they can be wrong. The tones can be muted with m."}},
+{"@type":"Question","name":"Is it safe to run agents in it?","acceptedAnswer":{"@type":"Answer","text":"Agents run with your own permissions, as in any terminal; the workspace adds no sandbox. The optional chat harness is the part with its own sandbox."}},
+{"@type":"Question","name":"What happens when I close ouija?","acceptedAnswer":{"@type":"Answer","text":"Agents restart on the next run, mid-conversation where the agent supports it, but a task in progress is not kept. Closed tabs can be brought back with T."}},
+{"@type":"Question","name":"Is it free?","acceptedAnswer":{"@type":"Answer","text":"Yes. ouija is open source under the MIT license."}}
+]}
+</script>
+<link rel="alternate" type="text/plain" href="https://discorgento.github.io/ouija/llms.txt" title="llms.txt">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@graph":[
+{"@type":"SoftwareApplication","@id":"https://discorgento.github.io/ouija/#app","name":"ouija","alternateName":"ouija agent workspace","description":"An agent workspace for the terminal: projects with tabs and splits, where Claude Code, Codex, OpenCode or any other coding agent run side by side. One small binary, no account and no setup.","applicationCategory":"DeveloperApplication","applicationSubCategory":"Terminal workspace for AI coding agents","operatingSystem":"Linux, macOS, Windows","softwareHelp":{"@type":"CreativeWork","url":"https://github.com/discorgento/ouija/blob/main/docs/index.md"},"downloadUrl":"https://github.com/discorgento/ouija/releases/latest","installUrl":"https://github.com/discorgento/ouija#quick-start","codeRepository":"https://github.com/discorgento/ouija","programmingLanguage":"Go","license":"https://opensource.org/licenses/MIT","featureList":["Run Claude Code, Codex, OpenCode, Gemini CLI, aider or any terminal agent side by side","Projects with tabs and up to four splits per tab","Sidebar listing every running agent with its state: idle, working, done, error, waiting","Notifications: a soft tone, a balloon and an inbox when an agent is done, fails or needs you","Pinned tabs and projects, closed tabs that come back, go-to by name","Restores the workspace when reopened","Single Go binary for Linux, macOS and Windows, no account and no API key"],"isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"image":"https://discorgento.github.io/ouija/assets/social.png","url":"https://discorgento.github.io/ouija/","author":{"@type":"Organization","name":"discorgento","url":"https://discorgento.com/"}},
+{"@type":"WebSite","@id":"https://discorgento.github.io/ouija/#site","url":"https://discorgento.github.io/ouija/","name":"ouija","inLanguage":"en","publisher":{"@type":"Organization","name":"discorgento","url":"https://discorgento.com/"}}
+]}
+</script>
+<script>try { var nv = performance.getEntriesByType("navigation")[0]; if (!location.hash && nv && nv.type !== "back_forward") { history.scrollRestoration = "manual"; } } catch (e) {}</script>
 <script>try { var t = localStorage.getItem("ouija-theme"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}</script>
 <meta name="theme-color" content="#0b0b0e">
 <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
@@ -285,7 +312,16 @@ footer a { color: var(--muted); }
 .hero-grid { position: relative; z-index: 1; display: grid; grid-template-columns: 300px 1fr; gap: 48px; align-items: center; max-width: 1040px; margin: 0 auto; text-align: left; }
 .board { text-align: center; }
 .ghost { position: relative; width: 260px; height: 260px; margin: 0 auto; display: grid; place-items: center; }
-.ghost .planchette { position: relative; z-index: 1; width: 220px; height: auto; animation: float 6.5s ease-in-out infinite; filter: drop-shadow(0 18px 38px rgba(139, 92, 246, .55)); }
+.ghost .pw { position: relative; z-index: 1; width: 220px; animation: float 6.5s ease-in-out infinite; filter: drop-shadow(0 18px 38px rgba(139, 92, 246, .55)); }
+.ghost .planchette { display: block; width: 100%; height: auto; transition: opacity .2s; }
+.dust { position: absolute; left: 0; top: 0; pointer-events: none; }
+.wm { position: relative; }
+.wm.dusting svg { opacity: 0; }
+.wm.dusting.fading svg { opacity: 1; transition: opacity .6s ease; }
+.wm.fading .dust { opacity: 0; transition: opacity .6s ease; }
+.ghost .pw.dusting .planchette { opacity: 0; transition: none; }
+.ghost .pw.dusting.fading .planchette { opacity: 1; transition: opacity .6s ease; }
+.ghost .pw.fading .dust { opacity: 0; transition: opacity .6s ease; }
 .ghost .glow { position: absolute; inset: -40px; border-radius: 50%; background: radial-gradient(closest-side, rgba(139, 92, 246, .30), transparent); animation: breathe 6.5s ease-in-out infinite; }
 .ghost .shade { position: absolute; bottom: 6px; left: 50%; width: 120px; height: 10px; margin-left: -60px; border-radius: 50%; background: rgba(139, 92, 246, .35); filter: blur(7px); animation: shade 6.5s ease-in-out infinite; }
 @keyframes float { 0%, 100% { transform: translate(0, 4px) rotate(-3deg); opacity: .94; } 25% { transform: translate(8px, -6px) rotate(2deg); } 50% { transform: translate(0, -16px) rotate(4deg); opacity: 1; } 75% { transform: translate(-8px, -6px) rotate(-1deg); } }
@@ -312,7 +348,7 @@ footer a { color: var(--muted); }
 @keyframes rise { 0% { transform: translate(0, 0); opacity: 0; } 15% { opacity: .8; } 100% { transform: translate(var(--dx, 20px), -620px); opacity: 0; } }
 @media (max-width: 900px) {
   .hero-grid { grid-template-columns: 1fr; gap: 8px; text-align: center; }
-  .ghost { width: 180px; height: 190px; } .ghost .planchette { width: 140px; }
+  .ghost { width: 180px; height: 190px; } .ghost .pw { width: 140px; }
   .board .yn, .letters { display: none; }
   .wm svg { margin: 0 auto; height: 96px; }
   .hero-text .lede { margin-left: auto; margin-right: auto; }
@@ -392,7 +428,7 @@ footer a { color: var(--muted); }
   @keyframes hop { 30% { transform: translateY(-10px); } 55% { transform: translateY(2px); } 75% { transform: translateY(-2px); } 100% { transform: none; } }
   .wm.drawn.hov svg { filter: drop-shadow(0 0 14px rgba(139, 92, 246, .5)); }
   .ghost { cursor: pointer; }
-  .ghost:hover .planchette { filter: drop-shadow(0 18px 46px rgba(139, 92, 246, .9)) brightness(1.1); }
+  .ghost:hover .pw { filter: drop-shadow(0 18px 46px rgba(139, 92, 246, .9)) brightness(1.1); }
   .ghost:hover .glow { background: radial-gradient(closest-side, rgba(233, 196, 106, .28), rgba(139, 92, 246, .22) 60%, transparent); }
   .letters, .board .yn { transition: opacity .4s, letter-spacing .5s; }
   .board:hover .letters { opacity: .8; letter-spacing: .34em; }
@@ -485,7 +521,201 @@ footer a { color: var(--muted); }
 }
 .starcta:active { transform: scale(.97); }
 @media (max-width: 560px) { .starcta .stxt { font-size: 13.5px; } .starcta { gap: 9px; padding-left: 13px; } }
-@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .caret, .pane .l, .ghost .planchette, .ghost .glow, .ghost .shade, .mote { animation: none !important; } #boot { display: none; } .starcta, .starcta .sico, .starcta .shine { animation: none !important; } .wm.drawn.hov svg .st, .wm.drawn.hov svg .dot { animation: none; } .tile:hover, .key:hover, .limit:hover, .pt:hover, .state:hover, .chip:hover, .tries button:hover { transform: none !important; } }
+/* notifications: the envelope, the balloon and the inbox, drawn as ouija draws them */
+#alerts.spot { position: relative; }
+#alerts.spot::before { content: ""; position: absolute; inset: 40px 0 auto; height: 520px; pointer-events: none; z-index: -1;
+  background: radial-gradient(50% 60% at 50% 40%, color-mix(in srgb, var(--accent) 20%, transparent), transparent 72%); }
+#alerts h2 { max-width: none; font-size: clamp(32px, 5vw, 56px); }
+#alerts .sub { font-size: 18px; max-width: 640px; }
+.notif { --amber: #ffcc33; --pk: #d98cf0; --soft: #8fd694; margin: 48px auto 0; max-width: 920px; height: 420px; position: relative; overflow: hidden; font-size: 14px;
+  box-shadow: 0 40px 100px -40px rgba(139, 92, 246, .7), 0 0 0 1px color-mix(in srgb, var(--t-lav) 25%, transparent); }
+.nbar { display: flex; align-items: center; gap: 8px; padding: 14px 18px; border-bottom: 1px solid var(--t-line); white-space: nowrap; overflow: hidden; }
+.notif .tab { padding: 1px 14px; }
+.bell { margin-left: auto; display: inline-flex; align-items: center; gap: 7px; font: 700 14px var(--mono); color: #8a82a8; background: none; border: 0; border-radius: 999px; padding: 4px 12px; cursor: pointer; min-height: 30px; transition: color .15s, background .15s; }
+.env-ic { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.bell b { font-size: 15px; line-height: 1; }
+.ih .ico { display: inline-flex; }
+.ih .ico .env-ic { width: 17px; height: 17px; }
+.bell:hover, .bell[aria-expanded="true"] { color: var(--pk); }
+.bell.has { background: var(--amber); color: #12101e; }
+.bell.has:hover { background: var(--pk); }
+.bell.ring { background: var(--pk); color: #12101e; }
+.nbody { padding: 18px 22px; line-height: 1.7; }
+.balloon, .inbox { position: absolute; right: 14px; top: 58px; border: 1px solid var(--t-lav); border-radius: 8px; background: #1a1430; box-shadow: 0 24px 50px -16px rgba(0, 0, 0, .8); z-index: 3; }
+.balloon[hidden], .inbox[hidden] { display: none; }
+.balloon { width: min(44ch, calc(100% - 28px)); padding: 6px 0 10px; cursor: pointer; animation: slidein .32s cubic-bezier(.2, .8, .2, 1); }
+@keyframes slidein { from { opacity: 0; transform: translateX(40px); } }
+.balloon .tail { position: absolute; top: -17px; right: 24px; color: var(--t-lav); font-size: 13px; line-height: 1; }
+.b1, .b2, .ent .e1, .ent .e2 { display: flex; align-items: baseline; gap: 8px; padding: 0 12px; min-width: 0; }
+.bar { flex: none; align-self: stretch; width: 2px; margin-right: 2px; border-radius: 2px; background: var(--c, var(--soft)); }
+.balloon .g, .ent .g { font-weight: 700; color: var(--c, var(--soft)); }
+.b1 b, .ent .hd { color: #fff; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.b1 .x, .ent .x, .ix { margin-left: auto; color: #6a6590; background: none; border: 0; font: inherit; cursor: pointer; padding: 0 4px; }
+.b1 .x:hover, .ent .x:hover, .ix:hover { color: var(--t-err); }
+.b2 .d, .ent .ed { color: #9a96b0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.b2 .more { margin-left: auto; color: #6a6590; white-space: nowrap; }
+.b2 .more:hover { color: var(--pk); }
+.life { margin: 8px 12px 0; height: 2px; background: #3a3158; border-radius: 2px; overflow: hidden; }
+.life i { display: block; height: 100%; width: 100%; background: var(--t-lav); transform-origin: 0 50%; }
+.inbox { width: min(48ch, calc(100% - 28px)); height: calc(100% - 72px); display: flex; flex-direction: column; padding: 8px 0 8px; animation: slidein .25s cubic-bezier(.2, .8, .2, 1); }
+.ih { display: flex; align-items: center; gap: 8px; padding: 0 12px; }
+.ih .ico { color: var(--t-lav); }
+.ih b { color: #fff; }
+.badge { background: var(--amber); color: #12101e; font-weight: 700; padding: 0 7px; border-radius: 4px; }
+.badge:empty { display: none; }
+.ih .sp { flex: 1; }
+.wipe { font: inherit; font-size: 13px; color: #9a96b0; background: none; border: 0; cursor: pointer; padding: 0 4px; }
+.wipe:hover { color: var(--pk); }
+.wipe[hidden] { display: none; }
+.irule { margin: 6px 12px; border-top: 1px solid #3a3158; }
+.ilist { flex: 1; overflow: hidden; }
+.ent { display: grid; gap: 0; padding: 4px 0 8px; cursor: pointer; }
+.ent .e1, .ent .e2 { padding-left: 12px; }
+.ent .e1 { align-items: center; }
+.ent .age { color: #6a6590; font-size: 12.5px; margin-left: auto; }
+.ent .age + .x { margin-left: 0; }
+.ent:hover .hd { color: var(--pk); }
+.ent .e2 .bar, .ent .e1 .bar { align-self: stretch; }
+.ient { color: #6a6590; padding: 10px 14px; }
+.ifoot { padding: 0 14px; color: #6a6590; font-size: 12.5px; min-height: 1.4em; }
+.ntries { margin-top: 20px; }
+.ntries button { min-height: 44px; }
+.three { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; max-width: 920px; margin: 36px auto 0; }
+.tcard { position: relative; padding: 22px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
+.tcard .tn { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--btn); color: #fff; font: 600 13px var(--mono); margin-bottom: 12px; }
+.tcard b { display: block; font-size: 18px; margin-bottom: 4px; letter-spacing: -.01em; }
+.tcard p { margin: 0; color: var(--muted); font-size: 15px; line-height: 1.5; }
+@media (max-width: 860px) { .three { grid-template-columns: 1fr; } }
+@media (max-width: 560px) {
+  .notif { height: 390px; font-size: 12px; margin-top: 32px; }
+  .nbar { padding: 10px 12px; gap: 6px; }
+  .nbar .tab:nth-child(3) { display: none; }
+  .nbody { padding: 12px 14px; }
+  .balloon, .inbox { right: 8px; top: 50px; }
+  .tcard { padding: 16px; }
+  #ntries.tries .tl { display: block; flex-basis: 100%; margin: 0 0 4px; text-align: center; }
+  #ntries.tries { flex-wrap: wrap; justify-content: center; overflow: visible; margin: 18px 0 0; padding: 0; }
+  #ntries.tries button { flex: 1 1 auto; justify-content: center; }
+}
+@media (prefers-reduced-motion: reduce) { .balloon, .inbox { animation: none; } }
+
+.skip-link { position: absolute; left: 12px; top: -60px; z-index: 200; padding: 10px 16px; border-radius: 8px; background: var(--btn); color: #fff; font: 600 14px var(--sans); text-decoration: none; transition: top .15s; }
+.skip-link:focus { top: 12px; }
+
+.tbtn { position: relative; display: inline-grid; place-items: center; width: 40px; height: 40px; padding: 0; border-radius: 50%; line-height: 0; }
+.tbtn .ic { position: absolute; width: 20px; height: 20px; transition: transform .5s cubic-bezier(.34, 1.56, .64, 1), opacity .25s; }
+.tbtn:not([data-to]) .ti-moon, .tbtn[data-to="light"] .ti-moon, .tbtn[data-to="dark"] .ti-sun { opacity: 0; transform: rotate(-90deg) scale(.4); }
+.tbtn[data-to="light"] .ti-sun, .tbtn[data-to="dark"] .ti-moon { opacity: 1; transform: none; }
+.tbtn[data-to="light"]:hover .ti-sun { transform: rotate(45deg) scale(1.1); }
+.tbtn[data-to="dark"]:hover .ti-moon { transform: rotate(-14deg) scale(1.1); }
+@media (prefers-reduced-motion: reduce) { .tbtn .ic { transition: none; } }
+
+/* app bar: on phones the sections live at the thumb, like the tabs of an app */
+.appbar { display: none; }
+@media (max-width: 860px) {
+  .nav { display: none; }
+  html { scroll-padding-top: 12px; }
+  .hero { padding-top: 28px !important; }
+  .appbar { display: grid; grid-template-columns: repeat(6, 1fr); position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
+    background: color-mix(in srgb, var(--bg) 88%, transparent); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); border-top: 1px solid var(--line); }
+  .appbar a { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-height: 48px; border-radius: 12px; color: var(--muted); font: 500 11px/1 var(--sans); text-decoration: none; transition: color .2s, background .2s; -webkit-tap-highlight-color: transparent; }
+  .appbar a .ic { width: 22px; height: 22px; }
+  .appbar .abtn { position: static; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; width: auto; height: auto; min-height: 48px; padding: 0; border: 0; border-radius: 12px; background: none; color: var(--muted); font: 500 11px/1 var(--sans); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  .appbar .abtn:active { background: color-mix(in srgb, var(--accent) 14%, transparent); }
+  .ticons { position: relative; display: grid; place-items: center; width: 22px; height: 22px; }
+  .ticons .ic { position: absolute; width: 20px; height: 20px; }
+  .appbar a:active { background: color-mix(in srgb, var(--accent) 14%, transparent); }
+  .appbar a.on { color: var(--accent); }
+  .appbar a.on .ic { filter: drop-shadow(0 0 6px color-mix(in srgb, var(--accent) 60%, transparent)); }
+  body { padding-bottom: calc(68px + env(safe-area-inset-bottom)); }
+  html { scroll-padding-bottom: 72px; }
+}
+
+/* faq */
+.faq { max-width: 760px; margin: 44px auto 0; display: grid; gap: 10px; }
+.faq details { border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.faq summary { cursor: pointer; list-style: none; padding: 16px 48px 16px 18px; font-weight: 600; position: relative; min-height: 44px; }
+.faq summary::-webkit-details-marker { display: none; }
+.faq summary::after { content: "+"; position: absolute; right: 18px; top: 50%; transform: translateY(-50%); color: var(--accent); font: 500 22px var(--mono); }
+.faq details[open] summary::after { content: "–"; }
+.faq details[open] { border-color: color-mix(in srgb, var(--accent) 50%, var(--line)); }
+.faq p { margin: 0; padding: 0 18px 18px; color: var(--muted); font-size: 15.5px; }
+
+/* mobile: its own layout, not the desktop one shrunk. Short hero with the install command in the first screen, compact cards, thumb-sized targets. */
+@media (max-width: 560px) {
+  .nav .wrap { height: 56px; }
+  .nav nav { gap: 4px; }
+  .nav nav a { padding: 12px 8px; }
+  .tbtn { width: 44px; height: 44px; }
+  .hero { padding-top: 20px; }
+  .starrow { margin-bottom: 8px; }
+  .starcta { min-height: 44px; }
+  .hero-grid { gap: 0; }
+  .ghost { width: 120px; height: 110px; }
+  .ghost .pw { width: 92px; }
+  .ghost .glow { inset: -20px; }
+  .wm svg, .wm svg { height: 64px; }
+  .tag { font-size: 24px; margin-top: 10px; }
+  .hero-text .pun { font-size: 11.5px; letter-spacing: 0; margin-top: 12px; }
+  .hero-text .lede { font-size: 16px; margin-top: 10px; }
+  .install-box { margin-top: 20px; }
+  .os-tabs { gap: 6px; margin-bottom: 12px; }
+  .os { padding: 9px 12px; gap: 7px; font-size: 14px; min-height: 44px; }
+  .os .ic { width: 18px; height: 18px; }
+  .os .det { top: -10px; right: 4px; font-size: 9px; }
+  .tabs.ostabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 24px 0 14px; }
+  .tabs.ostabs button.os { justify-content: center; padding: 10px 8px; }
+  .copy { padding: 8px 14px; font-size: 13px; }
+  .panel .cmd .copy { top: 3px; }
+  .meta { gap: 4px 16px; margin-top: 16px; font-size: 13.5px; }
+  .meta a { padding: 8px 0; }
+  .stage { margin-top: 32px; }
+  .tbody { height: 430px; }
+  .tabrow { padding: 12px 12px 10px; gap: 6px; }
+  .pane { margin: 0 10px 10px; }
+  .sbar { gap: 8px; padding: 0 12px; -webkit-mask-image: linear-gradient(90deg, #000 82%, transparent); mask-image: linear-gradient(90deg, #000 82%, transparent); }
+  .tries { flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; margin: 14px -16px 0; padding: 4px 16px 10px; scroll-snap-type: x proximity; scrollbar-width: none; }
+  .tries::-webkit-scrollbar { display: none; }
+  .tries .tl { display: none; }
+  .tries button { flex: none; min-height: 44px; scroll-snap-align: start; }
+  .works { margin-top: 28px; gap: 8px; }
+  .works span.l { flex-basis: 100%; text-align: center; margin: 0 0 2px; }
+  section { padding-top: 64px; }
+  h2 { max-width: none; }
+  .tiles { grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 32px; }
+  .tile { padding: 16px 14px; border-radius: 12px; }
+  .tile .ic { width: 22px; height: 22px; margin-bottom: 10px; }
+  .tile h3 { font-size: 15.5px; }
+  .tile p { font-size: 13.5px; line-height: 1.45; }
+  .row, .row.flip, .two { margin-top: 48px; gap: 20px; }
+  .row h3 { font-size: 23px; }
+  .keys { grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 32px; }
+  .key { padding: 14px; }
+  .key .caps { min-height: 0; margin-bottom: 10px; }
+  kbd { padding: 2px 8px; font-size: 13px; }
+  .key p { font-size: 13.5px; }
+  .limits { grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 32px; }
+  .limit { padding: 14px; }
+  .limit p { font-size: 13.5px; }
+  .steps { margin-top: 28px; gap: 10px; }
+  .steps li { display: grid; grid-template-columns: 28px 1fr; column-gap: 14px; align-items: start; padding: 14px 16px; }
+  .steps li::before { margin: 0; grid-row: span 2; }
+  .steps b { margin: 0; }
+  .pts { gap: 16px; }
+  .links { gap: 0 20px; }
+  .links a { padding: 10px 0; }
+  footer { margin-top: 72px; padding: 28px 0 36px; }
+  footer nav { gap: 0 18px; }
+  footer a { display: inline-block; padding: 10px 0; }
+  .ghost { margin-bottom: 18px; }
+  .install-box .cmd { white-space: pre-wrap; overflow-wrap: anywhere; overflow: visible; padding: 14px 14px 68px; }
+  .install-box .cmd .copy { top: auto; bottom: 12px; left: 14px; right: 14px; min-height: 44px; }
+  .note a, .small a { display: inline-block; padding: 8px 0; }
+  .progress { display: none; }
+  .mote { display: none; }
+}
+@media (hover: none) { .tile:hover, .key:hover, .limit:hover, .steps li:hover, .chip:hover, .tries button:hover { transform: none; } }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .caret, .pane .l, .ghost .pw, .ghost .glow, .ghost .shade, .mote { animation: none !important; } #boot { display: none; } .starcta, .starcta .sico, .starcta .shine { animation: none !important; } .wm.drawn.hov svg .st, .wm.drawn.hov svg .dot { animation: none; } .tile:hover, .key:hover, .limit:hover, .pt:hover, .state:hover, .chip:hover, .tries button:hover { transform: none !important; } }
 </style>
 </head>
 <body>
@@ -516,6 +746,7 @@ footer a { color: var(--muted); }
     <symbol id="i-chat" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></symbol>
     <symbol id="i-cpu" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2"/><path d="M9 9h6v6H9zM9 1v4M15 1v4M9 19v4M15 19v4M1 9h4M1 15h4M19 9h4M19 15h4"/></symbol>
     <symbol id="i-code" viewBox="0 0 24 24"><path d="m16 18 6-6-6-6"/><path d="m8 6-6 6 6 6"/></symbol>
+    <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></symbol>
     <symbol id="i-plug" viewBox="0 0 24 24"><path d="M12 22v-5"/><path d="M9 8V2M15 8V2"/><path d="M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8z"/></symbol>
   </defs>
 </svg>
@@ -525,15 +756,17 @@ footer a { color: var(--muted); }
     <a class="brand" href="#top"><img src="assets/logo.svg" alt="" width="24" height="24"><svg class="wmk sm" viewBox="-2 14 162 84" role="img" aria-label="ouija"><defs><linearGradient id="wmg2" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="152" y2="0"><stop offset="0" style="stop-color:var(--wm1)"/><stop offset=".55" style="stop-color:var(--wm2)"/><stop offset="1" style="stop-color:var(--wm3)"/></linearGradient></defs><g fill="none" stroke="url(#wmg2)" stroke-width="8.5" stroke-linecap="round" stroke-linejoin="round"><circle class="st" pathLength="1" style="--i:0" cx="20" cy="52" r="16"/><path class="st" pathLength="1" style="--i:1" d="M48 36 V54 A14 14 0 0 0 76 54 V36 M76 36 V68"/><path class="st" pathLength="1" style="--i:2" d="M92 40 V68"/><path class="st" pathLength="1" style="--i:3" d="M110 40 V80 A11 11 0 0 1 99 91"/><circle class="st" pathLength="1" style="--i:4" cx="136" cy="52" r="16"/><path class="st" pathLength="1" style="--i:5" d="M152 36 V68"/></g><circle class="dot" cx="92" cy="22" r="5.6" fill="#c39bff"/><circle class="dot" cx="110" cy="22" r="5.6" fill="#8b5cf6"/></svg></a>
     <nav>
       <a href="#features">Features</a>
+      <a href="#alerts">Alerts</a>
       <a href="#install">Install</a>
       <a href="#keys">Keys</a>
       <a class="keep" href="https://github.com/discorgento/ouija/blob/main/docs/index.md">Docs</a>
       <a class="keep" href="https://github.com/discorgento/ouija">GitHub</a>
     </nav>
-    <button class="tbtn" id="theme" type="button" aria-label="Switch theme">Theme</button>
+    <button class="tbtn" id="theme" type="button" aria-label="Switch theme"><svg class="ic ti-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg><svg class="ic ti-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg></button>
   </div>
 </header>
 
+<a class="skip-link" href="#features">Skip to content</a>
 <main id="top">
 <div class="hero" id="hero">
   <div class="starrow">
@@ -546,14 +779,14 @@ footer a { color: var(--muted); }
   </div>
   <div class="hero-grid">
     <div class="board" aria-hidden="true">
-      <div class="ghost"><div class="glow"></div><img class="planchette" src="assets/logo.svg" alt="" width="220" height="220"><div class="shade"></div></div>
+      <div class="ghost"><div class="glow"></div><div class="pw"><img class="planchette" src="assets/logo.svg" alt="" width="220" height="220"></div><div class="shade"></div></div>
       <div class="yn"><span>YES</span><span>NO</span></div>
       <p class="letters">A B C D E F G H I J K L M<br>N O P Q R S T U V W X Y Z</p>
     </div>
     <div class="hero-text">
       <h1><span class="wm"><svg class="wmk" viewBox="-2 14 162 84" role="img" aria-label="ouija"><defs><linearGradient id="wmg1" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="152" y2="0"><stop offset="0" style="stop-color:var(--wm1)"/><stop offset=".55" style="stop-color:var(--wm2)"/><stop offset="1" style="stop-color:var(--wm3)"/></linearGradient></defs><g fill="none" stroke="url(#wmg1)" stroke-width="8.5" stroke-linecap="round" stroke-linejoin="round"><circle class="st" pathLength="1" style="--i:0" cx="20" cy="52" r="16"/><path class="st" pathLength="1" style="--i:1" d="M48 36 V54 A14 14 0 0 0 76 54 V36 M76 36 V68"/><path class="st" pathLength="1" style="--i:2" d="M92 40 V68"/><path class="st" pathLength="1" style="--i:3" d="M110 40 V80 A11 11 0 0 1 99 91"/><circle class="st" pathLength="1" style="--i:4" cx="136" cy="52" r="16"/><path class="st" pathLength="1" style="--i:5" d="M152 36 V68"/></g><circle class="dot" cx="92" cy="22" r="5.6" fill="#c39bff"/><circle class="dot" cx="110" cy="22" r="5.6" fill="#8b5cf6"/></svg></span><span class="tag">Your coding agents, <em>side by side.</em></span></h1>
       <p class="pun">oui + ja <s>=</s> yes, yes. Summon your agents.</p>
-      <p class="lede">One terminal for Claude Code, Codex, OpenCode and any other agent. Projects, tabs, splits, and a list of who needs you.</p>
+      <p class="lede">One terminal for Claude Code, Codex, OpenCode and any other agent. Projects, tabs, splits, and a tone when one of them needs you.</p>
     </div>
   </div>
 
@@ -650,6 +883,56 @@ footer a { color: var(--muted); }
         <p>Closing anything that still runs asks first, and your files are never touched. Closed a tab by mistake? <code>T</code> brings it back.</p>
       </div>
       <div class="shot"><img src="assets/screens/workspace-delete.png" width="1600" height="1108" alt="The question asked before deleting a project: how many terminals end, and that files are not touched" loading="lazy"></div>
+    </div>
+  </div>
+</section>
+
+<section id="alerts" class="spot">
+  <div class="wrap">
+    <div class="head-c">
+      <p class="eyebrow">Notifications</p>
+      <h2>Hear who is calling.</h2>
+      <p class="sub">Run five agents and watch one. ouija tells you when another is done, fails or needs you, with a tone, a balloon and an inbox. Nothing covers the terminal you work in.</p>
+    </div>
+    <div class="term notif" id="notif">
+      <div class="nbar">
+        <span class="tab on"><span class="n" style="color:#ee9a6c">1</span>claude <span class="flag">⚑</span></span>
+        <span class="tab"><span class="n" style="color:#8fd694">2</span>codex <span class="flag">⚑</span></span>
+        <span class="tab"><span class="n" style="color:#7c9cff">3</span>opencode <span class="flag">⚑</span></span>
+        <button class="bell" id="bell" type="button" aria-label="Notifications" aria-expanded="false"><svg class="env-ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m3.5 7.5 8.5 6 8.5-6"/></svg></button>
+      </div>
+      <div class="nbody" aria-hidden="true">
+        <div class="c-dim">❯ refactor the cart totals</div>
+        <div>● Reading src/cart/total.ts</div>
+        <div class="c-dim">  └ 214 lines</div>
+        <div>● Editing src/cart/total.ts</div>
+        <div class="c-dim">  └ <span class="c-ok">+38</span> -12</div>
+        <div class="c-dim">You keep working here while the others call.</div>
+      </div>
+      <div class="balloon" id="balloon" role="status" aria-live="polite" hidden>
+        <span class="tail">▲</span>
+        <div class="b1"><i class="bar"></i><span class="g" id="bg"></span><b id="bh"></b><span class="x" id="bx" title="Hide">×</span></div>
+        <div class="b2"><i class="bar"></i><span class="d" id="bd"></span><span class="more" id="bmore"></span></div>
+        <div class="life"><i id="blife"></i></div>
+      </div>
+      <div class="inbox" id="inbox" hidden>
+        <div class="ih"><span class="ico"><svg class="env-ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m3.5 7.5 8.5 6 8.5-6"/></svg></span><b>Notifications</b><span class="badge" id="ibadge"></span><span class="sp"></span><button type="button" class="wipe" id="iwipe">clear all</button><button type="button" class="ix" id="iclose" aria-label="Close">×</button></div>
+        <div class="irule"></div>
+        <div class="ilist" id="ilist"></div>
+        <div class="ifoot" id="ifoot"></div>
+      </div>
+    </div>
+    <div class="tries ntries" id="ntries">
+      <span class="tl">Send news:</span>
+      <button type="button" data-n="done"><span class="c-ok">✓</span> an agent is done</button>
+      <button type="button" data-n="failed"><span class="c-err">✗</span> an agent failed</button>
+      <button type="button" data-n="waiting"><span class="c-warn">!</span> an agent needs you</button>
+      <button type="button" id="nsound" aria-pressed="true">♪ sound on</button>
+    </div>
+    <div class="three">
+      <div class="tcard"><span class="tn">1</span><b>A tone</b><p>Three notes rising when it is done, two falling when it fails, a double knock when it needs you. Soft, and made by ouija itself, so it is the same on every system.</p></div>
+      <div class="tcard"><span class="tn">2</span><b>A balloon</b><p>It slides in under the envelope, so it covers no terminal, waits while the mouse is over it and leaves by itself. Click it to go to the agent.</p></div>
+      <div class="tcard"><span class="tn">3</span><b>An inbox</b><p>The envelope counts what you have not opened. Press <kbd>Alt+Shift+I</kbd> anywhere to list it, newest first, and go to any agent with a click or <kbd>Enter</kbd>.</p></div>
     </div>
   </div>
 </section>
@@ -760,6 +1043,24 @@ footer a { color: var(--muted); }
     </div>
   </div>
 </section>
+<section id="faq">
+  <div class="wrap">
+    <div class="head-c">
+      <p class="eyebrow">Questions</p>
+      <h2>Ask the board.</h2>
+    </div>
+    <div class="faq">
+      <details><summary>What is ouija?</summary><p>An agent workspace for the terminal. It runs Claude Code, Codex, OpenCode, Gemini CLI, aider or any other coding agent side by side in one window, with projects, tabs, splits and a list of every agent running and what each one is doing.</p></details>
+      <details><summary>Does it replace Claude Code or Codex?</summary><p>No. Each agent runs as its own real CLI in its own terminal. ouija only gives them a shared home.</p></details>
+      <details><summary>Do I need an account or an API key?</summary><p>No. The workspace needs neither. Your agents keep using whatever sign-in they already have.</p></details>
+      <details><summary>Which systems does it run on?</summary><p>Linux, macOS and Windows, as a single small Go binary (amd64 and arm64). It is tested with real agents on Linux; macOS and Windows are still untried.</p></details>
+      <details><summary>How do I know when an agent needs me?</summary><p>ouija tells you in three ways: a soft tone, a balloon that slides in under an envelope in the tab bar (covering no terminal), and an inbox that lists what you have not opened. Click any of them to go to the agent. The states are read from the screen, so they can be wrong. The tones can be muted with <code>m</code>.</p></details>
+      <details><summary>Is it safe to run agents in it?</summary><p>Agents run with your own permissions, as in any terminal; the workspace adds no sandbox. The optional chat harness is the part with its own sandbox.</p></details>
+      <details><summary>What happens when I close ouija?</summary><p>Agents restart on the next run, mid-conversation where the agent supports it, but a task in progress is not kept. Closed tabs can be brought back with <code>T</code>.</p></details>
+      <details><summary>Is it free?</summary><p>Yes. ouija is open source under the MIT license.</p></details>
+    </div>
+  </div>
+</section>
 </main>
 
 <footer>
@@ -775,6 +1076,14 @@ footer a { color: var(--muted); }
   </div>
 </footer>
 
+<nav class="appbar" id="appbar" aria-label="Sections">
+  <a href="#features" data-s="features"><svg class="ic"><use href="#i-split"/></svg>Features</a>
+  <a href="#alerts" data-s="alerts"><svg class="ic"><use href="#i-bell"/></svg>Alerts</a>
+  <a href="#install" data-s="install"><svg class="ic"><use href="#i-download"/></svg>Install</a>
+  <a href="https://github.com/discorgento/ouija/blob/main/docs/index.md"><svg class="ic"><use href="#i-book"/></svg>Docs</a>
+  <a href="https://github.com/discorgento/ouija"><svg class="ic"><use href="#i-code"/></svg>GitHub</a>
+  <button class="tbtn abtn" id="theme2" type="button" aria-label="Switch theme"><span class="ticons"><svg class="ic ti-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg><svg class="ic ti-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg></span>Theme</button>
+</nav>
 <script>
 (function () {
   var still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -1096,8 +1405,9 @@ footer a { color: var(--muted); }
   var root = document.documentElement, tb = $('theme');
   var mq = window.matchMedia('(prefers-color-scheme: light)');
   function theme() { return root.dataset.theme || (mq.matches ? 'light' : 'dark'); }
-  function label() { var to = theme() === 'light' ? 'Dark' : 'Light'; tb.textContent = to; tb.setAttribute('aria-label', 'Switch to ' + to.toLowerCase() + ' theme'); }
+  function label() { var to = theme() === 'light' ? 'dark' : 'light'; [tb, $('theme2')].forEach(function (b) { if (b) { b.dataset.to = to; b.setAttribute('aria-label', 'Switch to ' + to + ' theme'); } }); }
   label();
+  if ($('theme2')) $('theme2').addEventListener('click', function (e) { tb.dispatchEvent(new MouseEvent('click', { clientX: e.clientX, clientY: e.clientY, bubbles: true })); });
   tb.addEventListener('click', function (e) {
     function flip() {
       root.dataset.theme = theme() === 'light' ? 'dark' : 'light';
@@ -1119,7 +1429,7 @@ footer a { color: var(--muted); }
   var bootDone = new Promise(function (resolve) {
     var b = $('boot'), seen = false;
     try { seen = sessionStorage.getItem('ouija-booted'); sessionStorage.setItem('ouija-booted', '1'); } catch (e) {}
-    if (still || seen || location.hash) { b.remove(); resolve(); return; }
+    if (still || seen || location.hash || window.innerWidth <= 860) { b.remove(); resolve(); return; }
     document.documentElement.style.overflow = 'hidden';
     var lines = [].slice.call(b.querySelectorAll('.ln')), tm = [], over = false;
     function end() {
@@ -1198,6 +1508,7 @@ footer a { color: var(--muted); }
     var g = document.querySelector('.ghost'), hero = $('hero');
     if (g && matchMedia('(pointer: fine)').matches) {
       hero.addEventListener('pointermove', function (e) {
+        if (g.querySelector('.pw.dusting')) return;
         var r = g.getBoundingClientRect(), x = (e.clientX - (r.left + r.width / 2)) / innerWidth, y = (e.clientY - (r.top + r.height / 2)) / innerHeight;
         g.style.transform = 'translate(' + x * 26 + 'px,' + y * 20 + 'px)';
       });
@@ -1258,6 +1569,225 @@ footer a { color: var(--muted); }
     .then(function (r) { return r.ok ? r.json() : null; })
     .then(function (j) { if (j && j.tag_name) { $('ver').textContent = j.tag_name; $('ver2').textContent = j.tag_name; } })
     .catch(function () {});
+})();
+</script>
+<script>
+(function () {
+  var box = document.getElementById('notif'); if (!box) return;
+  var $ = function (id) { return document.getElementById(id); };
+  var bell = $('bell'), bal = $('balloon'), inbox = $('inbox'), ilist = $('ilist');
+  var STAY = 8000, ENV = '<svg class="env-ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m3.5 7.5 8.5 6 8.5-6"/></svg>';
+  var KINDS = {
+    done:    { g: '✓', c: '#8fd694', what: 'is done',   key: 'claude',   name: 'claude',   project: 'ouija', task: 'add free shipping over $50' },
+    failed:  { g: '✗', c: '#ff5f6d', what: 'failed',    key: 'codex',    name: 'codex',    project: 'api',   task: 'fix the login test' },
+    waiting: { g: '!', c: '#ffcc33', what: 'needs you', key: 'opencode', name: 'opencode', project: 'web',   task: 'approve the edit?' }
+  };
+  var list = [], shown = null, left = 0, last = 0, timer = null, muted = false, snd = {};
+  function esc(t) { return t.replace(/&/g, '&amp;').replace(/</g, '&lt;'); }
+  function sound(k) {
+    if (muted) return;
+    try { if (!snd[k]) { snd[k] = new Audio('assets/sounds/' + k + '.mp3'); snd[k].volume = 0.7; }
+      snd[k].currentTime = 0; var p = snd[k].play(); if (p && p.catch) p.catch(function () {}); } catch (e) {}
+  }
+  function ago(n) { var s = (Date.now() - n.at) / 1000; return s < 60 ? 'now' : Math.floor(s / 60) + 'm'; }
+  function drawBell() {
+    bell.innerHTML = ENV + (list.length ? '<b>' + list.length + '</b>' : '');
+    bell.classList.toggle('has', list.length > 0);
+  }
+  function drawBalloon() {
+    if (!shown || inbox.hidden === false) { bal.hidden = true; return; }
+    var k = KINDS[shown.k];
+    bal.style.setProperty('--c', k.c);
+    $('bg').textContent = k.g; $('bh').textContent = k.name + ' ' + k.what;
+    $('bd').textContent = shown.project + ' — ' + shown.task;
+    var more = list.length - 1; $('bmore').textContent = more > 0 ? '+' + more + ' more' : '';
+    bal.hidden = false;
+  }
+  function lifeBar() { $('blife').style.transform = 'scaleX(' + Math.max(left / STAY, 0) + ')'; }
+  function tickLoop() {
+    clearInterval(timer); last = Date.now();
+    timer = setInterval(function () {
+      var now = Date.now(), d = now - last; last = now;
+      if (bal.matches(':hover')) return;
+      left -= d; lifeBar();
+      if (left <= 0) { clearInterval(timer); shown = null; drawBalloon(); }
+    }, 60);
+  }
+  function drawInbox() {
+    var rows = '';
+    list.slice().reverse().forEach(function (n, i) {
+      var k = KINDS[n.k];
+      rows += '<div class="ent" data-i="' + n.id + '" style="--c:' + k.c + '"><div class="e1"><i class="bar"></i><span class="g">' + k.g + '</span><span class="hd">' + esc(k.name + ' ' + k.what) + '</span><span class="age">' + ago(n) + '</span><button type="button" class="x" data-x="' + n.id + '" aria-label="Clear">×</button></div><div class="e2"><i class="bar"></i><span class="ed">&nbsp;&nbsp;&nbsp;' + esc(n.project + ' — ' + n.task) + '</span></div></div>';
+    });
+    ilist.innerHTML = rows || '<div class="ient">You are all caught up.<br>Agents that need you show up here.</div>';
+    $('ibadge').textContent = list.length ? ' ' + list.length + ' ' : '';
+    $('iwipe').hidden = !list.length;
+    $('ifoot').textContent = list.length ? 'click an entry to go to its agent' : '';
+  }
+  function open(on) {
+    inbox.hidden = !on; bell.setAttribute('aria-expanded', on ? 'true' : 'false');
+    if (on) { shown = null; clearInterval(timer); drawInbox(); }
+    drawBalloon();
+  }
+  function tell(kind) {
+    var k = KINDS[kind], id = Date.now() + Math.random();
+    list = list.filter(function (n) { return KINDS[n.k].key !== k.key; });
+    var n = { id: id, k: kind, project: k.project, task: k.task, at: Date.now() };
+    list.push(n); sound(kind);
+    drawBell(); bell.classList.add('ring'); setTimeout(function () { bell.classList.remove('ring'); }, 420);
+    if (!inbox.hidden) { drawInbox(); return; }
+    shown = n; left = STAY; lifeBar(); bal.style.animation = 'none'; void bal.offsetWidth; bal.style.animation = '';
+    drawBalloon(); tickLoop();
+  }
+  function remove(id) {
+    list = list.filter(function (n) { return n.id !== id; });
+    if (shown && shown.id === id) { shown = null; clearInterval(timer); }
+    drawBell(); drawInbox(); drawBalloon();
+  }
+  $('ntries').addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return;
+    if (b.id === 'nsound') { muted = !muted; b.textContent = muted ? '♪ sound off' : '♪ sound on'; b.setAttribute('aria-pressed', muted ? 'false' : 'true'); b.style.color = muted ? '#ff7a9a' : ''; return; }
+    tell(b.dataset.n);
+  });
+  bell.addEventListener('click', function () { open(inbox.hidden); });
+  $('iclose').addEventListener('click', function () { open(false); });
+  $('iwipe').addEventListener('click', function () { list = []; drawBell(); drawInbox(); });
+  ilist.addEventListener('click', function (e) {
+    var x = e.target.closest('[data-x]'), en = e.target.closest('.ent');
+    if (x) return remove(parseFloat(x.dataset.x));
+    if (en) remove(parseFloat(en.dataset.i));
+  });
+  $('bx').addEventListener('click', function (e) { e.stopPropagation(); shown = null; clearInterval(timer); drawBalloon(); });
+  $('bmore').addEventListener('click', function (e) { e.stopPropagation(); open(true); });
+  bal.addEventListener('click', function () { if (shown) remove(shown.id); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !inbox.hidden) { open(false); bell.focus(); } });
+  document.addEventListener('click', function (e) { if (!inbox.hidden && !e.target.closest('#inbox') && !e.target.closest('#bell') && !e.target.closest('#ntries')) open(false); });
+  drawBell();
+})();
+</script>
+<script>
+(function () {
+  var bar = document.getElementById('appbar'); if (!bar) return;
+  var links = [].slice.call(bar.querySelectorAll('[data-s]')), tick = false;
+  function mark() {
+    tick = false; var cur = '', line = innerHeight * 0.4;
+    links.forEach(function (a) { var el = document.getElementById(a.dataset.s); if (el && el.getBoundingClientRect().top <= line) cur = a.dataset.s; });
+    links.forEach(function (a) { var on = a.dataset.s === cur; a.classList.toggle('on', on); if (on) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current'); });
+  }
+  addEventListener('scroll', function () { if (!tick) { tick = true; requestAnimationFrame(mark); } }, { passive: true });
+  mark();
+})();
+</script>
+<script>
+// the logo and the name fall to dust under the cursor: their pixels become dots that scatter, drift and settle back
+(function () {
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  function dust(o) {
+    var host = o.host, trig = o.trigger, PAD = o.pad, cv = document.createElement('canvas'), ctx = cv.getContext('2d');
+    cv.className = 'dust'; cv.setAttribute('aria-hidden', 'true'); host.appendChild(cv);
+    var P = [], ready = false, building = false, dead = false, running = false, raf = 0, rid = 0, fadeT = 0, dpr = 1, cw = 0, ch = 0;
+    var mx = -999, my = -999, lx = 0, ly = 0, mvx = 0, mvy = 0, over = false;
+    function sample(src, lw, lh) {
+      var d = src.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, lw, lh).data, gap = Math.max(2, Math.round(lw / o.cells)); P = [];
+      for (var y = gap / 2; y < lh; y += gap) for (var x = gap / 2; x < lw; x += gap) {
+        var i = (Math.floor(y) * lw + Math.floor(x)) * 4; if (d[i + 3] < 110) continue;
+        P.push({ hx: x + PAD, hy: y + PAD, x: x + PAD, y: y + PAD, vx: 0, vy: 0, s: Math.random() < .5 ? -1 : 1, k: .6 + Math.random() * .8, c: 'rgb(' + d[i] + ',' + d[i + 1] + ',' + d[i + 2] + ')' });
+      }
+      P.r = gap * 0.62;
+    }
+    function build(done) {
+      var z = o.size(); if (!z) return done(new Error('not ready'));
+      var lw = z.w, lh = z.h; dpr = Math.min(window.devicePixelRatio || 1, 2); cw = lw + PAD * 2; ch = lh + PAD * 2;
+      cv.width = cw * dpr; cv.height = ch * dpr;
+      cv.style.cssText = 'left:-' + PAD + 'px;top:-' + PAD + 'px;width:' + cw + 'px;height:' + ch + 'px';
+      var off = document.createElement('canvas'); off.width = lw; off.height = lh;
+      o.paint(off.getContext('2d'), lw, lh, function (err) {
+        if (err) return done(err);
+        try { sample(off, lw, lh); } catch (e) { return done(e); }
+        done();
+      });
+    }
+    function frame() {
+      var R = 100, R2 = R * R, e = 0, n = P.length, p, dx, dy, d2, dd, f, t, i, disp;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, cw, ch);
+      mvx *= 0.82; mvy *= 0.82;
+      for (i = 0; i < n; i++) {
+        p = P[i]; dx = p.x - mx; dy = p.y - my; d2 = dx * dx + dy * dy;
+        if (over && d2 < R2 && d2 > 0.01) {
+          dd = Math.sqrt(d2); t = 1 - dd / R; f = t * Math.sqrt(t) * 12 * p.k;
+          p.vx += dx / dd * f - dy / dd * f * .45 * p.s + mvx * t * .42 + (Math.random() - .5) * f * 2.4;
+          p.vy += dy / dd * f + dx / dd * f * .45 * p.s + mvy * t * .42 + (Math.random() - .5) * f * 2.4;
+        }
+        p.vx += (p.hx - p.x) * 0.02; p.vy += (p.hy - p.y) * 0.02; p.vx *= 0.93; p.vy *= 0.93; p.x += p.vx; p.y += p.vy;
+        dx = p.hx - p.x; dy = p.hy - p.y; disp = Math.sqrt(dx * dx + dy * dy);
+        e += Math.abs(p.vx) + Math.abs(p.vy) + disp;
+        ctx.globalAlpha = Math.max(0.3, 1 - disp / 220);
+        ctx.fillStyle = p.c; ctx.beginPath(); ctx.arc(p.x, p.y, P.r * (1 - Math.min(disp / 260, 0.4)), 0, 6.2832); ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+      if (!over && e / n < 0.06) { running = false; fade(); return; }
+      raf = requestAnimationFrame(frame);
+    }
+    // the dust stays where it fell while the original comes up beneath it, then it goes
+    function fade() {
+      host.classList.add('fading');
+      fadeT = setTimeout(function () { fadeT = 0; ctx.clearRect(0, 0, cw, ch); host.classList.remove('dusting', 'fading'); }, 640);
+    }
+    function start() {
+      if (dead || (o.ok && !o.ok())) return;
+      if (fadeT) { clearTimeout(fadeT); fadeT = 0; host.classList.remove('fading'); }
+      if (!ready) {
+        if (building) return; building = true;
+        build(function (err) { building = false; if (err) { if (err.message !== 'not ready') dead = true; return; } ready = true; if (over) start(); });
+        return;
+      }
+      if (running) return; running = true; host.classList.add('dusting'); raf = requestAnimationFrame(frame);
+    }
+    function at(e) {
+      var r = cv.getBoundingClientRect(); mx = (e.clientX - r.left) * (cw / r.width); my = (e.clientY - r.top) * (ch / r.height);
+      mvx = mvx * .5 + (mx - lx) * .5; mvy = mvy * .5 + (my - ly) * .5; lx = mx; ly = my;
+    }
+    trig.addEventListener('pointerenter', function (e) { over = true; lx = mx; ly = my; at(e); mvx = mvy = 0; start(); });
+    trig.addEventListener('pointermove', function (e) { over = true; at(e); start(); });
+    trig.addEventListener('pointerleave', function () { over = false; mx = my = -999; });
+    trig.addEventListener('pointerdown', function (e) {
+      at(e); start(); if (!ready) return;
+      P.forEach(function (p) { var dx = p.x - mx, dy = p.y - my, dd = Math.sqrt(dx * dx + dy * dy) || 1; if (dd < 100) { var f = (1 - dd / 100) * 24 * p.k; p.vx += dx / dd * f; p.vy += dy / dd * f; } });
+      if (e.pointerType !== 'mouse') setTimeout(function () { over = false; mx = my = -999; }, 80);
+    });
+    return { stale: function () { if (!running && !fadeT) ready = false; } };
+  }
+
+  var all = [];
+  // the logo
+  var pw = document.querySelector('.ghost .pw'), img = pw && pw.querySelector('.planchette');
+  if (pw) all.push(dust({
+    host: pw, trigger: document.querySelector('.ghost'), pad: 170, cells: 70,
+    size: function () { return img.complete && img.offsetWidth ? { w: img.offsetWidth, h: img.offsetHeight } : null; },
+    paint: function (c, w, h, done) { c.drawImage(img, 0, 0, w, h); done(); }
+  }));
+  // the name: its svg is drawn to an image, with the colors of the theme put in where the page uses variables
+  var wm = document.querySelector('.hero .wm'), svg = wm && wm.querySelector('svg');
+  if (wm) all.push(dust({
+    host: wm, trigger: svg, pad: 130, cells: 90,
+    ok: function () { return wm.classList.contains('drawn'); },
+    size: function () { var r = svg.getBoundingClientRect(); return r.width ? { w: Math.round(r.width), h: Math.round(r.height) } : null; },
+    paint: function (c, w, h, done) {
+      var k = svg.cloneNode(true), cs = getComputedStyle(document.documentElement);
+      k.setAttribute('xmlns', 'http://www.w3.org/2000/svg'); k.setAttribute('width', w); k.setAttribute('height', h);
+      k.querySelectorAll('stop').forEach(function (st) {
+        st.setAttribute('style', (st.getAttribute('style') || '').replace(/var\((--[a-z0-9]+)\)/g, function (_, n) { return cs.getPropertyValue(n).trim() || '#8b5cf6'; }));
+      });
+      var im = new Image();
+      im.onload = function () { c.drawImage(im, 0, 0, w, h); done(); };
+      im.onerror = function () { done(new Error('svg')); };
+      im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(k));
+    }
+  }));
+  function stale() { all.forEach(function (d) { d.stale(); }); }
+  var rid;
+  addEventListener('resize', function () { clearTimeout(rid); rid = setTimeout(stale, 200); });
+  new MutationObserver(stale).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
 })();
 </script>
 </body>
