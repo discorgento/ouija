@@ -365,3 +365,36 @@ func TestReleaseOverTheInboxEndsADragThatBeganElsewhere(t *testing.T) {
 		t.Error("a second release was taken")
 	}
 }
+
+// The keys of ouija itself work with the inbox open: they close it and do their
+// part, and the keys that are not its own stay with the inbox, so that typing
+// into it does not reach an agent.
+func TestInboxLetsTheKeysOfOuijaThrough(t *testing.T) {
+	open := func() *workspace {
+		w, a := agentsWithNews(t, "a", "b", "c")
+		tell(w, a[1], stateDone)
+		press(w, tea.KeyPressMsg{Code: 'i', Text: "i"})
+		if !w.inboxOpen {
+			t.Fatal("the inbox did not open")
+		}
+		return w
+	}
+
+	w := open()
+	press(w, tea.KeyPressMsg{Code: 'q', Mod: tea.ModCtrl})
+	if w.inboxOpen || w.dialog == nil {
+		t.Errorf("Ctrl+Q: open %v, dialog %v", w.inboxOpen, w.dialog != nil)
+	}
+
+	w = open()
+	press(w, tea.KeyPressMsg{Code: 'f', Mod: tea.ModAlt | tea.ModShift})
+	if w.inboxOpen || w.dialog == nil {
+		t.Errorf("Alt+Shift+F: open %v, dialog %v", w.inboxOpen, w.dialog != nil)
+	}
+
+	w = open()
+	press(w, tea.KeyPressMsg{Code: 'z', Text: "z"})
+	if !w.inboxOpen {
+		t.Error("a plain key closed the inbox")
+	}
+}

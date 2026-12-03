@@ -878,6 +878,9 @@ func (w *workspace) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return w, tea.Batch(cmd, w.pointer(msg.Mouse()))
 	case tea.KeyPressMsg:
 		w.held, w.selecting, w.passing, w.note = nil, nil, nil, ""
+		if w.inboxOpen && ouijaKey(msg) {
+			w.inboxOpen = false // the key is for ouija, and goes on to do its part
+		}
 		switch {
 		case w.help: // any key closes it
 			w.help = false

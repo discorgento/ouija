@@ -391,6 +391,15 @@ func (w *workspace) overlayInbox(rows []string) {
 	}
 }
 
+// ouijaKey reports whether k is a key of ouija itself, the ones that work from a
+// terminal too: Ctrl+Q and the Alt+Shift chords. The inbox does not hold on to
+// them, and closes to let them through. Alt+Shift+I is its own.
+func ouijaKey(k tea.KeyPressMsg) bool {
+	k.Mod &^= lockMods
+	s := k.Keystroke()
+	return s == "ctrl+q" || strings.HasPrefix(s, "alt+shift+") && s != "alt+shift+i"
+}
+
 // inboxKey takes the keys while the inbox is open.
 func (w *workspace) inboxKey(msg tea.KeyPressMsg) tea.Cmd {
 	all := w.listed()
