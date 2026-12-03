@@ -31,6 +31,8 @@ jobs:
           cp site/index.html site/404.html site/robots.txt site/sitemap.xml site/llms.txt _site/
           cp assets/logo.svg assets/workspace.gif assets/demo.gif assets/install.gif assets/social.png _site/assets/
           cp assets/screens/*.png _site/assets/screens/
+          mkdir -p _site/assets/sounds
+          cp assets/sounds/*.mp3 _site/assets/sounds/
           # the date of the sitemap is the date of the build
           sed -i "s|<lastmod>[^<]*</lastmod>|<lastmod>$(date -u +%F)</lastmod>|g" _site/sitemap.xml
           # every page of the docs in one file, for the assistants that read the site
