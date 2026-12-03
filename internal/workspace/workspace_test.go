@@ -295,7 +295,7 @@ func TestWorkspaceListsTheAgents(t *testing.T) {
 	set(1, "/code/alpha", "vim") // not an agent
 	set(2, "/code/alpha", "opencode")
 	set(3, "/code/beta", "codex")
-	shows(t, w, "● claude", "● opencode", "● codex")
+	shows(t, w, "● #1 claude", "● #2 opencode", "● #1 codex")
 	w.View()
 	var names []string
 	for _, a := range w.agents() {

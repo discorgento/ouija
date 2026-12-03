@@ -2,7 +2,6 @@ package workspace
 
 import (
 	"fmt"
-	"slices"
 	"strings"
 	"time"
 
@@ -80,9 +79,8 @@ func (w *workspace) goToNotice(now time.Time) {
 
 // goTo takes the user to the agent t, if it still runs.
 func (w *workspace) goTo(t *terminal) {
-	list := w.agents()
-	if i := slices.IndexFunc(list, func(a agent) bool { return a.project.tabs[a.tab].terms[a.term] == t }); i >= 0 {
-		w.show(list[i])
+	if a, _, ok := w.agentOf(t); ok {
+		w.show(a)
 	}
 }
 
@@ -104,29 +102,34 @@ func (w *workspace) uniqueName(p *project) string {
 	return name
 }
 
-// parts is what to tell of news from the agent t: the project it is in, which
-// agent, and in which tab when there are others of its name, with what it wants;
-// and the task it was given. All of it comes from outside, so none can hold a
-// control that the terminal would act on.
-func (w *workspace) parts(t *terminal, news state) (project, headline, task string) {
-	var what string
+// wants says what news from an agent wants of the user.
+func wants(news state) string {
 	switch news {
 	case stateDone:
-		what = "is done"
+		return "is done"
 	case stateFailed:
-		what = "failed"
-	default: // waiting, the one that needs the user
-		what = "needs you"
+		return "failed"
 	}
-	task = strings.TrimLeft(termsafe.Clean(strings.Join(strings.Fields(t.task), " ")), "❯›> ")
-	list := w.agents()
-	i := slices.IndexFunc(list, func(a agent) bool { return a.project.tabs[a.tab].terms[a.term] == t })
-	if i < 0 {
-		return "", termsafe.Clean(t.command) + " " + what, task
+	return "needs you" // waiting, the one that needs the user
+}
+
+// about is who news comes from, named as in the agents list: its tab ("#2"), the
+// name the user knows it by, and its project. It is read each time it is shown,
+// so that it follows the tab when it moves or is renamed; an agent that is no
+// longer listed has only what runs in it. All of it comes from outside, so none
+// can hold a control that the terminal would act on.
+func (w *workspace) about(t *terminal) (tag, name, project string) {
+	a, list, ok := w.agentOf(t)
+	if !ok {
+		return "", termsafe.Clean(t.command), ""
 	}
-	a := list[i]
-	return termsafe.Clean(w.uniqueName(a.project)),
-		termsafe.Clean(strings.TrimSpace(a.name+" "+whereIs(a, list))) + " " + what, task
+	return tabTag(a, list), agentName(a), termsafe.Clean(w.uniqueName(a.project))
+}
+
+// taskLine is the task an agent was given, on one line and without the prompt
+// of the agent, with no control that the terminal would act on.
+func taskLine(task string) string {
+	return strings.TrimLeft(termsafe.Clean(strings.Join(strings.Fields(task), " ")), "❯›> ")
 }
 
 // playSound tells the news with its tones, where the system has audio.

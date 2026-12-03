@@ -1,6 +1,7 @@
 package workspace
 
 import (
+	"cmp"
 	"fmt"
 	"os"
 	"os/exec"
@@ -638,7 +639,7 @@ func (w *workspace) agents() (list []agent) {
 type agentLine struct {
 	agent        // only its project, on a folder's line
 	folder, last bool
-	where        string // tells apart agents of the same name in a project
+	tag          string // its tab, and its place in it: see tabTag
 	task         string // on a line of its own, under the agent's
 }
 
@@ -650,7 +651,7 @@ func (w *workspace) agentLines() (lines []agentLine) {
 			lines = append(lines, agentLine{agent: agent{project: a.project}, folder: true})
 		}
 		last := i == len(list)-1 || list[i+1].project != a.project
-		lines = append(lines, agentLine{agent: a, last: last, where: whereIs(a, list)})
+		lines = append(lines, agentLine{agent: a, last: last, tag: tabTag(a, list)})
 		if task := a.project.tabs[a.tab].terms[a.term].task; task != "" {
 			lines = append(lines, agentLine{agent: a, last: last, task: task})
 		}
@@ -658,26 +659,34 @@ func (w *workspace) agentLines() (lines []agentLine) {
 	return lines
 }
 
-// whereIs is the tab of a, as the tab bar numbers it, when its project has
-// other agents of its name, with its place in the tab when one of them shares
-// it. An agent that is the only one of its name needs neither.
-func whereIs(a agent, list []agent) string {
-	inProject, inTab := 0, 0
+// tabTag is the tab of a as the tab bar numbers it, "#2", with its place in the
+// tab when other agents share it: "#2[1]".
+func tabTag(a agent, list []agent) string {
+	together := 0
 	for _, other := range list {
-		if other.project == a.project && other.name == a.name {
-			inProject++
-			if other.tab == a.tab {
-				inTab++
-			}
+		if other.project == a.project && other.tab == a.tab {
+			together++
 		}
 	}
-	switch {
-	case inTab > 1:
-		return fmt.Sprintf("#%d.%d", a.tab+1, a.term+1)
-	case inProject > 1:
-		return fmt.Sprintf("#%d", a.tab+1)
+	if together > 1 {
+		return fmt.Sprintf("#%d[%d]", a.tab+1, a.term+1)
 	}
-	return ""
+	return fmt.Sprintf("#%d", a.tab+1)
+}
+
+// agentName is the name the user gave the tab of a, or else what runs in it.
+func agentName(a agent) string {
+	return termsafe.Clean(cmp.Or(a.project.tabs[a.tab].title, a.name))
+}
+
+// agentOf finds the agent that runs in t, among all of them.
+func (w *workspace) agentOf(t *terminal) (a agent, list []agent, ok bool) {
+	list = w.agents()
+	i := slices.IndexFunc(list, func(a agent) bool { return a.project.tabs[a.tab].terms[a.term] == t })
+	if i < 0 {
+		return agent{}, list, false
+	}
+	return list[i], list, true
 }
 
 // watching reports whether the user is at t: typing into it, in a window that

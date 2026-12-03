@@ -5,27 +5,31 @@ import (
 	"time"
 )
 
-// A notice names the project, the agent and what it wants.
-func TestPartsNameTheAgentAndWhatItWants(t *testing.T) {
+// A notice names the tab of the agent, the agent, its project and what it
+// wants.
+func TestNewsNamesTheTabTheAgentAndWhatItWants(t *testing.T) {
 	w, _ := testWorkspace()
 	press(w, keyEnter)
 	term := w.projects[0].tabs[0].terms[0]
 	term.command = "claude"
+	tag, name, project := w.about(term)
+	if tag != "#1" || name != "claude" || project != w.name(w.projects[0]) {
+		t.Errorf("%q, %q, %q", tag, name, project)
+	}
 	for news, want := range map[state]string{
-		stateDone:    "claude is done",
-		stateFailed:  "claude failed",
-		stateWaiting: "claude needs you",
+		stateDone:    "is done",
+		stateFailed:  "failed",
+		stateWaiting: "needs you",
 	} {
-		project, headline, task := w.parts(term, news)
-		if project != w.name(w.projects[0]) || headline != want || task != "" {
-			t.Errorf("news %d: %q, %q, %q", news, project, headline, task)
+		if got := wants(news); got != want {
+			t.Errorf("news %d: %q", news, got)
 		}
 	}
 }
 
-// With others of its name, the notice says which tab, and it carries the task
-// that the agent was given, with nothing in it that a terminal would act on.
-func TestPartsTellTheTabAndTheTask(t *testing.T) {
+// An agent in a tab the user named goes by that name, and the task it was given
+// is told with nothing in it that a terminal would act on.
+func TestNewsTellsTheNameOfTheTabAndTheTask(t *testing.T) {
 	w, _ := testWorkspace()
 	press(w, keyEnter, keyCtrlQ, keyT, keyEnter)
 	p := w.projects[0]
@@ -35,11 +39,36 @@ func TestPartsTellTheTabAndTheTask(t *testing.T) {
 	for _, tab := range p.tabs {
 		tab.terms[0].command = "claude"
 	}
-	second := p.tabs[1].terms[0]
-	second.task = "fix the login\nbug   in \x1b]52;c;ZXZpbA==\x07the form"
-	_, headline, task := w.parts(second, stateWaiting)
-	if headline != "claude #2 needs you" || task != "fix the login bug in ]52;c;ZXZpbA==the form" {
-		t.Errorf("%q, %q", headline, task)
+	p.tabs[1].title = "auth\x1b[31m-fix"
+	if tag, name, _ := w.about(p.tabs[1].terms[0]); tag != "#2" || name != "auth[31m-fix" {
+		t.Errorf("%q, %q", tag, name)
+	}
+	if tag, name, _ := w.about(p.tabs[0].terms[0]); tag != "#1" || name != "claude" {
+		t.Errorf("the tab with no name: %q, %q", tag, name)
+	}
+	if got := taskLine("❯ fix the login\nbug   in \x1b]52;c;ZXZpbA==\x07the form"); got != "fix the login bug in ]52;c;ZXZpbA==the form" {
+		t.Errorf("task %q", got)
+	}
+}
+
+// Agents that share a tab are told apart by their place in it, whatever runs
+// in them.
+func TestAgentsThatShareATabSayTheirPlace(t *testing.T) {
+	w, _ := testWorkspace()
+	press(w, keyEnter, keyCtrlQ, keyS)
+	tab := w.projects[0].tabs[0]
+	if len(tab.terms) != 2 {
+		t.Fatalf("%d terminals", len(tab.terms))
+	}
+	tab.terms[0].command, tab.terms[1].command, tab.title = "claude", "codex", "api"
+	for i, want := range []string{"#1[1]", "#1[2]"} {
+		if tag, name, _ := w.about(tab.terms[i]); tag != want || name != "api" {
+			t.Errorf("terminal %d: %q, %q", i, tag, name)
+		}
+	}
+	tab.terms[1].command = "" // a shell is not an agent: the tab has one
+	if tag, _, _ := w.about(tab.terms[0]); tag != "#1" {
+		t.Errorf("alone in the tab: %q", tag)
 	}
 }
 

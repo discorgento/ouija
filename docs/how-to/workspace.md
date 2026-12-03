@@ -117,8 +117,10 @@ whole screen, as Claude Code in fullscreen, keeps its own history, so search in 
 
 The lower half of the sidebar lists every terminal running a known agent, under
 the name of its project. A click on an agent goes to it, and one on the project
-opens the project. Agents of the same name in a project also say their tab
-(`claude #2`), and their place in it when they share one (`#1.2`). The names it knows are in the
+opens the project. Each agent goes by its tab, numbered as the tab bar numbers
+it, and the name you gave the tab, or else the agent's own: `#2 auth-fix`, or
+`#1 claude` for a tab with no name. Agents that share a tab also say their place
+in it, `#3[1] api` and `#3[2] api`. The names it knows are in the
 [CLI reference](../reference/cli.md#ouija).
 
 Each agent has its own color, picked from its name and used on its tab, on the
@@ -162,7 +164,8 @@ What an agent tells you is kept until you go to it, and shows in two places.
 - **An envelope ✉** at the end of the tab bar, always there. It counts what you have
   not opened and lights up when news comes in.
 - **A balloon under the envelope**, pointing to it, so it covers nothing of the
-  terminal you work in: `✓ claude is done` and `api — fix the login`. It slides in,
+  terminal you work in: `✓ #2 auth-fix is done` and `api — fix the login`, naming
+  the agent as the sidebar does and following its tab if you move or rename it. It slides in,
   waits while the mouse is over it, and leaves by itself after eight seconds. Click
   it to go to the agent, `+2 more` to open the list, `×` or right click to hide it.
   The news stays in the list.

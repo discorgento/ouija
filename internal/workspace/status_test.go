@@ -129,14 +129,14 @@ func TestWorkspaceShowsWhatAgentsDo(t *testing.T) {
 	p := (*opened)[0]
 	p.command, p.screen = "claude", "IDLE"
 	read(w, 0)
-	lists(t, w, "└─ ● claude idle")
+	lists(t, w, "└─ ● #1 claude idle")
 	shows(t, w, "1 ● claude ⚑ ×")
 	p.screen = "WORKING"
 	read(w, time.Second)
-	lists(t, w, "└─ "+spinner[w.spin%len(spinner)]+" claude working")
+	lists(t, w, "└─ "+spinner[w.spin%len(spinner)]+" #1 claude working")
 	p.screen = "WAITING"
 	read(w, 2*time.Second)
-	lists(t, w, "└─ ! claude waiting")
+	lists(t, w, "└─ ! #1 claude waiting")
 	shows(t, w, "1 ! claude ⚑ ×")
 	if !strings.Contains(branchLine(w), "!") || strings.Contains(nameLine(w), "!") {
 		t.Errorf("card %q, %q", nameLine(w), branchLine(w))
@@ -193,7 +193,7 @@ func TestHiddenTabsAndProjectsChangeState(t *testing.T) {
 	if got := w.projects[0].tabs[0].terms[0].state; got != stateWaiting {
 		t.Fatalf("state %d", got)
 	}
-	lists(t, w, "└─ ! claude waiting")
+	lists(t, w, "└─ ! #1 claude waiting")
 }
 
 func TestReadingStopsWithNoAgent(t *testing.T) {
@@ -334,13 +334,13 @@ func TestDoneStaysUntilTheUserIsBack(t *testing.T) {
 	if got := w.readStates(time.Unix(2, 0)); got != stateDone {
 		t.Fatalf("news %d", got)
 	}
-	lists(t, w, "└─ ✓ claude done")
+	lists(t, w, "└─ ✓ #1 claude done")
 	shows(t, w, "1 ✓ claude ⚑ ×")
 	if !strings.Contains(branchLine(w), "✓") || strings.Contains(nameLine(w), "✓") {
 		t.Errorf("card %q, %q", nameLine(w), branchLine(w))
 	}
 	press(w, keyDown) // still on the menu
-	lists(t, w, "└─ ✓ claude done")
+	lists(t, w, "└─ ✓ #1 claude done")
 	press(w, keyEnter)
 	if strings.Contains(text(w), "done") || strings.Contains(branchLine(w), "✓") {
 		t.Errorf("still done:\n%s", text(w))
@@ -354,7 +354,7 @@ func TestSidebarTellsWorkAndErrors(t *testing.T) {
 	p.command, p.screen = "claude", "✻ Thinking… (esc to interrupt)"
 	read(w, 0)
 	glyph := spinner[w.spin%len(spinner)]
-	lists(t, w, "└─ "+glyph+" claude working")
+	lists(t, w, "└─ "+glyph+" #1 claude working")
 	if !strings.Contains(branchLine(w), glyph) {
 		t.Errorf("working card %q", branchLine(w))
 	}
@@ -363,7 +363,7 @@ func TestSidebarTellsWorkAndErrors(t *testing.T) {
 	if got := w.readStates(time.Unix(2, 0)); got != stateFailed {
 		t.Fatalf("news %d", got)
 	}
-	lists(t, w, "└─ ✗ claude error")
+	lists(t, w, "└─ ✗ #1 claude error")
 	shows(t, w, "1 ✗ claude ⚑ ×")
 	if !strings.Contains(branchLine(w), "✗") {
 		t.Errorf("failed card %q", branchLine(w))
@@ -445,8 +445,8 @@ func TestEachAgentShowsItsState(t *testing.T) {
 	(*opened)[1].command = "codex"
 	read(w, 0)
 	glyph := spinner[w.spin%len(spinner)]
-	list := []string{"▾ start", "├─ ● claude #1 idle", "├─ ● codex idle", "├─ ● claude #3 idle",
-		"├─ " + glyph + " claude #4 working", "└─ ! claude #5 waiting"}
+	list := []string{"▾ start", "├─ ● #1 claude idle", "├─ ● #2 codex idle", "├─ ● #3 claude idle",
+		"├─ " + glyph + " #4 claude working", "└─ ! #5 claude waiting"}
 	if got := listed(w); !slices.Equal(got, list) {
 		t.Errorf("the agents list is %q", got)
 	}
@@ -466,7 +466,7 @@ func TestAgentsAreListedByProject(t *testing.T) {
 		(*opened)[i].command, (*opened)[i].screen = command, "IDLE"
 	}
 	read(w, 0)
-	want := []string{"▾ start", "├─ ● opencode idle", "└─ ● claude idle", "▾ beta", "└─ ● codex idle"}
+	want := []string{"▾ start", "├─ ● #1[1] opencode idle", "└─ ● #1[2] claude idle", "▾ beta", "└─ ● #1 codex idle"}
 	if got := listed(w); !slices.Equal(got, want) {
 		t.Fatalf("the agents list is %q", got)
 	}
@@ -474,11 +474,11 @@ func TestAgentsAreListedByProject(t *testing.T) {
 	if w.cursor != 1 || !w.typing {
 		t.Errorf("folder: cursor %d, typing %v", w.cursor, w.typing)
 	}
-	clickOn(t, w, "─ ● claude", 5)
+	clickOn(t, w, "─ ● #1[2] claude", 5)
 	if got := w.focused().command; got != "claude" {
 		t.Errorf("agent: focused %q", got)
 	}
-	clickOn(t, w, "─ ● codex", 5)
+	clickOn(t, w, "─ ● #1 codex", 5)
 	if w.cursor != 2 || w.focused().command != "codex" {
 		t.Errorf("other project: cursor %d", w.cursor)
 	}
@@ -543,8 +543,8 @@ func TestAgentsOfANameSayWhereTheyAre(t *testing.T) {
 	}
 	(*opened)[3].dir = "/code/beta"
 	read(w, 0)
-	want := []string{"▾ start", "├─ ● claude #1.1 idle", "├─ ● claude #1.2 idle",
-		"└─ ● claude #2 idle", "▾ beta", "└─ ● claude idle"}
+	want := []string{"▾ start", "├─ ● #1[1] claude idle", "├─ ● #1[2] claude idle",
+		"└─ ● #2 claude idle", "▾ beta", "└─ ● #1 claude idle"}
 	if got := listed(w); !slices.Equal(got, want) {
 		t.Errorf("the agents list is %q", got)
 	}
