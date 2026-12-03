@@ -26,6 +26,11 @@ import (
 )
 
 const (
+	// historyKeep is how many lines of output a terminal remembers, and
+	// historySlack how many more it holds before the oldest are cut off together.
+	historyKeep  = 10000
+	historySlack = 2000
+
 	// drainTimeout bounds the wait for the last output of an exited process. A
 	// background child it left behind can keep the terminal open for ever.
 	drainTimeout = 500 * time.Millisecond
@@ -65,8 +70,19 @@ type Pane struct {
 	lastOut atomic.Int64  // when the program last wrote, as UnixNano
 	mouse   atomic.Uint32 // a bit for each of mouseModes that is on
 	// back is how many lines up the screen is scrolled, when the scrollback
-	// had length lines. Both belong to whoever draws and types.
+	// had length lines and dropped had gone off the top of it. All three belong
+	// to whoever draws and types.
 	back, length int
+	seen         int64
+
+	// The history keeps keep lines. The emulator is given slack more, and the
+	// excess is cut off the top in one go after a piece of output, which counts
+	// what went (dropped), so that a line has a place in all that was ever
+	// written that does not change when the oldest lines leave. historyMu keeps
+	// the cutting and the count together for whoever reads them.
+	keep, slack int
+	historyMu   sync.Mutex
+	dropped     int64
 
 	// The program is told the size once it has stopped changing: see Resize.
 	sizeMu       sync.Mutex
@@ -100,7 +116,9 @@ func StartPane(argv []string, dir string, w, h int, changed chan<- struct{}) (*P
 	}
 	pane := &Pane{Title: strings.Join(argv, " "), cmd: cmd, pty: p,
 		emu: vt.NewSafeEmulator(w, h), done: make(chan struct{}),
-		outputDone: make(chan struct{}), inputDone: make(chan struct{}), sizeW: w, sizeH: h}
+		outputDone: make(chan struct{}), inputDone: make(chan struct{}), sizeW: w, sizeH: h,
+		keep: historyKeep, slack: historySlack}
+	pane.emu.SetScrollbackSize(pane.keep + pane.slack)
 	pane.lastOut.Store(time.Now().UnixNano())
 
 	// Set before anything is written: the emulator calls these from Write.
@@ -133,6 +151,7 @@ func StartPane(argv []string, dir string, w, h int, changed chan<- struct{}) (*P
 			if n > 0 {
 				pane.lastOut.Store(time.Now().UnixNano())
 				_, _ = pane.emu.Write(strs.filter(buf[:n]))
+				pane.trim()
 				notify()
 			}
 			if err != nil {
@@ -265,8 +284,7 @@ func (p *Pane) Wheel(m uv.MouseWheelEvent) {
 			}
 		}
 	default:
-		p.back = max(min(p.Scrolled()+direction*wheelLines, p.emu.ScrollbackLen()), 0)
-		p.length = p.emu.ScrollbackLen()
+		p.scrollTo(p.Scrolled() + direction*wheelLines)
 	}
 }
 
@@ -277,25 +295,63 @@ func (p *Pane) Roll(n int) bool {
 		return false
 	}
 	before := p.Scrolled()
-	p.back = max(min(before+n, p.emu.ScrollbackLen()), 0)
-	p.length = p.emu.ScrollbackLen()
+	p.scrollTo(before + n)
 	return p.back != before
 }
 
-// Top is the place of the first line in sight, counted from the oldest line of
-// the history: it holds still while output arrives.
-func (p *Pane) Top() int { return p.emu.ScrollbackLen() - p.Scrolled() }
+// scrollTo scrolls the screen back lines up, no further than the history goes.
+func (p *Pane) scrollTo(back int) {
+	n, dropped := p.history()
+	p.back, p.length, p.seen = max(min(back, n), 0), n, dropped
+}
+
+// Top is the place of the first line in sight among all the lines that have
+// been written, counting from the first: it holds still while output arrives,
+// and when the oldest lines leave the history.
+func (p *Pane) Top() int {
+	back, n, dropped := p.scrolled()
+	return int(dropped) + n - back
+}
 
 // Scrolled is how many lines up the screen is scrolled. Output that arrives
-// meanwhile does not move what is in sight.
+// meanwhile does not move what is in sight, until the lines in sight are the
+// oldest, which are the ones that leave.
 func (p *Pane) Scrolled() int {
+	back, _, _ := p.scrolled()
+	return back
+}
+
+// scrolled is Scrolled, with the size of the history and how many lines have
+// left it, read together.
+func (p *Pane) scrolled() (back, n int, dropped int64) {
+	n, dropped = p.history()
 	if p.back == 0 || p.emu.IsAltScreen() {
-		return 0
+		return 0, n, dropped
 	}
-	n := p.emu.ScrollbackLen()
-	p.back = max(min(p.back+max(n-p.length, 0), n), 0)
-	p.length = n
-	return p.back
+	// What was written since: what the history grew by, and what left it.
+	p.back = max(min(p.back+n-p.length+int(dropped-p.seen), n), 0)
+	p.length, p.seen = n, dropped
+	return p.back, n, dropped
+}
+
+// history is how many lines the history holds, and how many have left it.
+func (p *Pane) history() (n int, dropped int64) {
+	p.historyMu.Lock()
+	defer p.historyMu.Unlock()
+	return p.emu.ScrollbackLen(), p.dropped
+}
+
+// trim cuts the history back to keep lines once it has grown by slack, and counts
+// what it cut. Only the goroutine that writes the output calls it, so nothing is
+// pushed in between.
+func (p *Pane) trim() {
+	p.historyMu.Lock()
+	defer p.historyMu.Unlock()
+	if over := p.emu.ScrollbackLen() - p.keep; over > 0 {
+		p.emu.SetScrollbackSize(p.keep) // cuts the oldest
+		p.emu.SetScrollbackSize(p.keep + p.slack)
+		p.dropped += int64(over)
+	}
 }
 
 // programName is what a process is called: its name, or for one run by node the

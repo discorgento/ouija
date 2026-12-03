@@ -1,6 +1,7 @@
 package workspace
 
 import (
+	"fmt"
 	"path/filepath"
 	"runtime"
 	"strings"
@@ -355,5 +356,44 @@ func TestPaneResizeTellsTheProgramOnce(t *testing.T) {
 	time.Sleep(3 * resizeDelay)
 	if n := strings.Count(screen(p), "size "); n != 1 {
 		t.Errorf("a size it had was told again:\n%s", screen(p))
+	}
+}
+
+// feed writes n lines to the screen, the way the program's output arrives, and
+// trims the history after each, as the pane does after every piece of output.
+func feed(p *Pane, from, n int) {
+	for i := from; i < from+n; i++ {
+		_, _ = p.emu.Write([]byte(fmt.Sprintf("line %d.\r\n", i)))
+		p.trim()
+	}
+}
+
+// The history has a limit, and the lines that go over it leave from the top.
+// What is in sight when the user has scrolled back stays where it is while the
+// output goes on, and has a place that does not change, which a selection
+// relies on.
+func TestPaneHoldsWhatIsInSightWhenTheHistoryOverflows(t *testing.T) {
+	p := startPane(t, "sleep", "30")
+	p.keep, p.slack = 50, 20
+	feed(p, 1, 100)
+	if !p.Roll(10) {
+		t.Fatal("it did not scroll")
+	}
+	top, first := p.Top(), strings.SplitN(screen(p), "\n", 2)[0]
+
+	feed(p, 101, 40) // enough to take lines off the top, not those in sight
+	if got := p.Top(); got != top {
+		t.Errorf("the place of the first line went from %d to %d", top, got)
+	}
+	if got := strings.SplitN(screen(p), "\n", 2)[0]; got != first {
+		t.Errorf("the first line went from %q to %q", first, got)
+	}
+
+	feed(p, 141, 200) // now what was in sight is gone: it stays at the oldest line
+	if n := p.emu.ScrollbackLen(); n > p.keep+p.slack {
+		t.Errorf("%d lines of history, more than %d", n, p.keep+p.slack)
+	}
+	if p.Scrolled() > p.emu.ScrollbackLen() {
+		t.Errorf("scrolled %d, past the history", p.Scrolled())
 	}
 }
