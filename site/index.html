@@ -316,12 +316,14 @@ footer a { color: var(--muted); }
 .ghost { position: relative; width: 260px; height: 260px; margin: 0 auto; display: grid; place-items: center; }
 .ghost .pw { position: relative; z-index: 1; width: 220px; animation: float 6.5s ease-in-out infinite; filter: drop-shadow(0 18px 38px rgba(139, 92, 246, .55)); }
 .ghost .planchette { display: block; width: 100%; height: auto; transition: opacity .2s; }
-.dust { display: none; position: absolute; left: 0; top: 0; pointer-events: none; }
+.dust { display: none; position: absolute; left: 0; top: 0; pointer-events: none; transition: opacity .25s ease; }
+.dusting .dust { animation: dustin .25s ease; }
+@keyframes dustin { from { opacity: 0; } }
 .wm { position: relative; }
-.wm.dusting svg { opacity: 0; }
+.wm.dusting svg { opacity: 0; transition: opacity .3s ease; }
 .wm.dusting.fading svg { opacity: 1; transition: opacity .6s ease; }
 .wm.fading .dust { opacity: 0; transition: opacity .6s ease; }
-.ghost .pw.dusting .planchette { opacity: 0; transition: none; }
+.ghost .pw.dusting .planchette { opacity: 0; transition: opacity .3s ease; }
 .ghost .pw.dusting.fading .planchette { opacity: 1; transition: opacity .6s ease; }
 .ghost .pw.fading .dust { opacity: 0; transition: opacity .6s ease; }
 .ghost .glow { position: absolute; inset: -40px; border-radius: 50%; background: radial-gradient(closest-side, rgba(139, 92, 246, .30), transparent); animation: breathe 6.5s ease-in-out infinite; }
