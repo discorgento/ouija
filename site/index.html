@@ -1567,19 +1567,27 @@ footer a { color: var(--muted); }
     box.querySelector('.os-tabs').addEventListener('click', function (e) { var b = e.target.closest('.os'); if (!b) return; pick(b.dataset.os, true); var t = document.querySelector('.ostabs [data-tab="' + b.dataset.os + '"]'); if (t) t.click(); });
   })();
 
-  // stars and version, live
-  fetch('https://api.github.com/repos/discorgento/ouija')
-    .then(function (r) { return r.ok ? r.json() : null; })
-    .then(function (j) {
-      if (!j || typeof j.stargazers_count !== 'number') return;
-      var st = $('stars');
-      st.textContent = '★ ' + j.stargazers_count + (j.stargazers_count === 1 ? ' star' : ' stars'); st.hidden = false;
-      var sn = $('starn'); if (sn && j.stargazers_count >= 10) { sn.textContent = j.stargazers_count; sn.hidden = false; }
-    }).catch(function () {});
-  fetch('https://api.github.com/repos/discorgento/ouija/releases/latest')
-    .then(function (r) { return r.ok ? r.json() : null; })
-    .then(function (j) { if (j && j.tag_name) { $('ver').textContent = j.tag_name; $('ver2').textContent = j.tag_name; } })
-    .catch(function () {});
+  // stars and version: the last answer is kept for 6 hours, so a visit costs no call to the API and a refusal costs nothing
+  (function () {
+    var KEY = 'ouija-gh', TTL = 6 * 3600 * 1000, saved = null;
+    try { saved = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {}
+    function show(d) {
+      if (typeof d.stars === 'number') {
+        var st = $('stars'); st.textContent = '\u2605 ' + d.stars + (d.stars === 1 ? ' star' : ' stars'); st.hidden = false;
+        var sn = $('starn'); if (sn && d.stars >= 10) { sn.textContent = d.stars; sn.hidden = false; }
+      }
+      if (d.tag) { $('ver').textContent = d.tag; $('ver2').textContent = d.tag; }
+    }
+    function get(u) { return fetch(u).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }); }
+    if (saved) show(saved);
+    if (saved && Date.now() - saved.t < TTL) return;
+    Promise.all([get('https://api.github.com/repos/discorgento/ouija'), get('https://api.github.com/repos/discorgento/ouija/releases/latest')]).then(function (r) {
+      var d = { t: Date.now(), stars: r[0] && typeof r[0].stargazers_count === 'number' ? r[0].stargazers_count : saved && saved.stars, tag: r[1] && r[1].tag_name || saved && saved.tag };
+      if (d.stars === undefined && !d.tag) return;
+      show(d);
+      if (r[0] || r[1]) { try { localStorage.setItem(KEY, JSON.stringify(d)); } catch (e) {} }
+    });
+  })();
 })();
 </script>
 <script>
