@@ -8,6 +8,7 @@ import (
 	"time"
 
 	tea "charm.land/bubbletea/v2"
+	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/x/ansi"
 
 	"github.com/discorgento/ouija/internal/theme"
@@ -30,14 +31,13 @@ const (
 	noteRows     = 3 // lines of an entry of the inbox
 )
 
-// note is news from an agent that the user has not gone to.
+// note is news from an agent that the user has not gone to. Which agent it is
+// and where is read when the note is shown: see about.
 type note struct {
-	from     *terminal
-	news     state
-	headline string
-	project  string
-	task     string
-	at       time.Time
+	from *terminal
+	news state
+	task string // the one it was given, as taskLine has it
+	at   time.Time
 }
 
 // noteMsg is a turn of the clock of the balloon.
@@ -51,8 +51,7 @@ func noteTick(delay time.Duration) tea.Cmd {
 // agent takes the place of what was told of it before. It returns the command
 // that starts the clock, or nil when it already runs.
 func (w *workspace) addNote(t *terminal, news state, at time.Time) tea.Cmd {
-	project, headline, task := w.parts(t, news)
-	n := &note{from: t, news: news, headline: headline, project: project, task: task, at: at}
+	n := &note{from: t, news: news, task: taskLine(t.task), at: at}
 	w.inbox = slices.DeleteFunc(w.inbox, func(o *note) bool { return o.from == t })
 	w.inbox = append(w.inbox, n)
 	if extra := len(w.inbox) - inboxKept; extra > 0 {
@@ -138,6 +137,21 @@ func ago(d time.Duration) string {
 		return fmt.Sprintf("%dh", int(d.Hours()))
 	}
 	return fmt.Sprintf("%dd", int(d.Hours()/24))
+}
+
+// noteText is what a note says, in room columns: first who it comes from and
+// what it wants, as "#2 auth-fix needs you", with the tab faint, the name in the
+// style given and what it wants plain, the name giving way first when it does
+// not fit; then, unstyled, its project and the task.
+func (w *workspace) noteText(n *note, style lipgloss.Style, room int) (headline, detail string) {
+	tag, name, project := w.about(n.from)
+	if tag != "" {
+		tag += " "
+	}
+	what := " " + wants(n.news)
+	name = ansi.Truncate(name, max(room-ansi.StringWidth(tag+what), 1), "…")
+	headline = ansi.Truncate(paint(theme.Muted).Render(tag)+style.Render(name)+paint(theme.Text).Render(what), room, "…")
+	return headline, strings.Join(slices.DeleteFunc([]string{project, n.task}, func(s string) bool { return s == "" }), " — ")
 }
 
 // glyph is the mark of news, in the color that says what it wants.
@@ -240,9 +254,9 @@ func (w *workspace) overlayBanner(rows []string) {
 	n, r := w.banner, b.whole
 	side := paint(accent(n.news)).Render("▎")
 	room := max(r.W-8-closeWidth, 0)
-	detail := strings.TrimSuffix(n.project+" — "+n.task, " — ")
+	head, detail := w.noteText(n, paint(theme.Bright).Bold(true), room)
 	w.overlay(rows, r, []string{
-		" " + side + " " + glyph(n.news) + " " + paint(theme.Bright).Bold(true).Render(ansi.Truncate(n.headline, room, "…")),
+		" " + side + " " + glyph(n.news) + " " + head,
 		" " + side + "   " + paint(theme.Gray).Render(ansi.Truncate(detail, max(r.W-8-b.more.W, 0), "…")),
 	})
 	cross := paint(theme.Muted)
@@ -350,9 +364,10 @@ func (w *workspace) overlayInbox(rows []string) {
 		if picked {
 			head = paint(theme.Pink).Bold(true)
 		}
+		headline, detail := w.noteText(n, head, room)
 		rows := []string{
-			" " + side + " " + glyph(n.news) + " " + head.Render(ansi.Truncate(n.headline, room, "…")),
-			" " + side + "   " + paint(theme.Gray).Render(ansi.Truncate(strings.TrimSuffix(n.project+" — "+n.task, " — "), max(r.W-8, 0), "…")),
+			" " + side + " " + glyph(n.news) + " " + headline,
+			" " + side + "   " + paint(theme.Gray).Render(ansi.Truncate(detail, max(r.W-8, 0), "…")),
 		}
 		content = append(content, append(rows, "")...)
 	}

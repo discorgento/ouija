@@ -125,7 +125,7 @@ func TestAgentsShowWhatWasAsked(t *testing.T) {
 	w.View()
 	want := func(task string) {
 		t.Helper()
-		list := []string{"▾ start", "└─ ● codex"}
+		list := []string{"▾ start", "└─ ● #1 codex"}
 		if task != "" {
 			list = append(list, task)
 		}

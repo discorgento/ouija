@@ -6,6 +6,9 @@ import (
 	"time"
 
 	tea "charm.land/bubbletea/v2"
+	"github.com/charmbracelet/x/ansi"
+
+	"github.com/discorgento/ouija/internal/theme"
 )
 
 // agentsWithNews opens n projects that run an agent each, and goes to the first.
@@ -297,19 +300,45 @@ func TestPointerIsAHandOverTheBalloonAndTheInbox(t *testing.T) {
 	}
 }
 
-// What it was told is shown without the prompt of the agent, and projects with
-// the same name are told apart.
-func TestPartsTellProjectsOfOneNameApart(t *testing.T) {
+// Projects with the same name are told apart.
+func TestNewsTellsProjectsOfOneNameApart(t *testing.T) {
 	w, a := agentsWithNews(t, "demo", "demo", "other")
-	a[1].task = "❯ oi"
-	project, _, task := w.parts(a[1], stateDone)
-	if task != "oi" {
-		t.Errorf("task %q", task)
+	_, _, first := w.about(a[0])
+	_, _, second := w.about(a[1])
+	_, _, other := w.about(a[2])
+	if first != "demo #1" || second != "demo #2" || other != "other" {
+		t.Errorf("names %q, %q, %q", first, second, other)
 	}
-	first, _, _ := w.parts(a[0], stateDone)
-	other, _, _ := w.parts(a[2], stateDone)
-	if project != "demo #2" || first != "demo #1" || other != "other" {
-		t.Errorf("names %q, %q, %q", first, project, other)
+}
+
+// The balloon names the tab as the tab bar numbers it, and the name the user
+// gave it; renamed or moved after the news, it follows the tab. The task is shown
+// without the prompt of the agent.
+func TestBalloonFollowsTheTab(t *testing.T) {
+	w, opened := testWorkspace()
+	p := withTabs(w, opened, "claude", "zsh")
+	w.Update(tea.WindowSizeMsg{Width: 120, Height: 40})
+	agent := p.tabs[0].terms[0]
+	agent.command, agent.task = "claude", "❯ fix the login"
+	tell(w, agent, stateWaiting)
+	reveal(w)
+	if got := balloon(w); !strings.Contains(got, "#1 claude needs you") || !strings.Contains(got, "— fix the login") {
+		t.Errorf("balloon %q", got)
+	}
+	p.tabs[0].title = "auth-fix"
+	w.moveTab(p, p.tabs[0], 1)
+	if got := balloon(w); !strings.Contains(got, "#2 auth-fix needs you") {
+		t.Errorf("after a rename and a move: %q", got)
+	}
+}
+
+// The name gives way to what the agent wants when the headline does not fit.
+func TestHeadlineKeepsWhatTheAgentWants(t *testing.T) {
+	w, a := agentsWithNews(t, "a")
+	w.projects[0].tabs[0].title = "a-very-long-name-for-a-tab"
+	headline, _ := w.noteText(&note{from: a[0], news: stateDone}, paint(theme.Bright), 20)
+	if got := ansi.Strip(headline); got != "#1 a-very-l… is done" {
+		t.Errorf("headline %q", got)
 	}
 }
 

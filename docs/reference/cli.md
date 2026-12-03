@@ -44,8 +44,9 @@ does.
   `Enter` saves, `Esc` cancels and every other key is typed.
 - **Agents.** The sidebar lists, by project, the terminals running `claude`,
   `opencode`, `codex`, `ouija`, `gemini`, `aider`, `copilot`, `cursor-agent`,
-  `crush` or `amp`; a click goes to one, or to the project. Two of a name in a
-  project also show their tab (`#2`, or `#1.2` when they share it). The last
+  `crush` or `amp`; a click goes to one, or to the project. Each shows its tab
+  and the tab's name, or else its own (`#2 auth-fix`, `#1 claude`), and its
+  place in the tab when it shares one (`#3[2] api`). The last
   line you sent an agent, read from your keys and from its message box on the
   screen, shows under it, and is not saved; `/` commands, numbers
   and answers like `y` or `yes` do not replace it. With the sidebar hidden,

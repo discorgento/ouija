@@ -787,15 +787,11 @@ func (w *workspace) agentRow(l agentLine, place Rect, width int) string {
 	case stateWaiting:
 		word = ink(theme.Amber, bg).Bold(true).Render("waiting")
 	}
-	left := ink(theme.Muted, bg).Render(" "+branch) + style.Render(glyph) + ink(theme.Text, bg).Render(" ")
+	left := ink(theme.Muted, bg).Render(" "+branch) + style.Render(glyph) + ink(theme.Text, bg).Render(" ") +
+		ink(theme.Muted, bg).Render(l.tag+" ")
 	// A space at least before the word.
 	room := max(width-2-ansi.StringWidth(left)-ansi.StringWidth(word)-1, 0)
-	where := ""
-	if l.where != "" {
-		where = " " + l.where
-		room = max(room-ansi.StringWidth(where), 0)
-	}
-	left += name.Render(ansi.Truncate(termsafe.Clean(l.name), room, "…")) + ink(theme.Muted, bg).Render(where)
+	left += name.Render(ansi.Truncate(agentName(l.agent), room, "…"))
 	gap := max(width-2-ansi.StringWidth(left)-ansi.StringWidth(word), 0)
 	body := line(left+ink(theme.Text, bg).Render(strings.Repeat(" ", gap))+word, max(width-2, 0), bg)
 	if bg == nil {
