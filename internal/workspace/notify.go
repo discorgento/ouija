@@ -24,6 +24,40 @@ func notify(news state) tea.Cmd {
 	return tea.Batch(tea.Raw("\a"), playFirst(soundCommands(runtime.GOOS, news)))
 }
 
+// Everything the user is told about the agents comes through here: announce
+// decides how, and the pieces are in this file (the bell and the tones), in
+// tones.go (the sound) and in inbox.go (the balloon and the inbox). Muting turns
+// off the bell and the sound, and leaves the balloon and the inbox.
+
+// announce tells the user the news from the agent from, which is none while news
+// is stateRunning. It returns the commands that ring the balloon's clock and play
+// the sound.
+func (w *workspace) announce(news state, from *terminal, at time.Time) tea.Cmd {
+	if news == stateRunning {
+		return nil
+	}
+	var cmds []tea.Cmd
+	if from != nil {
+		cmds = append(cmds, w.addNote(from, news, at))
+		if w.blurred {
+			w.noticed = notice{from, at}
+		}
+	}
+	if !w.muted {
+		cmds = append(cmds, notify(news))
+	}
+	return tea.Batch(cmds...)
+}
+
+// toggleMute silences the bell and the sound of the news, or brings them back.
+func (w *workspace) toggleMute() {
+	w.muted = !w.muted
+	w.note = "Sound on."
+	if w.muted {
+		w.note = "Sound off: no bell or sound for the agents."
+	}
+}
+
 // noticeFor is how long after a notice, coming back to the window takes the
 // user to the agent that sent it.
 const noticeFor = time.Minute

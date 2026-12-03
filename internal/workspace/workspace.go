@@ -753,15 +753,6 @@ func (w *workspace) waiting() (n int) {
 	return n
 }
 
-// toggleMute silences the bell and the sound of the news, or brings them back.
-func (w *workspace) toggleMute() {
-	w.muted = !w.muted
-	w.note = "Sound on."
-	if w.muted {
-		w.note = "Sound off: no bell or sound for the agents."
-	}
-}
-
 // toggleSidebar hides or shows the sidebar.
 func (w *workspace) toggleSidebar() {
 	w.collapsed = !w.collapsed
@@ -854,18 +845,9 @@ func (w *workspace) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case noteMsg:
 		return w, w.stepNote()
 	case statusMsg:
-		var sound tea.Cmd
 		news, from := w.readNews(msg.at)
 		w.dropStaleNotes()
-		if news != stateRunning && from != nil {
-			sound = w.addNote(from, news, msg.at)
-			if w.blurred {
-				w.noticed = notice{from, msg.at}
-			}
-		}
-		if news != stateRunning && !w.muted {
-			sound = tea.Batch(sound, notify(news))
-		}
+		sound := w.announce(news, from, msg.at)
 		w.spin++
 		w.typeQueued(msg.at)
 		if len(w.agents()) == 0 && !w.queuedAny() {
