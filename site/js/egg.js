@@ -195,43 +195,34 @@ var FACE = (function () {
   return out;
 })();
 
-var GUN_ART = [
-  '........kkkkkkkk........',
-  '........kLLMMmmk........',
-  '........kLDDDDmk........',
-  '........kLDDDDmk........',
-  '........kLMMMMmk........',
-  '........kLMMMMmk........',
-  '.......kkLMMMMmkk.......',
-  '.......kLLMMMMmmk.......',
-  '....kkkkLLMMMMmmk.......',
-  '...khhhkLMMMMMmmk.......',
-  '...khhskLMMkkkMmk.......',
-  '...khsskLMMkDDMmk.......',
-  '...kssukLMMMMMMmk.......',
-  '...kssukddddddddk.......',
-  '...khhhhhhhhhhhhhhkkkkk.',
-  '...khhssssssssssssksssk.',
-  '...kssssssssssssssksssk.',
-  '...ksssssssssssssskkkkk.',
-  '...kssssssssssssssksssk.',
-  '...kssssssssssssttksssk.',
-  '...kssssssssssssttkkkkk.',
-  '....kssssssssssstkssk...',
-  '....kttttttttttttkkkk...',
-  '.....kttttttttttk.......',
-  '....kPPPPPPPPPPPPk......',
-  '....kPPPPPPPPPPPPk......',
-  '...kqqqqqqqqqqqqqrk.....',
-  '...kqqqqqqqqqqqqqrk.....',
-  '...kqqqqqqqqqqqqqrk.....',
-  '...kqqqqqqqqqqqqqrk.....'
-];
+// the pistol seen head on, pointing at you: a tapering grey barrel with a front sight, a black bore, and the fist under it
+var GUN_W = 24, GUN_H = 26;
 var GUN = (function () {
-  var pal = { k: '#120e22', L: '#d6d0ee', M: '#a8a0c8', m: '#6b5fa0', D: '#1c1632', d: '#3a3158', h: '#f0c490', s: '#d9a066', t: '#a8703e', u: '#7a4a2a', P: '#a79fc8', q: '#4a4070', r: '#2a2147' };
-  var cv = document.createElement('canvas'), c = cv.getContext('2d');
-  cv.width = 24; cv.height = GUN_ART.length;
-  GUN_ART.forEach(function (row, y) { for (var x = 0; x < 24; x++) if (pal[row[x]]) { c.fillStyle = pal[row[x]]; c.fillRect(x, y, 1, 1); } });
+  var cv = document.createElement('canvas'), c = cv.getContext('2d'), x, y;
+  cv.width = GUN_W; cv.height = GUN_H;
+  function put(x, y, col) { c.fillStyle = col; c.fillRect(x, y, 1, 1); }
+  for (y = 0; y < GUN_H; y++) for (x = 0; x < GUN_W; x++) {
+    var dx = x - 11.5, adx = Math.abs(dx), col = null;
+    // the fist: a block that widens under the barrel, lit from the left
+    var hand = y >= 15 && adx <= Math.min(11.5, 7.5 + (y - 15) * 1.5);
+    if (hand) {
+      col = y >= 23 ? '#c47a4a' : dx > 6 ? '#b8703c' : (y === 18 && adx < 5.5 && dx > -5.5) ? '#ffd9b0' : dx < -1 && y < 22 ? '#f4bd8c' : '#e8a070';
+      if (y === 15 || (adx > 10.4 && y > 18)) col = '#9a5a30';
+      if (y >= 15 && y < 18 && dx > 3) col = '#a8663a';
+    }
+    // the barrel: a cone with a pointed top, dark edges, a bright ridge down the middle
+    var hw = 1.5 + (y - 2) * 0.43;
+    if (y >= 2 && y < 19 && adx <= Math.min(hw, 6.9)) {
+      var edge = adx > Math.min(hw, 6.9) - 1;
+      col = edge ? '#2a2a30' : adx < 1.2 ? (y < 7 ? '#c4c4cc' : '#9a9aa2') : dx < 0 ? '#74747c' : '#5a5a62';
+      if (y >= 7 && y < 9 && adx < 4.6 && adx > 1.2) col = '#3a3a40';                   // the dark notch under the sight
+      if (y >= 10 && y < 12 && adx < hw - 1.6 && adx > 1.2) col = dx < 0 ? '#8a8a92' : '#6c6c74'; // a lighter step on the slide
+      if (y >= 13 && adx < 4.4) col = y < 15 ? '#2a2a30' : '#17171c';                    // the bore
+      if (y >= 13 && y < 18 && adx >= 4.4 && adx < 5.6) col = '#3c3c42';
+    }
+    if (y < 2 && (x === 11 || x === 12)) col = '#17171c';                                 // the front sight
+    if (col) put(x, y, col);
+  }
   return cv;
 })();
 
@@ -356,9 +347,9 @@ function start() {
     g.putImageData(img, 0, 0);
     if (hurt > 0) { g.fillStyle = 'rgba(255,40,40,' + (hurt * 1.4) + ')'; g.fillRect(0, 0, W, H); }
     // the pistol: pixel art scaled 3x, sits half under the status bar
-    var gtop = H - 96 + recoil * 6;
+    var gtop = H - 93 + recoil * 6;
     if (flash > 0) { g.fillStyle = '#ff9a2e'; g.fillRect(W / 2 - 12, gtop - 20, 24, 22); g.fillStyle = '#ffe14a'; g.fillRect(W / 2 - 7, gtop - 15, 14, 17); g.fillStyle = '#fff'; g.fillRect(W / 2 - 3, gtop - 9, 6, 10); }
-    g.imageSmoothingEnabled = false; g.drawImage(GUN, W / 2 - 36, gtop, 72, GUN.height * 3);
+    g.imageSmoothingEnabled = false; g.drawImage(GUN, W / 2 - 36, gtop, 72, GUN_H * 3);
     // crosshair
     g.fillStyle = 'rgba(255,255,255,.75)'; g.fillRect(W / 2 - 1, H / 2 - 5, 2, 3); g.fillRect(W / 2 - 1, H / 2 + 2, 2, 3); g.fillRect(W / 2 - 5, H / 2 - 1, 3, 2); g.fillRect(W / 2 + 2, H / 2 - 1, 3, 2);
     hud();
