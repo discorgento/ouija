@@ -254,7 +254,7 @@ Conventional Commits. [CONTRIBUTING.md](CONTRIBUTING.md) ·
 ### Contributors
 
 <a href="https://github.com/discorgento/ouija/graphs/contributors">
-  <img alt="Contributors" src="https://contrib.rocks/image?repo=discorgento/ouija&max=48&columns=12">
+  <img alt="Contributors" src="https://contrib.rocks/image?repo=discorgento/ouija&max=48&columns=12&v=2">
 </a>
 
 ## License
