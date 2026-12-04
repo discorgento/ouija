@@ -90,29 +90,47 @@ function headPix(x, y, open) {
   if (noise(x * 3, y * 3) > 0.93 && d > 0.2) return [48, 4, 12];                              // veins and sores
   return flesh(x, y, light);
 }
-// a smaller head on a real body: broad chest with ribs, long clawed arms, legs that take turns stepping
+// a hunched demon: head pushed forward, a V shaped chest, arms bent at the elbow, hind legs bent at the knee, a tail. Limbs are capsules along a bent path.
+function limb(x, y, pts, rad) { // how deep inside the limb (0 centre .. 1 edge), or 2 when outside; also which part of the path it is
+  var best = 2, part = 0, k;
+  for (k = 0; k < pts.length - 1; k++) {
+    var ax = pts[k][0], ay = pts[k][1], vx = pts[k + 1][0] - ax, vy = pts[k + 1][1] - ay, t = ((x - ax) * vx + (y - ay) * vy) / (vx * vx + vy * vy);
+    t = t < 0 ? 0 : t > 1 ? 1 : t;
+    var d = Math.hypot(ax + vx * t - x, ay + vy * t - y) / (rad[k] + (rad[k + 1] - rad[k]) * t);
+    if (d < best) { best = d; part = k + t; }
+  }
+  return [best, part];
+}
 function demon(step, open) {
   return sprite(function (x, y) {
-    var mx = Math.abs(x - 15.5), side = x < 16 ? 0 : 1, S = 0.7;
-    var h = headPix(Math.round(15.5 + (x - 15.5) / S), Math.round(16.5 + (y - 12) / S), open);
+    var dx = x - 15.5, mx = Math.abs(dx), s = dx < 0 ? -1 : 1, S = 0.7, sw = step ? 1 : -1;
+    // the head sits low and forward on the shoulders, the jaw narrows into a chin
+    var hx = Math.round(15.5 + dx / S), hy = Math.round(16.5 + (y - 13.5) / S);
+    if (hy > 16 && Math.abs(hx - 15.5) > 12.2 - (hy - 16) * 1.05) hx = -99;
+    var h = hx === -99 ? null : headPix(hx, hy, open);
     if (h) return h;
-    // legs
-    if (y >= 33) {
-      var lL = ell(x, y, 11.2, 40 + (step ? 0 : 1), 3.5, 7.6), lR = ell(x, y, 19.8, 40 + (step ? 1 : 0), 3.5, 7.6);
-      if (lL < 1 || lR < 1) return y >= 45 ? [34, 22, 30] : flesh(x, y, 0.36 - (lL < 1 ? 0 : 0.08));
+    // claws first, they stick out past the hands
+    var side = s < 0 ? 0 : 1, armSw = s * sw, hand = [15.5 + s * (13.4 - armSw * 0.8), 38.6 + armSw * 1.4];
+    var arm = limb(x, y, [[15.5 + s * 8.4, 22.8], [15.5 + s * (13.8 + armSw * 0.3), 30 + armSw * 0.8], hand], [3.4, 2.7, 2.1]);
+    if (arm[0] < 1) return flesh(x, y, 0.42 + (s > 0 ? -0.1 : 0.06) - arm[0] * 0.2 + (arm[1] > 1.05 ? -0.04 : 0));
+    var cx = x - hand[0], cy = y - hand[1], k;
+    for (k = -1; k <= 1; k++) if (cy > 0.5 && cy < 5.2 - Math.abs(k) && Math.abs(cx - (k * 1.7 + s * k * cy * 0.15)) < 0.8 - cy * 0.09) return cy < 3 ? [150, 130, 100] : BONE;
+    // a hunched, V shaped chest: broad trapezius rising to the neck, narrowing to the waist
+    var tw = 9.3 - Math.max(0, y - 22) * 0.42, top = 19.6 + Math.max(0, mx - 3) * 0.55;
+    if (y >= top && y < 33 && mx < tw) {
+      var lit = 0.58 - dx * 0.03 - Math.max(0, y - 28) * 0.02;
+      if (y >= 23 && y < 29 && mx > 1 && mx < 6.6 && Math.abs(y - (27 - Math.abs(mx - 3.8) * 0.4)) < 0.6) return [50, 6, 12];  // the underside of each pec
+      if (mx < 0.7 && y > 22) return [90, 10, 18];
+      if (y >= 29 && mx > 0.9 && mx < 4.2 && (y & 1) === 0) return [58, 5, 12];
+      return flesh(x, y, lit);
     }
-    // arms
-    var armC = 9.4 + Math.max(0, y - 22) * 0.2;
-    if (y >= 21 && y < 38 && Math.abs(mx - armC) < 2) return flesh(x, y, 0.34 + (side ? -0.08 : 0.08));
-    if (y >= 38 && y < 43 && Math.abs(mx - (9.4 + 16 * 0.2)) < 2.8 && ((x + y) & 1)) return BONE;
-    // belt, then the chest
-    if (y >= 32 && y < 35 && mx < 8.2) return [60, 36, 50];
-    var td = ell(x, y, 15.5, 27, 8.6, 8);
-    if (td < 1) {
-      if (mx > 0.6 && mx < 5.5 && y > 22 && y < 32 && (y & 1) === 0) return [58, 5, 12];
-      if (mx < 0.6 && y > 21) return [90, 10, 18];
-      return flesh(x, y, 0.58 - td * 0.3 - (x - 15.5) * 0.025);
-    }
+    if (y >= 32 && y < 35.5 && mx < 7.2) return mx < 1.4 ? BONE : [60, 36, 50];       // belt
+    // hind legs: thigh forward, knee out, shin back, a hoof pointing out. The leg that steps lifts its knee.
+    var lift = s * sw > 0 ? -1.6 : 0.4, leg = limb(x, y, [[15.5 + s * 4.4, 34.2], [15.5 + s * 7.6, 39.2 + lift], [15.5 + s * 4.8, 44.2], [15.5 + s * 8.2, 46.3]], [4, 3.3, 2.1, 2.1]);
+    if (leg[0] < 1) return leg[1] > 2.4 ? [30, 20, 28] : flesh(x, y, 0.4 - leg[0] * 0.22 - (s > 0 ? 0.08 : 0));
+    // the tail curls out behind, ending in a bone spike
+    var tail = limb(x, y, [[15.5, 34.5], [20.5, 41.5 + sw * 0.5], [27, 39.5], [29.2, 33.6]], [2.2, 1.7, 1.2, 0.5]);
+    if (tail[0] < 1) return tail[1] > 2.5 ? BONE : flesh(x, y, 0.3 - tail[0] * 0.1);
     return null;
   });
 }
