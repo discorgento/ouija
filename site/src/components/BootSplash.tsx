@@ -4,6 +4,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { markBootDone, resetBootSignal } from '@/lib/boot-signal';
 import { ASSET_BASE } from '@/lib/constants';
 
 export function BootSplash() {
@@ -17,7 +18,6 @@ export function BootSplash() {
     let seen = false;
     try {
       seen = Boolean(sessionStorage.getItem('ouija-booted'));
-      sessionStorage.setItem('ouija-booted', '1');
     } catch {
       seen = false;
     }
@@ -25,12 +25,18 @@ export function BootSplash() {
     const timers: ReturnType<typeof setTimeout>[] = [];
 
     if (still || seen || location.hash || window.innerWidth <= 860) {
+      try {
+        sessionStorage.setItem('ouija-booted', '1');
+      } catch {
+        // ignore storage errors
+      }
       if (bootRef.current) bootRef.current.style.display = 'none';
       timers.push(setTimeout(() => setVisible(false), 0));
-      window.dispatchEvent(new Event('ouija:boot-done'));
+      markBootDone();
       return () => timers.forEach(clearTimeout);
     }
 
+    resetBootSignal();
     document.documentElement.style.overflow = 'hidden';
     let over = false;
     const total = 6;
@@ -39,11 +45,16 @@ export function BootSplash() {
       if (over) return;
       over = true;
       timers.forEach(clearTimeout);
+      try {
+        sessionStorage.setItem('ouija-booted', '1');
+      } catch {
+        // ignore storage errors
+      }
       setShownLines(total);
       setClosing(true);
       document.documentElement.style.overflow = '';
       timers.push(setTimeout(() => setVisible(false), 800));
-      timers.push(setTimeout(() => window.dispatchEvent(new Event('ouija:boot-done')), 200));
+      timers.push(setTimeout(() => markBootDone(), 200));
     };
 
     for (let i = 0; i < total; i++) {

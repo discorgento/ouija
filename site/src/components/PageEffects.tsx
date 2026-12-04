@@ -4,6 +4,7 @@
 'use client';
 
 import { useEffect } from 'react';
+import { onBootDone } from '@/lib/boot-signal';
 import { INSTALL_SH_URL, REPO_URL } from '@/lib/constants';
 
 const INTRO_ELS: readonly [string, number][] = [
@@ -149,12 +150,14 @@ export function PageEffects() {
         }
       };
 
-      const onBootDone = () => runIntro();
-      window.addEventListener('ouija:boot-done', onBootDone, { once: true });
-      if (!document.getElementById('boot')) runIntro();
+      const cancelBootSub = onBootDone(runIntro);
       cleanups.push(() => {
-        window.removeEventListener('ouija:boot-done', onBootDone);
+        cancelBootSub();
         timers.forEach(clearTimeout);
+        INTRO_ELS.forEach(([sel]) => {
+          const el = document.querySelector<HTMLElement>(sel);
+          if (el) el.style.opacity = '';
+        });
       });
 
       // scroll reveal
