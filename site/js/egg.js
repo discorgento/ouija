@@ -578,16 +578,22 @@ function start() {
   }
   function onMove(e) { if (document.pointerLockElement === cv && state === 'play') p.a += e.movementX * 0.0035; }
   function unlock() { if (document.pointerLockElement) document.exitPointerLock(); }
+  // the menus answer to the mouse: hovering picks, a click confirms. These give the row under the pointer, or -1.
+  function pointerY(e) { var rc = cv.getBoundingClientRect(); return (e.clientY - rc.top) / rc.height * H; }
+  function menuRow(e) { var y = pointerY(e), r = Math.floor((y - 70) / 38); return r >= 0 && r < LEVELS.length && (y - 70) % 38 < 36 ? r : -1; }
+  function endRow(e) { var y = pointerY(e); return y >= 128 && y < 152 ? 0 : y >= 152 && y < 180 ? 1 : -1; }
+  cv.addEventListener('mousemove', function (e) {
+    var r = state === 'menu' ? menuRow(e) : state === 'play' ? -1 : endRow(e);
+    if (state === 'menu' && r >= 0 && r !== lv) pick(r);
+    else if (state !== 'menu' && state !== 'play' && r >= 0 && r !== endSel) { endSel = r; sfx(420, 300, 0.07, 'square', 0.12); }
+    cv.style.cursor = r >= 0 ? 'pointer' : 'crosshair';
+  });
   cv.addEventListener('mousedown', function (e) {
-    if (state === 'menu') {
-      var rc = cv.getBoundingClientRect(), row = Math.floor(((e.clientY - rc.top) / rc.height * H - 70) / 38);
-      if (row >= 0 && row < LEVELS.length && ((e.clientY - rc.top) / rc.height * H - 70) % 38 < 36) { lv = row; keys = {}; reset(); }
-      return;
-    }
+    if (state === 'menu') { var row = menuRow(e); if (row >= 0) { lv = row; keys = {}; reset(); } return; }
     if (state !== 'play') {
-      var rc2 = cv.getBoundingClientRect(), cy2 = (e.clientY - rc2.top) / rc2.height * H;
-      if (cy2 >= 154 && cy2 < 180) { menu(); return; }
-      keys = {}; reset(); return;
+      var er = endRow(e);
+      if (er === 0) { keys = {}; reset(); } else if (er === 1) menu();
+      return;
     }
     if (document.pointerLockElement !== cv && cv.requestPointerLock) { try { var r = cv.requestPointerLock(); if (r && r.catch) r.catch(function () {}); } catch (e) {} } else shoot();
   });
