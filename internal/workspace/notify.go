@@ -5,6 +5,7 @@ package workspace
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 
@@ -26,7 +27,9 @@ func notify(news state) tea.Cmd {
 // Everything the user is told about the agents comes through here: announce
 // decides how, and the pieces are in this file (the bell and the tones), in
 // tones.go (the sound) and in inbox.go (the balloon and the inbox). Muting turns
-// off the bell and the sound, and leaves the balloon and the inbox.
+// off the bell and the sound, and leaves the balloon and the inbox. A suggestion
+// to rest a tab is not news from an agent: suggest tells it, in the balloon and
+// the inbox alone.
 
 // announce tells the user the news from the agent from, which is none while news
 // is stateRunning. It returns the commands that ring the balloon's clock and play
@@ -87,6 +90,14 @@ func (w *workspace) goTo(t *terminal) {
 	}
 }
 
+// goToTab takes the user into the tab t of p, if it is still there.
+func (w *workspace) goToTab(p *project, t *tab) {
+	at, i := slices.Index(w.projects, p), slices.Index(p.tabs, t)
+	if at >= 0 && i >= 0 {
+		w.cursor, p.active, w.typing = at+1, i, true
+	}
+}
+
 // uniqueName is the name of a project, with its place among those that have the
 // same one when there are some: "demo #2".
 func (w *workspace) uniqueName(p *project) string {
@@ -127,6 +138,12 @@ func (w *workspace) about(t *terminal) (tag, name, project string) {
 		return "", termsafe.Clean(t.command), ""
 	}
 	return tabTag(a, list), agentName(a), termsafe.Clean(w.uniqueName(a.project))
+}
+
+// aboutTab is the tab t of p that a suggestion is about, named as the tab bar
+// names it, and its project, read each time as about does.
+func (w *workspace) aboutTab(p *project, t *tab) (name, project string) {
+	return termsafe.Clean(w.tabName(t)), termsafe.Clean(w.uniqueName(p))
 }
 
 // taskLine is the task an agent was given, on one line and without the prompt
