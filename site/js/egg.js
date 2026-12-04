@@ -1,0 +1,422 @@
+// ↑ ↑ ↓ ↓ ← → ← → b a : the hero terminal turns into a tiny first-person shooter, one level, a few bugs.
+// Everything is drawn here, nothing comes from another game. WASD or arrows move and turn, space or click shoots,
+// the mouse looks around once you click the screen, Enter starts again, Esc leaves.
+var CODE = ['ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowLeft', 'ArrowRight', 'b', 'a'];
+var MAP = [
+  '################',
+  '#..............#',
+  '#..##....##....#',
+  '#..#......#....#',
+  '#.........#....#',
+  '#....##........#',
+  '#....##....#...#',
+  '#..........#...#',
+  '#..#...........#',
+  '#..#....####...#',
+  '#.......#......#',
+  '#...##..#..##..#',
+  '#...##.........#',
+  '#..........#...#',
+  '#..............#',
+  '################'
+];
+var N = 16, W = 320, H = 200;
+var BUGS = [[13.5, 1.5], [9.5, 1.5], [7.5, 3.5], [13.5, 6.5], [3.5, 7.5], [6.5, 10.5], [13.5, 10.5], [9.5, 12.5], [12.5, 13.5], [3.5, 13.5]];
+var at = 0, word = '', game = null;
+
+// pixel art, all generated here: 64x64 textures and 16x16 sprites, packed as ABGR for the framebuffer
+function rgb(r, g, b) { return (0xff000000 | (b << 16) | (g << 8) | r) >>> 0; }
+function noise(x, y) { var h = (Math.imul(x, 374761393) + Math.imul(y, 668265263)) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) & 255) / 255; }
+function tex(fn) { var t = new Uint32Array(4096), x, y; for (y = 0; y < 64; y++) for (x = 0; x < 64; x++) { var c = fn(x, y), n = (noise(x, y) - 0.5) * 22; t[y * 64 + x] = rgb(clamp(c[0] + n), clamp(c[1] + n), clamp(c[2] + n)); } return t; }
+function clamp(v) { return v < 0 ? 0 : v > 255 ? 255 : v | 0; }
+var BRICK = tex(function (x, y) {
+  var row = y >> 4, bx = (x + (row & 1) * 16) & 31, id = (((x + (row & 1) * 16) >> 5) + row * 3) & 3;
+  if ((y & 15) === 0 || bx === 0) return [28, 22, 46];
+  if ((y & 15) === 1 || bx === 1) return [138, 122, 188];
+  if ((y & 15) === 15 || bx === 31) return [64, 54, 96];
+  var t = [0, 10, -8, 6][id]; return [104 + t, 90 + t, 146 + t];
+});
+var PANEL = tex(function (x, y) {
+  var px = x & 31, py = y & 31;
+  if (px < 2 || py < 2) return [58, 26, 18];
+  if (px > 29 || py > 29) return [124, 58, 34];
+  if (py >= 24 && py < 29) return ((x + y) >> 2) & 1 ? [236, 190, 52] : [36, 28, 24];
+  if ((px === 4 || px === 27) && (py === 4 || py === 20)) return [250, 190, 140];
+  return [176, 84, 48];
+});
+var FLOOR = tex(function (x, y) { return (x & 31) === 0 || (y & 31) === 0 ? [20, 15, 36] : ((x >> 5) + (y >> 5)) & 1 ? [48, 38, 78] : [40, 31, 66]; });
+var CEIL = tex(function (x, y) { return (x & 63) < 2 || (y & 63) < 2 ? [12, 9, 22] : (x > 22 && x < 42 && y > 26 && y < 38) ? [150, 128, 220] : [30, 24, 52]; });
+var SW = 32, SH = 48, EYE = rgb(255, 232, 60), EYE_RGB = [255, 232, 60], BONE = [244, 236, 206];
+function sprite(fn) {
+  var a = new Uint32Array(SW * SH), x, y;
+  for (y = 0; y < SH; y++) for (x = 0; x < SW; x++) { var c = fn(x, y); a[y * SW + x] = c ? rgb(c[0], c[1], c[2]) : 0; }
+  var o = a.slice(); // one pixel dark outline, the thing that makes it read as pixel art
+  for (y = 0; y < SH; y++) for (x = 0; x < SW; x++) {
+    if (a[y * SW + x]) continue;
+    if ((x > 0 && a[y * SW + x - 1]) || (x < SW - 1 && a[y * SW + x + 1]) || (y > 0 && a[(y - 1) * SW + x]) || (y < SH - 1 && a[(y + 1) * SW + x])) o[y * SW + x] = rgb(22, 3, 8);
+  }
+  return o;
+}
+var BAYER = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]];
+var SKIN = [[62, 8, 14], [118, 16, 22], [170, 34, 26], [222, 78, 40]];
+function flesh(x, y, light) { // 4 tone dithered shading
+  var v = light + (BAYER[y & 3][x & 3] / 16 - 0.5) * 0.55 + (noise(x, y) - 0.5) * 0.25;
+  return SKIN[v < 0.25 ? 0 : v < 0.5 ? 1 : v < 0.75 ? 2 : 3];
+}
+function ell(x, y, cx, cy, rx, ry) { return Math.pow((x - cx) / rx, 2) + Math.pow((y - cy) / ry, 2); }
+// the head is drawn in its own 32x32 space and then shrunk onto the top of the body
+function headPix(x, y, open) {
+  var mx = Math.abs(x - 15.5), side = x < 16 ? 0 : 1;
+  var hx = 5 + y * 0.5, hw = 0.9 + y * 0.22, hxx = side ? 31 - x : x;
+  if (y >= 0 && y < 9 && Math.abs(hxx - hx) < hw) return y < 3 ? BONE : hxx < hx ? [200, 186, 150] : BONE;
+  var d = ell(x, y, 15.5, 16.5, 12.5, 11.5);
+  if (d > 1) return null;
+  var light = 0.55 - (x - 15.5) * 0.018 - (y - 16.5) * 0.02 - d * 0.35;
+  if (mx > 2.5 && mx < 11.5 && Math.abs(y - (9.5 - (mx - 3) * 0.375)) < 1.1) return [40, 4, 10]; // brow
+  if (mx > 3.5 && mx < 9.5 && y >= 10 && y < 15) {                                            // eyes, full bright with a slit
+    if (Math.abs(mx - 6.5) < 0.7) return [24, 2, 6];
+    return y === 10 || y === 14 || mx > 8.8 || mx < 4.2 ? [236, 120, 30] : EYE_RGB;
+  }
+  if (y === 16 && mx > 1.2 && mx < 2.6) return [30, 3, 8];                                    // nostrils
+  var mt = 19, mh = 5 + open * 6, my = y - mt;
+  if (my >= 0 && my < mh && mx < 9.5 * Math.sqrt(Math.max(0, 1 - Math.pow(my / mh - 0.15, 2)))) {
+    var teethTop = my < 4 && ((x & 3) === 1 || (x & 3) === 2) && my < ((x & 3) === 1 ? 3 : 4);
+    var teethBot = my >= mh - 3 && ((x & 3) === 3 || (x & 3) === 0) && my >= mh - ((x & 3) === 3 ? 2 : 3);
+    if (teethTop || teethBot) return my > 1 || teethBot ? [240, 232, 196] : [216, 206, 170];
+    if (open && my > mh - 5 && mx < 3.2) return [214, 64, 88];
+    return [58, 3, 10];
+  }
+  if (open && y >= mt + mh && y < mt + mh + 3 + ((x * 5) & 3) && (x === 9 || x === 22 || x === 13 || x === 18)) return [190, 18, 22]; // blood
+  if (noise(x * 3, y * 3) > 0.93 && d > 0.2) return [48, 4, 12];                              // veins and sores
+  return flesh(x, y, light);
+}
+// a smaller head on a real body: broad chest with ribs, long clawed arms, legs that take turns stepping
+function demon(step, open) {
+  return sprite(function (x, y) {
+    var mx = Math.abs(x - 15.5), side = x < 16 ? 0 : 1, S = 0.7;
+    var h = headPix(Math.round(15.5 + (x - 15.5) / S), Math.round(16.5 + (y - 12) / S), open);
+    if (h) return h;
+    // legs
+    if (y >= 33) {
+      var lL = ell(x, y, 11.2, 40 + (step ? 0 : 1), 3.5, 7.6), lR = ell(x, y, 19.8, 40 + (step ? 1 : 0), 3.5, 7.6);
+      if (lL < 1 || lR < 1) return y >= 45 ? [34, 22, 30] : flesh(x, y, 0.36 - (lL < 1 ? 0 : 0.08));
+    }
+    // arms
+    var armC = 9.4 + Math.max(0, y - 22) * 0.2;
+    if (y >= 21 && y < 38 && Math.abs(mx - armC) < 2) return flesh(x, y, 0.34 + (side ? -0.08 : 0.08));
+    if (y >= 38 && y < 43 && Math.abs(mx - (9.4 + 16 * 0.2)) < 2.8 && ((x + y) & 1)) return BONE;
+    // belt, then the chest
+    if (y >= 32 && y < 35 && mx < 8.2) return [60, 36, 50];
+    var td = ell(x, y, 15.5, 27, 8.6, 8);
+    if (td < 1) {
+      if (mx > 0.6 && mx < 5.5 && y > 22 && y < 32 && (y & 1) === 0) return [58, 5, 12];
+      if (mx < 0.6 && y > 21) return [90, 10, 18];
+      return flesh(x, y, 0.58 - td * 0.3 - (x - 15.5) * 0.025);
+    }
+    return null;
+  });
+}
+var BUG = [demon(0, 0), demon(1, 1)];
+var SPLAT = sprite(function (x, y0) {
+  var y = y0 - 20; // the old 32 row splat, moved down to the floor of the taller sprite
+  var pool = Math.pow((x - 15.5) / 14, 2) + Math.pow((y - 27.5) / 3.6, 2);
+  var sd = Math.hypot(x - 15.5, (y - 23.5) * 1.1);
+  if (sd < 4.6 && y < 27) {
+    if ((x === 13 || x === 14 || x === 17 || x === 18) && (y === 22 || y === 23)) return [20, 2, 6];
+    if (y === 26 && (x & 1)) return [90, 80, 60];
+    return sd > 3.4 ? [170, 158, 124] : [240, 232, 196];
+  }
+  if (pool < 1) {
+    var n = noise(x, y0);
+    if (n > 0.92) return [255, 120, 120];
+    if (pool > 0.65) return [96, 10, 18];
+    return n > 0.6 ? [150, 20, 26] : [118, 12, 20];
+  }
+  if (((x - 5) * (x - 5) + (y - 26) * (y - 26) < 3) || ((x - 26) * (x - 26) + (y - 25) * (y - 25) < 4)) return [176, 34, 30];
+  return null;
+});
+
+// the status bar face: a strong, angry, bearded guy. Five moods, drawn once.
+function sq(x, y, cx, cy, rx, ry, p) { return Math.pow(Math.abs(x - cx) / rx, p) + Math.pow(Math.abs(y - cy) / ry, p); } // squarer than an ellipse: a heavy jaw
+function facePix(x, y, mood, look) {
+  var ux = x - 11.5, uax = Math.abs(ux), cx = ux - look * 1.1, ax = Math.abs(cx), dead = mood === 'dead', hurt = mood === 'hurt' || mood === 'bad' || mood === 'shout';
+  var inFace = sq(x, y, 11.5, 11.8, 9.4, 10.6, 4) < 1 && (y < 13 || uax < 9.4 - (y - 13) * 0.62), big = sq(x, y, 11.5, 11.6, 9.9, 11.4, 3.4) < 1, n = noise(x * 2, y * 2);
+  // hair: short and dark
+  if (big && (y < 3 + (uax > 7 ? 1.6 : 0) + n * 1.1)) return n > 0.82 ? [92, 60, 36] : [44, 28, 16];
+  var chin = y >= 15 && y < 24 && ax < 7.8 - (y - 15) * 0.74; // a big beard on the chin only, tapering into a V
+  if (!inFace && !chin) return null;
+  var beardZone = chin;
+  var skin = uax > 5.2 && ux > 0 ? [168, 112, 62] : [217, 160, 102];
+  // blood
+  // blood stays on the forehead and the cheeks, never across the eyes
+  if (hurt && x === 15 && y >= 4 && y < 7) return [190, 24, 32];
+  if ((mood === 'bad' || dead) && ((x === 16 && y >= 4 && y < 6) || (x === 15 && y === 7) || ((x === 17 || x === 18) && y >= 12 && y < 14) || (x === 5 && y >= 12 && y < 15))) return [190, 24, 32];
+  // brows: thick, slanting down toward the nose
+  if (ax > 1.4 && ax < 7.4 && Math.abs(y - (8.2 - (ax - 1.8) * 0.45)) < 1.0 && !(mood === 'bad' && cx > 0 && y > 7)) return [30, 18, 10];
+  // eyes
+  if (y >= 9 && y < 11.2 && ax > 2.2 && ax < 6.4) {
+    if (dead) return (Math.round(ax) + (y | 0)) % 2 ? [30, 18, 10] : skin;
+    if (mood === 'bad' && cx > 0) return [30, 18, 10];                       // one eye swollen shut
+    if (y >= 10) return [90, 52, 30];
+    return Math.abs(cx - (cx < 0 ? -3.6 : 3.6) - look * 1.2) < 0.8 ? [32, 52, 96] : [240, 232, 212];
+  }
+  // nose
+  if (ax < 1.5 && y >= 10 && y < 14.5) return cx < 0 ? [240, 196, 144] : (y > 13 ? [110, 62, 34] : [168, 112, 62]);
+  // mouth, hidden in the beard
+  if (ax < 4.2 && y >= 15.6 && y < 20) {
+    if (mood === 'shout' || dead) { if (y < 16.8) return [240, 232, 212]; if (y > 18.6 && ax < 2) return [200, 60, 80]; return [26, 10, 12]; }
+    if (mood === 'bad') return y < 17.4 && ((x & 1) === 0) ? [240, 232, 212] : [26, 10, 12];  // gritted teeth
+    if (y < 17) return [26, 10, 12];
+  }
+  if (beardZone) {
+    return n > 0.78 ? [110, 72, 42] : n > 0.35 ? [74, 46, 26] : [52, 32, 18];
+  }
+  return y < 6 ? [236, 184, 130] : skin;
+}
+var FACE = (function () {
+  var out = {};
+  ['ok', 'shout', 'hurt', 'bad', 'dead'].forEach(function (m) {
+    [-1, 0, 1].forEach(function (l) {
+      var cv = document.createElement('canvas'), c = cv.getContext('2d'), x, y;
+      cv.width = 24; cv.height = 24;
+      for (y = 0; y < 24; y++) for (x = 0; x < 24; x++) { var p = facePix(x, y, m, l); if (p) { c.fillStyle = 'rgb(' + (p[0] | 0) + ',' + (p[1] | 0) + ',' + (p[2] | 0) + ')'; c.fillRect(x, y, 1, 1); } }
+      out[m + l] = cv;
+    });
+  });
+  return out;
+})();
+
+var GUN_ART = [
+  '........kkkkkkkk........',
+  '........kLLMMmmk........',
+  '........kLDDDDmk........',
+  '........kLDDDDmk........',
+  '........kLMMMMmk........',
+  '........kLMMMMmk........',
+  '.......kkLMMMMmkk.......',
+  '.......kLLMMMMmmk.......',
+  '....kkkkLLMMMMmmk.......',
+  '...khhhkLMMMMMmmk.......',
+  '...khhskLMMkkkMmk.......',
+  '...khsskLMMkDDMmk.......',
+  '...kssukLMMMMMMmk.......',
+  '...kssukddddddddk.......',
+  '...khhhhhhhhhhhhhhkkkkk.',
+  '...khhssssssssssssksssk.',
+  '...kssssssssssssssksssk.',
+  '...ksssssssssssssskkkkk.',
+  '...kssssssssssssssksssk.',
+  '...kssssssssssssttksssk.',
+  '...kssssssssssssttkkkkk.',
+  '....kssssssssssstkssk...',
+  '....kttttttttttttkkkk...',
+  '.....kttttttttttk.......',
+  '....kPPPPPPPPPPPPk......',
+  '....kPPPPPPPPPPPPk......',
+  '...kqqqqqqqqqqqqqrk.....',
+  '...kqqqqqqqqqqqqqrk.....',
+  '...kqqqqqqqqqqqqqrk.....',
+  '...kqqqqqqqqqqqqqrk.....'
+];
+var GUN = (function () {
+  var pal = { k: '#120e22', L: '#d6d0ee', M: '#a8a0c8', m: '#6b5fa0', D: '#1c1632', d: '#3a3158', h: '#f0c490', s: '#d9a066', t: '#a8703e', u: '#7a4a2a', P: '#a79fc8', q: '#4a4070', r: '#2a2147' };
+  var cv = document.createElement('canvas'), c = cv.getContext('2d');
+  cv.width = 24; cv.height = GUN_ART.length;
+  GUN_ART.forEach(function (row, y) { for (var x = 0; x < 24; x++) if (pal[row[x]]) { c.fillStyle = pal[row[x]]; c.fillRect(x, y, 1, 1); } });
+  return cv;
+})();
+
+function solid(x, y) { return x < 0 || y < 0 || x >= N || y >= N || MAP[Math.floor(y)][Math.floor(x)] === '#'; }
+
+function start() {
+  var demo = document.getElementById('demo');
+  if (!demo || game) return;
+  demo.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  var ov = document.createElement('div');
+  ov.className = 'arcade';
+  ov.innerHTML = '<div class="ar-box"><div class="ar-top"><b>ouija séance</b><span class="ar-sc"></span><span class="ar-x" title="Esc">esc</span></div><canvas class="ar-cv" width="' + W + '" height="' + H + '" aria-label="First-person shooter"></canvas><div class="ar-ft"><span>wasd / arrows move</span><span>space / click shoot</span><span>click to look with the mouse</span><span>esc leave</span></div></div>';
+  demo.appendChild(ov);
+  var cv = ov.querySelector('.ar-cv'), g = cv.getContext('2d'), sc = ov.querySelector('.ar-sc');
+  var img = g.createImageData(W, H), fb = new Uint32Array(img.data.buffer), keys = {}, zb = new Array(W), raf = 0, last = 0, ac = null;
+  var p, bugs, hp, state, cool, flash, hurt, recoil, grace;
+
+  function reset() {
+    p = { x: 1.5, y: 14.5, a: -Math.PI / 2 };
+    bugs = BUGS.map(function (b) { return { x: b[0], y: b[1], hp: 3, hit: 0, bite: 0, ph: Math.random() * 6 }; });
+    hp = 100; state = 'play'; cool = 0; flash = 0; hurt = 0; recoil = 0; grace = 1.5;
+  }
+  function sfx(f0, f1, len, type, vol) {
+    try {
+      ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+      var o = ac.createOscillator(), v = ac.createGain(), t = ac.currentTime;
+      o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + len);
+      v.gain.setValueAtTime(vol, t); v.gain.exponentialRampToValueAtTime(0.001, t + len);
+      o.connect(v); v.connect(ac.destination); o.start(t); o.stop(t + len);
+    } catch (e) {}
+  }
+  function alive() { return bugs.filter(function (b) { return b.hp > 0; }); }
+
+  function shoot() {
+    if (state !== 'play' || cool > 0) return;
+    cool = 0.38; flash = 0.07; recoil = 1; sfx(220, 45, 0.16, 'sawtooth', 0.12);
+    var dx = Math.cos(p.a), dy = Math.sin(p.a), px = -dy * 0.66, py = dx * 0.66, inv = 1 / (px * dy - dx * py), best = null, bd = zb[W >> 1];
+    alive().forEach(function (b) {
+      var sx = b.x - p.x, sy = b.y - p.y, tx = inv * (dy * sx - dx * sy), ty = inv * (-py * sx + px * sy);
+      if (ty > 0.2 && ty < bd && Math.abs(tx / ty) < 0.2) { best = b; bd = ty; }
+    });
+    if (best) { best.hp--; best.hit = 0.12; sfx(140, 60, 0.12, 'square', 0.1); }
+  }
+
+  function update(dt) {
+    sc.textContent = 'health ' + Math.max(hp, 0) + ' · bugs ' + (BUGS.length - alive().length) + '/' + BUGS.length;
+    cool = Math.max(0, cool - dt); flash = Math.max(0, flash - dt); hurt = Math.max(0, hurt - dt); recoil = Math.max(0, recoil - dt * 5);
+    if (state !== 'play') return;
+    var turn = ((keys.ArrowRight ? 1 : 0) - (keys.ArrowLeft ? 1 : 0)) * 2.4 * dt;
+    p.a += turn;
+    var f = ((keys.w || keys.ArrowUp ? 1 : 0) - (keys.s || keys.ArrowDown ? 1 : 0)) * 3 * dt, s = ((keys.d ? 1 : 0) - (keys.a ? 1 : 0)) * 2.4 * dt;
+    var mx = Math.cos(p.a) * f - Math.sin(p.a) * s, my = Math.sin(p.a) * f + Math.cos(p.a) * s;
+    if (!solid(p.x + mx + Math.sign(mx) * 0.2, p.y)) p.x += mx;
+    if (!solid(p.x, p.y + my + Math.sign(my) * 0.2)) p.y += my;
+    if (keys[' ']) shoot();
+    grace = Math.max(0, grace - dt);
+    alive().forEach(function (b) {
+      if (grace > 0) return;
+      b.hit = Math.max(0, b.hit - dt); b.bite = Math.max(0, b.bite - dt); b.ph += dt * 6;
+      var dx = p.x - b.x, dy = p.y - b.y, d = Math.hypot(dx, dy);
+      if (d < 9 && d > 0.7) {
+        var sp = 0.95 * dt, nx = b.x + dx / d * sp, ny = b.y + dy / d * sp;
+        if (!solid(nx, b.y)) b.x = nx; if (!solid(b.x, ny)) b.y = ny;
+      }
+      if (d <= 0.85 && b.bite <= 0) { b.bite = 0.8; hp -= 9; hurt = 0.25; sfx(90, 40, 0.2, 'sawtooth', 0.14); }
+    });
+    if (hp <= 0) state = 'dead';
+    else if (!alive().length) state = 'won';
+    if (state !== 'play') unlock();
+  }
+
+  function render() {
+    var dx = Math.cos(p.a), dy = Math.sin(p.a), px = -dy * 0.66, py = dx * 0.66, x, y, i, half = H >> 1;
+    // floor and ceiling, one texture lookup per pixel
+    for (y = half; y < H; y++) {
+      var rd = (0.5 * H) / (y - half + 0.5), f = Math.round(Math.max(0.1, 1 / (1 + rd * rd * 0.06)) * 12) / 12;
+      var fx = p.x + rd * (dx - px), fy = p.y + rd * (dy - py), sx = rd * 2 * px / W, sy = rd * 2 * py / W;
+      for (x = 0; x < W; x++, fx += sx, fy += sy) {
+        var ti = ((fy * 64) & 63) * 64 + ((fx * 64) & 63), c = FLOOR[ti], c2 = CEIL[ti];
+        fb[y * W + x] = rgb(((c & 255) * f) | 0, (((c >> 8) & 255) * f) | 0, (((c >> 16) & 255) * f) | 0);
+        fb[(H - 1 - y) * W + x] = rgb(((c2 & 255) * f) | 0, (((c2 >> 8) & 255) * f) | 0, (((c2 >> 16) & 255) * f) | 0);
+      }
+    }
+    // walls
+    for (x = 0; x < W; x++) {
+      var cx = 2 * x / W - 1, rx = dx + px * cx, ry = dy + py * cx, mx = Math.floor(p.x), my = Math.floor(p.y);
+      var ddx = Math.abs(1 / (rx || 1e-9)), ddy = Math.abs(1 / (ry || 1e-9)), stx = rx < 0 ? -1 : 1, sty = ry < 0 ? -1 : 1;
+      var sdx = (rx < 0 ? p.x - mx : mx + 1 - p.x) * ddx, sdy = (ry < 0 ? p.y - my : my + 1 - p.y) * ddy, side = 0, guard = 0;
+      while (guard++ < 40) {
+        if (sdx < sdy) { sdx += ddx; mx += stx; side = 0; } else { sdy += ddy; my += sty; side = 1; }
+        if (solid(mx, my)) break;
+      }
+      var dist = Math.max(side ? sdy - ddy : sdx - ddx, 0.05); zb[x] = dist;
+      var wx = side ? p.x + dist * rx : p.y + dist * ry; wx -= Math.floor(wx);
+      var tx = Math.floor(wx * 64); if ((!side && rx > 0) || (side && ry < 0)) tx = 63 - tx;
+      var lh = H / dist, top = (H - lh) / 2, y0 = Math.max(0, Math.floor(top)), y1 = Math.min(H, Math.ceil(top + lh));
+      var wt = ((mx * 7 + my * 13) % 5 === 0) ? PANEL : BRICK, sh = Math.round(Math.max(0.1, 1 / (1 + dist * dist * 0.06)) * 12) / 12 * (side ? 0.72 : 1);
+      for (y = y0; y < y1; y++) {
+        var c3 = wt[(Math.min(63, Math.floor((y - top) * 64 / lh))) * 64 + tx];
+        fb[y * W + x] = rgb(((c3 & 255) * sh) | 0, (((c3 >> 8) & 255) * sh) | 0, (((c3 >> 16) & 255) * sh) | 0);
+      }
+    }
+    // bugs: 16x16 pixel art scaled to the distance, standing on the floor line
+    var inv = 1 / (px * dy - dx * py);
+    bugs.slice().sort(function (a, b) { return Math.hypot(b.x - p.x, b.y - p.y) - Math.hypot(a.x - p.x, a.y - p.y); }).forEach(function (b) {
+      var sx = b.x - p.x, sy = b.y - p.y, tx = inv * (dy * sx - dx * sy), ty = inv * (-py * sx + px * sy);
+      if (ty < 0.15) return;
+      var dead = b.hp <= 0, wall = H / ty, ht = wall * 1.05, wd = ht * SW / SH, scr = (W / 2) * (1 + tx / ty), left = scr - wd / 2;
+      var bottom = H / 2 + wall / 2 - (dead ? 0 : Math.abs(Math.sin(b.ph * 0.5)) * ht * 0.03), sTop = bottom - ht;
+      var art = dead ? SPLAT : BUG[(b.ph / 2 | 0) & 1], shd = Math.round(Math.max(0.25, 1 / (1 + ty * ty * 0.05)) * 12) / 12;
+      var j, x0 = Math.max(0, Math.floor(left)), x1 = Math.min(W, Math.ceil(left + wd)), yy0 = Math.max(0, Math.floor(sTop)), yy1 = Math.min(H, Math.ceil(bottom));
+      for (i = x0; i < x1; i++) {
+        if (ty >= zb[i]) continue;
+        var u = Math.min(SW - 1, Math.floor((i - left) / wd * SW));
+        for (j = yy0; j < yy1; j++) {
+          var c4 = art[Math.min(SH - 1, Math.floor((j - sTop) / ht * SH)) * SW + u];
+          if (!c4) continue;
+          fb[j * W + i] = b.hit > 0 && !dead ? 0xffffffff : c4 === EYE ? c4 : rgb(((c4 & 255) * shd) | 0, (((c4 >> 8) & 255) * shd) | 0, (((c4 >> 16) & 255) * shd) | 0);
+        }
+      }
+    });
+    g.putImageData(img, 0, 0);
+    if (hurt > 0) { g.fillStyle = 'rgba(255,40,40,' + (hurt * 1.4) + ')'; g.fillRect(0, 0, W, H); }
+    // the pistol: pixel art scaled 3x, sits half under the status bar
+    var gtop = H - 96 + recoil * 6;
+    if (flash > 0) { g.fillStyle = '#ff9a2e'; g.fillRect(W / 2 - 12, gtop - 20, 24, 22); g.fillStyle = '#ffe14a'; g.fillRect(W / 2 - 7, gtop - 15, 14, 17); g.fillStyle = '#fff'; g.fillRect(W / 2 - 3, gtop - 9, 6, 10); }
+    g.imageSmoothingEnabled = false; g.drawImage(GUN, W / 2 - 36, gtop, 72, GUN.height * 3);
+    // crosshair
+    g.fillStyle = 'rgba(255,255,255,.75)'; g.fillRect(W / 2 - 1, H / 2 - 5, 2, 3); g.fillRect(W / 2 - 1, H / 2 + 2, 2, 3); g.fillRect(W / 2 - 5, H / 2 - 1, 3, 2); g.fillRect(W / 2 + 2, H / 2 - 1, 3, 2);
+    hud();
+    if (state !== 'play') {
+      g.fillStyle = 'rgba(11,9,20,.78)'; g.fillRect(0, 0, W, H); g.textAlign = 'center';
+      g.font = '700 22px "Geist Mono", monospace'; g.fillStyle = state === 'won' ? '#8fd694' : '#ff5f6d';
+      g.fillText(state === 'won' ? 'exorcised' : 'possessed', W / 2, H / 2 - 6);
+      g.font = '500 11px "Geist Mono", monospace'; g.fillStyle = '#c9c0e6'; g.fillText('enter, space or click to ' + (state === 'won' ? 'play again' : 'try again'), W / 2, H / 2 + 14);
+    }
+  }
+
+  // status bar: a metal panel, big numbers on the sides and the face in the middle
+  function hud() {
+    var bh = 30, by = H - bh, h = Math.max(hp, 0), kills = BUGS.length - alive().length;
+    var gr = g.createLinearGradient(0, by, 0, H); gr.addColorStop(0, '#2a2147'); gr.addColorStop(1, '#14101f');
+    g.fillStyle = gr; g.fillRect(0, by, W, bh);
+    g.fillStyle = '#8b7fc0'; g.fillRect(0, by, W, 1); g.fillStyle = '#0b0914'; g.fillRect(0, by + 1, W, 1);
+    function slot(x, w) { g.fillStyle = '#0b0914'; g.fillRect(x, by + 4, w, 23); g.fillStyle = '#3a3158'; g.fillRect(x, by + 26, w, 1); g.fillRect(x + w - 1, by + 4, 1, 23); g.fillStyle = '#14101f'; g.fillRect(x + 1, by + 5, w - 2, 21); }
+    slot(8, 84); slot(W - 92, 84); slot(W / 2 - 17, 34);
+    g.textBaseline = 'alphabetic'; g.textAlign = 'left';
+    g.font = '700 7px "Geist Mono", monospace'; g.fillStyle = '#8a82a8'; g.fillText('HEALTH', 13, by + 11); g.fillText('BUGS', W - 87, by + 11);
+    g.font = '700 14px "Geist Mono", monospace'; g.fillStyle = h > 50 ? '#ff5f4a' : h > 25 ? '#ff9a3c' : '#ff2a2a'; g.fillText(h + '%', 13, by + 25);
+    g.fillStyle = '#ffcf5a'; g.fillText(kills + '/' + BUGS.length, W - 87, by + 25);
+    var mood = state === 'dead' ? 'dead' : hurt > 0 ? 'shout' : h < 30 ? 'bad' : h < 60 ? 'hurt' : 'ok';
+    var look = mood === 'dead' || mood === 'shout' ? 0 : [0, 0, -1, 0, 0, 1, 1, 0][Math.floor(performance.now() / 650) % 8];
+    g.imageSmoothingEnabled = false; g.drawImage(FACE[mood + look], W / 2 - 12, by + 3, 24, 24);
+  }
+
+  function loop(t) {
+    var dt = Math.min((t - last) / 1000 || 0, 0.05); last = t;
+    update(dt); render(); raf = requestAnimationFrame(loop);
+  }
+  function onKey(e) {
+    var k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+    if (k === 'Escape') { if (document.pointerLockElement) return; stop(); e.preventDefault(); return; }
+    if (state !== 'play' && (k === 'Enter' || k === ' ' || k === 'r')) { e.preventDefault(); if (e.type === 'keydown' && !e.repeat) { keys = {}; reset(); } return; }
+    if (e.type === 'keydown') keys[k] = true; else keys[k] = false;
+    if (['w', 'a', 's', 'd', ' ', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].indexOf(k) >= 0) e.preventDefault();
+  }
+  function onMove(e) { if (document.pointerLockElement === cv && state === 'play') p.a += e.movementX * 0.0035; }
+  function unlock() { if (document.pointerLockElement) document.exitPointerLock(); }
+  cv.addEventListener('mousedown', function () {
+    if (state !== 'play') { keys = {}; reset(); return; }
+    if (document.pointerLockElement !== cv && cv.requestPointerLock) { try { var r = cv.requestPointerLock(); if (r && r.catch) r.catch(function () {}); } catch (e) {} } else shoot();
+  });
+  window.addEventListener('blur', unlock);
+  document.addEventListener('mousemove', onMove);
+  document.addEventListener('keydown', onKey, true); document.addEventListener('keyup', onKey, true);
+  ov.querySelector('.ar-x').addEventListener('click', function () { stop(); });
+  function stop() {
+    cancelAnimationFrame(raf); unlock(); window.removeEventListener('blur', unlock);
+    document.removeEventListener('keydown', onKey, true); document.removeEventListener('keyup', onKey, true); document.removeEventListener('mousemove', onMove);
+    if (ac) try { ac.close(); } catch (e) {}
+    ov.remove(); game = null;
+  }
+  game = { stop: stop };
+  reset(); raf = requestAnimationFrame(loop);
+}
+
+addEventListener('keydown', function (e) {
+  if (game) return;
+  if (e.target.closest && e.target.closest('input, textarea, [contenteditable]')) return;
+  var k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+  at = k === CODE[at] ? at + 1 : (k === CODE[0] ? 1 : 0);
+  word = (word + k).slice(-4);
+  if (at === CODE.length || word === 'doom') { at = 0; word = ''; start(); }
+});
+
+// for whoever opens the console
+console.log('%couija%c  oui + ja = yes, yes.  ↑ ↑ ↓ ↓ ← → ← → b a', 'font:700 16px monospace;color:#8b5cf6', 'font:12px monospace;color:#8a82a8');

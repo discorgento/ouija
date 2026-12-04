@@ -3,3 +3,4 @@ import './app.js';
 import './notifications.js';
 import './appbar.js';
 import './dust.js';
+import './egg.js';

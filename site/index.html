@@ -160,6 +160,14 @@ h1 em { font-style: normal; color: var(--accent); }
 .tabrow .bell { margin-left: 6px; min-height: 26px; padding: 3px 11px; }
 .term { --amber: #ffcc33; --pk: #d98cf0; --soft: #8fd694; }
 .term#demo { position: relative; }
+.arcade { position: absolute; inset: 0; z-index: 20; display: grid; place-items: center; background: rgba(11, 9, 20, .94); border-radius: inherit; }
+.ar-box { display: flex; flex-direction: column; gap: 10px; align-items: center; font-family: "Geist Mono", var(--mono); }
+.ar-top { display: flex; gap: 18px; align-items: baseline; width: 100%; justify-content: space-between; color: var(--t-dim); font-size: 13px; }
+.ar-top b { color: #ec6737; letter-spacing: -.04em; font-size: 15px; }
+.ar-x { cursor: pointer; padding: 2px 8px; border: 1px solid var(--t-line); border-radius: 4px; }
+.ar-x:hover { color: var(--t-lav); border-color: var(--t-lav); }
+.ar-cv { width: min(640px, 100%); aspect-ratio: 8 / 5; image-rendering: pixelated; border: 1px solid var(--t-line); border-radius: 6px; background: #0f0c1a; cursor: crosshair; }
+.ar-ft { display: flex; gap: 18px; color: var(--t-dim); font-size: 12px; }
 .side h5 em { font-style: normal; font-weight: 700; }
 .side h5 em .c-warn { font-weight: 700; }
 .side h5 .mute { cursor: pointer; }
