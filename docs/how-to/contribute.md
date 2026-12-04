@@ -71,6 +71,14 @@ Where the logic branches, make them table-driven.
 - Keep `go vet ./...` free of warnings.
 - Leave no unused imports or variables (the Go compiler enforces this).
 - Use `gofumpt` if you have it; standard `gofmt` is fine too.
+- Start every new `.go`, `.js`, `.sh` and `.ps1` file with the two-line license
+  header (`#` instead of `//` in shell and PowerShell), followed by a blank
+  line. In Go, put it above `//go:build` and `package`. Skip generated files.
+
+  ```go
+  // Copyright (c) 2026 discorgento (https://discorgento.com/)
+  // SPDX-License-Identifier: MIT
+  ```
 
 ## Error handling
 
@@ -189,6 +197,11 @@ the CLI commands, lives in `internal/` and cannot be imported from outside.
   with `charmbracelet/ultraviolet`, the cell library under them.
 - Everything else comes from the Go standard library.
 - Vendor nothing; `go.mod` manages every dependency.
+- When you add or drop a dependency, update the license lists in
+  [`THIRD_PARTY_NOTICES.md`](../../THIRD_PARTY_NOTICES.md). Pick a dependency
+  with a permissive license (MIT, BSD, Apache-2.0), not GPL or AGPL.
+  `make dist` regenerates the full texts shipped in the archives
+  (`scripts/third-party-licenses.py`) and fails if a module has no license file.
 
 ## Security-sensitive code
 
@@ -280,7 +293,8 @@ TestExternalLinksReachable`.
 ## License
 
 By contributing you agree that your work is released under the
-[MIT License](../../LICENSE) — © 2026 discorgento.
+[MIT License](../../LICENSE) — © 2026 discorgento. New source files carry the
+header described in [Go style](#go-style).
 
 ---
 

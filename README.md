@@ -259,4 +259,4 @@ Conventional Commits. [CONTRIBUTING.md](CONTRIBUTING.md) ·
 
 ## License
 
-[MIT](LICENSE). © 2026 [discorgento](https://discorgento.com/).
+[MIT](LICENSE). © 2026 [discorgento](https://discorgento.com/). Third-party licenses (fonts and Go dependencies) are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

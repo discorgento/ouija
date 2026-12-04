@@ -69,4 +69,6 @@ imported.
 ## License
 
 By contributing you agree that your work is released under the
-[MIT License](LICENSE) — © 2026 discorgento.
+[MIT License](LICENSE) — © 2026 discorgento. Start new `.go`, `.js`, `.sh` and
+`.ps1` files with the license header described in
+[Go style](docs/how-to/contribute.md#go-style).
