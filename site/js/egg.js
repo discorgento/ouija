@@ -22,6 +22,12 @@ var MAP = [
 ];
 var N = 16, W = 320, H = 200;
 var BUGS = [[13.5, 1.5], [9.5, 1.5], [7.5, 3.5], [13.5, 6.5], [3.5, 7.5], [6.5, 10.5], [13.5, 10.5], [9.5, 12.5], [12.5, 13.5], [3.5, 13.5]];
+// three difficulties. The last one cannot be won: the bugs shrug off every bullet and are faster than you.
+var LEVELS = [
+  { name: 'intern, day one', sub: 'the bugs are as lost as you', count: 6, bugHp: 2, speed: 0.7, bite: 5, grace: 2.5 },
+  { name: 'legacy code, no docs', sub: 'nobody knows why it works', count: 10, bugHp: 4, speed: 1.3, bite: 11, grace: 1.5 },
+  { name: 'deploy on friday, 6pm', sub: 'rollback is not an option', count: 10, bugHp: 9999, speed: 3.4, bite: 16, grace: 0.6 }
+];
 var at = 0, word = '', game = null;
 
 // pixel art, all generated here: 64x64 textures and 16x16 sprites, packed as ABGR for the framebuffer
@@ -256,13 +262,17 @@ function start() {
   demo.appendChild(ov);
   var cv = ov.querySelector('.ar-cv'), g = cv.getContext('2d'), sc = ov.querySelector('.ar-sc');
   var img = g.createImageData(W, H), fb = new Uint32Array(img.data.buffer), keys = {}, zb = new Array(W), raf = 0, last = 0, ac = null;
-  var p, bugs, hp, state, cool, flash, hurt, recoil, grace;
+  var p, bugs, hp, state, cool, flash, hurt, recoil, grace, lv = 0, cur = LEVELS[0], endSel = 0;
 
-  function reset() {
+  function build() { // the level as it stands, with the chosen difficulty
+    cur = LEVELS[lv];
     p = { x: 1.5, y: 14.5, a: -Math.PI / 2 };
-    bugs = BUGS.map(function (b) { return { x: b[0], y: b[1], hp: 3, hit: 0, bite: 0, ph: Math.random() * 6 }; });
-    hp = 100; state = 'play'; cool = 0; flash = 0; hurt = 0; recoil = 0; grace = 1.5;
+    bugs = BUGS.slice(0, cur.count).map(function (b) { return { x: b[0], y: b[1], hp: cur.bugHp, hit: 0, bite: 0, ph: Math.random() * 6 }; });
+    hp = 100; cool = 0; flash = 0; hurt = 0; recoil = 0; grace = cur.grace;
   }
+  function reset() { build(); state = 'play'; startMusic(); }
+  function menu() { stopMusic(); keys = {}; build(); state = 'menu'; unlock(); }
+  function pick(i) { lv = (i + LEVELS.length) % LEVELS.length; build(); sfx(420 + lv * 120, 300 + lv * 120, 0.07, 'square', 0.12); }
   function sfx(f0, f1, len, type, vol) {
     try {
       ac = ac || new (window.AudioContext || window.webkitAudioContext)();
@@ -272,21 +282,109 @@ function start() {
       o.connect(v); v.connect(ac.destination); o.start(t); o.stop(t + len);
     } catch (e) {}
   }
+  // the music: an original four bar metal riff, made here with oscillators and noise, so there is nothing to license.
+  // A 16th note step sequencer: palm muted guitar through a distortion curve, a bass, a kick, a snare and a hat, and a thin lead in the last two bars.
+  var RIFF = [
+    [0, 0, 12, 0, 0, 0, 10, 0, 0, 0, 12, 0, 0, 13, 12, 10],
+    [0, 0, 12, 0, 0, 0, 10, 0, 0, 0, 8, 0, 0, 7, 6, 7],
+    [0, 0, 12, 0, 0, 0, 10, 0, 0, 0, 12, 0, 0, 13, 12, 10],
+    [0, 0, 3, 0, 0, 0, 5, 0, 6, 6, 7, 0, 10, 0, 7, 6]
+  ];
+  var ROOT = [0, 0, 0, -4], LEAD = [null, [[0, 19, 3], [4, 17, 2], [6, 15, 2], [8, 14, 4]], null, [[0, 15, 3], [4, 14, 2], [6, 12, 2], [8, 11, 4], [12, 12, 2], [14, 14, 2]]];
+  var mus = null, nbuf = null;
+  function noiseBuf() {
+    if (!nbuf) { nbuf = ac.createBuffer(1, ac.sampleRate * 0.3, ac.sampleRate); var d = nbuf.getChannelData(0), i; for (i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+    return nbuf;
+  }
+  function hz(semi) { return 82.41 * Math.pow(2, semi / 12); } // E2 is semitone 0
+  function startMusic() {
+    if (mus) return;
+    try {
+      ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+      if (ac.state === 'suspended') ac.resume();
+      var out = ac.createGain(), dist = ac.createWaveShaper(), lp = ac.createBiquadFilter(), curve = new Float32Array(256), i;
+      for (i = 0; i < 256; i++) { var xx = i / 128 - 1; curve[i] = Math.tanh(xx * 14); }
+      dist.curve = curve; lp.type = 'lowpass'; lp.frequency.value = 2400; dist.connect(lp); lp.connect(out);
+      out.gain.value = 0.17; out.connect(ac.destination);
+      mus = { out: out, dist: dist, step: 0, next: ac.currentTime + 0.12, timer: setInterval(musicTick, 30) };
+    } catch (e) { mus = null; }
+  }
+  function stopMusic() {
+    if (!mus) return;
+    var m = mus; mus = null; clearInterval(m.timer);
+    try { m.out.gain.setTargetAtTime(0, ac.currentTime, 0.12); setTimeout(function () { try { m.out.disconnect(); } catch (e) {} }, 700); } catch (e) {}
+  }
+  function musicTick() {
+    if (!mus || !ac) return;
+    while (mus.next < ac.currentTime + 0.18) { musicStep(mus.step, mus.next); mus.next += 0.1; mus.step++; }
+  }
+  function tone(type, f, t, len, vol, dest) {
+    var o = ac.createOscillator(), v = ac.createGain();
+    o.type = type; o.frequency.setValueAtTime(f, t); v.gain.setValueAtTime(vol, t); v.gain.exponentialRampToValueAtTime(0.001, t + len);
+    o.connect(v); v.connect(dest); o.start(t); o.stop(t + len + 0.02);
+  }
+  function hit(f0, f1, t, len, vol, dest) { // a falling sine, the kick
+    var o = ac.createOscillator(), v = ac.createGain();
+    o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + len);
+    v.gain.setValueAtTime(vol, t); v.gain.exponentialRampToValueAtTime(0.001, t + len);
+    o.connect(v); v.connect(dest); o.start(t); o.stop(t + len + 0.02);
+  }
+  function burst(t, len, vol, type, freq, dest) { // filtered noise, the snare and the hat
+    var src = ac.createBufferSource(), f = ac.createBiquadFilter(), v = ac.createGain();
+    src.buffer = noiseBuf(); f.type = type; f.frequency.value = freq; v.gain.setValueAtTime(vol, t); v.gain.exponentialRampToValueAtTime(0.001, t + len);
+    src.connect(f); f.connect(v); v.connect(dest); src.start(t); src.stop(t + len + 0.02);
+  }
+  function musicStep(n, t) {
+    var bar = (n >> 4) & 3, st = n & 15, note = RIFF[bar][st], out = mus.out;
+    // the guitar chugs on every 16th, the riff notes ring a little longer
+    tone('sawtooth', hz(ROOT[bar] + note), t, note === 0 ? 0.075 : 0.12, 0.55, mus.dist);
+    if (st % 4 === 0) tone('triangle', hz(ROOT[bar] - 12), t, 0.36, 0.7, out);          // bass on the beat
+    if (st === 0 || st === 8 || st === 10 || (st === 14 && bar === 3)) hit(130, 38, t, 0.13, 0.9, out); // kick
+    if (st === 4 || st === 12) { burst(t, 0.13, 0.6, 'bandpass', 1900, out); tone('triangle', 190, t, 0.07, 0.4, out); } // snare
+    if (st % 2 === 0) burst(t, 0.03, 0.22, 'highpass', 7500, out);                                                         // hat
+    var l = LEAD[bar];
+    if (l) l.forEach(function (e) { if (e[0] === st) tone('square', hz(e[1]), t, e[2] * 0.1, 0.09, out); });
+  }
+  function duck() { // the music dips for a moment so the shots and the bites are heard
+    if (!mus || !ac) return;
+    var g = mus.out.gain, t = ac.currentTime;
+    g.cancelScheduledValues(t); g.setTargetAtTime(0.04, t, 0.006); g.setTargetAtTime(0.17, t + 0.14, 0.09);
+  }
+  function bang() {
+    try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); burst(ac.currentTime, 0.2, 0.9, 'lowpass', 4200, ac.destination); } catch (e) {}
+    sfx(260, 40, 0.22, 'sawtooth', 0.5); sfx(110, 32, 0.28, 'sine', 0.8); duck();
+  }
+  // the endings: a slow falling phrase when you die, a short rising fanfare when you win
+  function jingle(kind) {
+    try {
+      var out = ac.createGain(), lp = ac.createBiquadFilter(), t = ac.currentTime + 0.25, seq, i;
+      lp.type = 'lowpass'; lp.frequency.value = kind === 'won' ? 5000 : 1500; out.gain.value = 0.22; lp.connect(out); out.connect(ac.destination);
+      if (kind === 'won') {
+        seq = [[24, 0, 0.16], [24, 0.2, 0.16], [28, 0.4, 0.16], [31, 0.6, 0.2], [36, 0.85, 1.1], [31, 0.85, 1.1], [28, 0.85, 1.1], [24, 0.85, 1.1]];
+        seq.forEach(function (n) { tone('square', hz(n[0]), t + n[1], n[2], 0.5, lp); tone('triangle', hz(n[0] - 12), t + n[1], n[2], 0.6, lp); });
+        hit(150, 40, t, 0.15, 0.9, ac.destination); hit(150, 40, t + 0.85, 0.2, 0.9, ac.destination);
+      } else {
+        seq = [[15, 0, 0.5], [14, 0.55, 0.5], [12, 1.1, 0.5], [11, 1.65, 0.5], [7, 2.2, 1.8], [0, 2.2, 1.8]];
+        seq.forEach(function (n) { tone('sawtooth', hz(n[0]), t + n[1], n[2], 0.55, lp); tone('sawtooth', hz(n[0]) * 1.01, t + n[1], n[2], 0.35, lp); });
+        hit(90, 28, t + 2.2, 0.6, 1, ac.destination);
+      }
+    } catch (e) {}
+  }
   function alive() { return bugs.filter(function (b) { return b.hp > 0; }); }
 
   function shoot() {
     if (state !== 'play' || cool > 0) return;
-    cool = 0.38; flash = 0.07; recoil = 1; sfx(220, 45, 0.16, 'sawtooth', 0.12);
+    cool = 0.38; flash = 0.07; recoil = 1; bang();
     var dx = Math.cos(p.a), dy = Math.sin(p.a), px = -dy * 0.66, py = dx * 0.66, inv = 1 / (px * dy - dx * py), best = null, bd = zb[W >> 1];
     alive().forEach(function (b) {
       var sx = b.x - p.x, sy = b.y - p.y, tx = inv * (dy * sx - dx * sy), ty = inv * (-py * sx + px * sy);
       if (ty > 0.2 && ty < bd && Math.abs(tx / ty) < 0.2) { best = b; bd = ty; }
     });
-    if (best) { best.hp--; best.hit = 0.12; sfx(140, 60, 0.12, 'square', 0.1); }
+    if (best) { best.hp--; best.hit = 0.12; sfx(140, 60, 0.12, 'square', 0.3); }
   }
 
   function update(dt) {
-    sc.textContent = 'health ' + Math.max(hp, 0) + ' · bugs ' + (BUGS.length - alive().length) + '/' + BUGS.length;
+    sc.textContent = state === 'menu' ? 'pick a difficulty' : cur.name + ' · health ' + Math.max(hp, 0) + ' · bugs ' + (bugs.length - alive().length) + '/' + bugs.length;
     cool = Math.max(0, cool - dt); flash = Math.max(0, flash - dt); hurt = Math.max(0, hurt - dt); recoil = Math.max(0, recoil - dt * 5);
     if (state !== 'play') return;
     var turn = ((keys.ArrowRight ? 1 : 0) - (keys.ArrowLeft ? 1 : 0)) * 2.4 * dt;
@@ -302,14 +400,14 @@ function start() {
       b.hit = Math.max(0, b.hit - dt); b.bite = Math.max(0, b.bite - dt); b.ph += dt * 6;
       var dx = p.x - b.x, dy = p.y - b.y, d = Math.hypot(dx, dy);
       if (d < 9 && d > 0.7) {
-        var sp = 0.95 * dt, nx = b.x + dx / d * sp, ny = b.y + dy / d * sp;
+        var sp = cur.speed * dt, nx = b.x + dx / d * sp, ny = b.y + dy / d * sp;
         if (!solid(nx, b.y)) b.x = nx; if (!solid(b.x, ny)) b.y = ny;
       }
-      if (d <= 0.85 && b.bite <= 0) { b.bite = 0.8; hp -= 9; hurt = 0.25; sfx(90, 40, 0.2, 'sawtooth', 0.14); }
+      if (d <= 0.85 && b.bite <= 0) { b.bite = 0.8; hp -= cur.bite; hurt = 0.25; sfx(90, 40, 0.2, 'sawtooth', 0.4); duck(); }
     });
     if (hp <= 0) state = 'dead';
     else if (!alive().length) state = 'won';
-    if (state !== 'play') unlock();
+    if (state !== 'play') { endSel = 0; unlock(); if (mus) { stopMusic(); jingle(state); } }
   }
 
   function render() {
@@ -371,17 +469,74 @@ function start() {
     // crosshair
     g.fillStyle = 'rgba(255,255,255,.75)'; g.fillRect(W / 2 - 1, H / 2 - 5, 2, 3); g.fillRect(W / 2 - 1, H / 2 + 2, 2, 3); g.fillRect(W / 2 - 5, H / 2 - 1, 3, 2); g.fillRect(W / 2 + 2, H / 2 - 1, 3, 2);
     hud();
-    if (state !== 'play') {
-      g.fillStyle = 'rgba(11,9,20,.78)'; g.fillRect(0, 0, W, H); g.textAlign = 'center';
-      g.font = '700 22px "Geist Mono", monospace'; g.fillStyle = state === 'won' ? '#8fd694' : '#ff5f6d';
-      g.fillText(state === 'won' ? 'exorcised' : 'possessed', W / 2, H / 2 - 6);
-      g.font = '500 11px "Geist Mono", monospace'; g.fillStyle = '#c9c0e6'; g.fillText('enter, space or click to ' + (state === 'won' ? 'play again' : 'try again'), W / 2, H / 2 + 14);
-    }
+    if (state === 'menu') drawMenu();
+    else if (state !== 'play') drawEnd();
+  }
+
+  // the end screens, in the same style: a tally like a level intermission when you win, a blood red screen when you lose
+  function drawEnd() {
+    var won = state === 'won', now = performance.now(), lit = (now / 260 | 0) % 2 === 0, killed = bugs.length - alive().length, col = won ? '#ffc23a' : '#e02a18';
+    g.fillStyle = won ? 'rgba(0,0,0,.94)' : 'rgba(26,0,0,.94)'; g.fillRect(0, 0, W, H);
+    var vg = g.createRadialGradient(W / 2, H / 2, 40, W / 2, H / 2, 210); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, won ? 'rgba(90,60,0,.5)' : 'rgba(120,6,2,.6)');
+    g.fillStyle = vg; g.fillRect(0, 0, W, H);
+    pix(won ? 'EXORCISED' : 'POSSESSED', W / 2, 12, col, won ? '#3a2400' : '#3a0500', 3, true);
+    g.fillStyle = 'rgba(255,255,255,.05)'; g.fillRect(0, 54, W, 1); g.fillRect(0, 57, W, 1);
+    var rows = [['BUGS', killed + '/' + bugs.length], ['HEALTH', Math.max(hp, 0) + '%'], ['MODE', cur.name.toUpperCase()]];
+    rows.forEach(function (r, n) {
+      var y = 64 + n * 19;
+      pix(r[0], 34, y, '#b02214', '#2a0400', 2, false, 8);
+      pix(r[1], W - 30, y, '#ffb43a', '#2a0400', 2, 'right', 8);
+    });
+    var opts = [won ? 'PLAY AGAIN' : 'TRY AGAIN', 'GIVE UP'];
+    opts.forEach(function (o, n) {
+      var y = 134 + n * 22, on = n === endSel;
+      if (on) drawSkull(52, y - 2, lit);
+      pix(o, 88, y, on ? '#ffb43a' : '#b02214', '#2a0400', 2, false, 8);
+    });
+    g.textAlign = 'center'; g.font = '500 9px "Geist Mono", monospace';
+    if (!won && lv === 2) { g.fillStyle = '#ff5a3a'; g.fillText('it was friday. it was always going to happen.', W / 2, 181); }
+    g.fillStyle = '#7a5a40'; g.fillText('w s or click  ·  enter  ·  esc for the menu', W / 2, H - 6);
+  }
+
+  // the difficulty menu, the way a 90s shooter did it: black screen, big chunky red letters, a skull that blinks beside the choice
+  var SKULL = ['...wwwww...', '..wwwwwww..', '.wwwwwwwww.', '.wEEwwwEEw.', '.wEEwwwEEw.', '.wwwwdwwww.', '..wwwwwww..', '...wwwww...', '...wkwkw...', '...wwwww...'];
+  var pixCv = null;
+  function pix(txt, x, y, col, shade, scale, center, fs) { // text drawn small and scaled up without smoothing, so the letters come out chunky
+    pixCv = pixCv || document.createElement('canvas'); pixCv.width = 220; pixCv.height = 14;
+    var k = pixCv.getContext('2d'); k.font = '700 ' + (fs || 10) + 'px "Geist Mono", monospace'; k.textBaseline = 'top';
+    var w = Math.ceil(k.measureText(txt).width) + 2;
+    k.fillStyle = shade; k.fillText(txt, 1, 1); k.fillStyle = col; k.fillText(txt, 0, 0);
+    g.imageSmoothingEnabled = false; g.drawImage(pixCv, 0, 0, w, 13, center === 'right' ? Math.round(x - w * scale) : center ? Math.round(x - w * scale / 2) : x, y, w * scale, 13 * scale);
+  }
+  function drawSkull(x, y, lit) {
+    SKULL.forEach(function (row, ry) {
+      for (var rx = 0; rx < row.length; rx++) {
+        var c = row[rx]; if (c === '.') continue;
+        g.fillStyle = c === 'w' ? '#e6dac0' : c === 'E' ? (lit ? '#ff2a1a' : '#2a0a06') : c === 'd' ? '#6a5a48' : '#3a2e24';
+        g.fillRect(x + rx * 2, y + ry * 2, 2, 2);
+      }
+    });
+  }
+  function drawMenu() {
+    var now = performance.now(), lit = (now / 260 | 0) % 2 === 0, n;
+    g.fillStyle = '#000'; g.fillRect(0, 0, W, H);
+    var vg = g.createRadialGradient(W / 2, H / 2, 40, W / 2, H / 2, 210); vg.addColorStop(0, 'rgba(70,6,2,.0)'); vg.addColorStop(1, 'rgba(90,10,4,.55)');
+    g.fillStyle = vg; g.fillRect(0, 0, W, H);
+    g.fillStyle = 'rgba(255,255,255,.05)'; g.fillRect(0, 56, W, 1); g.fillRect(0, 59, W, 1);                       // a thin ruled line under the title
+    pix('CHOOSE YOUR SIN', W / 2, 14, '#e02a18', '#3a0500', 3, true);
+    LEVELS.forEach(function (l, i) {
+      var y = 74 + i * 38, on = i === lv;
+      if (on) drawSkull(36, y, lit);
+      pix(l.name.toUpperCase(), 68, y + 1, on ? '#ffb43a' : '#b02214', '#2a0400', 2, false, 8);
+      if (on) { g.font = '500 9px "Geist Mono", monospace'; g.textAlign = 'left'; g.fillStyle = i === 2 ? '#ff5a3a' : '#c8a070'; g.fillText(l.sub, 69, y + 28); }
+    });
+    g.textAlign = 'center'; g.font = '500 9px "Geist Mono", monospace'; g.fillStyle = '#7a5a40';
+    g.fillText('w s or click  ·  enter  ·  esc to leave', W / 2, H - 6);
   }
 
   // status bar: a metal panel, big numbers on the sides and the face in the middle
   function hud() {
-    var bh = 30, by = H - bh, h = Math.max(hp, 0), kills = BUGS.length - alive().length;
+    var bh = 30, by = H - bh, h = Math.max(hp, 0), kills = bugs.length - alive().length;
     var gr = g.createLinearGradient(0, by, 0, H); gr.addColorStop(0, '#2a2147'); gr.addColorStop(1, '#14101f');
     g.fillStyle = gr; g.fillRect(0, by, W, bh);
     g.fillStyle = '#8b7fc0'; g.fillRect(0, by, W, 1); g.fillStyle = '#0b0914'; g.fillRect(0, by + 1, W, 1);
@@ -390,7 +545,7 @@ function start() {
     g.textBaseline = 'alphabetic'; g.textAlign = 'left';
     g.font = '700 7px "Geist Mono", monospace'; g.fillStyle = '#8a82a8'; g.fillText('HEALTH', 13, by + 11); g.fillText('BUGS', W - 87, by + 11);
     g.font = '700 14px "Geist Mono", monospace'; g.fillStyle = h > 50 ? '#ff5f4a' : h > 25 ? '#ff9a3c' : '#ff2a2a'; g.fillText(h + '%', 13, by + 25);
-    g.fillStyle = '#ffcf5a'; g.fillText(kills + '/' + BUGS.length, W - 87, by + 25);
+    g.fillStyle = '#ffcf5a'; g.fillText(kills + '/' + bugs.length, W - 87, by + 25);
     var mood = state === 'dead' ? 'dead' : hurt > 0 ? 'shout' : h < 30 ? 'bad' : h < 60 ? 'hurt' : 'ok';
     var look = mood === 'dead' || mood === 'shout' ? 0 : [0, 0, -1, 0, 0, 1, 1, 0][Math.floor(performance.now() / 650) % 8];
     g.imageSmoothingEnabled = false; g.drawImage(FACE[mood + look], W / 2 - 12, by + 3, 24, 24);
@@ -402,15 +557,35 @@ function start() {
   }
   function onKey(e) {
     var k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
-    if (k === 'Escape') { if (document.pointerLockElement) return; stop(); e.preventDefault(); return; }
+    if (k === 'Escape') { if (document.pointerLockElement) return; e.preventDefault(); if (e.type === 'keydown' && !e.repeat) { if (state === 'menu') stop(); else menu(); } return; }
+    if (state === 'menu') {
+      e.preventDefault();
+      if (e.type !== 'keydown' || e.repeat) return;
+      if (k === 'ArrowUp' || k === 'w') pick(lv - 1); else if (k === 'ArrowDown' || k === 's') pick(lv + 1);
+      else if (k === '1' || k === '2' || k === '3') pick(+k - 1);
+      else if (k === 'Enter' || k === ' ') { keys = {}; reset(); }
+      return;
+    }
+    if (state !== 'play' && k === 'm') { e.preventDefault(); if (e.type === 'keydown' && !e.repeat) menu(); return; }
+    if (state !== 'play' && (k === 'ArrowUp' || k === 'ArrowDown' || k === 'w' || k === 's')) { e.preventDefault(); if (e.type === 'keydown' && !e.repeat) { endSel = 1 - endSel; sfx(420, 300, 0.07, 'square', 0.12); } return; }
+    if (state !== 'play' && (k === 'Enter' || k === ' ') && endSel === 1) { e.preventDefault(); if (e.type === 'keydown' && !e.repeat) menu(); return; }
     if (state !== 'play' && (k === 'Enter' || k === ' ' || k === 'r')) { e.preventDefault(); if (e.type === 'keydown' && !e.repeat) { keys = {}; reset(); } return; }
     if (e.type === 'keydown') keys[k] = true; else keys[k] = false;
     if (['w', 'a', 's', 'd', ' ', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].indexOf(k) >= 0) e.preventDefault();
   }
   function onMove(e) { if (document.pointerLockElement === cv && state === 'play') p.a += e.movementX * 0.0035; }
   function unlock() { if (document.pointerLockElement) document.exitPointerLock(); }
-  cv.addEventListener('mousedown', function () {
-    if (state !== 'play') { keys = {}; reset(); return; }
+  cv.addEventListener('mousedown', function (e) {
+    if (state === 'menu') {
+      var rc = cv.getBoundingClientRect(), row = Math.floor(((e.clientY - rc.top) / rc.height * H - 70) / 38);
+      if (row >= 0 && row < LEVELS.length && ((e.clientY - rc.top) / rc.height * H - 70) % 38 < 36) { lv = row; keys = {}; reset(); }
+      return;
+    }
+    if (state !== 'play') {
+      var rc2 = cv.getBoundingClientRect(), cy2 = (e.clientY - rc2.top) / rc2.height * H;
+      if (cy2 >= 154 && cy2 < 180) { menu(); return; }
+      keys = {}; reset(); return;
+    }
     if (document.pointerLockElement !== cv && cv.requestPointerLock) { try { var r = cv.requestPointerLock(); if (r && r.catch) r.catch(function () {}); } catch (e) {} } else shoot();
   });
   window.addEventListener('blur', unlock);
@@ -418,13 +593,13 @@ function start() {
   document.addEventListener('keydown', onKey, true); document.addEventListener('keyup', onKey, true);
   ov.querySelector('.ar-x').addEventListener('click', function () { stop(); });
   function stop() {
-    cancelAnimationFrame(raf); unlock(); window.removeEventListener('blur', unlock);
+    stopMusic(); cancelAnimationFrame(raf); unlock(); window.removeEventListener('blur', unlock);
     document.removeEventListener('keydown', onKey, true); document.removeEventListener('keyup', onKey, true); document.removeEventListener('mousemove', onMove);
     if (ac) try { ac.close(); } catch (e) {}
     ov.remove(); game = null; delete document.documentElement.dataset.arcade;
   }
   game = { stop: stop }; document.documentElement.dataset.arcade = '1';
-  reset(); raf = requestAnimationFrame(loop);
+  menu(); raf = requestAnimationFrame(loop);
 }
 
 addEventListener('keydown', function (e) {
