@@ -2,7 +2,6 @@
 // SPDX-License-Identifier: MIT
 
 import { HeroAmbient, HeroInstallBox, HeroMeta, PlanchetteDust, StarCta, WordmarkDust } from './HeroParts';
-import { WordmarkSvg } from './WordmarkSvg';
 
 export function Hero() {
   return (
@@ -23,9 +22,7 @@ export function Hero() {
         </div>
         <div className="hero-text">
           <h1>
-            <WordmarkDust>
-              <WordmarkSvg variant="hero" />
-            </WordmarkDust>
+            <WordmarkDust />
             <span className="tag">
               Your coding agents, <em>side by side.</em>
             </span>

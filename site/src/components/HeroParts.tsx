@@ -3,9 +3,9 @@
 
 'use client';
 
-import { useEffect, useRef, type ReactNode } from 'react';
-import { ASSET_BASE, INSTALL_PS1_URL, INSTALL_SH_URL, type OsKey, REPO_URL } from '@/lib/constants';
-import { createDustEffect } from '@/lib/dust';
+import { useEffect, useRef } from 'react';
+import { INSTALL_PS1_URL, INSTALL_SH_URL, type OsKey, REPO_URL } from '@/lib/constants';
+import { createPlanchetteController, createWordmarkController } from '@/lib/hero-canvas';
 import { useGitHubMeta } from '@/lib/github-meta';
 import { setHeroOs, useOsStore } from '@/lib/os-store';
 import { CopyButton } from './CopyButton';
@@ -48,157 +48,45 @@ export function StarCta() {
 export function PlanchetteDust() {
   const ghostRef = useRef<HTMLDivElement>(null);
   const pwRef = useRef<HTMLDivElement>(null);
-  const imgRef = useRef<HTMLImageElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
     const ghost = ghostRef.current;
     const pw = pwRef.current;
-    const img = imgRef.current;
-    if (!ghost || !pw || !img) return;
+    const canvas = canvasRef.current;
+    if (!ghost || !pw || !canvas) return;
 
-    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    let dustInst: { stale: () => void; destroy: () => void } | null = null;
-    let rid: ReturnType<typeof setTimeout> | null = null;
-    let mo: MutationObserver | null = null;
-
-    if (!still) {
-      dustInst = createDustEffect({
-        host: pw,
-        trigger: ghost,
-        pad: 170,
-        cells: 70,
-        size: () => (img.complete && img.offsetWidth ? { w: img.offsetWidth, h: img.offsetHeight } : null),
-        paint: (c, w, h, done) => {
-          c.drawImage(img, 0, 0, w, h);
-          done();
-        },
-      });
-      const onResize = () => {
-        if (rid) clearTimeout(rid);
-        rid = setTimeout(() => dustInst?.stale(), 200);
-      };
-      window.addEventListener('resize', onResize);
-      mo = new MutationObserver(() => dustInst?.stale());
-      mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
-
-      // logo leans toward cursor
-      const hero = document.getElementById('hero');
-      const fine = matchMedia('(pointer: fine)').matches;
-      const onMove = (e: PointerEvent) => {
-        if (ghost.querySelector('.pw.dusting')) return;
-        const r = ghost.getBoundingClientRect();
-        const x = (e.clientX - (r.left + r.width / 2)) / innerWidth;
-        const y = (e.clientY - (r.top + r.height / 2)) / innerHeight;
-        ghost.style.transform = `translate(${x * 26}px,${y * 20}px)`;
-      };
-      const onLeave = () => {
-        ghost.style.transform = '';
-      };
-      if (hero && fine) {
-        hero.addEventListener('pointermove', onMove);
-        hero.addEventListener('pointerleave', onLeave);
-      }
-
-      return () => {
-        window.removeEventListener('resize', onResize);
-        if (rid) clearTimeout(rid);
-        mo?.disconnect();
-        if (hero && fine) {
-          hero.removeEventListener('pointermove', onMove);
-          hero.removeEventListener('pointerleave', onLeave);
-        }
-        dustInst?.destroy();
-      };
-    }
+    const controller = createPlanchetteController(ghost, pw, canvas);
+    return () => controller.destroy();
   }, []);
 
   return (
     <div className="ghost" ref={ghostRef}>
       <div className="glow" />
       <div className="pw" ref={pwRef}>
-        <img
-          ref={imgRef}
-          className="planchette"
-          src={`${ASSET_BASE}/logo.svg`}
-          alt=""
-          width={220}
-          height={220}
-          fetchPriority="high"
-          decoding="async"
-        />
+        <canvas ref={canvasRef} className="hero-canvas" aria-hidden="true" />
       </div>
-      <div className="shade" />
     </div>
   );
 }
 
-export function WordmarkDust({ children }: { children: ReactNode }) {
+export function WordmarkDust() {
   const wmRef = useRef<HTMLSpanElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
     const wm = wmRef.current;
-    if (!wm) return;
-    const svg = wm.querySelector('svg');
-    if (!svg) return;
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const canvas = canvasRef.current;
+    if (!wm || !canvas) return;
 
-    const dustInst = createDustEffect({
-      host: wm,
-      trigger: svg,
-      pad: 130,
-      cells: 90,
-      origin: () => {
-        const a = svg.getBoundingClientRect();
-        const b = wm.getBoundingClientRect();
-        return { x: a.left - b.left, y: a.top - b.top };
-      },
-      ok: () => wm.classList.contains('drawn'),
-      size: () => {
-        const r = svg.getBoundingClientRect();
-        return r.width ? { w: Math.round(r.width), h: Math.round(r.height) } : null;
-      },
-      paint: (c, w, h, done) => {
-        const k = svg.cloneNode(true) as SVGSVGElement;
-        const cs = getComputedStyle(document.documentElement);
-        k.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
-        k.setAttribute('width', String(w));
-        k.setAttribute('height', String(h));
-        k.querySelectorAll('stop').forEach((st) => {
-          const style = (st.getAttribute('style') || '').replace(/var\((--[a-z0-9]+)\)/g, (_, n) => {
-            return cs.getPropertyValue(n).trim() || '#8b5cf6';
-          });
-          st.setAttribute('style', style);
-        });
-        const im = new Image();
-        im.onload = () => {
-          c.drawImage(im, 0, 0, w, h);
-          done();
-        };
-        im.onerror = () => done(new Error('svg'));
-        im.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(new XMLSerializer().serializeToString(k))}`;
-      },
-    });
-
-    let rid: ReturnType<typeof setTimeout> | null = null;
-    const onResize = () => {
-      if (rid) clearTimeout(rid);
-      rid = setTimeout(() => dustInst.stale(), 200);
-    };
-    window.addEventListener('resize', onResize);
-    const mo = new MutationObserver(() => dustInst.stale());
-    mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
-
-    return () => {
-      window.removeEventListener('resize', onResize);
-      if (rid) clearTimeout(rid);
-      mo.disconnect();
-      dustInst.destroy();
-    };
+    const controller = createWordmarkController(wm, canvas);
+    return () => controller.destroy();
   }, []);
 
   return (
     <span className="wm" ref={wmRef}>
-      {children}
+      <span className="sr-only">ouija</span>
+      <canvas ref={canvasRef} className="hero-canvas" aria-hidden="true" />
     </span>
   );
 }
