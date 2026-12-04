@@ -30,7 +30,7 @@ generated code, runs vet for linux/darwin/windows, staticcheck, actionlint,
 check cannot merge. Each extra check is a `make` target you can run locally:
 
 ```sh
-make tidy-check gen-check cross-vet lint actionlint vuln
+make tidy-check gen-check license-check cross-vet lint actionlint vuln
 ```
 
 While iterating, run a single package or a single test:
@@ -74,6 +74,7 @@ Where the logic branches, make them table-driven.
 - Start every new `.go`, `.js`, `.sh` and `.ps1` file with the two-line license
   header (`#` instead of `//` in shell and PowerShell), followed by a blank
   line. In Go, put it above `//go:build` and `package`. Skip generated files.
+  `make license-check` (and CI) fails when a file has no header.
 
   ```go
   // Copyright (c) 2026 discorgento (https://discorgento.com/)

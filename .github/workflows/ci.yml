@@ -42,6 +42,9 @@ jobs:
       - name: generated code up to date
         run: make gen-check
 
+      - name: license headers
+        run: make license-check
+
       - name: go vet (linux, darwin, windows)
         run: make cross-vet
 

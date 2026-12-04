@@ -44,7 +44,7 @@ GO_MOD_VERSION      := $(shell $(GO) mod edit -json 2>/dev/null | sed -n 's/^[[:
 .DEFAULT_GOAL := help
 .PHONY: help build build-mcp dist install run chat task setup config learn \
         test test-race vet fmt fmt-check check tidy cover clean \
-        lint vuln tidy-check gen-check cross-vet actionlint screens
+        lint vuln tidy-check gen-check license-check cross-vet actionlint screens
 
 help: ## List every target
 	@grep -E '^[a-zA-Z][a-zA-Z0-9_-]*:.*?## ' $(MAKEFILE_LIST) \
@@ -143,6 +143,9 @@ vuln: ## govulncheck: known vulnerabilities reachable from the code (pinned)
 
 tidy-check: ## Fail when go.mod/go.sum are out of sync with the imports (read-only)
 	$(GO) mod tidy -diff
+
+license-check: ## Fail when a source file has no SPDX license header (read-only)
+	@sh scripts/check-license-headers.sh
 
 gen-check: ## Fail when go:generate output (totems/imports_gen.go) is stale
 	$(GO) generate ./...
