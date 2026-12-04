@@ -689,7 +689,7 @@ func TestWorkspaceHover(t *testing.T) {
 	if w.View().Content == plain || without(w.View().Content) != without(plain) {
 		t.Error("the × under the mouse did not light up")
 	}
-	if !strings.Contains(hintRow(w), "Close tab · x") {
+	if !strings.Contains(hintRow(w), "Close tab · ctrl+q x") { // typing in the terminal
 		t.Errorf("no hint under the ×: %q", hintRow(w))
 	}
 	screen := inside(w.paneBoxes(1)[0])

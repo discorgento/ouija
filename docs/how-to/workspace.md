@@ -48,7 +48,8 @@ it was opened from. Unless you give it a name, the tab is named after what its
 focused terminal runs.
 
 To learn what a button of the tab bar does, rest the mouse on it: a line under
-it says what it does and its key, as `Split · s`.
+it says what it does and its key, as `Split · s` in the menu, or
+`Split · ctrl+q s` while you type in a terminal.
 
 <p align="center">
   <img src="../../assets/screens/workspace-split.png" alt="Two projects in the sidebar, claude and codex side by side in the first, and the three running agents listed by project, with what each is doing" width="800">

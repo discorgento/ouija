@@ -49,22 +49,26 @@ func withClosed(t *testing.T) (*workspace, *project, func() tabLabel) {
 
 func TestHintSaysWhatTheReopenButtonDoes(t *testing.T) {
 	w, _, reopen := withClosed(t)
-	l := reopen()
-	hover(w, l.x+1, w.layout().tabs.Y)
-	row := hintRow(w)
-	if !strings.Contains(row, "Reopen a closed tab (2) · C") {
-		t.Fatalf("hint row %q", row)
+	says := func(typing bool, want string) {
+		t.Helper()
+		w.typing = typing
+		l := reopen()
+		hover(w, l.x+1, w.layout().tabs.Y)
+		row := hintRow(w)
+		if !strings.Contains(row, want) {
+			t.Fatalf("typing %v: hint row %q, want %q", typing, row, want)
+		}
+		// The text starts under the arrow, past the space the label starts with.
+		if at := column(row, "Reopen"); at != l.x+1 {
+			t.Errorf("hint at column %d, arrow at %d", at, l.x+1)
+		}
 	}
-	// The text starts under the arrow, past the space the label starts with.
-	if at := column(row, "Reopen"); at != l.x+1 {
-		t.Errorf("hint at column %d, button at %d", at, l.x)
-	}
+	says(false, "Reopen a closed tab (2) · C")
+	says(true, "Reopen a closed tab (2) · ctrl+q C")
+	w.typing = false
 	press(w, keyShiftT)
-	l = reopen()
-	hover(w, l.x+1, w.layout().tabs.Y)
-	if row := hintRow(w); !strings.Contains(row, "Reopen closed tab · T") {
-		t.Errorf("with one closed: %q", row)
-	}
+	says(false, "Reopen closed tab · T")
+	says(true, "Reopen closed tab · alt+shift+t")
 }
 
 func TestHintLeavesWithTheMouse(t *testing.T) {
@@ -129,15 +133,15 @@ func TestHintFitsANarrowScreen(t *testing.T) {
 	w.Update(tea.WindowSizeMsg{Width: 72, Height: 31})
 	bell := w.bellRect()
 	hover(w, bell.X, bell.Y)
-	text, at := w.hint()
-	if text != "Notifications · i" {
+	text, at := w.hint() // in the terminal, the longest the envelope says
+	if text != "Notifications · alt+shift+i" {
 		t.Fatalf("hint %q", text)
 	}
 	if end := at.X + at.W - 1; end >= w.width {
 		t.Errorf("hint ends at column %d of %d", end, w.width)
 	}
 	row := strings.TrimRight(hintRow(w), "─")
-	if !strings.HasSuffix(strings.TrimSuffix(row, " "), "Notifications · i") {
+	if !strings.HasSuffix(strings.TrimSuffix(row, " "), "Notifications · alt+shift+i") {
 		t.Errorf("row %q", hintRow(w))
 	}
 }
@@ -174,21 +178,39 @@ func barCell(t *testing.T, w *workspace, kind, offset int) (x, y int) {
 }
 
 func TestHintNamesEachButtonAndItsKey(t *testing.T) {
+	// Tabs a and b, b the active one: the keys of the menu act on it alone, and
+	// in a terminal they go after ctrl+q, unless ouija has a chord for anywhere.
+	flag := func(i int) func(*testing.T, *workspace) (int, int) {
+		return func(t *testing.T, w *workspace) (int, int) { return barCell(t, w, i, -4) }
+	}
+	cross := func(i int) func(*testing.T, *workspace) (int, int) {
+		return func(t *testing.T, w *workspace) (int, int) { return barCell(t, w, i, -2) }
+	}
+	newTab := func(t *testing.T, w *workspace) (int, int) { return barCell(t, w, addTab, 1) }
+	split := func(t *testing.T, w *workspace) (int, int) { return barCell(t, w, addSplit, 1) }
+	bell := func(_ *testing.T, w *workspace) (int, int) { b := w.bellRect(); return b.X, b.Y }
 	for _, tt := range []struct {
-		name  string
-		setup func(*workspace)
-		cell  func(*testing.T, *workspace) (int, int)
-		hint  string
+		name   string
+		setup  func(*workspace)
+		typing bool
+		cell   func(*testing.T, *workspace) (int, int)
+		hint   string
 	}{
-		{"new tab", nil, func(t *testing.T, w *workspace) (int, int) { return barCell(t, w, addTab, 1) }, "New tab · t"},
-		{"split", nil, func(t *testing.T, w *workspace) (int, int) { return barCell(t, w, addSplit, 1) }, "Split · s"},
-		{"envelope", nil, func(_ *testing.T, w *workspace) (int, int) { b := w.bellRect(); return b.X, b.Y }, "Notifications · i"},
-		{"flag", nil, func(t *testing.T, w *workspace) (int, int) { return barCell(t, w, 0, -4) }, "Pin · p"},
-		{"flag of a pinned tab", func(w *workspace) { press(w, keyCtrlQ, keyP) },
-			func(t *testing.T, w *workspace) (int, int) { return barCell(t, w, 0, -4) }, "Unpin · p"},
-		{"close", nil, func(t *testing.T, w *workspace) (int, int) { return barCell(t, w, 0, -2) }, "Close tab · x"},
-		{"close of a split tab", func(w *workspace) { press(w, keyCtrlQ, keyS) },
-			func(t *testing.T, w *workspace) (int, int) { return barCell(t, w, 1, -2) }, "Close tab"},
+		{"new tab", nil, false, newTab, "New tab · t"},
+		{"split", nil, false, split, "Split · s"},
+		{"envelope", nil, false, bell, "Notifications · i"},
+		{"flag", nil, false, flag(1), "Pin · p"},
+		{"flag of a pinned tab", func(w *workspace) { press(w, keyCtrlQ, keyP) }, false, flag(0), "Unpin · p"},
+		{"close", nil, false, cross(1), "Close tab · x"},
+		{"close of a split tab", func(w *workspace) { press(w, keyCtrlQ, keyS) }, false, cross(1), "Close tab"},
+		{"flag of another tab", nil, false, flag(0), "Pin"},
+		{"close of another tab", nil, false, cross(0), "Close tab"},
+		{"new tab, typing", nil, true, newTab, "New tab · ctrl+q t"},
+		{"split, typing", nil, true, split, "Split · ctrl+q s"},
+		{"envelope, typing", nil, true, bell, "Notifications · alt+shift+i"},
+		{"flag, typing", nil, true, flag(1), "Pin · ctrl+q p"},
+		{"close, typing", nil, true, cross(1), "Close tab · ctrl+q x"},
+		{"flag of another tab, typing", nil, true, flag(0), "Pin"},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			w, opened := testWorkspace()
@@ -196,6 +218,7 @@ func TestHintNamesEachButtonAndItsKey(t *testing.T) {
 			if tt.setup != nil {
 				tt.setup(w)
 			}
+			w.typing = tt.typing
 			x, y := tt.cell(t, w)
 			hover(w, x, y)
 			if text, _ := w.hint(); text != tt.hint {
