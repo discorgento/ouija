@@ -1,0 +1,10 @@
+# Next.js build & local dev artifacts
+.next/
+out/
+dist/
+next-env.d.ts
+*.tsbuildinfo
+
+# Local dev/build mirrors of ../assets (synced by scripts/sync-assets.mjs)
+public/assets/
+src/fonts/
