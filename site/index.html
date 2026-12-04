@@ -156,6 +156,13 @@ h1 em { font-style: normal; color: var(--accent); }
 .tabrow .plus { color: var(--t-lav); font-weight: 700; margin-left: 8px; }
 .tabrow .undo { color: var(--t-lav); margin-left: 12px; }
 .tabrow .split { margin-left: auto; color: var(--t-lav); font-weight: 700; }
+.tabrow .bell { margin-left: 6px; min-height: 26px; padding: 3px 11px; }
+.term { --amber: #ffcc33; --pk: #d98cf0; --soft: #8fd694; }
+.term#demo { position: relative; }
+.side h5 em { font-style: normal; font-weight: 700; }
+.side h5 em .c-warn { font-weight: 700; }
+.side h5 .mute { cursor: pointer; }
+.side h5 .mute.off { color: #ff7a9a; }
 .pane { flex: 1; margin: 0 18px 14px; border: 1px solid var(--acc); border-radius: 8px; display: flex; flex-direction: column; min-height: 0; transition: border-color .3s; }
 .pane header { display: flex; gap: 10px; padding: 5px 14px; border-bottom: 1px solid var(--acc); white-space: nowrap; }
 .pane header b { font-weight: 600; }
@@ -293,8 +300,6 @@ footer a { color: var(--muted); }
   .row.flip .text { order: 0; }
   .steps { grid-template-columns: 1fr; }
   .nav nav a:not(.keep) { display: none; }
-  .tbody { grid-template-columns: 1fr; height: 440px; }
-  .side { display: none; }
 }
 @media (max-width: 560px) {
   body { font-size: 16px; }
@@ -303,7 +308,6 @@ footer a { color: var(--muted); }
   .nav .wrap { gap: 14px; }
   .cmd { font-size: 12px; padding-right: 70px; }
   .tiles, .keys, .limits { grid-template-columns: 1fr; }
-  .term { font-size: 11.5px; }
   .letters { display: none; }
 }
 
@@ -532,11 +536,7 @@ footer a { color: var(--muted); }
   background: radial-gradient(50% 60% at 50% 40%, color-mix(in srgb, var(--accent) 20%, transparent), transparent 72%); }
 #alerts h2 { max-width: none; font-size: clamp(32px, 5vw, 56px); }
 #alerts .sub { font-size: 18px; max-width: 640px; }
-.notif { --amber: #ffcc33; --pk: #d98cf0; --soft: #8fd694; margin: 48px auto 0; max-width: 920px; height: 420px; position: relative; overflow: hidden; font-size: 14px;
-  box-shadow: 0 40px 100px -40px rgba(139, 92, 246, .7), 0 0 0 1px color-mix(in srgb, var(--t-lav) 25%, transparent); }
-.nbar { display: flex; align-items: center; gap: 8px; padding: 14px 18px; border-bottom: 1px solid var(--t-line); white-space: nowrap; overflow: hidden; }
-.notif .tab { padding: 1px 14px; }
-.bell { margin-left: auto; display: inline-flex; align-items: center; gap: 7px; font: 700 14px var(--mono); color: #8a82a8; background: none; border: 0; border-radius: 999px; padding: 4px 12px; cursor: pointer; min-height: 30px; transition: color .15s, background .15s; }
+.bell { margin-left: auto; display: inline-flex; align-items: center; gap: 7px; font: 700 14px var(--mono); color: #8a82a8; background: none; border: 0; border-radius: 0; padding: 4px 12px; cursor: pointer; min-height: 30px; transition: color .15s, background .15s; }
 .env-ic { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .bell b { font-size: 15px; line-height: 1; }
 .ih .ico { display: inline-flex; }
@@ -545,7 +545,6 @@ footer a { color: var(--muted); }
 .bell.has { background: var(--amber); color: #12101e; }
 .bell.has:hover { background: var(--pk); }
 .bell.ring { background: var(--pk); color: #12101e; }
-.nbody { padding: 18px 22px; line-height: 1.7; }
 .balloon, .inbox { position: absolute; right: 14px; top: 58px; border: 1px solid var(--t-lav); border-radius: 8px; background: #1a1430; box-shadow: 0 24px 50px -16px rgba(0, 0, 0, .8); z-index: 3; }
 .balloon[hidden], .inbox[hidden] { display: none; }
 .balloon { width: min(44ch, calc(100% - 28px)); padding: 6px 0 10px; cursor: pointer; animation: slidein .32s cubic-bezier(.2, .8, .2, 1); }
@@ -583,8 +582,6 @@ footer a { color: var(--muted); }
 .ent .e2 .bar, .ent .e1 .bar { align-self: stretch; }
 .ient { color: #6a6590; padding: 10px 14px; }
 .ifoot { padding: 0 14px; color: #6a6590; font-size: 12.5px; min-height: 1.4em; }
-.ntries { margin-top: 20px; }
-.ntries button { min-height: 44px; }
 .three { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; max-width: 920px; margin: 36px auto 0; }
 .tcard { position: relative; padding: 22px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
 .tcard .tn { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--btn); color: #fff; font: 600 13px var(--mono); margin-bottom: 12px; }
@@ -592,15 +589,8 @@ footer a { color: var(--muted); }
 .tcard p { margin: 0; color: var(--muted); font-size: 15px; line-height: 1.5; }
 @media (max-width: 860px) { .three { grid-template-columns: 1fr; } }
 @media (max-width: 560px) {
-  .notif { height: 390px; font-size: 12px; margin-top: 32px; }
-  .nbar { padding: 10px 12px; gap: 6px; }
-  .nbar .tab:nth-child(3) { display: none; }
-  .nbody { padding: 12px 14px; }
   .balloon, .inbox { right: 8px; top: 50px; }
   .tcard { padding: 16px; }
-  #ntries.tries .tl { display: block; flex-basis: 100%; margin: 0 0 4px; text-align: center; }
-  #ntries.tries { flex-wrap: wrap; justify-content: center; overflow: visible; margin: 18px 0 0; padding: 0; }
-  #ntries.tries button { flex: 1 1 auto; justify-content: center; }
 }
 @media (prefers-reduced-motion: reduce) { .balloon, .inbox { animation: none; } }
 
@@ -841,6 +831,7 @@ footer a { color: var(--muted); }
     <button type="button" data-try="close"><kbd>x</kbd> <kbd>T</kbd> close it, bring it back</button>
     <button type="button" data-try="goto"><kbd>/</kbd> go to a tab by name</button>
     <button type="button" data-try="tab"><kbd>t</kbd> a new tab</button>
+    <button type="button" data-try="sound"><kbd>♪</kbd> hear the alerts</button>
     <button type="button" data-try="replay" class="rp">↺ replay</button>
   </div>
 </div>
@@ -898,41 +889,6 @@ footer a { color: var(--muted); }
       <p class="eyebrow">Notifications</p>
       <h2>Hear who is calling.</h2>
       <p class="sub">Run five agents and watch one. ouija tells you when another is done, fails or needs you, with a tone, a balloon and an inbox. Nothing covers the terminal you work in.</p>
-    </div>
-    <div class="term notif" id="notif">
-      <div class="nbar">
-        <span class="tab on"><span class="n" style="color:#ee9a6c">1</span>claude <span class="flag">⚑</span></span>
-        <span class="tab"><span class="n" style="color:#8fd694">2</span>codex <span class="flag">⚑</span></span>
-        <span class="tab"><span class="n" style="color:#7c9cff">3</span>opencode <span class="flag">⚑</span></span>
-        <button class="bell" id="bell" type="button" aria-label="Notifications" aria-expanded="false"><svg class="env-ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m3.5 7.5 8.5 6 8.5-6"/></svg></button>
-      </div>
-      <div class="nbody" aria-hidden="true">
-        <div class="c-dim">❯ refactor the cart totals</div>
-        <div>● Reading src/cart/total.ts</div>
-        <div class="c-dim">  └ 214 lines</div>
-        <div>● Editing src/cart/total.ts</div>
-        <div class="c-dim">  └ <span class="c-ok">+38</span> -12</div>
-        <div class="c-dim">You keep working here while the others call.</div>
-      </div>
-      <div class="balloon" id="balloon" role="status" aria-live="polite" hidden>
-        <span class="tail">▲</span>
-        <div class="b1"><i class="bar"></i><span class="g" id="bg"></span><b id="bh"></b><span class="x" id="bx" title="Hide">×</span></div>
-        <div class="b2"><i class="bar"></i><span class="d" id="bd"></span><span class="more" id="bmore"></span></div>
-        <div class="life"><i id="blife"></i></div>
-      </div>
-      <div class="inbox" id="inbox" hidden>
-        <div class="ih"><span class="ico"><svg class="env-ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m3.5 7.5 8.5 6 8.5-6"/></svg></span><b>Notifications</b><span class="badge" id="ibadge"></span><span class="sp"></span><button type="button" class="wipe" id="iwipe">clear all</button><button type="button" class="ix" id="iclose" aria-label="Close">×</button></div>
-        <div class="irule"></div>
-        <div class="ilist" id="ilist"></div>
-        <div class="ifoot" id="ifoot"></div>
-      </div>
-    </div>
-    <div class="tries ntries" id="ntries">
-      <span class="tl">Send news:</span>
-      <button type="button" data-n="done"><span class="c-ok">✓</span> an agent is done</button>
-      <button type="button" data-n="failed"><span class="c-err">✗</span> an agent failed</button>
-      <button type="button" data-n="waiting"><span class="c-warn">!</span> an agent needs you</button>
-      <button type="button" id="nsound" aria-pressed="true">♪ sound on</button>
     </div>
     <div class="three">
       <div class="tcard"><span class="tn">1</span><b>A tone</b><p>Three notes rising when it is done, two falling when it fails, a double knock when it needs you. Soft, and made by ouija itself, so it is the same on every system.</p></div>
@@ -1089,9 +1045,6 @@ footer a { color: var(--muted); }
   <a href="https://github.com/discorgento/ouija"><svg class="ic"><use href="#i-code"/></svg>GitHub</a>
   <button class="tbtn abtn" id="theme2" type="button" aria-label="Switch theme"><span class="ticons"><svg class="ic ti-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg><svg class="ic ti-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg></span>Theme</button>
 </nav>
-<script src="js/app.js" defer></script>
-<script src="js/notifications.js" defer></script>
-<script src="js/appbar.js" defer></script>
-<script src="js/dust.js" defer></script>
+<script type="module" src="js/main.js"></script>
 </body>
 </html>

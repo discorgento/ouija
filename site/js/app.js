@@ -1,3 +1,4 @@
+import { mountNotifier } from './notifications.js';
 (function () {
   var still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var $ = function (id) { return document.getElementById(id); };
@@ -18,6 +19,36 @@
   var timers = [], frames = '⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏', fi = 0;
   var COLORS = { claude: '#ee9a6c', opencode: '#7c9cff', codex: '#8fd694', zsh: '#a98bf5' };
   var tabs = [], act = 0, ag = {}, lastp = {}, inter = null, running = false, manual = false;
+
+  // what the agents tell you, as the real workspace shows it: an envelope at the end of the tab bar, a balloon and a list
+  var notes = mountNotifier($('demo'), { keep: '#tries', onGo: function (n) {
+    ensure(); var i = -1; tabs.forEach(function (t, k) { if (i < 0 && t.name === n.key) i = k; });
+    if (i >= 0) return go(i);
+    // an agent that has no tab here yet: bring it up in a new one, or say it is not part of the demo
+    if (!ANSWERS[n.key]) { flash(n.key + ' is not in this demo, but in the real app this takes you to its tab'); return; }
+    newTab(); var tb = cur(); tb.kind = n.key; tb.name = n.key; tb.lines = ['<span class="c-dim">❯ ' + esc(n.task) + '</span>', '<span class="c-dim">  (back in the session)</span>']; refresh();
+  } });
+  var seenSt = {};
+  // the envelope starts with news to open, go to, clear or let go; they stay until the visitor clears them
+  [['failed', 'codex', 'api', 'fix the login test', 9], ['waiting', 'gemini', 'web', 'approve the edit?', 4],
+   ['done', 'aider', 'docs', 'update the changelog', 2], ['done', 'copilot', 'site', 'rename the helpers', 0]].forEach(function (x) {
+    notes.tell(x[0], { key: x[1], name: x[1], project: x[2], task: x[3] }, { quiet: true, at: Date.now() - x[4] * 60000 });
+  });
+  $('aghead').addEventListener('click', function (e) { if (e.target.closest('.mute')) { notes.toggleMute(); render(); } });
+  // an agent that was working and stops, in a tab that is not the one in front, has news; going to it, or it going on, ends the news
+  function watch() {
+    var cur = {};
+    tabs.forEach(function (t, i) {
+      var name = t.name; if (!COLORS[name] || name === 'zsh') return;
+      var s = inter ? t.st : ag[name]; cur[name] = s;
+      if (i === act || s === 'working') { notes.drop(name); return; }
+      if (seenSt[name] === 'working' && (s === 'done' || s === 'idle' || s === 'waiting' || s === 'error')) {
+        var task = (lastp[name] || '').replace(/\s+/g, ' '); if (task.length > 28) task = task.slice(0, 27) + '…';
+        notes.tell(s === 'waiting' ? 'waiting' : s === 'error' ? 'failed' : 'done', { key: name, name: name, project: 'ouija', task: task });
+      }
+    });
+    seenSt = cur;
+  }
   function at(ms, fn) { timers.push(setTimeout(fn, ms)); }
   function esc(t) { return t.replace(/&/g, '&amp;').replace(/</g, '&lt;'); }
   function typeInto(el, prefix, text, done) {
@@ -52,7 +83,7 @@
       var c = COLORS[x.name] || COLORS.zsh, stt = inter ? (x.kind !== 'zsh' ? x.st : null) : ag[x.name];
       t += '<span class="tab' + (i === act ? ' on' : '') + '" data-i="' + i + '"><span class="n" style="color:' + c + '">' + (i + 1) + '</span>' + (stt ? dotc(x.name, stt) + ' ' : '') + x.name + ' <span class="flag' + (x.pin ? ' pin' : '') + '">⚑</span> <span class="c-dim tx">×</span></span>';
     });
-    $('tabrow').innerHTML = t + '<span class="plus">+</span><span class="undo">↶</span><span class="split">◫ split</span>';
+    $('tabrow').innerHTML = t + '<span class="plus">+</span><span class="undo">↶</span><span class="split">◫ split</span>' + notes.bellButton();
     $('ptabs').textContent = tabs.length + (tabs.length === 1 ? ' tab' : ' tabs');
     var m = ''; Object.keys(ag).forEach(function (n) { m += dotc(n, ag[n]); });
     $('pmk').innerHTML = m;
@@ -64,9 +95,12 @@
       h += '<div class="grp"><span class="c-lav">▾</span> ouija</div>';
       names.forEach(function (n, i) { h += agrow(i < names.length - 1 ? '├─' : '└─', n, cur === n); });
     }
+    var waiting = names.filter(function (n) { return ag[n] === 'waiting'; }).length, mu = notes.muted();
+    $('aghead').innerHTML = '<em>AGENTS' + (waiting ? ' <span class="c-dim">·</span> <span class="c-warn">' + waiting + ' waiting</span>' : '') + '</em><span class="mute' + (mu ? ' off' : '') + '">♪ ' + (mu ? 'off' : 'on') + '</span>';
     $('aglist').innerHTML = h || '<div class="c-dim" style="padding:0 4px">none running</div>';
     // status
     $('sbar').innerHTML = sbarHtml();
+    watch();
   }
   var MASCOT = '<svg viewBox="0 0 17 10" width="68" height="40" shape-rendering="crispEdges" fill="#d97757"><rect x="2" y="0" width="13" height="6"/><rect x="0" y="2" width="2" height="2"/><rect x="15" y="2" width="2" height="2"/><rect x="3" y="6" width="2" height="3"/><rect x="6" y="6" width="2" height="3"/><rect x="9" y="6" width="2" height="3"/><rect x="12" y="6" width="2" height="3"/><rect x="4" y="2" width="2" height="2" fill="#2a1a2e"/><rect x="11" y="2" width="2" height="2" fill="#2a1a2e"/></svg>';
   var SHELL = '<span class="pk">jonatan@machado-rog</span> <span class="pb">~/projects/ouija</span> <span class="c-dim">⎇ feat/workspace-agent…</span>\n<span class="pg">➜</span> ';
@@ -95,7 +129,7 @@
   function opencodeScreen() { setBody(opencodeHtml(), 'oc'); }
   function reset() {
     timers.forEach(clearTimeout); timers = [];
-    tabs = [{ name: 'zsh' }]; act = 0; ag = {}; lastp = {};
+    tabs = [{ name: 'zsh' }]; act = 0; ag = {}; lastp = {}; seenSt = {};
     shell(); render();
   }
   function play() {
@@ -130,10 +164,11 @@
                         setBody('<div class="out" id="out"></div>'); var o2 = $('out');
                         add(o2, '<span class="c-dim">❯ ' + q2 + '</span>');
                         at(600, function () { add(o2, '<span class="c-open">●</span> Reading go.mod and cmd/ouija…'); });
-                        at(1500, function () { add(o2, 'A Go 1.26 project: Bubble Tea for the TUI, Chroma for highlighting, Landlock for the sandbox.'); ag.opencode = 'idle'; render(); });
+                        at(1500, function () { add(o2, 'A Go 1.26 project: Bubble Tea for the TUI, Chroma for highlighting, Landlock for the sandbox.'); });
                         // and back to the first tab, as with Alt+Shift+←
                         at(3600, function () { act = 0; claudeScreen('Try "write a test for server.go"'); $('out').innerHTML = '<div class="l c-dim">❯ ' + q + '</div><div class="l">● Edit src/cart/total.ts</div><div class="l"><span class="c-dim">  └</span> <span class="c-ok">✓ 48 passed</span></div>'; render(); });
-                        at(8200, play);
+                        at(5600, function () { ag.opencode = 'idle'; render(); });
+                        at(13000, play);
                       });
                     }
                   });
@@ -251,7 +286,7 @@
   }
   function ensure() {
     if (inter) return;
-    manual = true; running = false; timers.forEach(clearTimeout); timers = [];
+    manual = true; running = false; timers.forEach(clearTimeout); timers = []; seenSt = {};
     inter = { mode: 'term', msg: '', q: '', closed: [], timers: [], scene: 0 };
     var a = mkTab('claude'); a.lines = ['<span class="c-dim">❯ add free shipping over $50</span>', '● Edit src/cart/total.ts', '  <span class="c-dim">└</span> <span class="c-ok">+12</span> <span class="c-dim">-2</span>', '  <span class="c-dim">└</span> <span class="c-ok">✓ 48 passed</span>', '<span class="c-warn">? Apply the changes? (y/n)</span>']; a.st = 'waiting'; lastp = {};
     var b = mkTab('opencode'); b.lines = ['<span class="c-dim">❯ What is the tech stack of this project?</span>', 'A Go 1.26 project: Bubble Tea for the TUI, Chroma for highlighting, Landlock for the sandbox.'];
@@ -269,7 +304,14 @@
       inter.mode = 'goto'; inter.q = ''; render(); var q = 'open', n = 0;
       (function k() { if (n < q.length) { inter.q += q[n++]; render(); it(220, k); } else it(600, function () { var hit = -1; tabs.forEach(function (x, i) { if (hit < 0 && x.name.indexOf(inter.q) >= 0) hit = i; }); inter.q = ''; if (hit >= 0) go(hit); else { inter.mode = 'term'; render(); } }); })();
     },
-    tab: function () { inter.mode = 'menu'; render(); it(600, function () { newTab(); say(cur(), 'codex', function () { cur().input = 'codex'; submit(); it(500, function () { say(cur(), 'fix the flaky test', function () { submit(); }); }); }); }); },
+    sound: function () {
+      if (notes.muted()) { flash('the sound is off: click ♪ off in the sidebar to hear them'); return; }
+      flash('the three sounds: done, failed, needs you');
+      [['done', 'aider', 'docs', 'update the changelog'], ['failed', 'codex', 'api', 'fix the login test'], ['waiting', 'gemini', 'web', 'approve the edit?']].forEach(function (x, i) {
+        it(i * 1500, function () { notes.tell(x[0], { key: x[1], name: x[1], project: x[2], task: x[3] }); });
+      });
+    },
+    tab: function () { inter.mode = 'menu'; render(); it(600, function () { var from = act; newTab(); say(cur(), 'codex', function () { cur().input = 'codex'; submit(); it(500, function () { say(cur(), 'fix the flaky test', function () { submit(); it(900, function () { go(from); }); }); }); }); }); },
     replay: function () {
       inter.timers.forEach(clearTimeout); inter = null; manual = false; tabs = []; reset();
       if (still) still_state(); else if (!running) { running = true; play(); }
@@ -499,5 +541,17 @@
       show(d);
       if (r[0] || r[1]) { try { localStorage.setItem(KEY, JSON.stringify(d)); } catch (e) {} }
     });
+  })();
+  // ── the terminal keeps its desktop layout on a small screen: the real workspace has no phone version, so the replica is scaled down to fit, like a screenshot ──
+  (function () {
+    var d = $('demo'), W = 880; if (!d) return;
+    function fit() {
+      var s = d.parentElement, cs = getComputedStyle(s), avail = s.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+      d.style.cssText = d.style.cssText.replace(/(width|max-width|transform|transform-origin|margin-bottom|flex)[^;]*;?/g, '');
+      if (avail >= W) return;
+      var k = avail / W, h = d.offsetHeight;
+      d.style.width = W + 'px'; d.style.maxWidth = 'none'; d.style.transformOrigin = '0 0'; d.style.transform = 'scale(' + k + ')'; d.style.marginBottom = (-(1 - k) * h) + 'px';
+    }
+    fit(); addEventListener('resize', fit); if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
   })();
 })();
