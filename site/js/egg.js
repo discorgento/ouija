@@ -418,5 +418,6 @@ addEventListener('keydown', function (e) {
   if (at === CODE.length || word === 'doom') { at = 0; word = ''; start(); }
 });
 
-// for whoever opens the console
-console.log('%couija%c  oui + ja = yes, yes.  ↑ ↑ ↓ ↓ ← → ← → b a', 'font:700 16px monospace;color:#8b5cf6', 'font:12px monospace;color:#8a82a8');
+// for whoever opens the console: app.js already says hi. This is the "something" the psst promised, and it starts from here too
+console.log('%cAs promised, we left something in here. 🎁\n%cThere are ten bugs loose in this page, and they bite.\nType %cdoom%c and hit enter.  (or ↑ ↑ ↓ ↓ ← → ← → b a on the page)', 'color:#ec6737;font:700 13px monospace', 'color:#a98bf5;font:13px monospace', 'color:#ec6737;font:700 13px monospace', 'color:#a98bf5;font:13px monospace');
+Object.defineProperty(window, 'doom', { configurable: true, get: function () { start(); return game ? 'rip and tear. esc to leave.' : 'not now'; } });
