@@ -421,3 +421,37 @@ addEventListener('keydown', function (e) {
 // for whoever opens the console: app.js already says hi. This is the "something" the psst promised, and it starts from here too
 console.log('%cAs promised, we left something in here. 🎁\n%cThere are ten bugs loose in this page, and they bite.\nType %cdoom%c and hit enter.  (or ↑ ↑ ↓ ↓ ← → ← → b a on the page)', 'color:#ec6737;font:700 13px monospace', 'color:#a98bf5;font:13px monospace', 'color:#ec6737;font:700 13px monospace', 'color:#a98bf5;font:13px monospace');
 Object.defineProperty(window, 'doom', { configurable: true, get: function () { start(); return game ? 'rip and tear. esc to leave.' : 'not now'; } });
+
+// the psst: a note that points people at the console. Visitors leave fast, so it shows up within seconds.
+// It only counts as shown after ~4s with the tab visible, so a visitor who looks away still gets it (it waits for them, and
+// comes back on the next visit if they left before seeing it). Up to three visits, once per visit, until they click it.
+// The time on screen only runs while the tab is visible and the mouse is not on it. Add ?psst to the address to see it always.
+setTimeout(function () {
+  var force = /[?&]psst\b/.test(location.search), visits = 0;
+  try {
+    if (!force) {
+      if (sessionStorage.getItem('psst')) return;
+      visits = +localStorage.getItem('ouija-psst') || 0;
+      if (visits < 0 || visits >= 3) return;
+    }
+  } catch (e) {}
+  if (game) return;
+  var n = document.createElement('div'), tick = 0, dwell = 0, over = false, counted = false;
+  n.className = 'psst'; n.setAttribute('role', 'status');
+  n.innerHTML = '<b>psst…</b> open the console <kbd>F12</kbd><br>we left something in there.';
+  function bye() { clearInterval(tick); n.classList.remove('on'); setTimeout(function () { n.remove(); }, 400); }
+  n.addEventListener('click', function () { try { localStorage.setItem('ouija-psst', '-1'); } catch (e) {} bye(); });
+  n.addEventListener('mouseenter', function () { over = true; }); n.addEventListener('mouseleave', function () { over = false; });
+  document.body.appendChild(n);
+  requestAnimationFrame(function () { n.classList.add('on'); });
+  tick = setInterval(function () {
+    n.style.visibility = game ? 'hidden' : '';
+    if (game || document.hidden) return;                       // nobody is looking: wait
+    if (!over) dwell += 500;
+    if (!counted && dwell >= 4000) {
+      counted = true;
+      try { sessionStorage.setItem('psst', '1'); localStorage.setItem('ouija-psst', String(force ? visits : visits + 1)); } catch (e) {}
+    }
+    if (dwell >= 20000) bye();
+  }, 500);
+}, 2500);
