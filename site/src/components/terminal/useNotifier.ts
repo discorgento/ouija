@@ -3,7 +3,7 @@
 
 'use client';
 
-import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { ASSET_BASE } from '@/lib/constants';
 import type { NotificationItem, NotifyKind } from './types';
 
@@ -221,20 +221,43 @@ export function useNotifier(
     };
   }, [rootRef, setOpen, stopCountdown]);
 
-  return {
-    list,
-    shown,
-    inboxOpen,
-    muted,
-    ringing,
-    animSeq,
-    tell,
-    drop,
-    clearAll,
-    setOpen,
-    hideBalloon,
-    removeById: (id: number) => removeWhere((n) => n.id === id),
-    go,
-    toggleMute,
-  };
+  const removeById = useCallback(
+    (id: number) => removeWhere((n) => n.id === id),
+    [removeWhere],
+  );
+
+  return useMemo(
+    () => ({
+      list,
+      shown,
+      inboxOpen,
+      muted,
+      ringing,
+      animSeq,
+      tell,
+      drop,
+      clearAll,
+      setOpen,
+      hideBalloon,
+      removeById,
+      go,
+      toggleMute,
+    }),
+    [
+      list,
+      shown,
+      inboxOpen,
+      muted,
+      ringing,
+      animSeq,
+      tell,
+      drop,
+      clearAll,
+      setOpen,
+      hideBalloon,
+      removeById,
+      go,
+      toggleMute,
+    ],
+  );
 }
