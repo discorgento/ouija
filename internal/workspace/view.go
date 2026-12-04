@@ -368,6 +368,7 @@ func (w *workspace) View() tea.View {
 	w.overlayBanner(rows)
 	w.overlayHint(rows)
 	w.overlayInbox(rows)
+	w.overlayTabMenu(rows)
 	switch {
 	case w.help:
 		w.overlayHelp(rows)
@@ -378,7 +379,7 @@ func (w *workspace) View() tea.View {
 	v.AltScreen = true
 	v.ReportFocus = true // to ring only for what the user is not watching
 	v.MouseMode = tea.MouseModeAllMotion
-	if w.typing && w.dialog == nil && !w.help && (w.selecting == nil || !w.selecting.moved) {
+	if w.typing && w.dialog == nil && !w.help && w.tabMenu == nil && (w.selecting == nil || !w.selecting.moved) {
 		t := w.selected().current()
 		screen := inside(w.boxes(t)[t.focus])
 		if p, ok := t.current().pane.(cursorPane); ok {
@@ -1264,7 +1265,7 @@ var shortcuts = [][2]string{
 	{"p P", "pin the tab, or the project"},
 	{"x", "close the terminal"},
 	{"d", "delete the project"},
-	{"r", "rename the tab (or right-click)"},
+	{"r", "rename the tab (or right-click it)"},
 	{"R", "rename the project (or right-click)"},
 	{"b", "hide or show the sidebar"},
 	{"i", "open what the agents told you (Alt+Shift+I anywhere)"},

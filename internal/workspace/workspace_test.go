@@ -661,7 +661,7 @@ func TestWorkspaceShowsTheKeys(t *testing.T) {
 	w.Update(tea.WindowSizeMsg{Width: 100, Height: 40}) // room for every key
 	press(w, keyEnter, keyCtrlQ, tea.KeyPressMsg{Code: '?', Text: "?"})
 	shows(t, w, "Keys", "delete the project", "scroll back", "HELP",
-		"rename the tab (or right-click)", "rename the project (or right-click)")
+		"rename the tab (or right-click it)", "rename the project (or right-click)")
 	// Any key closes it, and does nothing else.
 	press(w, keyQ)
 	if w.help || w.dialog != nil || len(w.projects) != 1 {
@@ -995,6 +995,7 @@ func TestWorkspaceRenamesATabWithTheMouse(t *testing.T) {
 		}
 		(*opened)[0].command, (*opened)[1].command = "one", "two"
 		rightClickOn(t, w, "1 one", 2)
+		menuClick(w, 0) // Rename
 		shows(t, w, "Rename tab", "> one")
 		if w.projects[0].active != 1 || !w.typing {
 			t.Fatalf("active %d, typing %v", w.projects[0].active, w.typing)
@@ -1005,9 +1006,10 @@ func TestWorkspaceRenamesATabWithTheMouse(t *testing.T) {
 		if w.dialog != nil || w.projects[0].active != 1 || !w.typing {
 			t.Errorf("dialog %v, active %d, typing %v", w.dialog, w.projects[0].active, w.typing)
 		}
-		// The × is part of the tab: it renames too, and closes nothing.
+		// The × is part of the tab: it opens the menu too, and closes nothing.
 		x, y := find(t, w, "2 two ⚑ ×")
 		w.Update(tea.MouseClickMsg{X: x + 6, Y: y, Button: tea.MouseRight})
+		menuClick(w, 0) // Rename
 		shows(t, w, "Rename tab", "> two")
 		typed(w, "second")
 		clickOn(t, w, "Cancel (esc)", 2)
@@ -1015,8 +1017,8 @@ func TestWorkspaceRenamesATabWithTheMouse(t *testing.T) {
 		// The buttons of the bar take only the left click.
 		rightClickOn(t, w, newTabLabel, 1)
 		rightClickOn(t, w, splitLabel, 2)
-		if w.dialog != nil || len(*opened) != 2 {
-			t.Errorf("dialog %v, %d terminals", w.dialog, len(*opened))
+		if w.dialog != nil || w.tabMenu != nil || len(*opened) != 2 {
+			t.Errorf("dialog %v, menu %v, %d terminals", w.dialog, w.tabMenu, len(*opened))
 		}
 		for i, p := range *opened {
 			if len(p.keys)+len(p.mouse) != 0 || p.closed != 0 {
@@ -1082,6 +1084,7 @@ func TestWorkspaceRenameBoxKeepsTheInput(t *testing.T) {
 	w, opened := testWorkspace()
 	press(w, keyEnter, keyCtrlQ, keyT, keyCtrlQ, keyEnter) // typing in the second
 	rightClickOn(t, w, "1 sh", 2)
+	menuClick(w, 0) // Rename
 	alt := tea.KeyPressMsg{Code: tea.KeyLeft, Mod: tea.ModAlt | tea.ModShift}
 	press(w, keyA, keyCtrlQ, keyCtrlC, alt, keyTab)
 	w.Update(tea.PasteMsg{Content: " pasted\nname"})
@@ -1113,8 +1116,10 @@ func TestWorkspaceRenameCursorBlinks(t *testing.T) {
 	}
 	press(w, keyEsc)
 	x, y := find(t, w, "1 sh")
-	if _, cmd := w.Update(tea.MouseClickMsg{X: x, Y: y, Button: tea.MouseRight}); cmd == nil {
-		t.Error("the cursor does not start after a right click")
+	w.Update(tea.MouseClickMsg{X: x, Y: y, Button: tea.MouseRight})
+	x, y = find(t, w, "Rename")
+	if _, cmd := w.Update(tea.MouseClickMsg{X: x, Y: y, Button: tea.MouseLeft}); cmd == nil {
+		t.Error("the cursor does not start from the menu of a right click")
 	}
 }
 
