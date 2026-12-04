@@ -537,18 +537,18 @@ function start() {
     g.fillText('w s or click  ·  enter  ·  esc to leave', W / 2, H - 6);
   }
 
-  // status bar: a metal panel, big numbers on the sides and the face in the middle
+  // status bar, in the same black and red as the menu: recessed slots, chunky numbers, the face in the middle
   function hud() {
     var bh = 30, by = H - bh, h = Math.max(hp, 0), kills = bugs.length - alive().length;
-    var gr = g.createLinearGradient(0, by, 0, H); gr.addColorStop(0, '#2a2147'); gr.addColorStop(1, '#14101f');
+    var gr = g.createLinearGradient(0, by, 0, H); gr.addColorStop(0, '#2a0a06'); gr.addColorStop(1, '#0c0302');
     g.fillStyle = gr; g.fillRect(0, by, W, bh);
-    g.fillStyle = '#8b7fc0'; g.fillRect(0, by, W, 1); g.fillStyle = '#0b0914'; g.fillRect(0, by + 1, W, 1);
-    function slot(x, w) { g.fillStyle = '#0b0914'; g.fillRect(x, by + 4, w, 23); g.fillStyle = '#3a3158'; g.fillRect(x, by + 26, w, 1); g.fillRect(x + w - 1, by + 4, 1, 23); g.fillStyle = '#14101f'; g.fillRect(x + 1, by + 5, w - 2, 21); }
+    g.fillStyle = '#9a2a18'; g.fillRect(0, by, W, 1); g.fillStyle = '#000'; g.fillRect(0, by + 1, W, 1);
+    function slot(x, w) { g.fillStyle = '#000'; g.fillRect(x, by + 4, w, 23); g.fillStyle = '#5a1a10'; g.fillRect(x, by + 26, w, 1); g.fillRect(x + w - 1, by + 4, 1, 23); g.fillStyle = '#7a2216'; g.fillRect(x, by + 4, w, 1); g.fillRect(x, by + 4, 1, 23); g.fillStyle = '#120403'; g.fillRect(x + 1, by + 5, w - 2, 21); }
     slot(8, 84); slot(W - 92, 84); slot(W / 2 - 17, 34);
     g.textBaseline = 'alphabetic'; g.textAlign = 'left';
-    g.font = '700 7px "Geist Mono", monospace'; g.fillStyle = '#8a82a8'; g.fillText('HEALTH', 13, by + 11); g.fillText('BUGS', W - 87, by + 11);
-    g.font = '700 14px "Geist Mono", monospace'; g.fillStyle = h > 50 ? '#ff5f4a' : h > 25 ? '#ff9a3c' : '#ff2a2a'; g.fillText(h + '%', 13, by + 25);
-    g.fillStyle = '#ffcf5a'; g.fillText(kills + '/' + bugs.length, W - 87, by + 25);
+    g.font = '700 7px "Geist Mono", monospace'; g.fillStyle = '#a83a22'; g.fillText('HEALTH', 13, by + 19); g.fillText('BUGS', W - 87, by + 19);
+    pix(h + '%', 88, by + 8, h > 50 ? '#ff5a2a' : h > 25 ? '#ffa030' : '#ff2a1a', '#2a0600', 2, 'right', 8);
+    pix(kills + '/' + bugs.length, W - 12, by + 8, '#ffb43a', '#2a1400', 2, 'right', 8);
     var mood = state === 'dead' ? 'dead' : hurt > 0 ? 'shout' : h < 30 ? 'bad' : h < 60 ? 'hurt' : 'ok';
     var look = mood === 'dead' || mood === 'shout' ? 0 : [0, 0, -1, 0, 0, 1, 1, 0][Math.floor(performance.now() / 650) % 8];
     g.imageSmoothingEnabled = false; g.drawImage(FACE[mood + look], W / 2 - 12, by + 3, 24, 24);
