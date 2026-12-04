@@ -1,10 +1,39 @@
-# Next.js build & local dev artifacts
-.next/
-out/
-dist/
-next-env.d.ts
+# Dependencies
+/node_modules
+/.pnp
+.pnp.*
+.yarn/*
+!.yarn/patches
+!.yarn/plugins
+!.yarn/releases
+!.yarn/versions
+
+# Testing
+/coverage
+
+# Next.js
+/.next/
+/out/
+/dist/
+/build/
+
+# Misc
+.DS_Store
+*.pem
+
+# Debug
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+
+# Env files
+.env*
+
+# TypeScript
 *.tsbuildinfo
+next-env.d.ts
 
 # Local dev/build mirrors of ../assets (synced by scripts/sync-assets.mjs)
-public/assets/
+public/assets
 src/fonts/
