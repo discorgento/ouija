@@ -1,3 +1,6 @@
+// Copyright (c) 2026 discorgento (https://discorgento.com/)
+// SPDX-License-Identifier: MIT
+
 // Package chat implements the Bubble Tea TUI for interactive ouija chat sessions.
 package chat
 

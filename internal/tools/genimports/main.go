@@ -1,3 +1,6 @@
+// Copyright (c) 2026 discorgento (https://discorgento.com/)
+// SPDX-License-Identifier: MIT
+
 // Command genimports scans a directory for sub-packages and generates a Go file
 // with blank imports for each one. It is invoked by go:generate directives.
 //

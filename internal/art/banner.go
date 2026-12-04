@@ -1,3 +1,6 @@
+// Copyright (c) 2026 discorgento (https://discorgento.com/)
+// SPDX-License-Identifier: MIT
+
 // Package art holds shared banner/logo assets used by the CLI and TUI.
 package art
 

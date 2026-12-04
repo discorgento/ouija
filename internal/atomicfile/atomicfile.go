@@ -1,3 +1,6 @@
+// Copyright (c) 2026 discorgento (https://discorgento.com/)
+// SPDX-License-Identifier: MIT
+
 // Package atomicfile writes files so that a crash, a full disk or a
 // concurrent reader never sees a half-written one: the data goes to a
 // temporary file in the same directory, is synced, and is renamed over the

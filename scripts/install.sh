@@ -1,4 +1,7 @@
 #!/bin/sh
+# Copyright (c) 2026 discorgento (https://discorgento.com/)
+# SPDX-License-Identifier: MIT
+
 # Installs ouija on Linux or macOS from a GitHub release: downloads the
 # archive for this machine, checks it against the release's SHA256SUMS and
 # puts ouija and ouija-mcp in ~/.local/bin.

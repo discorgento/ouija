@@ -1,3 +1,6 @@
+// Copyright (c) 2026 discorgento (https://discorgento.com/)
+// SPDX-License-Identifier: MIT
+
 // Command screenshots turns the scenes written by
 // `go test ./internal/chat -run Screenshots -screens=<dir>`, and by the same
 // test of ./internal/workspace (ANSI, one .ans file per scene), into the

@@ -11,6 +11,7 @@
 #     fallback in internal/version applies; ldflags is never passed empty.
 
 GO       ?= go
+PYTHON   ?= python3
 BIN      ?= ./ouija
 BIN_MCP  ?= ./ouija-mcp
 PACKAGES  = ./...
@@ -43,7 +44,7 @@ GO_MOD_VERSION      := $(shell $(GO) mod edit -json 2>/dev/null | sed -n 's/^[[:
 .DEFAULT_GOAL := help
 .PHONY: help build build-mcp dist install run chat task setup config learn \
         test test-race vet fmt fmt-check check tidy cover clean \
-        lint vuln tidy-check gen-check cross-vet actionlint screens
+        lint vuln tidy-check gen-check license-check cross-vet actionlint screens
 
 help: ## List every target
 	@grep -E '^[a-zA-Z][a-zA-Z0-9_-]*:.*?## ' $(MAKEFILE_LIST) \
@@ -63,6 +64,8 @@ build-mcp: ## Build only the MCP server
 
 dist: ## Cross-compile 5 targets → dist/ouija_<version>_<os>_<arch>.tar.gz (.zip on Windows) + SHA256SUMS
 	rm -rf $(DIST) && mkdir -p $(DIST)
+	@# BSD/Apache/MIT ask for the license text to travel with the binaries.
+	$(PYTHON) scripts/third-party-licenses.py $(GO) > $(DIST)/.THIRD_PARTY_LICENSES.txt
 	@set -e; for p in $(PLATFORMS); do \
 	  os=$${p%/*}; arch=$${p#*/}; ext=""; \
 	  if [ "$$os" = windows ]; then ext=".exe"; fi; \
@@ -70,7 +73,9 @@ dist: ## Cross-compile 5 targets → dist/ouija_<version>_<os>_<arch>.tar.gz (.z
 	  echo "→ $$os/$$arch"; \
 	  GOOS=$$os GOARCH=$$arch CGO_ENABLED=0 $(GO) build -trimpath $(DIST_LDFLAGS) -o $$out/ouija$$ext ./cmd/ouija; \
 	  GOOS=$$os GOARCH=$$arch CGO_ENABLED=0 $(GO) build -trimpath $(DIST_LDFLAGS) -o $$out/ouija-mcp$$ext ./cmd/ouija-mcp; \
-	done
+	  cp LICENSE THIRD_PARTY_NOTICES.md $$out/; \
+	  cp $(DIST)/.THIRD_PARTY_LICENSES.txt $$out/THIRD_PARTY_LICENSES.txt; \
+	done; rm -f $(DIST)/.THIRD_PARTY_LICENSES.txt
 	@# Windows gets a .zip (Explorer opens it; .tar.gz needs a tool there).
 	@# zip, else Python's zipfile — not every machine has zip.
 	@cd $(DIST) && for d in ouija_*/; do d=$${d%/}; \
@@ -138,6 +143,9 @@ vuln: ## govulncheck: known vulnerabilities reachable from the code (pinned)
 
 tidy-check: ## Fail when go.mod/go.sum are out of sync with the imports (read-only)
 	$(GO) mod tidy -diff
+
+license-check: ## Fail when a source file has no SPDX license header (read-only)
+	@sh scripts/check-license-headers.sh
 
 gen-check: ## Fail when go:generate output (totems/imports_gen.go) is stale
 	$(GO) generate ./...

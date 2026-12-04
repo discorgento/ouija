@@ -1,3 +1,6 @@
+// Copyright (c) 2026 discorgento (https://discorgento.com/)
+// SPDX-License-Identifier: MIT
+
 // Package enginetest provides a scripted provider for testing totems and
 // other code that drives an engine.Engine, without a network or a model.
 package enginetest

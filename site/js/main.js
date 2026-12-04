@@ -1,3 +1,6 @@
+// Copyright (c) 2026 discorgento (https://discorgento.com/)
+// SPDX-License-Identifier: MIT
+
 // the page, in the order its scripts always ran
 import './app.js';
 import './notifications.js';

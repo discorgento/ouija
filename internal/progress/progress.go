@@ -1,3 +1,6 @@
+// Copyright (c) 2026 discorgento (https://discorgento.com/)
+// SPDX-License-Identifier: MIT
+
 // Package progress draws a totem's run live on the terminal: one line per
 // model run (scout, each pass, reconcile) with its state and time, under a
 // header with the elapsed time, tokens and cost. It redraws in place, so it is

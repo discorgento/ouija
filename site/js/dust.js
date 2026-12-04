@@ -1,3 +1,6 @@
+// Copyright (c) 2026 discorgento (https://discorgento.com/)
+// SPDX-License-Identifier: MIT
+
 // the logo and the name fall to dust under the cursor: their pixels become dots that scatter, drift and settle back
 (function () {
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;

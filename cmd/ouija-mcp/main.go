@@ -1,3 +1,6 @@
+// Copyright (c) 2026 discorgento (https://discorgento.com/)
+// SPDX-License-Identifier: MIT
+
 // Command ouija-mcp runs ouija's Model Context Protocol server over stdio. It is
 // a thin wrapper around internal/mcp, kept so harness configs that launch
 // `ouija-mcp` keep working — `ouija mcp` runs the same server.

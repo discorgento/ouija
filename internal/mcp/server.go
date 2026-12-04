@@ -1,3 +1,6 @@
+// Copyright (c) 2026 discorgento (https://discorgento.com/)
+// SPDX-License-Identifier: MIT
+
 // Package mcp exposes ouija's totems as Model Context Protocol tools over stdio
 // (JSON-RPC 2.0) and wires that server into the MCP-capable agent harnesses
 // found on this machine (see install.go). Any MCP client — OpenCode, Claude

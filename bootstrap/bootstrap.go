@@ -1,3 +1,6 @@
+// Copyright (c) 2026 discorgento (https://discorgento.com/)
+// SPDX-License-Identifier: MIT
+
 // Package bootstrap wires the harness together for embedders: it discovers the
 // config the ouija CLI would use (project layers + the global store written by
 // `ouija setup`), resolves the provider and returns a ready engine.

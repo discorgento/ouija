@@ -1,3 +1,6 @@
+// Copyright (c) 2026 discorgento (https://discorgento.com/)
+// SPDX-License-Identifier: MIT
+
 // Package update keeps an installed ouija on the latest release: it finds the
 // release on GitHub, checks the download as the install scripts do and puts the
 // new binaries over the old ones. A running ouija keeps its version until it is

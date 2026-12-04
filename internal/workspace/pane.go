@@ -1,3 +1,6 @@
+// Copyright (c) 2026 discorgento (https://discorgento.com/)
+// SPDX-License-Identifier: MIT
+
 // Package workspace is the screen bare `ouija` opens: projects with tabs of
 // terminals, each command in its own pseudo-terminal, drawn in one Bubble Tea
 // program.

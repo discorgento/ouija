@@ -1,3 +1,6 @@
+# Copyright (c) 2026 discorgento (https://discorgento.com/)
+# SPDX-License-Identifier: MIT
+
 # Release pipeline — release-please + make dist.
 #
 # Flow (no manual version editing anywhere):
@@ -189,6 +192,13 @@ jobs:
             tar -tzf "dist/ouija_${v}_${a}.tar.gz" | grep "ouija_${v}_${a}/ouija" >/dev/null || { echo "::error::$a archive has no ouija binary"; exit 1; }
           done
           unzip -l "dist/ouija_${v}_windows_amd64.zip" | grep "ouija_${v}_windows_amd64/ouija.exe" >/dev/null || { echo "::error::the windows zip has no ouija.exe"; exit 1; }
+          # The binaries link BSD/Apache/MIT code: the license texts travel with them.
+          for f in LICENSE THIRD_PARTY_NOTICES.md THIRD_PARTY_LICENSES.txt; do
+            for a in linux_amd64 linux_arm64 darwin_amd64 darwin_arm64; do
+              tar -tzf "dist/ouija_${v}_${a}.tar.gz" | grep "ouija_${v}_${a}/${f}\$" >/dev/null || { echo "::error::$a archive has no $f"; exit 1; }
+            done
+            unzip -l "dist/ouija_${v}_windows_amd64.zip" | grep "ouija_${v}_windows_amd64/${f}\$" >/dev/null || { echo "::error::the windows zip has no $f"; exit 1; }
+          done
 
       # Artifact attestations need a public repository (or GitHub Enterprise
       # Cloud): on a private one the step would fail and block the upload below.

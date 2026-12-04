@@ -254,9 +254,9 @@ Conventional Commits. [CONTRIBUTING.md](CONTRIBUTING.md) ·
 ### Contributors
 
 <a href="https://github.com/discorgento/ouija/graphs/contributors">
-  <img alt="Contributors" src="https://contrib.rocks/image?repo=discorgento/ouija&max=48&columns=12">
+  <img alt="Contributors" src="https://contrib.rocks/image?repo=discorgento/ouija&max=48&columns=12&v=2">
 </a>
 
 ## License
 
-[MIT](LICENSE). © 2026 [discorgento](https://discorgento.com/).
+[MIT](LICENSE). © 2026 [discorgento](https://discorgento.com/). Third-party licenses (fonts and Go dependencies) are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

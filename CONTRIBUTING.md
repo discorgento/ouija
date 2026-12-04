@@ -17,10 +17,11 @@ make check    # gofmt -l . + go vet ./... + go test ./...
 
 CI runs these checks and more on every push and pull request, and a PR with a
 failing check cannot merge. `.github/workflows/ci.yml` runs gofmt, checks that
-`go.mod` is tidy and generated code is current, runs vet for
+`go.mod` is tidy, generated code is current and every source file has its
+license header, runs vet for
 linux/darwin/windows, staticcheck, actionlint, `go test -race ./...`, the build
 and govulncheck. You can run each extra check locally as a `make` target:
-`make tidy-check gen-check cross-vet lint actionlint vuln`.
+`make tidy-check gen-check license-check cross-vet lint actionlint vuln`.
 
 While iterating:
 
@@ -69,4 +70,6 @@ imported.
 ## License
 
 By contributing you agree that your work is released under the
-[MIT License](LICENSE) — © 2026 discorgento.
+[MIT License](LICENSE) — © 2026 discorgento. Start new `.go`, `.js`, `.sh` and
+`.ps1` files with the license header described in
+[Go style](docs/how-to/contribute.md#go-style).
