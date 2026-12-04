@@ -25,12 +25,13 @@ import (
 
 // ── the moon ─────────────────────────────────────────────────────────
 
-// limboLabel is the moon of the tab bar with how many tabs rest.
+// limboLabel is the button of Limbo on the tab bar, named as the split is, with
+// how many tabs rest.
 func (w *workspace) limboLabel() string {
 	if n := len(w.limbo); n > 0 {
-		return fmt.Sprintf(" ☾%s%d ", envelopeGap, n)
+		return fmt.Sprintf(" ☾ limbo %d ", n)
 	}
-	return "☾" + envelopeGap[:1]
+	return " ☾ limbo "
 }
 
 // limboRect is where the moon is: a space before the bell, and only where the
@@ -49,30 +50,38 @@ func (w *workspace) overlayLimboButton(rows []string) {
 	if b.W == 0 {
 		return
 	}
-	style := paint(theme.Muted)
+	// As the split, and filled while tabs rest.
+	label := w.limboLabel()
+	s := paint(theme.Lavender).Bold(true).Render(label)
 	switch {
 	case len(w.limbo) > 0 && w.hovered(b):
-		style = ink(theme.Surface, theme.Pink).Bold(true)
+		s = w.pill(label, theme.Surface, theme.Pink)
 	case len(w.limbo) > 0:
-		style = ink(theme.Surface, theme.Lavender).Bold(true)
+		s = w.pill(label, theme.Surface, theme.Lavender)
 	case w.hovered(b) || w.limboOpen:
-		style = paint(theme.Pink).Bold(true)
+		s = w.pill(label, theme.Bright, theme.Purple)
 	}
-	w.put(rows, b.Y, b.X, style.Render(w.limboLabel()))
+	w.put(rows, b.Y, b.X, s)
 }
 
 // ── the list ─────────────────────────────────────────────────────────
 
-// limboListRect is where the list opens: under the moon, at the right, as the
-// inbox does. It is empty when the screen is too small.
+// limboListRect is where the list opens: where the inbox does, but only as tall
+// as what rests in it, so the setting under the tabs is in sight. It is empty
+// when the screen is too small.
 func (w *workspace) limboListRect() Rect {
-	a := w.layout()
-	width := min(inboxWidth, max(w.width, 0)/2)
-	y := a.tabs.Y + 1
-	if width < inboxMin || a.status.Y-y < 8 {
-		return Rect{}
+	r := w.inboxRect()
+	if r.W == 0 {
+		return r
 	}
-	return Rect{max(w.width, 0) - width - 1, y, width, a.status.Y - y}
+	lines := len(w.limboRows())
+	if lines == 0 {
+		lines = 3 // a blank line, and what to do
+	}
+	// The border, the title and its rule, the rule under the lines, the setting
+	// and the keys.
+	r.H = min(r.H, lines+7)
+	return r
 }
 
 // limboOrder is the order of the list, as places in w.limbo: by project, the

@@ -245,7 +245,7 @@ func TestDropOnTheMoonRestsTheTab(t *testing.T) {
 	click(w, labelAt(t, w, 1).x+2, tabRow)
 	w.Update(tea.MouseMotionMsg{X: moon.X, Y: moon.Y, Button: tea.MouseLeft})
 	// The moon lights up under the tab.
-	if lit := ink(theme.Bright, theme.Purple).Bold(true).Render("☾ "); !strings.Contains(w.View().Content, lit) {
+	if lit := w.pill(" ☾ limbo ", theme.Bright, theme.Purple); !strings.Contains(w.View().Content, lit) {
 		t.Errorf("the moon is not lit under the tab: %q", textIn(w, moon))
 	}
 	w.Update(tea.MouseReleaseMsg{X: moon.X, Y: moon.Y, Button: tea.MouseLeft})
@@ -293,7 +293,7 @@ func TestDropOnTheMoonRefusesAndSaysWhy(t *testing.T) {
 	if w.note != "Only agents rest in Limbo: #2[2] runs a shell." {
 		t.Errorf("note %q", w.note)
 	}
-	if got := textIn(w, moon); got != "☾ " {
+	if got := textIn(w, moon); got != " ☾ limbo " {
 		t.Errorf("after the release the moon reads %q", got)
 	}
 }

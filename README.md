@@ -126,8 +126,8 @@ project never touches your files.
 | `n` / `t` / `s` (menu) | **+ New project**, **+**, **split** | New project, tab or split |
 | `T` (menu) or `Alt+Shift+T` | | Bring back the tab closed last |
 | `C` (menu) | | Choose which closed tab to bring back |
-| `o` (menu) | drag a tab onto `☾` | Rest the tab in Limbo, to invoke it back later |
-| `O` (menu) or `Alt+Shift+O` | click the `☾` | Invoke a tab from Limbo, or forget it |
+| `o` (menu) | drag a tab onto `☾ limbo` | Rest the tab in Limbo, to invoke it back later |
+| `O` (menu) or `Alt+Shift+O` | click `☾ limbo` | Invoke a tab from Limbo, or forget it |
 | `/` (menu) or `Alt+Shift+F` | | Go to a project or tab by name |
 | `f` or `Ctrl+F` (menu) or `Alt+Shift+S` | | Find text in the terminal's output |
 | `p` / `P` (menu) | `⚑` | Pin the tab / the project: it stays first and asks before it closes |

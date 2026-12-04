@@ -84,8 +84,8 @@ followed and no agent is listed.
 | Menu | | click an agent on the welcome screen | New project that starts that agent |
 | Both | `T` (menu) or `Alt+Shift+T` | | Bring back the tab closed last, with its agents in their conversations |
 | Menu | `C` | | Choose which of the closed tabs to bring back |
-| Menu | `o` | drag a tab onto `☾` | Rest the active tab, or the one dragged, in Limbo: its terminals end, and it waits to be invoked back. Only a tab whose terminals all run agents ouija can resume, and not a pinned one ([how](../how-to/workspace.md#rest-tabs-in-limbo)) |
-| Both | `O` (menu) or `Alt+Shift+O` | click `☾` | Open or close the Limbo list: `Enter` or a click invokes a tab back, with its agents in their conversations; `x`, its `×` or a right click forgets it, after asking. Kept between runs |
+| Menu | `o` | drag a tab onto `☾ limbo` | Rest the active tab, or the one dragged, in Limbo: its terminals end, and it waits to be invoked back. Only a tab whose terminals all run agents ouija can resume, and not a pinned one ([how](../how-to/workspace.md#rest-tabs-in-limbo)) |
+| Both | `O` (menu) or `Alt+Shift+O` | click `☾ limbo` | Open or close the Limbo list: `Enter` or a click invokes a tab back, with its agents in their conversations; `x`, its `×` or a right click forgets it, after asking. Kept between runs |
 | Limbo list | `←` / `→` | click `‹` / `›` | How long a tab stays out of sight before ouija asks to rest it: `off`, `1h`, `2h` (default), `4h` or `8h`. Kept between runs |
 | Both | `/` (menu) or `Alt+Shift+F` | | Go to a project or tab by name: type to filter, ↑ ↓ to move, enter to go |
 | Both | `f` or `Ctrl+F` (menu) or `Alt+Shift+S` | | Find text in the output of the terminal: type to filter its lines, ↑ ↓ to move, enter to scroll to the line. The last 10000 lines are kept |

@@ -11,6 +11,8 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/x/ansi"
+
+	"github.com/discorgento/ouija/internal/theme"
 )
 
 var (
@@ -46,12 +48,12 @@ func TestLimboButtonCountsAndOpensTheList(t *testing.T) {
 	w, _, p := agentTabs(t, "claude", "codex")
 	p.title = "api"
 	moon := w.limboRect()
-	if got := textIn(w, moon); moon.W == 0 || got != "☾ " {
+	if got := textIn(w, moon); moon.W == 0 || got != " ☾ limbo " {
 		t.Fatalf("the moon at rest reads %q at %v", got, moon)
 	}
 	press(w, keyCtrlQ, keyO)
 	moon = w.limboRect()
-	if got := textIn(w, moon); got != " ☾  1 " {
+	if got := textIn(w, moon); got != " ☾ limbo 1 " {
 		t.Fatalf("the moon reads %q", got)
 	}
 	if !w.onIcon(moon.X+1, moon.Y) {
@@ -157,6 +159,54 @@ func TestLimboListSaysInvokeWhereThePointerIs(t *testing.T) {
 	last := textIn(w, Rect{r.X + 1, r.Y + r.H - 2, r.W - 2, 1})
 	if strings.TrimSpace(last) != "enter invoke · x forget" {
 		t.Errorf("last line %q", last)
+	}
+}
+
+// The list is as tall as what rests in it, so the setting of auto-rest is
+// right under the tabs, not at the foot of the screen.
+func TestLimboListFitsWhatRests(t *testing.T) {
+	w, _, _ := agentTabs(t, "claude", "codex", "claude")
+	under := func() int {
+		lines := strings.Split(textIn(w, w.limboListRect()), "\n")
+		last, setting := -1, -1
+		for i, l := range lines {
+			switch {
+			case strings.Contains(l, "auto-rest:"):
+				setting = i
+			case strings.Contains(l, "Right click a tab") || strings.Contains(l, "claude") || strings.Contains(l, "codex"):
+				last = i
+			}
+		}
+		if last < 0 || setting < 0 {
+			t.Fatalf("no tabs or no setting in the list:\n%s", strings.Join(lines, "\n"))
+		}
+		return setting - last
+	}
+	press(w, keyCtrlQ, keyShiftO)
+	if gap := under(); gap != 2 {
+		t.Errorf("empty, the setting is %d lines under the text", gap)
+	}
+	press(w, keyEsc, keyO, keyShiftO) // still in the menu
+	if len(w.limbo) != 1 || !w.limboOpen {
+		t.Fatalf("%d resting, open %v", len(w.limbo), w.limboOpen)
+	}
+	if gap := under(); gap != 2 {
+		t.Errorf("with a tab, the setting is %d lines under it", gap)
+	}
+	if r := w.limboListRect(); r.H >= w.layout().status.Y-r.Y {
+		t.Errorf("the list takes the whole height: %v", r)
+	}
+}
+
+func TestLimboButtonLooksLikeSplit(t *testing.T) {
+	w, _, _ := agentTabs(t, "claude")
+	if lavender := paint(theme.Lavender).Bold(true).Render(" ☾ limbo "); !strings.Contains(w.View().Content, lavender) {
+		t.Errorf("the moon is not lavender as the split is: %q", textIn(w, w.limboRect()))
+	}
+	moon := w.limboRect()
+	hover(w, moon.X+1, moon.Y)
+	if lit := w.pill(" ☾ limbo ", theme.Bright, theme.Purple); !strings.Contains(w.View().Content, lit) {
+		t.Errorf("the moon is not lit under the mouse: %q", textIn(w, moon))
 	}
 }
 

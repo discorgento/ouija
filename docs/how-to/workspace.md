@@ -120,7 +120,7 @@ their conversations. Its screen and scrollback do not come back.
 |---|---|
 | The active tab | Press `o` in the menu |
 | Any tab | Right click it and choose **Rest in Limbo** |
-| Any tab | Drag it onto the moon (`☾`), between **split** and the envelope on the tab bar |
+| Any tab | Drag it onto **☾ limbo**, between **split** and the envelope on the tab bar |
 | A tab ouija asks about | Click **Rest** on its notification ([below](#rest-the-tabs-ouija-asks-about)) |
 
 The tab leaves the bar, and the others are numbered again, as when a tab
@@ -138,12 +138,12 @@ agent ouija cannot resume stays on the bar, and the status line names the
 terminal as the sidebar does: `Only agents rest in Limbo: #2[2] runs a shell.`
 A pinned tab does not rest either: unpin it first. In the tab's menu,
 **Rest in Limbo** is then dimmed, with the reason under it. While you drag a tab
-that cannot rest, the moon shows a red `✗`: releasing it there does nothing, and
+that cannot rest, **☾ limbo** shows a red `✗`: releasing it there does nothing, and
 the status line says why.
 
 ### Invoke a tab back
 
-The moon counts the tabs at rest (`☾ 3`). Click it, press `O` (`Shift+O`) in the
+**☾ limbo** counts the tabs at rest (`☾ limbo 3`). Click it, press `O` (`Shift+O`) in the
 menu, or press `Alt+Shift+O` anywhere to open the Limbo list under it. It shows
 the tabs at rest under their projects, the most recent first, with their agents
 and how long they have rested. Empty, it says how to rest one.
@@ -152,7 +152,7 @@ and how long they have rested. Empty, it says how to rest one.
 |---|---|
 | Invoke a tab | Click it, or pick it with `↑` `↓` (or `j` `k`) and press `Enter` |
 | Forget a tab | Click its `×`, right click it, or pick it and press `x` |
-| Close the list | `Esc`, `O`, the moon, or a click away |
+| Close the list | `Esc`, `O`, **☾ limbo**, or a click away |
 
 The tab under the mouse, or picked, reads `invoke` in place of its age. An
 invoked tab goes back into its project, in its place, and you go into it. Its
@@ -184,7 +184,7 @@ and left, the time starts again. The question also leaves when you go into the
 tab, when one of its agents starts working, waits or sends news, and when the
 tab closes or rests.
 
-The Limbo list sets how long ouija waits: its footer reads
+The Limbo list sets how long ouija waits: under the tabs at rest, it reads
 `auto-rest: ask after 2h ‹›`. Click `‹` or `›`, or press `←` or `→` while the
 list is open, to choose `off`, `1h`, `2h` (the default), `4h` or `8h`. The
 choice is kept for the next run.
