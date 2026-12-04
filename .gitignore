@@ -90,3 +90,7 @@ Thumbs.db
 # are generated but kept on purpose: they are shareable project knowledge/art.
 # Trace files are named by you (`--trace-file <path>`), so if you keep one in the
 # repo add its exact name or pattern here.
+
+# --- site (vite) ---
+/site/node_modules/
+/site/dist/

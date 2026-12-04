@@ -1,6 +1,6 @@
 name: pages
 
-# The landing page: site/index.html plus the README's images from assets/,
+# The landing page: built by Vite from site/, plus the README's images from assets/,
 # published to GitHub Pages whenever either changes on main.
 on:
   push:
@@ -25,14 +25,26 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: site/package-lock.json
+      - name: Build the page
+        working-directory: site
+        run: |
+          npm ci
+          npm run build
       - name: Assemble the site
         run: |
           mkdir -p _site/assets/screens
-          cp site/index.html site/404.html site/robots.txt site/sitemap.xml site/llms.txt _site/
+          # the build: index.html, the hashed script, fonts and images, and what is in site/public
+          cp -r site/dist/. _site/
           cp assets/logo.svg assets/workspace.gif assets/demo.gif assets/install.gif assets/social.png _site/assets/
           cp assets/screens/*.png assets/screens/*.avif _site/assets/screens/
-          mkdir -p _site/assets/sounds
-          cp assets/sounds/*.mp3 _site/assets/sounds/
+          # the 404 page lives at any depth, so it names the fonts by their absolute path
+          mkdir -p _site/assets/fonts
+          cp assets/fonts/*.woff2 _site/assets/fonts/
           # the date of the sitemap is the date of the build
           sed -i "s|<lastmod>[^<]*</lastmod>|<lastmod>$(date -u +%F)</lastmod>|g" _site/sitemap.xml
           # every page of the docs in one file, for the assistants that read the site

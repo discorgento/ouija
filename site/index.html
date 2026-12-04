@@ -47,11 +47,11 @@
 <meta name="theme-color" content="#0b0b0e">
 <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
 <link rel="preload" as="image" href="assets/logo.svg" type="image/svg+xml" fetchpriority="high">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" onload="this.onload=null;this.rel='stylesheet'">
-<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap"></noscript>
+<link rel="preload" as="font" type="font/woff2" href="assets/fonts/inter-latin.woff2" crossorigin>
 <style>
+@font-face { font-family: "Inter"; font-style: normal; font-weight: 400 700; font-display: swap; src: url(assets/fonts/inter-latin.woff2) format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "JetBrains Mono"; font-style: normal; font-weight: 400 700; font-display: swap; src: url(assets/fonts/jetbrains-mono-latin.woff2) format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Geist Mono"; font-style: normal; font-weight: 700; font-display: swap; src: url(assets/fonts/geist-mono-latin.woff2) format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+2074, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
 :root {
   --bg: #0b0b0e;
   --surface: #121217;
@@ -157,6 +157,27 @@ h1 em { font-style: normal; color: var(--accent); }
 .tabrow .plus { color: var(--t-lav); font-weight: 700; margin-left: 8px; }
 .tabrow .undo { color: var(--t-lav); margin-left: 12px; }
 .tabrow .split { margin-left: auto; color: var(--t-lav); font-weight: 700; }
+.tabrow .bell { margin-left: 6px; min-height: 26px; padding: 3px 11px; }
+.term { --amber: #ffcc33; --pk: #d98cf0; --soft: #8fd694; }
+.term#demo { position: relative; }
+.arcade { position: absolute; inset: 0; z-index: 20; display: grid; place-items: stretch; padding: 14px 18px; background: rgba(11, 9, 20, .94); border-radius: inherit; }
+.ar-box { display: flex; flex-direction: column; gap: 10px; align-items: stretch; width: 100%; height: 100%; min-height: 0; font-family: "Geist Mono", var(--mono); }
+.ar-top { display: flex; gap: 18px; align-items: baseline; width: 100%; justify-content: space-between; color: var(--t-dim); font-size: 13px; }
+.ar-top b { color: #ec6737; letter-spacing: -.04em; font-size: 15px; }
+.ar-x { cursor: pointer; padding: 2px 8px; border: 1px solid var(--t-line); border-radius: 4px; }
+.ar-x:hover { color: var(--t-lav); border-color: var(--t-lav); }
+.ar-cv { width: 100%; height: 0; flex: 1 1 0; min-height: 0; image-rendering: pixelated; border: 1px solid var(--t-line); border-radius: 6px; background: #0f0c1a; cursor: crosshair; }
+.ar-ft { display: flex; gap: 18px; color: var(--t-dim); font-size: 12px; }
+.psst { position: fixed; left: 20px; bottom: 20px; z-index: 40; max-width: 320px; padding: 14px 18px; border: 1px solid #8b5cf6; border-radius: 12px; background: #14101f; color: #e4def6; font: 14px/1.6 "Geist Mono", var(--mono); box-shadow: 0 10px 34px rgba(0, 0, 0, .4), 0 0 0 0 rgba(139, 92, 246, .6); cursor: pointer; opacity: 0; transform: translateY(14px); transition: opacity .4s, transform .4s; animation: psst-glow 2.2s ease-out infinite; }
+.psst.on { opacity: 1; transform: none; }
+.psst b { color: #ec6737; }
+.psst kbd { padding: 1px 8px; border: 1px solid #8b5cf6; border-radius: 5px; background: #2a2147; box-shadow: none; color: #fff; font: inherit; font-weight: 700; }
+@keyframes psst-glow { 70%, 100% { box-shadow: 0 10px 34px rgba(0, 0, 0, .4), 0 0 0 14px rgba(139, 92, 246, 0); } }
+@media (prefers-reduced-motion: reduce) { .psst { transition: none; transform: none; animation: none; } }
+.side h5 em { font-style: normal; font-weight: 700; }
+.side h5 em .c-warn { font-weight: 700; }
+.side h5 .mute { cursor: pointer; }
+.side h5 .mute.off { color: #ff7a9a; }
 .pane { flex: 1; margin: 0 18px 14px; border: 1px solid var(--acc); border-radius: 8px; display: flex; flex-direction: column; min-height: 0; transition: border-color .3s; }
 .pane header { display: flex; gap: 10px; padding: 5px 14px; border-bottom: 1px solid var(--acc); white-space: nowrap; }
 .pane header b { font-weight: 600; }
@@ -283,6 +304,19 @@ footer { margin-top: 120px; padding: 36px 0 48px; border-top: 1px solid var(--li
 footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px 28px; }
 footer nav { display: flex; flex-wrap: wrap; gap: 8px 22px; }
 footer a { color: var(--muted); }
+footer .made { display: flex; flex-direction: column; gap: 10px; }
+footer .brand { font: 700 22px/1 "Geist Mono", var(--mono); letter-spacing: -.07em; text-transform: lowercase; color: var(--text); display: inline-flex; align-items: baseline; width: max-content; }
+footer .brand:hover { color: var(--text); }
+footer .brand { gap: 0; }
+footer .dglogo { width: 22px; height: 22px; align-self: center; margin-right: 7px; flex: none; }
+footer .cursor { display: inline-block; width: .34em; height: .14em; margin-left: .1em; background: #f0743f; background: oklch(67.11% .176 39.39); animation: cursor-blink 1.1s step-end infinite; }
+footer .love { font-family: var(--mono); color: var(--muted); }
+footer .love b { color: #f0743f; color: oklch(67.11% .176 39.39); font-weight: 700; }
+footer .wordmark { pointer-events: none; user-select: none; text-align: center; font: 700 clamp(2.5rem, 12.5vw, 10.5rem)/.85 "Geist Mono", var(--mono); letter-spacing: -.07em; color: rgba(236, 236, 241, .045); color: color-mix(in srgb, var(--text) 4.5%, transparent); margin-top: 56px; overflow-x: clip; }
+footer .wordmark::after { content: "discorgento_"; }
+footer .legal { font-size: 13px; opacity: .8; }
+@keyframes cursor-blink { 50% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { footer .cursor { animation: none; } }
 
 @media (max-width: 960px) {
   .tiles, .keys, .limits { grid-template-columns: repeat(2, 1fr); }
@@ -294,8 +328,6 @@ footer a { color: var(--muted); }
   .row.flip .text { order: 0; }
   .steps { grid-template-columns: 1fr; }
   .nav nav a:not(.keep) { display: none; }
-  .tbody { grid-template-columns: 1fr; height: 440px; }
-  .side { display: none; }
 }
 @media (max-width: 560px) {
   body { font-size: 16px; }
@@ -304,7 +336,6 @@ footer a { color: var(--muted); }
   .nav .wrap { gap: 14px; }
   .cmd { font-size: 12px; padding-right: 70px; }
   .tiles, .keys, .limits { grid-template-columns: 1fr; }
-  .term { font-size: 11.5px; }
   .letters { display: none; }
 }
 
@@ -316,12 +347,14 @@ footer a { color: var(--muted); }
 .ghost { position: relative; width: 260px; height: 260px; margin: 0 auto; display: grid; place-items: center; }
 .ghost .pw { position: relative; z-index: 1; width: 220px; animation: float 6.5s ease-in-out infinite; filter: drop-shadow(0 18px 38px rgba(139, 92, 246, .55)); }
 .ghost .planchette { display: block; width: 100%; height: auto; transition: opacity .2s; }
-.dust { display: none; position: absolute; left: 0; top: 0; pointer-events: none; }
+.dust { display: none; position: absolute; left: 0; top: 0; pointer-events: none; transition: opacity .25s ease; }
+.dusting .dust { animation: dustin .25s ease; }
+@keyframes dustin { from { opacity: 0; } }
 .wm { position: relative; }
-.wm.dusting svg { opacity: 0; }
+.wm.dusting svg { opacity: 0; transition: opacity .3s ease; }
 .wm.dusting.fading svg { opacity: 1; transition: opacity .6s ease; }
 .wm.fading .dust { opacity: 0; transition: opacity .6s ease; }
-.ghost .pw.dusting .planchette { opacity: 0; transition: none; }
+.ghost .pw.dusting .planchette { opacity: 0; transition: opacity .3s ease; }
 .ghost .pw.dusting.fading .planchette { opacity: 1; transition: opacity .6s ease; }
 .ghost .pw.fading .dust { opacity: 0; transition: opacity .6s ease; }
 .ghost .glow { position: absolute; inset: -40px; border-radius: 50%; background: radial-gradient(closest-side, rgba(139, 92, 246, .30), transparent); animation: breathe 6.5s ease-in-out infinite; }
@@ -371,7 +404,7 @@ footer a { color: var(--muted); }
 .chip:hover { transform: translateY(-3px) rotate(-2deg); border-color: var(--accent); color: var(--accent); }
 .copy { transition: transform .2s, background .2s; } .copy:active { transform: scale(.92); }
 #alerts, #install, #keys, #limits, #harness, #faq { content-visibility: auto; contain-intrinsic-size: auto 760px; }
-.hero.off *, .hero.off *::before, .hero.off *::after { animation-play-state: paused !important; }
+.hero.off *, .hero.off *::before, .hero.off *::after, .starcta.off, .starcta.off *, .starcta.off *::before, .starcta.off *::after { animation-play-state: paused !important; }
 @media (prefers-reduced-motion: no-preference) {
   .js .rv { opacity: 0; transform: translateY(28px) scale(.98);
     transition: opacity .8s cubic-bezier(.2, .7, .2, 1) var(--d, 0s), transform .8s cubic-bezier(.2, .7, .2, 1) var(--d, 0s); }
@@ -391,7 +424,7 @@ footer a { color: var(--muted); }
 
 /* boot: the first seconds, in a terminal */
 #boot { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; background: #0b0814; color: #ece7f8; font: 15px/1.7 var(--mono); cursor: pointer;
-  transition: clip-path .9s cubic-bezier(.7, 0, .2, 1), opacity .3s .7s; clip-path: circle(150% at 50% 50%); }
+  transition: clip-path .55s cubic-bezier(.7, 0, .2, 1), opacity .2s .35s; clip-path: circle(150% at 50% 50%); }
 #boot.out { clip-path: circle(0% at 50% 38%); opacity: 0; pointer-events: none; }
 #boot .in { width: min(520px, 88vw); }
 #boot img { width: 64px; height: auto; margin: 0 0 22px; filter: drop-shadow(0 0 24px rgba(139, 92, 246, .8)); animation: bootpulse 1.4s ease-in-out infinite; }
@@ -459,8 +492,8 @@ footer a { color: var(--muted); }
   .state:hover { transform: translateY(-3px) scale(1.04); border-color: currentColor; }
   .pt { transition: transform .3s cubic-bezier(.34, 1.56, .64, 1); } .pt:hover { transform: translateX(6px); }
   .pt .ic { transition: transform .4s cubic-bezier(.34, 1.56, .64, 1); } .pt:hover .ic { transform: scale(1.25) rotate(8deg); }
-  .shot { transition: transform .5s cubic-bezier(.2, .7, .2, 1), box-shadow .4s; transform-style: preserve-3d; will-change: transform; }
-  .shot:hover { box-shadow: 0 40px 80px -30px color-mix(in srgb, var(--accent) 55%, transparent); }
+  .shot { transition: transform .5s cubic-bezier(.2, .7, .2, 1), box-shadow .4s; transform-style: preserve-3d; }
+  .shot:hover { will-change: transform; box-shadow: 0 40px 80px -30px color-mix(in srgb, var(--accent) 55%, transparent); }
   .ntabs button { transition: color .2s, background .2s, transform .25s cubic-bezier(.34, 1.56, .64, 1); }
   .tabs button:hover, .tabs [role="tab"]:hover { transform: translateY(-2px); }
   .cmd:hover .copy { opacity: 1; background: var(--accent); color: #fff; }
@@ -508,34 +541,26 @@ footer a { color: var(--muted); }
 @property --a { syntax: "<angle>"; initial-value: 0deg; inherits: false; }
 @keyframes spin { to { --a: 360deg; } }
 .starrow { position: relative; z-index: 2; display: flex; justify-content: center; margin: 0 auto 30px; }
-.starcta { position: relative; overflow: hidden; display: inline-flex; align-items: center; gap: 12px; padding: 9px 10px 9px 16px; border: 1.5px solid transparent; border-radius: 999px; text-decoration: none; color: var(--text); font: 500 15px var(--sans);
+.starcta { position: relative; overflow: hidden; display: inline-flex; align-items: center; gap: 12px; padding: 9px 10px 9px 20px; border: 1.5px solid transparent; border-radius: 999px; text-decoration: none; color: var(--text); font: 500 15px var(--sans);
   background: linear-gradient(var(--surface), var(--surface)) padding-box, conic-gradient(from var(--a), #e9c46a, #8b5cf6, #f0abfc, #e9c46a) border-box; animation: spin 5s linear infinite;
   box-shadow: 0 14px 40px -18px rgba(233, 196, 106, .7); transition: transform .35s cubic-bezier(.34, 1.56, .64, 1), box-shadow .3s; }
 .starcta b { font-weight: 700; }
-.starcta .sico { width: 22px; height: 22px; fill: #e9c46a; stroke: #b8892a; stroke-width: 1; stroke-linejoin: round; filter: drop-shadow(0 0 6px rgba(233, 196, 106, .8)); animation: twinkle 2.6s ease-in-out infinite; }
-@keyframes twinkle { 0%, 100% { transform: scale(1) rotate(0); } 50% { transform: scale(1.18) rotate(14deg); filter: drop-shadow(0 0 12px rgba(255, 214, 120, 1)); } }
-.starcta .sn { padding: 3px 11px; border-radius: 999px; background: color-mix(in srgb, #e9c46a 22%, var(--surface)); color: var(--text); font: 700 13px var(--mono); }
-.starcta .sn::before { content: "★ "; color: #d69e22; }
-.starcta .shine { position: absolute; top: 0; bottom: 0; left: 0; width: 30%; transform: translateX(-133%) skewX(-20deg); will-change: transform; background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .35), transparent); animation: shine 4.5s ease-in-out infinite; pointer-events: none; }
+.starcta .sn { flex: none; display: inline-flex; align-items: center; gap: 6px; line-height: 1; padding: 4px 11px; border-radius: 999px; background: color-mix(in srgb, #e9c46a 22%, var(--surface)); color: var(--text); font: 700 13px var(--mono); }
+.starcta .sn::before { content: ""; flex: none; width: 16px; height: 16px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='m12 2.5 2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4 6.1 20.5l1.2-6.5L2.5 9.4l6.6-.9z' fill='%23f4b92f' stroke='%23a8700d' stroke-width='1.4' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat; }
+.starcta .shine { position: absolute; top: 0; bottom: 0; left: 0; width: 30%; transform: translateX(-133%) skewX(-20deg); background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .35), transparent); animation: shine 4.5s ease-in-out infinite; pointer-events: none; }
 @keyframes shine { 0%, 55% { transform: translateX(-133%) skewX(-20deg); } 100% { transform: translateX(433%) skewX(-20deg); } }
 @media (hover: hover) {
   .starcta:hover { transform: translateY(-3px) scale(1.03); box-shadow: 0 20px 50px -16px rgba(233, 196, 106, .95); }
-  .starcta:hover .sico { animation: starspin .7s cubic-bezier(.34, 1.56, .64, 1) both; }
-  @keyframes starspin { from { transform: rotate(0) scale(1); } to { transform: rotate(144deg) scale(1.3); } }
 }
 .starcta:active { transform: scale(.97); }
-@media (max-width: 560px) { .starcta .stxt { font-size: 13.5px; } .starcta { gap: 9px; padding-left: 13px; } }
+@media (max-width: 560px) { .starcta .stxt { font-size: 13.5px; } .starcta { gap: 9px; padding-left: 13px; margin-bottom: 16px; } }
 /* notifications: the envelope, the balloon and the inbox, drawn as ouija draws them */
 #alerts.spot { position: relative; }
 #alerts.spot::before { content: ""; position: absolute; inset: 40px 0 auto; height: 520px; pointer-events: none; z-index: -1;
   background: radial-gradient(50% 60% at 50% 40%, color-mix(in srgb, var(--accent) 20%, transparent), transparent 72%); }
 #alerts h2 { max-width: none; font-size: clamp(32px, 5vw, 56px); }
 #alerts .sub { font-size: 18px; max-width: 640px; }
-.notif { --amber: #ffcc33; --pk: #d98cf0; --soft: #8fd694; margin: 48px auto 0; max-width: 920px; height: 420px; position: relative; overflow: hidden; font-size: 14px;
-  box-shadow: 0 40px 100px -40px rgba(139, 92, 246, .7), 0 0 0 1px color-mix(in srgb, var(--t-lav) 25%, transparent); }
-.nbar { display: flex; align-items: center; gap: 8px; padding: 14px 18px; border-bottom: 1px solid var(--t-line); white-space: nowrap; overflow: hidden; }
-.notif .tab { padding: 1px 14px; }
-.bell { margin-left: auto; display: inline-flex; align-items: center; gap: 7px; font: 700 14px var(--mono); color: #8a82a8; background: none; border: 0; border-radius: 999px; padding: 4px 12px; cursor: pointer; min-height: 30px; transition: color .15s, background .15s; }
+.bell { margin-left: auto; display: inline-flex; align-items: center; gap: 7px; font: 700 14px var(--mono); color: #8a82a8; background: none; border: 0; border-radius: 0; padding: 4px 12px; cursor: pointer; min-height: 30px; transition: color .15s, background .15s; }
 .env-ic { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .bell b { font-size: 15px; line-height: 1; }
 .ih .ico { display: inline-flex; }
@@ -544,7 +569,6 @@ footer a { color: var(--muted); }
 .bell.has { background: var(--amber); color: #12101e; }
 .bell.has:hover { background: var(--pk); }
 .bell.ring { background: var(--pk); color: #12101e; }
-.nbody { padding: 18px 22px; line-height: 1.7; }
 .balloon, .inbox { position: absolute; right: 14px; top: 58px; border: 1px solid var(--t-lav); border-radius: 8px; background: #1a1430; box-shadow: 0 24px 50px -16px rgba(0, 0, 0, .8); z-index: 3; }
 .balloon[hidden], .inbox[hidden] { display: none; }
 .balloon { width: min(44ch, calc(100% - 28px)); padding: 6px 0 10px; cursor: pointer; animation: slidein .32s cubic-bezier(.2, .8, .2, 1); }
@@ -582,8 +606,6 @@ footer a { color: var(--muted); }
 .ent .e2 .bar, .ent .e1 .bar { align-self: stretch; }
 .ient { color: #6a6590; padding: 10px 14px; }
 .ifoot { padding: 0 14px; color: #6a6590; font-size: 12.5px; min-height: 1.4em; }
-.ntries { margin-top: 20px; }
-.ntries button { min-height: 44px; }
 .three { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; max-width: 920px; margin: 36px auto 0; }
 .tcard { position: relative; padding: 22px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
 .tcard .tn { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--btn); color: #fff; font: 600 13px var(--mono); margin-bottom: 12px; }
@@ -591,15 +613,8 @@ footer a { color: var(--muted); }
 .tcard p { margin: 0; color: var(--muted); font-size: 15px; line-height: 1.5; }
 @media (max-width: 860px) { .three { grid-template-columns: 1fr; } }
 @media (max-width: 560px) {
-  .notif { height: 390px; font-size: 12px; margin-top: 32px; }
-  .nbar { padding: 10px 12px; gap: 6px; }
-  .nbar .tab:nth-child(3) { display: none; }
-  .nbody { padding: 12px 14px; }
   .balloon, .inbox { right: 8px; top: 50px; }
   .tcard { padding: 16px; }
-  #ntries.tries .tl { display: block; flex-basis: 100%; margin: 0 0 4px; text-align: center; }
-  #ntries.tries { flex-wrap: wrap; justify-content: center; overflow: visible; margin: 18px 0 0; padding: 0; }
-  #ntries.tries button { flex: 1 1 auto; justify-content: center; }
 }
 @media (prefers-reduced-motion: reduce) { .balloon, .inbox { animation: none; } }
 
@@ -719,7 +734,7 @@ footer a { color: var(--muted); }
   .mote { display: none; }
 }
 @media (hover: none) { .tile:hover, .key:hover, .limit:hover, .steps li:hover, .chip:hover, .tries button:hover { transform: none; } }
-@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .caret, .pane .l, .ghost .pw, .ghost .glow, .ghost .shade, .mote { animation: none !important; } #boot { display: none; } .starcta, .starcta .sico, .starcta .shine { animation: none !important; } .wm.drawn.hov svg .st, .wm.drawn.hov svg .dot { animation: none; } .tile:hover, .key:hover, .limit:hover, .pt:hover, .state:hover, .chip:hover, .tries button:hover { transform: none !important; } }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .caret, .pane .l, .ghost .pw, .ghost .glow, .ghost .shade, .mote { animation: none !important; } #boot { display: none; } .starcta, .starcta .shine { animation: none !important; } .wm.drawn.hov svg .st, .wm.drawn.hov svg .dot { animation: none; } .tile:hover, .key:hover, .limit:hover, .pt:hover, .state:hover, .chip:hover, .tries button:hover { transform: none !important; } }
 </style>
 </head>
 <body>
@@ -775,7 +790,6 @@ footer a { color: var(--muted); }
 <div class="hero" id="hero">
   <div class="starrow">
     <a class="starcta" href="https://github.com/discorgento/ouija" target="_blank" rel="noopener">
-      <svg class="sico" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2.500 2.900 6 6.600.9-4.800 4.600 1.200 6.500L12 17.400 6.100 20.500l1.200-6.500L2.500 9.400l6.600-.9z"/></svg>
       <span class="stxt"><b>Enjoying ouija?</b> Give it a star on GitHub</span>
       <span class="sn" id="starn" hidden></span>
       <i class="shine" aria-hidden="true"></i>
@@ -790,7 +804,7 @@ footer a { color: var(--muted); }
     <div class="hero-text">
       <h1><span class="wm"><svg class="wmk" viewBox="-2 14 162 84" role="img" aria-label="ouija"><defs><linearGradient id="wmg1" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="152" y2="0"><stop offset="0" style="stop-color:var(--wm1)"/><stop offset=".55" style="stop-color:var(--wm2)"/><stop offset="1" style="stop-color:var(--wm3)"/></linearGradient></defs><g fill="none" stroke="url(#wmg1)" stroke-width="8.5" stroke-linecap="round" stroke-linejoin="round"><circle class="st" pathLength="1" style="--i:0" cx="20" cy="52" r="16"/><path class="st" pathLength="1" style="--i:1" d="M48 36 V54 A14 14 0 0 0 76 54 V36 M76 36 V68"/><path class="st" pathLength="1" style="--i:2" d="M92 40 V68"/><path class="st" pathLength="1" style="--i:3" d="M110 40 V80 A11 11 0 0 1 99 91"/><circle class="st" pathLength="1" style="--i:4" cx="136" cy="52" r="16"/><path class="st" pathLength="1" style="--i:5" d="M152 36 V68"/></g><circle class="dot" cx="92" cy="22" r="5.6" fill="#c39bff"/><circle class="dot" cx="110" cy="22" r="5.6" fill="#8b5cf6"/></svg></span><span class="tag">Your coding agents, <em>side by side.</em></span></h1>
       <p class="pun">oui + ja <s>=</s> yes, yes. Summon your agents.</p>
-      <p class="lede">One terminal for Claude Code, Codex, OpenCode and any other agent. Projects, tabs, splits, and a tone when one of them needs you.</p>
+      <p class="lede">Run five agents and watch one. ouija tells you the moment another finishes, fails or needs you. One terminal for Claude Code, Codex, OpenCode and any other agent.</p>
     </div>
   </div>
 
@@ -840,6 +854,7 @@ footer a { color: var(--muted); }
     <button type="button" data-try="close"><kbd>x</kbd> <kbd>T</kbd> close it, bring it back</button>
     <button type="button" data-try="goto"><kbd>/</kbd> go to a tab by name</button>
     <button type="button" data-try="tab"><kbd>t</kbd> a new tab</button>
+    <button type="button" data-try="sound"><kbd>♪</kbd> hear the alerts</button>
     <button type="button" data-try="replay" class="rp">↺ replay</button>
   </div>
 </div>
@@ -878,7 +893,7 @@ footer a { color: var(--muted); }
           <span class="state waiting"><i>!</i>waiting</span>
         </div>
       </div>
-      <div class="shot"><picture><source type="image/avif" srcset="assets/screens/workspace-split.avif"><img src="assets/screens/workspace-split.png" width="1600" height="1108" alt="Two projects in the sidebar, claude and codex side by side in the first, and the three running agents listed by project, with what each is doing" loading="lazy" decoding="async"></picture></div>
+      <div class="shot"><picture><source type="image/avif" srcset="assets/screens/workspace-split-800.avif 800w, assets/screens/workspace-split.avif 1200w" sizes="(min-width: 1120px) 600px, calc(100vw - 40px)"><img src="assets/screens/workspace-split.png" srcset="assets/screens/workspace-split-800.png 800w, assets/screens/workspace-split.png 1600w" sizes="(min-width: 1120px) 600px, calc(100vw - 40px)" width="1600" height="1108" alt="Two projects in the sidebar, claude and codex side by side in the first, and the three running agents listed by project, with what each is doing" loading="lazy" decoding="async"></picture></div>
     </div>
 
     <div class="row flip">
@@ -886,7 +901,7 @@ footer a { color: var(--muted); }
         <h3>Nothing closes by surprise.</h3>
         <p>Closing anything that still runs asks first, and your files are never touched. Closed a tab by mistake? <code>T</code> brings it back.</p>
       </div>
-      <div class="shot"><picture><source type="image/avif" srcset="assets/screens/workspace-delete.avif"><img src="assets/screens/workspace-delete.png" width="1600" height="1108" alt="The question asked before deleting a project: how many terminals end, and that files are not touched" loading="lazy" decoding="async"></picture></div>
+      <div class="shot"><picture><source type="image/avif" srcset="assets/screens/workspace-delete-800.avif 800w, assets/screens/workspace-delete.avif 1200w" sizes="(min-width: 1120px) 600px, calc(100vw - 40px)"><img src="assets/screens/workspace-delete.png" srcset="assets/screens/workspace-delete-800.png 800w, assets/screens/workspace-delete.png 1600w" sizes="(min-width: 1120px) 600px, calc(100vw - 40px)" width="1600" height="1108" alt="The question asked before deleting a project: how many terminals end, and that files are not touched" loading="lazy" decoding="async"></picture></div>
     </div>
   </div>
 </section>
@@ -897,41 +912,6 @@ footer a { color: var(--muted); }
       <p class="eyebrow">Notifications</p>
       <h2>Hear who is calling.</h2>
       <p class="sub">Run five agents and watch one. ouija tells you when another is done, fails or needs you, with a tone, a balloon and an inbox. Nothing covers the terminal you work in.</p>
-    </div>
-    <div class="term notif" id="notif">
-      <div class="nbar">
-        <span class="tab on"><span class="n" style="color:#ee9a6c">1</span>claude <span class="flag">⚑</span></span>
-        <span class="tab"><span class="n" style="color:#8fd694">2</span>codex <span class="flag">⚑</span></span>
-        <span class="tab"><span class="n" style="color:#7c9cff">3</span>opencode <span class="flag">⚑</span></span>
-        <button class="bell" id="bell" type="button" aria-label="Notifications" aria-expanded="false"><svg class="env-ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m3.5 7.5 8.5 6 8.5-6"/></svg></button>
-      </div>
-      <div class="nbody" aria-hidden="true">
-        <div class="c-dim">❯ refactor the cart totals</div>
-        <div>● Reading src/cart/total.ts</div>
-        <div class="c-dim">  └ 214 lines</div>
-        <div>● Editing src/cart/total.ts</div>
-        <div class="c-dim">  └ <span class="c-ok">+38</span> -12</div>
-        <div class="c-dim">You keep working here while the others call.</div>
-      </div>
-      <div class="balloon" id="balloon" role="status" aria-live="polite" hidden>
-        <span class="tail">▲</span>
-        <div class="b1"><i class="bar"></i><span class="g" id="bg"></span><b id="bh"></b><span class="x" id="bx" title="Hide">×</span></div>
-        <div class="b2"><i class="bar"></i><span class="d" id="bd"></span><span class="more" id="bmore"></span></div>
-        <div class="life"><i id="blife"></i></div>
-      </div>
-      <div class="inbox" id="inbox" hidden>
-        <div class="ih"><span class="ico"><svg class="env-ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m3.5 7.5 8.5 6 8.5-6"/></svg></span><b>Notifications</b><span class="badge" id="ibadge"></span><span class="sp"></span><button type="button" class="wipe" id="iwipe">clear all</button><button type="button" class="ix" id="iclose" aria-label="Close">×</button></div>
-        <div class="irule"></div>
-        <div class="ilist" id="ilist"></div>
-        <div class="ifoot" id="ifoot"></div>
-      </div>
-    </div>
-    <div class="tries ntries" id="ntries">
-      <span class="tl">Send news:</span>
-      <button type="button" data-n="done"><span class="c-ok">✓</span> an agent is done</button>
-      <button type="button" data-n="failed"><span class="c-err">✗</span> an agent failed</button>
-      <button type="button" data-n="waiting"><span class="c-warn">!</span> an agent needs you</button>
-      <button type="button" id="nsound" aria-pressed="true">♪ sound on</button>
     </div>
     <div class="three">
       <div class="tcard"><span class="tn">1</span><b>A tone</b><p>Three notes rising when it is done, two falling when it fails, a double knock when it needs you. Soft, and made by ouija itself, so it is the same on every system.</p></div>
@@ -1031,7 +1011,7 @@ footer a { color: var(--muted); }
       <p class="sub">The workspace needs none of this.</p>
     </div>
     <div class="two">
-      <div class="shot"><picture><source type="image/avif" srcset="assets/screens/chat-conversation.avif"><img src="assets/screens/chat-conversation.png" width="1600" height="1108" alt="A reply of ouija's chat with its tools, a failed test's output and the diff it applied" loading="lazy" decoding="async"></picture></div>
+      <div class="shot"><picture><source type="image/avif" srcset="assets/screens/chat-conversation-800.avif 800w, assets/screens/chat-conversation.avif 1200w" sizes="(min-width: 1120px) 600px, calc(100vw - 40px)"><img src="assets/screens/chat-conversation.png" srcset="assets/screens/chat-conversation-800.png 800w, assets/screens/chat-conversation.png 1600w" sizes="(min-width: 1120px) 600px, calc(100vw - 40px)" width="1600" height="1108" alt="A reply of ouija's chat with its tools, a failed test's output and the diff it applied" loading="lazy" decoding="async"></picture></div>
       <div class="pts">
         <div class="pt"><svg class="ic"><use href="#i-chat"/></svg><div><b>Chat</b><span>Tools, diffs and approvals in the terminal.</span></div></div>
         <div class="pt"><svg class="ic"><use href="#i-shield"/></svg><div><b>Sandboxed</b><span>No network and no reads outside the project.</span></div></div>
@@ -1069,7 +1049,11 @@ footer a { color: var(--muted); }
 
 <footer>
   <div class="wrap">
-    <span>ouija · oui + ja = yes, yes · MIT · © 2026 <a href="https://discorgento.com/">discorgento</a></span>
+    <div class="made">
+      <a class="brand" href="https://discorgento.com/" aria-label="discorgento"><svg class="dglogo" viewBox="0 0 100 100" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-opacity=".35" stroke-width="2" d="M50 1C87.5 1 99 12.5 99 50S87.5 99 50 99 1 87.5 1 50 12.5 1 50 1Z"/><circle cx="40" cy="58" r="15.5" fill="none" stroke="currentColor" stroke-width="11"/><path fill="currentColor" d="M50 25.5a5.5 5.5 0 0 1 11 0V79H50Z"/><path fill="#ec6737" d="M67 70h10v9H67z"/></svg>discorgento<span class="cursor" aria-hidden="true"></span></a>
+      <span class="love">made with <b title="love" aria-label="love">&lt;3</b> by the <a href="https://discorgento.com/">discorgento</a> community</span>
+      <span class="legal">ouija · oui + ja = yes, yes · MIT · © 2026</span>
+    </div>
     <nav>
       <a href="https://github.com/discorgento/ouija">GitHub</a>
       <a href="https://github.com/discorgento/ouija/blob/main/docs/index.md">Docs</a>
@@ -1078,6 +1062,7 @@ footer a { color: var(--muted); }
       <a href="https://github.com/discorgento/ouija/blob/main/SECURITY.md">Security</a>
     </nav>
   </div>
+  <div class="wordmark" aria-hidden="true"></div>
 </footer>
 
 <nav class="appbar" id="appbar" aria-label="Sections">
@@ -1088,735 +1073,6 @@ footer a { color: var(--muted); }
   <a href="https://github.com/discorgento/ouija"><svg class="ic"><use href="#i-code"/></svg>GitHub</a>
   <button class="tbtn abtn" id="theme2" type="button" aria-label="Switch theme"><span class="ticons"><svg class="ic ti-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg><svg class="ic ti-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg></span>Theme</button>
 </nav>
-<script>
-(function () {
-  var still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  var $ = function (id) { return document.getElementById(id); };
-
-  // ── sparks rising over the top of the page ──
-  (function () {
-    if (still) return;
-    var hero = $('hero');
-    for (var m = 0; m < 16; m++) {
-      var d = document.createElement('i'); d.className = 'mote';
-      d.style.left = (3 + Math.random() * 94) + '%'; d.style.setProperty('--dx', (Math.random() * 70 - 35) + 'px');
-      d.style.animationDuration = (8 + Math.random() * 8) + 's'; d.style.animationDelay = (-Math.random() * 14) + 's';
-      hero.appendChild(d);
-    }
-  })();
-
-  // ── the terminal in the hero: claude in one tab, opencode in another ──
-  var timers = [], frames = '⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏', fi = 0;
-  var COLORS = { claude: '#ee9a6c', opencode: '#7c9cff', codex: '#8fd694', zsh: '#a98bf5' };
-  var tabs = [], act = 0, ag = {}, lastp = {}, inter = null, running = false, manual = false;
-  function at(ms, fn) { timers.push(setTimeout(fn, ms)); }
-  function esc(t) { return t.replace(/&/g, '&amp;').replace(/</g, '&lt;'); }
-  function typeInto(el, prefix, text, done) {
-    var d = document.createElement('div'); d.className = 'l'; d.innerHTML = prefix + '<span></span><span class="caret"></span>'; el.appendChild(d);
-    var s = d.children[0], i = 0;
-    (function k() {
-      if (i < text.length) { s.textContent += text[i++]; timers.push(setTimeout(k, still ? 0 : 50)); }
-      else { var c = d.querySelector('.caret'); if (c) c.remove(); if (done) done(); }
-    })();
-  }
-  function add(el, html) { var d = document.createElement('div'); d.className = 'l'; d.innerHTML = html; el.appendChild(d); }
-  function mk(st) {
-    return st === 'working' ? '<span style="color:#ee9a6c">' + frames[fi] + '</span>' : st === 'waiting' ? '<span class="c-warn b">!</span>' :
-      st === 'done' ? '<span class="c-ok">✓</span>' : st === 'idle' ? '<span class="c-dim">●</span>' : '';
-  }
-  function dotc(name, st) { return '<span style="color:' + COLORS[name] + '">' + (st === 'working' ? frames[fi] : '●') + '</span>'; }
-  function word(st) {
-    return st === 'working' ? '<span class="c-claude">working</span>' : st === 'waiting' ? '<span class="c-warn b">waiting</span>' :
-      st === 'done' ? '<span class="c-ok">done</span>' : '<span class="c-dim">idle</span>';
-  }
-  function agrow(tree, name, on) {
-    var st = ag[name], r = '<div class="ar' + (on ? ' sel' : '') + '"><span class="tree">' + tree + '</span>&nbsp;<span class="wd">' + dotc(name, st) + '</span><span class="nm">' + name + '</span>' + word(st) + '</div>';
-    if (st === 'working' && lastp[name]) r += '<div class="lastp">❯ ' + esc(lastp[name]) + '</div>';
-    return r;
-  }
-  function render() {
-    var cur = tabs[act] ? tabs[act].name : 'zsh', col = COLORS[cur] || COLORS.zsh;
-    $('demo').style.setProperty('--acc', col);
-    // tabs
-    var t = '';
-    tabs.forEach(function (x, i) {
-      var c = COLORS[x.name] || COLORS.zsh, stt = inter ? (x.kind !== 'zsh' ? x.st : null) : ag[x.name];
-      t += '<span class="tab' + (i === act ? ' on' : '') + '" data-i="' + i + '"><span class="n" style="color:' + c + '">' + (i + 1) + '</span>' + (stt ? dotc(x.name, stt) + ' ' : '') + x.name + ' <span class="flag' + (x.pin ? ' pin' : '') + '">⚑</span> <span class="c-dim tx">×</span></span>';
-    });
-    $('tabrow').innerHTML = t + '<span class="plus">+</span><span class="undo">↶</span><span class="split">◫ split</span>';
-    $('ptabs').textContent = tabs.length + (tabs.length === 1 ? ' tab' : ' tabs');
-    var m = ''; Object.keys(ag).forEach(function (n) { m += dotc(n, ag[n]); });
-    $('pmk').innerHTML = m;
-    // pane header
-    $('ph-t').textContent = cur; $('ph-m').innerHTML = ag[cur] ? dotc(cur, ag[cur]) : '';
-    // agents
-    var h = '', names = Object.keys(ag);
-    if (names.length) {
-      h += '<div class="grp"><span class="c-lav">▾</span> ouija</div>';
-      names.forEach(function (n, i) { h += agrow(i < names.length - 1 ? '├─' : '└─', n, cur === n); });
-    }
-    $('aglist').innerHTML = h || '<div class="c-dim" style="padding:0 4px">none running</div>';
-    // status
-    $('sbar').innerHTML = sbarHtml();
-  }
-  var MASCOT = '<svg viewBox="0 0 17 10" width="68" height="40" shape-rendering="crispEdges" fill="#d97757"><rect x="2" y="0" width="13" height="6"/><rect x="0" y="2" width="2" height="2"/><rect x="15" y="2" width="2" height="2"/><rect x="3" y="6" width="2" height="3"/><rect x="6" y="6" width="2" height="3"/><rect x="9" y="6" width="2" height="3"/><rect x="12" y="6" width="2" height="3"/><rect x="4" y="2" width="2" height="2" fill="#2a1a2e"/><rect x="11" y="2" width="2" height="2" fill="#2a1a2e"/></svg>';
-  var SHELL = '<span class="pk">jonatan@machado-rog</span> <span class="pb">~/projects/ouija</span> <span class="c-dim">⎇ feat/workspace-agent…</span>\n<span class="pg">➜</span> ';
-  function setBody(html, cls) { var b = $('pbody'); b.className = 'pbody' + (cls ? ' ' + cls : ''); b.innerHTML = html; }
-  function shell() { setBody('<div class="out sh" id="out"></div>'); add($('out'), SHELL.split('\n')[0]); }
-  function claudeHtml(o) {
-    o = o || {};
-    var kind = o.kind || 'claude', ph = o.placeholder || 'Try "write a test for server.go"';
-    var splash = kind === 'codex'
-      ? '<div class="splash"><span style="font:700 34px var(--mono);color:#8fd694;padding:0 14px 0 6px">&gt;_</span><div><b>OpenAI Codex</b><br><span class="c-dim">~/projects/ouija</span></div></div>'
-      : '<div class="splash">' + MASCOT + '<div><b>Claude Code</b> <span class="c-dim">v2.1.334</span><br><span class="c-dim">Sonnet 5.5 · Claude Pro<br>~/projects/ouija</span></div></div>';
-    var inp = o.typed ? '<span id="inptxt">' + esc(o.typed) + '<span class="caret"></span></span>' : '<span id="inptxt" class="c-dim">' + ph + '</span>';
-    var path = '<div class="l"><span class="pk2">jonatan@machado-rog</span> <span class="pb2">~/projects/ouija</span> <span class="c-dim">⎇ feat/workspace-agent-reo…</span></div>';
-    var foot = kind === 'codex' ? '<div class="foot">' + path + '</div>' :
-      '<div class="foot"><div class="l"><span class="c-lav">◆</span> Sonnet 5.5 <span class="c-dim">(medium)</span> <span class="ctx"> · ctx<i></i>25% · cache <span class="cg">●</span> 59m 98%</span></div>' + path +
-      '<div class="l"><span class="au">⏵⏵ auto mode on</span> (shift+tab to cycle) · ← for agents</div></div>';
-    return '<div class="out" id="out">' + (o.out != null ? o.out : splash) + '</div><div class="rule"></div><div class="inp" id="inp"><span class="g">❯</span>' + inp + '</div><div class="rule"></div>' + foot;
-  }
-  function claudeScreen(placeholder) { setBody(claudeHtml({ placeholder: placeholder })); }
-  function opencodeHtml(q) {
-    return '<div class="ocwrap"><div class="octabs"><span>‹2</span><span>Greeting</span><span>Refactor cart</span><span class="on">• Fix tests</span><span>Release notes</span><span class="new">+ New session</span></div>' +
-      '<div class="out" id="out"><div class="ocbox"><div class="ocw">open<b>code</b></div><div class="ocin">' + (q ? '<span id="ocq">' + esc(q) + '<span class="caret"></span></span>' : '<span id="ocq" class="c-dim">Ask anything… "What is the tech stack of this project?"</span>') + '<small><i>Code-Generator</i> · <b>Big Pickle</b> Default / OpenCode</small></div>' +
-      '<div class="ocpath"><span>…/workspace-agent-reopen-and-p…</span><span class="r"><b>shift+tab</b> agents &nbsp; <b>ctrl+p</b> commands</span></div></div></div>' +
-      '<div class="ocfoot"><span><span class="c-err">⊙</span> 1 MCP failed /mcps</span><span><span class="c-err">⊙</span> 1 plugin failed</span><span class="r">2.4.3</span></div></div>';
-  }
-  function opencodeScreen() { setBody(opencodeHtml(), 'oc'); }
-  function reset() {
-    timers.forEach(clearTimeout); timers = [];
-    tabs = [{ name: 'zsh' }]; act = 0; ag = {}; lastp = {};
-    shell(); render();
-  }
-  function play() {
-    reset();
-    var out = $('out');
-    typeInto(out, '<span class="pg">➜&nbsp;</span>', 'claude', function () {
-      at(350, function () {
-        tabs[0].name = 'claude'; ag.claude = 'idle'; claudeScreen('Try "write a test for server.go"'); render();
-        at(900, function () {
-          $('inptxt').className = ''; $('inptxt').textContent = '';
-          var q = 'add free shipping over $50', i = 0;
-          (function k() { if (i < q.length) { $('inptxt').textContent += q[i++]; timers.push(setTimeout(k, 45)); } else go(); })();
-          function go() {
-            at(300, function () {
-              lastp.claude = q; ag.claude = 'working'; $('inptxt').textContent = ''; $('inptxt').className = 'c-dim'; $('inptxt').textContent = 'Try "write a test for server.go"';
-              var o = $('out'); o.innerHTML = '';
-              add(o, '<span class="c-dim">❯ ' + q + '</span>'); render();
-              at(500, function () { add(o, '● I\'ll check the cart total.'); add(o, '<span class="c-dim">  └ Read src/cart/total.ts</span>'); });
-              at(1300, function () { add(o, '● Edit src/cart/total.ts'); add(o, '  <span class="c-dim">└</span> <span class="c-ok">+12</span> <span class="c-dim">-2</span>'); });
-              at(2100, function () { add(o, '● Running the tests…'); });
-              at(2800, function () { add(o, '  <span class="c-dim">└</span> <span class="c-ok">✓ 48 passed</span>'); ag.claude = 'idle'; render(); });
-              // a second tab, a second agent
-              at(3800, function () { tabs.push({ name: 'zsh' }); act = 1; shell(); render(); typeInto($('out'), '<span class="pg">➜&nbsp;</span>', 'opencode', function () {
-                at(350, function () {
-                  tabs[1].name = 'opencode'; ag.opencode = 'idle'; opencodeScreen(); render();
-                  at(900, function () {
-                    var q2 = 'What is the tech stack of this project?', j = 0; $('ocq').className = ''; $('ocq').textContent = '';
-                    (function k2() { if (j < q2.length) { $('ocq').textContent += q2[j++]; timers.push(setTimeout(k2, 40)); } else done2(); })();
-                    function done2() {
-                      at(300, function () {
-                        lastp.opencode = q2; ag.opencode = 'working'; render();
-                        setBody('<div class="out" id="out"></div>'); var o2 = $('out');
-                        add(o2, '<span class="c-dim">❯ ' + q2 + '</span>');
-                        at(600, function () { add(o2, '<span class="c-open">●</span> Reading go.mod and cmd/ouija…'); });
-                        at(1500, function () { add(o2, 'A Go 1.26 project: Bubble Tea for the TUI, Chroma for highlighting, Landlock for the sandbox.'); ag.opencode = 'idle'; render(); });
-                        // and back to the first tab, as with Alt+Shift+←
-                        at(3600, function () { act = 0; claudeScreen('Try "write a test for server.go"'); $('out').innerHTML = '<div class="l c-dim">❯ ' + q + '</div><div class="l">● Edit src/cart/total.ts</div><div class="l"><span class="c-dim">  └</span> <span class="c-ok">✓ 48 passed</span></div>'; render(); });
-                        at(8200, play);
-                      });
-                    }
-                  });
-                });
-              }); });
-            });
-          }
-        });
-      });
-    });
-  }
-  function still_state() {
-    tabs = [{ name: 'claude' }, { name: 'opencode' }]; act = 1; ag = { claude: 'idle', opencode: 'idle' };
-    opencodeScreen(); render();
-  }
-  if (still) still_state(); else {
-    reset();
-    // the braille spinner, as in the real thing
-    setInterval(function () { fi = (fi + 1) % frames.length; if (running && Object.keys(ag).some(function (k) { return ag[k] === 'working'; })) render(); }, 90);
-    // play while it is on screen, pause when it is not
-    if ('IntersectionObserver' in window) {
-      new IntersectionObserver(function (es) {
-        if (manual) return;
-        if (es[0].isIntersecting && !running) { running = true; play(); }
-        else if (!es[0].isIntersecting && running) { running = false; timers.forEach(clearTimeout); timers = []; }
-      }, { threshold: .25 }).observe($('demo'));
-    } else play();
-  }
-
-
-  // ── the terminal, yours to type in ──
-  function sbarHtml() {
-    if (!inter) return '<span class="mode">TERMINAL</span><b>ctrl+q</b> menu <span>·</span><b>alt+shift+arrows</b> switch <span>·</span><b>wheel</b> scroll';
-    if (inter.mode === 'goto') return '<span class="mode menu">GO TO</span>' + esc(inter.q) + '<span class="caret"></span> <span>·</span><b>enter</b> go <span>·</span><b>esc</b> cancel';
-    if (inter.mode === 'menu') return '<span class="mode menu">MENU</span>' + (inter.msg ? esc(inter.msg) :
-      '<b>t</b> tab <span>·</span><b>x</b> close <span>·</span><b>p</b> pin <span>·</span><b>T</b> reopen <span>·</span><b>a</b> agent <span>·</span><b>/</b> go to <span>·</span><b>?</b> keys');
-    return '<span class="mode">TERMINAL</span>' + (inter.msg ? esc(inter.msg) : '<b>esc</b> menu <span>·</span><b>alt+shift+←→</b> switch <span>·</span><b>/exit</b> leave an agent');
-  }
-  var PRIO = { waiting: 4, working: 3, done: 2, idle: 1 };
-  function syncAg() {
-    ag = {};
-    tabs.forEach(function (t) { if (t.kind !== 'zsh' && (!ag[t.kind] || PRIO[t.st] > PRIO[ag[t.kind]])) ag[t.kind] = t.st; });
-  }
-  function mkTab(kind) { return { kind: kind, name: kind, lines: [], input: '', st: 'idle', pin: false }; }
-  function paneHtml(t) {
-    var lines = t.lines.slice(-13).map(function (l) { return '<div class="l">' + l + '</div>'; }).join('');
-    var caret = t.st === 'working' ? '' : '<span class="caret"></span>';
-    if (t.kind === 'zsh') return '<div class="out sh" id="out"><div class="l">' + SHELL.split('\n')[0] + '</div>' + lines + '<div class="l"><span class="pg">➜&nbsp;</span>' + esc(t.input) + caret + '</div></div>';
-    if (t.kind === 'opencode') return t.lines.length ? '<div class="out" id="out">' + lines + '<div class="l c-dim">❯ ' + esc(t.input) + caret + '</div></div>' : opencodeHtml(t.input);
-    return claudeHtml({ kind: t.kind, out: t.lines.length ? lines : null, typed: t.input });
-  }
-  function renderPane() { var t = tabs[act]; if (t) setBody(paneHtml(t), t.kind === 'opencode' && !t.lines.length ? 'oc' : ''); }
-  function refresh() { syncAg(); render(); renderPane(); }
-  function it(ms, fn) { inter.timers.push(setTimeout(fn, ms)); }
-  function flash(msg) { inter.msg = msg; clearTimeout(inter.mt); inter.mt = setTimeout(function () { inter.msg = ''; render(); }, 2800); render(); }
-  function cur() { return tabs[act]; }
-  function go(i) { act = (i + tabs.length) % tabs.length; inter.mode = 'term'; refresh(); }
-  function newTab() { tabs.push(mkTab('zsh')); act = tabs.length - 1; inter.mode = 'term'; refresh(); }
-  function closeTab(i) {
-    var t = tabs[i]; if (!t) return;
-    if (t.pin) { flash('pinned: press p to unpin it first'); return; }
-    inter.closed.push(t); if (inter.closed.length > 10) inter.closed.shift();
-    tabs.splice(i, 1); if (!tabs.length) tabs.push(mkTab('zsh')); if (i < act) act--; act = Math.min(act, tabs.length - 1);
-    refresh();
-  }
-  function reopen() {
-    var t = inter.closed.pop(); if (!t) { flash('no closed tab to bring back'); return; }
-    tabs.push(t); act = tabs.length - 1; inter.mode = 'term'; refresh(); flash('brought back ' + t.name);
-  }
-  function pin(i) {
-    var t = tabs[i]; if (!t) return; t.pin = !t.pin; var c = cur();
-    tabs = tabs.filter(function (x) { return x.pin; }).concat(tabs.filter(function (x) { return !x.pin; })); act = tabs.indexOf(c);
-    refresh(); flash(t.pin ? 'pinned: it stays first and asks before it closes' : 'unpinned');
-  }
-
-  var ANSWERS = {
-    claude: function (t, q) { var f = ((q.match(/[a-z]{3,}/i) || ['main'])[0]).toLowerCase() + '.go'; return [[500, ['● I\'ll look at the code.', '<span class="c-dim">  └ Read 3 files</span>']], [1400, ['● Edit src/' + f, '  <span class="c-dim">└</span> <span class="c-ok">+12</span> <span class="c-dim">-2</span>']], [2200, ['● Running the tests…']], [2900, ['  <span class="c-dim">└</span> <span class="c-ok">✓ 48 passed</span>', '<span class="c-warn">? Apply the changes? (y/n)</span>'], 'waiting']]; },
-    codex: function (t, q) { return [[500, ['<span class="c-ok">•</span> Exploring the repo']], [1400, ['<span class="c-ok">•</span> Edited internal/workspace/view.go <span class="c-dim">(+8 −1)</span>']], [2300, ['<span class="c-ok">✓</span> tests pass', '<span class="c-warn">? Apply the patch? (y/n)</span>'], 'waiting']]; },
-    opencode: function (t, q) { return [[600, ['<span class="c-open">●</span> Reading go.mod and cmd/ouija…']], [1500, ['A Go 1.26 project: Bubble Tea for the TUI, Chroma for highlighting, Landlock for the sandbox.'], 'idle']]; }
-  };
-  function submit() {
-    var t = cur(), v = t.input.trim(); t.input = '';
-    if (t.kind === 'zsh') {
-      t.lines.push('<span class="pg">➜&nbsp;</span>' + esc(v));
-      if (!v) { refresh(); return; }
-      var w = v.split(/\s+/)[0];
-      if (ANSWERS[w]) { t.kind = w; t.name = w; t.lines = []; t.st = 'idle'; }
-      else if (v === 'clear') t.lines = [];
-      else if (v === 'ls') t.lines.push('README.md  cmd  docs  go.mod  internal  site');
-      else if (v === 'help') t.lines.push('<span class="c-dim">claude · codex · opencode · ls · clear · and Esc for the ouija menu</span>');
-      else if (w === 'ouija') t.lines.push('<span class="c-dim">you are already inside it</span>');
-      else if (w === 'cd') t.lines.push('<span class="c-dim">(the demo stays in ~/projects/ouija)</span>');
-      else t.lines.push('<span class="c-err">zsh: command not found: ' + esc(w) + '</span>');
-      refresh(); return;
-    }
-    if (!v || t.st === 'working') { refresh(); return; }
-    if (v === '/exit') { t.kind = 'zsh'; t.name = 'zsh'; t.lines = []; t.st = 'idle'; refresh(); return; }
-    if (t.st === 'waiting') {
-      t.lines.push('<span class="c-dim">❯ ' + esc(v) + '</span>', /^n/i.test(v) ? '<span class="c-dim">  discarded</span>' : '<span class="c-ok">✓ applied</span>');
-      t.st = 'done'; refresh(); return;
-    }
-    t.lines.push('<span class="c-dim">❯ ' + esc(v) + '</span>'); t.st = 'working'; lastp[t.kind] = v; refresh();
-    ANSWERS[t.kind](t, v).forEach(function (step) {
-      it(step[0], function () { step[1].forEach(function (l) { t.lines.push(l); }); if (step[2]) t.st = step[2]; refresh(); });
-    });
-  }
-
-  // each button plays a short scene on the replica
-  var scene = 0;
-  function say(t, text, done) {
-    var n = 0; (function k() {
-      if (!inter || inter.scene !== scene) return;
-      if (n < text.length) { t.input += text[n++]; renderPane(); it(55, k); } else if (done) it(250, done);
-    })();
-  }
-  function ensure() {
-    if (inter) return;
-    manual = true; running = false; timers.forEach(clearTimeout); timers = [];
-    inter = { mode: 'term', msg: '', q: '', closed: [], timers: [], scene: 0 };
-    var a = mkTab('claude'); a.lines = ['<span class="c-dim">❯ add free shipping over $50</span>', '● Edit src/cart/total.ts', '  <span class="c-dim">└</span> <span class="c-ok">+12</span> <span class="c-dim">-2</span>', '  <span class="c-dim">└</span> <span class="c-ok">✓ 48 passed</span>', '<span class="c-warn">? Apply the changes? (y/n)</span>']; a.st = 'waiting'; lastp = {};
-    var b = mkTab('opencode'); b.lines = ['<span class="c-dim">❯ What is the tech stack of this project?</span>', 'A Go 1.26 project: Bubble Tea for the TUI, Chroma for highlighting, Landlock for the sandbox.'];
-    tabs = [a, b]; act = 1; fi = 0; refresh();
-  }
-  function stopScenes() { scene++; tabs.forEach(function (t) { if (t.st === 'working') t.st = 'idle'; }); if (inter) { inter.timers.forEach(clearTimeout); inter.timers = []; inter.mode = 'term'; inter.q = ''; } }
-  var SCENES = {
-    need: function () { it(300, function () { flash('a: jump to the agent that is waiting'); inter.mode = 'menu'; render(); it(900, function () { var w = -1; tabs.forEach(function (x, i) { if (w < 0 && x.st === 'waiting') w = i; }); if (w >= 0) go(w); inter.mode = 'term'; render(); }); }); },
-    pin: function () { inter.mode = 'menu'; render(); it(700, function () { var t = cur(); if (!t.pin) pin(act); else flash('already pinned'); inter.mode = 'menu'; render(); }); },
-    close: function () {
-      if (cur().pin) { inter.mode = 'menu'; flash('pinned: x asks you to unpin it first'); it(1800, function () { pin(act); it(700, function () { closeTab(act); it(1100, reopen); }); }); return; }
-      inter.mode = 'menu'; render(); it(700, function () { closeTab(act); inter.mode = 'menu'; render(); it(1200, function () { reopen(); }); });
-    },
-    goto: function () {
-      inter.mode = 'goto'; inter.q = ''; render(); var q = 'open', n = 0;
-      (function k() { if (n < q.length) { inter.q += q[n++]; render(); it(220, k); } else it(600, function () { var hit = -1; tabs.forEach(function (x, i) { if (hit < 0 && x.name.indexOf(inter.q) >= 0) hit = i; }); inter.q = ''; if (hit >= 0) go(hit); else { inter.mode = 'term'; render(); } }); })();
-    },
-    tab: function () { inter.mode = 'menu'; render(); it(600, function () { newTab(); say(cur(), 'codex', function () { cur().input = 'codex'; submit(); it(500, function () { say(cur(), 'fix the flaky test', function () { submit(); }); }); }); }); },
-    replay: function () {
-      inter.timers.forEach(clearTimeout); inter = null; manual = false; tabs = []; reset();
-      if (still) still_state(); else if (!running) { running = true; play(); }
-    }
-  };
-  (function () {
-    var box = $('tries'); if (!box) return;
-    box.addEventListener('click', function (e) {
-      var b = e.target.closest('button'); if (!b) return;
-      var name = b.dataset.try;
-      if (name === 'replay') { if (inter) SCENES.replay(); return; }
-      ensure(); stopScenes(); inter.scene = scene;
-      box.querySelectorAll('button').forEach(function (x) { x.classList.toggle('busy', x === b); });
-      $('demo').scrollIntoView({ block: 'nearest', behavior: still ? 'auto' : 'smooth' });
-      SCENES[name]();
-    });
-  })();
-
-  // tabs: each tab list switches the panels beside it
-  document.querySelectorAll('.tabs').forEach(function (list) {
-    var panels = list.parentElement.querySelectorAll('.panel');
-    list.addEventListener('click', function (e) {
-      var b = e.target.closest('button'); if (!b) return;
-      list.querySelectorAll('button').forEach(function (x) { x.setAttribute('aria-selected', x === b); });
-      panels.forEach(function (p) { p.hidden = p.dataset.panel !== b.dataset.tab; });
-    });
-  });
-  var plat0 = (navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || navigator.userAgent || '';
-  var mine0 = /Win/i.test(plat0) ? 'win' : /Mac|iPhone|iPad/i.test(plat0) ? 'mac' : 'linux';
-  var mineTab = document.querySelector('.ostabs [data-tab="' + mine0 + '"]'); if (mineTab) mineTab.click();
-
-  // copy: the block's commands, without comments, prompts or the button
-  document.querySelectorAll('.copy').forEach(function (btn) {
-    btn.addEventListener('click', function () {
-      var pre = btn.parentElement.cloneNode(true);
-      pre.querySelectorAll('.copy, .cm, .p').forEach(function (n) { n.remove(); });
-      var text = pre.textContent.split('\n').map(function (l) { return l.replace(/\s+$/, ''); })
-        .join('\n').replace(/\n{3,}/g, '\n\n').trim();
-      navigator.clipboard.writeText(text).then(function () {
-        btn.textContent = 'Copied'; setTimeout(function () { btn.textContent = 'Copy'; }, 1400);
-      }).catch(function () {});
-    });
-  });
-
-  // theme: follows the system until the visitor picks one
-  var root = document.documentElement, tb = $('theme');
-  var mq = window.matchMedia('(prefers-color-scheme: light)');
-  function theme() { return root.dataset.theme || (mq.matches ? 'light' : 'dark'); }
-  function label() { var to = theme() === 'light' ? 'dark' : 'light'; [tb, $('theme2')].forEach(function (b) { if (b) { b.dataset.to = to; b.setAttribute('aria-label', 'Switch to ' + to + ' theme'); } }); }
-  label();
-  if ($('theme2')) $('theme2').addEventListener('click', function (e) { tb.dispatchEvent(new MouseEvent('click', { clientX: e.clientX, clientY: e.clientY, bubbles: true })); });
-  tb.addEventListener('click', function (e) {
-    function flip() {
-      root.dataset.theme = theme() === 'light' ? 'dark' : 'light';
-      try { localStorage.setItem('ouija-theme', root.dataset.theme); } catch (err) {}
-      label();
-    }
-    if (still || !document.startViewTransition) { flip(); return; }
-    var x = e.clientX, y = e.clientY, r = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
-    var t = document.startViewTransition(flip);
-    t.ready.then(function () {
-      document.documentElement.animate({ clipPath: ['circle(0px at ' + x + 'px ' + y + 'px)', 'circle(' + r + 'px at ' + x + 'px ' + y + 'px)'] },
-        { duration: 650, easing: 'cubic-bezier(.2,.7,.2,1)', pseudoElement: '::view-transition-new(root)' });
-    }).catch(function () {});
-  });
-
-
-
-  // ── boot: once per visit, skippable ──
-  var bootDone = new Promise(function (resolve) {
-    var b = $('boot'), seen = false;
-    try { seen = sessionStorage.getItem('ouija-booted'); sessionStorage.setItem('ouija-booted', '1'); } catch (e) {}
-    if (still || seen || location.hash || window.innerWidth <= 860) { b.remove(); resolve(); return; }
-    document.documentElement.style.overflow = 'hidden';
-    var lines = [].slice.call(b.querySelectorAll('.ln')), tm = [], over = false;
-    function end() {
-      if (over) return; over = true; tm.forEach(clearTimeout);
-      lines.forEach(function (l) { l.classList.add('on'); });
-      b.classList.add('out'); document.documentElement.style.overflow = '';
-      setTimeout(function () { b.remove(); }, 1300); setTimeout(resolve, 350);
-    }
-    lines.forEach(function (l, i) { tm.push(setTimeout(function () { l.classList.add('on'); }, 250 + i * 330)); });
-    tm.push(setTimeout(end, 250 + lines.length * 330 + 700));
-    b.addEventListener('click', end); addEventListener('keydown', end, { once: true });
-  });
-
-  // for whoever opens the console
-  try {
-    console.log('%c ouija ', 'background:#8b5cf6;color:#fff;font:700 18px monospace;padding:4px 10px;border-radius:6px');
-    console.log('%cYou looked under the hood. Good.\n%ccurl -fsSL https://raw.githubusercontent.com/discorgento/ouija/main/scripts/install.sh | sh\n%cPRs welcome: https://github.com/discorgento/ouija', 'color:#a98bf5;font:13px monospace', 'color:#8fd694;font:13px monospace', 'color:#8a82a8;font:13px monospace');
-  } catch (e) {}
-
-  // ── motion ──
-  (function () {
-    var bar = $('progress');
-    var h = 0;
-    function measure() { h = document.documentElement.scrollHeight - innerHeight; prog(); }
-    function prog() { bar.style.transform = 'scaleX(' + (h > 0 ? Math.min(1, scrollY / h) : 0) + ')'; }
-    addEventListener('scroll', prog, { passive: true }); addEventListener('resize', measure); addEventListener('load', measure);
-    if ('ResizeObserver' in window) new ResizeObserver(measure).observe(document.body);
-    measure();
-
-    // spotlight follows the cursor inside each card
-    document.querySelectorAll('.tile, .key').forEach(function (c) {
-      c.addEventListener('pointermove', function (e) { var r = c.getBoundingClientRect(); c.style.setProperty('--mx', (e.clientX - r.left) + 'px'); c.style.setProperty('--my', (e.clientY - r.top) + 'px'); });
-    });
-
-    // press a key on the page, its card lights up in the Keys section
-    var keyCards = [].slice.call(document.querySelectorAll('.key'));
-    addEventListener('keydown', function (e) {
-      if (/INPUT|TEXTAREA/.test(e.target.tagName) || (e.target.closest && e.target.closest('#demo'))) return;
-      var k = e.key.length === 1 ? e.key : e.key.replace('Arrow', '').replace(/^(Up|Down|Left|Right)$/, function (m) { return { Up: '↑', Down: '↓', Left: '←', Right: '→' }[m]; });
-      keyCards.forEach(function (c) {
-        var hit = [].some.call(c.querySelectorAll('kbd'), function (kb) { return kb.textContent === k; });
-        if (hit) { c.classList.add('hit'); setTimeout(function () { c.classList.remove('hit'); }, 500); }
-      });
-    });
-
-    if (still) return;
-    document.documentElement.classList.add('js');
-
-    // the top of the page arrives in sequence
-    var introEls = [['.starrow', 0], ['.ghost', 0], ['.wm', .1], ['.tag', .2], ['.hero-text .pun', .3], ['.hero-text .lede', .38], ['.hero .install-box', .48], ['.hero .meta', .58]];
-    introEls.forEach(function (x) { var el = document.querySelector(x[0]); if (el) { el.style.opacity = 0; } });
-    bootDone.then(function () {
-      introEls.forEach(function (x) { var el = document.querySelector(x[0]); if (el) { el.style.opacity = ''; el.classList.add('intro'); el.style.setProperty('--d', x[1] + 's'); } });
-      var wm = document.querySelector('.wm'); if (wm) {
-        wm.classList.add('draw'); setTimeout(function () { wm.classList.add('drawn'); }, 1900);
-        // the wobble always plays to its end, so leaving never cuts it short
-        var ht; wm.addEventListener('pointerenter', function () {
-          if (!wm.classList.contains('drawn')) return;
-          wm.classList.remove('hov'); void wm.offsetWidth; wm.classList.add('hov');
-          clearTimeout(ht); ht = setTimeout(function () { wm.classList.remove('hov'); }, 1500);
-        });
-      }
-    });
-
-    // everything else rises as it comes into view, staggered inside a group
-    var groups = ['.tiles', '.keys', '.limits'];
-    var targets = [].slice.call(document.querySelectorAll('section h2, section .sub, .tile, .key, .limit, .card, .row, .works, .shot'));
-    targets.forEach(function (el) {
-      if (el.closest('.hero') || el.closest('.term')) return;
-      el.classList.add('rv');
-      var par = el.parentElement, i = par ? [].indexOf.call(par.children, el) : 0;
-      if (groups.some(function (g) { return par && par.matches(g); })) el.style.setProperty('--d', Math.min(i, 8) * .06 + 's');
-    });
-    var io = new IntersectionObserver(function (es) {
-      es.forEach(function (en) { if (en.isIntersecting) { en.target.classList.add('in'); io.unobserve(en.target); } });
-    }, { threshold: .12, rootMargin: '0px 0px -6% 0px' });
-    document.querySelectorAll('.rv').forEach(function (el) { io.observe(el); });
-
-    // the hero's loops rest while it is off screen
-    if ('IntersectionObserver' in window) new IntersectionObserver(function (es) { $('hero').classList.toggle('off', !es[0].isIntersecting); }).observe($('hero'));
-
-    // the logo leans toward the cursor, a little
-    var g = document.querySelector('.ghost'), hero = $('hero');
-    if (g && matchMedia('(pointer: fine)').matches) {
-      hero.addEventListener('pointermove', function (e) {
-        if (g.querySelector('.pw.dusting')) return;
-        var r = g.getBoundingClientRect(), x = (e.clientX - (r.left + r.width / 2)) / innerWidth, y = (e.clientY - (r.top + r.height / 2)) / innerHeight;
-        g.style.transform = 'translate(' + x * 26 + 'px,' + y * 20 + 'px)';
-      });
-      hero.addEventListener('pointerleave', function () { g.style.transform = ''; });
-    }
-  })();
-
-
-  // the screenshots tilt toward the cursor; the copy and tries buttons lean in
-  (function () {
-    if (still || !matchMedia('(hover: hover)').matches) return;
-    document.querySelectorAll('.shot').forEach(function (el) {
-      el.addEventListener('pointermove', function (e) {
-        var r = el.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5;
-        el.style.transform = 'perspective(900px) rotateY(' + x * 7 + 'deg) rotateX(' + -y * 7 + 'deg) scale(1.015)';
-      });
-      el.addEventListener('pointerleave', function () { el.style.transform = ''; });
-    });
-    document.querySelectorAll('.copy, .tries button, .tbtn').forEach(function (b) {
-      b.addEventListener('pointermove', function (e) {
-        var r = b.getBoundingClientRect();
-        b.style.translate = ((e.clientX - r.left - r.width / 2) * .18) + 'px ' + ((e.clientY - r.top - r.height / 2) * .25) + 'px';
-      });
-      b.addEventListener('pointerleave', function () { b.style.translate = ''; });
-    });
-  })();
-
-
-  // one install command per system; it opens on the visitor's own
-  (function () {
-    var box = $('ibox'); if (!box) return;
-    var CMD = { linux: ['$ ', 'curl -fsSL https://raw.githubusercontent.com/discorgento/ouija/main/scripts/install.sh | sh'],
-      mac: ['$ ', 'curl -fsSL https://raw.githubusercontent.com/discorgento/ouija/main/scripts/install.sh | sh'],
-      win: ['PS> ', 'irm https://raw.githubusercontent.com/discorgento/ouija/main/scripts/install.ps1 | iex'] };
-    var tabs = box.querySelectorAll('.os');
-    function pick(os, animate) {
-      tabs.forEach(function (t) { t.setAttribute('aria-selected', t.dataset.os === os); });
-      $('oscp').textContent = CMD[os][0]; var c = $('oscmd'); c.textContent = CMD[os][1];
-      if (animate && !still) { c.classList.remove('sw'); void c.offsetWidth; c.classList.add('sw'); }
-    }
-    var plat = (navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || navigator.userAgent || '';
-    var mine = /Win/i.test(plat) ? 'win' : /Mac|iPhone|iPad/i.test(plat) ? 'mac' : 'linux';
-    box.querySelector('[data-os="' + mine + '"]').classList.add('mine');
-    pick(mine, false);
-    box.querySelector('.os-tabs').addEventListener('click', function (e) { var b = e.target.closest('.os'); if (!b) return; pick(b.dataset.os, true); var t = document.querySelector('.ostabs [data-tab="' + b.dataset.os + '"]'); if (t) t.click(); });
-  })();
-
-  // stars and version: the last answer is kept for 6 hours, so a visit costs no call to the API and a refusal costs nothing
-  (function () {
-    var KEY = 'ouija-gh', TTL = 6 * 3600 * 1000, saved = null;
-    try { saved = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {}
-    function show(d) {
-      if (typeof d.stars === 'number') {
-        var st = $('stars'); st.textContent = '\u2605 ' + d.stars + (d.stars === 1 ? ' star' : ' stars'); st.hidden = false;
-        var sn = $('starn'); if (sn && d.stars >= 10) { sn.textContent = d.stars; sn.hidden = false; }
-      }
-      if (d.tag) { $('ver').textContent = d.tag; $('ver2').textContent = d.tag; }
-    }
-    function get(u) { return fetch(u).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }); }
-    if (saved) show(saved);
-    if (saved && Date.now() - saved.t < TTL) return;
-    Promise.all([get('https://api.github.com/repos/discorgento/ouija'), get('https://api.github.com/repos/discorgento/ouija/releases/latest')]).then(function (r) {
-      var d = { t: Date.now(), stars: r[0] && typeof r[0].stargazers_count === 'number' ? r[0].stargazers_count : saved && saved.stars, tag: r[1] && r[1].tag_name || saved && saved.tag };
-      if (d.stars === undefined && !d.tag) return;
-      show(d);
-      if (r[0] || r[1]) { try { localStorage.setItem(KEY, JSON.stringify(d)); } catch (e) {} }
-    });
-  })();
-})();
-</script>
-<script>
-(function () {
-  var box = document.getElementById('notif'); if (!box) return;
-  var $ = function (id) { return document.getElementById(id); };
-  var bell = $('bell'), bal = $('balloon'), inbox = $('inbox'), ilist = $('ilist');
-  var STAY = 8000, ENV = '<svg class="env-ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m3.5 7.5 8.5 6 8.5-6"/></svg>';
-  var KINDS = {
-    done:    { g: '✓', c: '#8fd694', what: 'is done',   key: 'claude',   name: 'claude',   project: 'ouija', task: 'add free shipping over $50' },
-    failed:  { g: '✗', c: '#ff5f6d', what: 'failed',    key: 'codex',    name: 'codex',    project: 'api',   task: 'fix the login test' },
-    waiting: { g: '!', c: '#ffcc33', what: 'needs you', key: 'opencode', name: 'opencode', project: 'web',   task: 'approve the edit?' }
-  };
-  var list = [], shown = null, left = 0, last = 0, timer = null, muted = false, snd = {};
-  function esc(t) { return t.replace(/&/g, '&amp;').replace(/</g, '&lt;'); }
-  function sound(k) {
-    if (muted) return;
-    try { if (!snd[k]) { snd[k] = new Audio('assets/sounds/' + k + '.mp3'); snd[k].volume = 0.7; }
-      snd[k].currentTime = 0; var p = snd[k].play(); if (p && p.catch) p.catch(function () {}); } catch (e) {}
-  }
-  function ago(n) { var s = (Date.now() - n.at) / 1000; return s < 60 ? 'now' : Math.floor(s / 60) + 'm'; }
-  function drawBell() {
-    bell.innerHTML = ENV + (list.length ? '<b>' + list.length + '</b>' : '');
-    bell.classList.toggle('has', list.length > 0);
-  }
-  function drawBalloon() {
-    if (!shown || inbox.hidden === false) { bal.hidden = true; return; }
-    var k = KINDS[shown.k];
-    bal.style.setProperty('--c', k.c);
-    $('bg').textContent = k.g; $('bh').textContent = k.name + ' ' + k.what;
-    $('bd').textContent = shown.project + ' — ' + shown.task;
-    var more = list.length - 1; $('bmore').textContent = more > 0 ? '+' + more + ' more' : '';
-    bal.hidden = false;
-  }
-  function lifeBar() { $('blife').style.transform = 'scaleX(' + Math.max(left / STAY, 0) + ')'; }
-  function tickLoop() {
-    clearInterval(timer); last = Date.now();
-    timer = setInterval(function () {
-      var now = Date.now(), d = now - last; last = now;
-      if (bal.matches(':hover')) return;
-      left -= d; lifeBar();
-      if (left <= 0) { clearInterval(timer); shown = null; drawBalloon(); }
-    }, 60);
-  }
-  function drawInbox() {
-    var rows = '';
-    list.slice().reverse().forEach(function (n, i) {
-      var k = KINDS[n.k];
-      rows += '<div class="ent" data-i="' + n.id + '" style="--c:' + k.c + '"><div class="e1"><i class="bar"></i><span class="g">' + k.g + '</span><span class="hd">' + esc(k.name + ' ' + k.what) + '</span><span class="age">' + ago(n) + '</span><button type="button" class="x" data-x="' + n.id + '" aria-label="Clear">×</button></div><div class="e2"><i class="bar"></i><span class="ed">&nbsp;&nbsp;&nbsp;' + esc(n.project + ' — ' + n.task) + '</span></div></div>';
-    });
-    ilist.innerHTML = rows || '<div class="ient">You are all caught up.<br>Agents that need you show up here.</div>';
-    $('ibadge').textContent = list.length ? ' ' + list.length + ' ' : '';
-    $('iwipe').hidden = !list.length;
-    $('ifoot').textContent = list.length ? 'click an entry to go to its agent' : '';
-  }
-  function open(on) {
-    inbox.hidden = !on; bell.setAttribute('aria-expanded', on ? 'true' : 'false');
-    if (on) { shown = null; clearInterval(timer); drawInbox(); }
-    drawBalloon();
-  }
-  function tell(kind) {
-    var k = KINDS[kind], id = Date.now() + Math.random();
-    list = list.filter(function (n) { return KINDS[n.k].key !== k.key; });
-    var n = { id: id, k: kind, project: k.project, task: k.task, at: Date.now() };
-    list.push(n); sound(kind);
-    drawBell(); bell.classList.add('ring'); setTimeout(function () { bell.classList.remove('ring'); }, 420);
-    if (!inbox.hidden) { drawInbox(); return; }
-    shown = n; left = STAY; lifeBar(); bal.style.animation = 'none'; void bal.offsetWidth; bal.style.animation = '';
-    drawBalloon(); tickLoop();
-  }
-  function remove(id) {
-    list = list.filter(function (n) { return n.id !== id; });
-    if (shown && shown.id === id) { shown = null; clearInterval(timer); }
-    drawBell(); drawInbox(); drawBalloon();
-  }
-  $('ntries').addEventListener('click', function (e) {
-    var b = e.target.closest('button'); if (!b) return;
-    if (b.id === 'nsound') { muted = !muted; b.textContent = muted ? '♪ sound off' : '♪ sound on'; b.setAttribute('aria-pressed', muted ? 'false' : 'true'); b.style.color = muted ? '#ff7a9a' : ''; return; }
-    tell(b.dataset.n);
-  });
-  bell.addEventListener('click', function () { open(inbox.hidden); });
-  $('iclose').addEventListener('click', function () { open(false); });
-  $('iwipe').addEventListener('click', function () { list = []; drawBell(); drawInbox(); });
-  ilist.addEventListener('click', function (e) {
-    var x = e.target.closest('[data-x]'), en = e.target.closest('.ent');
-    if (x) return remove(parseFloat(x.dataset.x));
-    if (en) remove(parseFloat(en.dataset.i));
-  });
-  $('bx').addEventListener('click', function (e) { e.stopPropagation(); shown = null; clearInterval(timer); drawBalloon(); });
-  $('bmore').addEventListener('click', function (e) { e.stopPropagation(); open(true); });
-  bal.addEventListener('click', function () { if (shown) remove(shown.id); });
-  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !inbox.hidden) { open(false); bell.focus(); } });
-  document.addEventListener('click', function (e) { if (!inbox.hidden && !e.target.closest('#inbox') && !e.target.closest('#bell') && !e.target.closest('#ntries')) open(false); });
-  drawBell();
-})();
-</script>
-<script>
-(function () {
-  var bar = document.getElementById('appbar'); if (!bar) return;
-  var links = [].slice.call(bar.querySelectorAll('[data-s]')), tick = false;
-  function mark() {
-    tick = false; var cur = '', line = innerHeight * 0.4;
-    links.forEach(function (a) { var el = document.getElementById(a.dataset.s); if (el && el.getBoundingClientRect().top <= line) cur = a.dataset.s; });
-    links.forEach(function (a) { var on = a.dataset.s === cur; a.classList.toggle('on', on); if (on) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current'); });
-  }
-  addEventListener('scroll', function () { if (!tick) { tick = true; requestAnimationFrame(mark); } }, { passive: true });
-  mark();
-})();
-</script>
-<script>
-// the logo and the name fall to dust under the cursor: their pixels become dots that scatter, drift and settle back
-(function () {
-  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  function dust(o) {
-    var host = o.host, trig = o.trigger, PAD = o.pad, RR = 100, FS = 1, cv = document.createElement('canvas'), ctx = cv.getContext('2d');
-    cv.className = 'dust'; cv.setAttribute('aria-hidden', 'true'); host.appendChild(cv);
-    var P = [], ready = false, building = false, dead = false, running = false, raf = 0, rid = 0, fadeT = 0, dpr = 1, cw = 0, ch = 0;
-    var mx = -999, my = -999, lx = 0, ly = 0, mvx = 0, mvy = 0, over = false;
-    function sample(src, lw, lh) {
-      var d = src.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, lw, lh).data, gap = Math.max(2, Math.round(lw / o.cells)); P = [];
-      for (var y = gap / 2; y < lh; y += gap) for (var x = gap / 2; x < lw; x += gap) {
-        var i = (Math.floor(y) * lw + Math.floor(x)) * 4; if (d[i + 3] < 110) continue;
-        P.push({ hx: x + PAD, hy: y + PAD, x: x + PAD, y: y + PAD, vx: 0, vy: 0, s: Math.random() < .5 ? -1 : 1, k: .6 + Math.random() * .8, c: 'rgb(' + d[i] + ',' + d[i + 1] + ',' + d[i + 2] + ')' });
-      }
-      P.r = gap * 0.62;
-    }
-    function build(done) {
-      var z = o.size(); if (!z) return done(new Error('not ready'));
-      var lw = z.w, lh = z.h, small = Math.min(lw, lh); dpr = Math.min(window.devicePixelRatio || 1, 2);
-      PAD = Math.round(o.pad * Math.min(1, small / 140)); RR = Math.min(100, Math.max(24, small * .4)); FS = .55 + .45 * Math.min(1, small / 140);
-      var org = o.origin ? o.origin() : { x: 0, y: 0 }; cw = lw + PAD * 2; ch = lh + PAD * 2;
-      cv.width = cw * dpr; cv.height = ch * dpr;
-      cv.style.cssText = 'display:block;left:' + (org.x - PAD) + 'px;top:' + (org.y - PAD) + 'px;width:' + cw + 'px;height:' + ch + 'px';
-      var off = document.createElement('canvas'); off.width = lw; off.height = lh;
-      o.paint(off.getContext('2d'), lw, lh, function (err) {
-        if (err) return done(err);
-        try { sample(off, lw, lh); } catch (e) { return done(e); }
-        done();
-      });
-    }
-    function frame() {
-      var R = RR, R2 = R * R, e = 0, n = P.length, p, dx, dy, d2, dd, f, t, i, disp;
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, cw, ch);
-      mvx *= 0.82; mvy *= 0.82;
-      for (i = 0; i < n; i++) {
-        p = P[i]; if (!(p.x === p.x && p.y === p.y && p.vx === p.vx && p.vy === p.vy)) { p.x = p.hx; p.y = p.hy; p.vx = p.vy = 0; }
-        dx = p.x - mx; dy = p.y - my; d2 = dx * dx + dy * dy;
-        if (over && d2 < R2 && d2 > 0.01) {
-          dd = Math.sqrt(d2); t = 1 - dd / R; f = t * Math.sqrt(t) * 12 * p.k * FS;
-          p.vx += dx / dd * f - dy / dd * f * .45 * p.s + mvx * t * .42 + (Math.random() - .5) * f * 2.4;
-          p.vy += dy / dd * f + dx / dd * f * .45 * p.s + mvy * t * .42 + (Math.random() - .5) * f * 2.4;
-        }
-        p.vx += (p.hx - p.x) * 0.02; p.vy += (p.hy - p.y) * 0.02; p.vx *= 0.93; p.vy *= 0.93; p.x += p.vx; p.y += p.vy;
-        dx = p.hx - p.x; dy = p.hy - p.y; disp = Math.sqrt(dx * dx + dy * dy);
-        e += Math.abs(p.vx) + Math.abs(p.vy) + disp;
-        ctx.globalAlpha = Math.max(0.3, 1 - disp / 220);
-        ctx.fillStyle = p.c; ctx.beginPath(); ctx.arc(p.x, p.y, P.r * (1 - Math.min(disp / 260, 0.4)), 0, 6.2832); ctx.fill();
-      }
-      ctx.globalAlpha = 1;
-      if (!over && e / n < 0.06) { running = false; fade(); return; }
-      raf = requestAnimationFrame(frame);
-    }
-    // the dust stays where it fell while the original comes up beneath it, then it goes
-    function fade() {
-      host.classList.add('fading');
-      fadeT = setTimeout(function () { fadeT = 0; ctx.clearRect(0, 0, cw, ch); host.classList.remove('dusting', 'fading'); }, 640);
-    }
-    function start() {
-      if (dead || (o.ok && !o.ok())) return;
-      if (fadeT) { clearTimeout(fadeT); fadeT = 0; host.classList.remove('fading'); }
-      if (!ready) {
-        if (building) return; building = true;
-        build(function (err) { building = false; if (err) { if (err.message !== 'not ready') dead = true; return; } ready = true; if (over) start(); });
-        return;
-      }
-      if (running) return; running = true; host.classList.add('dusting'); raf = requestAnimationFrame(frame);
-    }
-    function at(e) {
-      var r = cv.getBoundingClientRect();
-      if (!ready || !r.width || !r.height) return;
-      var fresh = mx < -900;
-      mx = (e.clientX - r.left) * (cw / r.width); my = (e.clientY - r.top) * (ch / r.height);
-      if (fresh) { lx = mx; ly = my; mvx = mvy = 0; }
-      mvx = mvx * .5 + (mx - lx) * .5; mvy = mvy * .5 + (my - ly) * .5; lx = mx; ly = my;
-      if (!isFinite(mvx) || !isFinite(mvy)) mvx = mvy = 0;
-    }
-    trig.addEventListener('pointerenter', function (e) { over = true; lx = mx; ly = my; at(e); mvx = mvy = 0; start(); });
-    trig.addEventListener('pointermove', function (e) { over = true; at(e); start(); });
-    trig.addEventListener('pointerleave', function () { over = false; mx = my = -999; });
-    trig.addEventListener('pointerdown', function (e) {
-      at(e); start(); if (!ready) return;
-      P.forEach(function (p) { var dx = p.x - mx, dy = p.y - my, dd = Math.sqrt(dx * dx + dy * dy) || 1; if (dd < RR) { var f = (1 - dd / RR) * 24 * p.k * FS; p.vx += dx / dd * f; p.vy += dy / dd * f; } });
-      if (e.pointerType !== 'mouse') setTimeout(function () { over = false; mx = my = -999; }, 80);
-    });
-    return { stale: function () { if (!running && !fadeT) ready = false; } };
-  }
-
-  var all = [];
-  // the logo
-  var pw = document.querySelector('.ghost .pw'), img = pw && pw.querySelector('.planchette');
-  if (pw) all.push(dust({
-    host: pw, trigger: document.querySelector('.ghost'), pad: 170, cells: 70,
-    size: function () { return img.complete && img.offsetWidth ? { w: img.offsetWidth, h: img.offsetHeight } : null; },
-    paint: function (c, w, h, done) { c.drawImage(img, 0, 0, w, h); done(); }
-  }));
-  // the name: its svg is drawn to an image, with the colors of the theme put in where the page uses variables
-  var wm = document.querySelector('.hero .wm'), svg = wm && wm.querySelector('svg');
-  if (wm) all.push(dust({
-    host: wm, trigger: svg, pad: 130, cells: 90,
-    origin: function () { var a = svg.getBoundingClientRect(), b = wm.getBoundingClientRect(); return { x: a.left - b.left, y: a.top - b.top }; },
-    ok: function () { return wm.classList.contains('drawn'); },
-    size: function () { var r = svg.getBoundingClientRect(); return r.width ? { w: Math.round(r.width), h: Math.round(r.height) } : null; },
-    paint: function (c, w, h, done) {
-      var k = svg.cloneNode(true), cs = getComputedStyle(document.documentElement);
-      k.setAttribute('xmlns', 'http://www.w3.org/2000/svg'); k.setAttribute('width', w); k.setAttribute('height', h);
-      k.querySelectorAll('stop').forEach(function (st) {
-        st.setAttribute('style', (st.getAttribute('style') || '').replace(/var\((--[a-z0-9]+)\)/g, function (_, n) { return cs.getPropertyValue(n).trim() || '#8b5cf6'; }));
-      });
-      var im = new Image();
-      im.onload = function () { c.drawImage(im, 0, 0, w, h); done(); };
-      im.onerror = function () { done(new Error('svg')); };
-      im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(k));
-    }
-  }));
-  function stale() { all.forEach(function (d) { d.stale(); }); }
-  var rid;
-  addEventListener('resize', function () { clearTimeout(rid); rid = setTimeout(stale, 200); });
-  new MutationObserver(stale).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
-})();
-</script>
+<script type="module" src="js/main.js"></script>
 </body>
 </html>
