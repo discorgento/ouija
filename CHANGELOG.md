@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.15.3](https://github.com/discorgento/ouija/compare/v0.15.2...v0.15.3) (2026-12-04)
+
+
+### Performance
+
+* **site:** migrate hero logo & wordmark to adaptive 240/120/60fps Canvas ([#78](https://github.com/discorgento/ouija/issues/78)) ([d2f87d7](https://github.com/discorgento/ouija/commit/d2f87d709d9dba01cabbb82befcf68177cd669dd))
+
 ## [0.15.2](https://github.com/discorgento/ouija/compare/v0.15.1...v0.15.2) (2026-12-04)
 
 
