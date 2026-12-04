@@ -1,3 +1,6 @@
+// Copyright (c) 2026 discorgento (https://discorgento.com/)
+// SPDX-License-Identifier: MIT
+
 // Package seance holds the plumbing the multi-pass totems share: running the
 // independent passes of a séance and naming its output files.
 package seance

@@ -1,3 +1,6 @@
+# Copyright (c) 2026 discorgento (https://discorgento.com/)
+# SPDX-License-Identifier: MIT
+
 # Weekly dependency updates, with Conventional Commits prefixes. Go modules ship
 # inside the binaries, so they are "fix": release-please offers a patch release
 # for them. Actions are "ci", which it hides and does not release.

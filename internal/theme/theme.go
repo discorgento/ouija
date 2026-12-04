@@ -1,3 +1,6 @@
+// Copyright (c) 2026 discorgento (https://discorgento.com/)
+// SPDX-License-Identifier: MIT
+
 // Package theme is ouija's one palette: the chat TUI, the setup wizard and the
 // CLI banner all take their colors from here, so they cannot drift apart.
 package theme

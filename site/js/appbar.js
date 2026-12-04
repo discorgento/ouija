@@ -1,3 +1,6 @@
+// Copyright (c) 2026 discorgento (https://discorgento.com/)
+// SPDX-License-Identifier: MIT
+
 (function () {
   var bar = document.getElementById('appbar'); if (!bar) return;
   var links = [].slice.call(bar.querySelectorAll('[data-s]')), tick = false;

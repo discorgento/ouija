@@ -1,3 +1,6 @@
+// Copyright (c) 2026 discorgento (https://discorgento.com/)
+// SPDX-License-Identifier: MIT
+
 // Package doccheck verifies the Markdown documentation as part of the normal
 // test suite: every relative link resolves to a file inside the repository,
 // every #fragment matches a heading of the target page, and every page under

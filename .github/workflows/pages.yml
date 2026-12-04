@@ -1,3 +1,6 @@
+# Copyright (c) 2026 discorgento (https://discorgento.com/)
+# SPDX-License-Identifier: MIT
+
 name: pages
 
 # The landing page: built by Vite from site/, plus the README's images from assets/,

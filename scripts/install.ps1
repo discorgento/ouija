@@ -1,3 +1,6 @@
+# Copyright (c) 2026 discorgento (https://discorgento.com/)
+# SPDX-License-Identifier: MIT
+
 # Installs ouija on Windows from a GitHub release: downloads the archive,
 # checks it against the release's SHA256SUMS, puts ouija.exe and
 # ouija-mcp.exe in a folder of your user and offers to add it to your PATH.

@@ -1,3 +1,6 @@
+// Copyright (c) 2026 discorgento (https://discorgento.com/)
+// SPDX-License-Identifier: MIT
+
 // Package doc is the "doc" totem: it generates a code-verified client document
 // using the harness, then renders a PDF via headless Chrome. The template is
 // embedded so ouija has no runtime dependency on external doc projects.

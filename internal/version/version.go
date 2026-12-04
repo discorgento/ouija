@@ -1,3 +1,6 @@
+// Copyright (c) 2026 discorgento (https://discorgento.com/)
+// SPDX-License-Identifier: MIT
+
 // Package version holds ouija's version string.
 //
 // Version is a var, not a const, so release builds can inject it at link time:

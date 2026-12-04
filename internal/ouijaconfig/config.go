@@ -1,3 +1,6 @@
+// Copyright (c) 2026 discorgento (https://discorgento.com/)
+// SPDX-License-Identifier: MIT
+
 // Package ouijaconfig manages the user's global configuration stored at
 // ~/.config/ouija/config.json (XDG Base Directory). This holds API keys for
 // all providers and the default provider/model selection.

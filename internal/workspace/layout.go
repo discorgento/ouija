@@ -1,3 +1,6 @@
+// Copyright (c) 2026 discorgento (https://discorgento.com/)
+// SPDX-License-Identifier: MIT
+
 package workspace
 
 // maxPanes is how many panes the screen is split into at most.

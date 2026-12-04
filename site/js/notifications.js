@@ -1,3 +1,6 @@
+// Copyright (c) 2026 discorgento (https://discorgento.com/)
+// SPDX-License-Identifier: MIT
+
 // What an agent tells you, as the workspace shows it: an envelope at the end of the tab bar that
 // counts, a balloon under it, and a list under it. It is mounted on any terminal replica of the
 // page: the one in the hero, and the one that sends news by hand in the alerts section.

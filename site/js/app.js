@@ -1,3 +1,6 @@
+// Copyright (c) 2026 discorgento (https://discorgento.com/)
+// SPDX-License-Identifier: MIT
+
 import { mountNotifier } from './notifications.js';
 (function () {
   var still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;

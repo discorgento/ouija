@@ -1,3 +1,6 @@
+// Copyright (c) 2026 discorgento (https://discorgento.com/)
+// SPDX-License-Identifier: MIT
+
 // ↑ ↑ ↓ ↓ ← → ← → b a : the hero terminal turns into a tiny first-person shooter, one level, a few bugs.
 // Everything is drawn here, nothing comes from another game. WASD or arrows move and turn, space or click shoots,
 // the mouse looks around once you click the screen, Enter starts again, Esc leaves.

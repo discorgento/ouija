@@ -1,3 +1,6 @@
+// Copyright (c) 2026 discorgento (https://discorgento.com/)
+// SPDX-License-Identifier: MIT
+
 // Package app holds the orchestration shared by every entrypoint (CLI, MCP):
 // config discovery, provider wiring, and running a totem on the engine.
 package app

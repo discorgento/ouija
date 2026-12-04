@@ -1,3 +1,6 @@
+# Copyright (c) 2026 discorgento (https://discorgento.com/)
+# SPDX-License-Identifier: MIT
+
 # Records a real session of the chat: `vhs assets/demo.tape` writes
 # assets/demo-live.gif (https://github.com/charmbracelet/vhs). Run it from the repo
 # root with a configured provider (`ouija setup`); it asks one real question.

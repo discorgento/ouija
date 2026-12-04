@@ -1,3 +1,6 @@
+// Copyright (c) 2026 discorgento (https://discorgento.com/)
+// SPDX-License-Identifier: MIT
+
 // Package sticker is the "sticker" totem: it scouts a project's metadata and
 // generates a laptop-sticker SVG (ready to print at 5x5 cm) + optional PDF.
 //

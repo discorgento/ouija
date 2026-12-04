@@ -1,3 +1,6 @@
+// Copyright (c) 2026 discorgento (https://discorgento.com/)
+// SPDX-License-Identifier: MIT
+
 // Package models lists providers and their models: each provider's own list
 // from its API (live.go, cached under the user cache dir), with a small
 // built-in catalog as the offline fallback. Safe for concurrent use: the

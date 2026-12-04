@@ -1,3 +1,6 @@
+// Copyright (c) 2026 discorgento (https://discorgento.com/)
+// SPDX-License-Identifier: MIT
+
 package engine
 
 // The bash sandbox (on by default where the OS has one; tools.bash.sandbox).

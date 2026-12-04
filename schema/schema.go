@@ -1,3 +1,6 @@
+// Copyright (c) 2026 discorgento (https://discorgento.com/)
+// SPDX-License-Identifier: MIT
+
 // Package schema holds tiny JSON-schema builders shared by the engine tools and
 // every totem, so the {type,properties,required} boilerplate lives in one place.
 package schema

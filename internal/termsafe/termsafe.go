@@ -1,3 +1,6 @@
+// Copyright (c) 2026 discorgento (https://discorgento.com/)
+// SPDX-License-Identifier: MIT
+
 // Package termsafe makes text from outside ouija — a repository's files and
 // configs, a model's replies — safe to print to a terminal.
 package termsafe

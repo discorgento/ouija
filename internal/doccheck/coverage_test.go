@@ -1,3 +1,6 @@
+// Copyright (c) 2026 discorgento (https://discorgento.com/)
+// SPDX-License-Identifier: MIT
+
 // Coverage: every config key, CLI command and OUIJA_* variable the code has
 // is in the reference pages, so a new one cannot ship undocumented.
 
