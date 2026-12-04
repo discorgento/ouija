@@ -2,14 +2,30 @@
 // SPDX-License-Identifier: MIT
 
 import type { NextConfig } from 'next';
+import { PHASE_DEVELOPMENT_SERVER } from 'next/constants';
 
-const nextConfig: NextConfig = {
-  output: 'export',
-  basePath: '/ouija',
-  reactStrictMode: true,
-  images: {
-    unoptimized: true,
-  },
-};
+export default function nextConfig(phase: string): NextConfig {
+  const isDev = phase === PHASE_DEVELOPMENT_SERVER;
 
-export default nextConfig;
+  return {
+    ...(isDev
+      ? {
+          async redirects() {
+            return [
+              {
+                source: '/',
+                destination: '/ouija',
+                basePath: false,
+                permanent: false,
+              },
+            ];
+          },
+        }
+      : { output: 'export' }),
+    basePath: '/ouija',
+    reactStrictMode: true,
+    images: {
+      unoptimized: true,
+    },
+  };
+}
