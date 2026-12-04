@@ -1,0 +1,237 @@
+// Copyright (c) 2026 discorgento (https://discorgento.com/)
+// SPDX-License-Identifier: MIT
+
+package workspace
+
+import (
+	"path/filepath"
+	"slices"
+	"testing"
+
+	tea "charm.land/bubbletea/v2"
+)
+
+var keyO = tea.KeyPressMsg{Code: 'o', Text: "o"}
+
+// agentTabs opens a project, saved to a file of the test, with a tab running
+// each command, each in a folder of its own.
+func agentTabs(t *testing.T, commands ...string) (*workspace, *[]*frontFake, *project) {
+	t.Helper()
+	w, opened := savedWorkspace(filepath.Join(t.TempDir(), "workspace.json"), t.TempDir())
+	w.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
+	press(w, keyEnter)
+	for i, c := range commands {
+		if i > 0 {
+			press(w, keyCtrlQ, keyT)
+		}
+		(*opened)[i].dir, (*opened)[i].command = t.TempDir(), c
+	}
+	w.View() // notes where they are
+	return w, opened, w.projects[0]
+}
+
+func TestRestEndsTheTabAndInvokeBringsItBack(t *testing.T) {
+	w, opened, p := agentTabs(t, "claude", "codex")
+	press(w, keyCtrlQ, keyO) // the active one, codex
+	if len(w.limbo) != 1 || (*opened)[1].closed != 1 || len(p.tabs) != 1 {
+		t.Fatalf("%d resting, closed %d, %d tabs", len(w.limbo), (*opened)[1].closed, len(p.tabs))
+	}
+	if len(w.closed) != 0 {
+		t.Error("a rested tab is kept as a closed one")
+	}
+	if w.note != "☾ codex rests in Limbo." {
+		t.Errorf("note %q", w.note)
+	}
+
+	w.invoke(0)
+	if len(p.tabs) != 2 || p.active != 1 || !w.typing || len(w.limbo) != 0 {
+		t.Fatalf("%d tabs, active %d, typing %v, %d resting", len(p.tabs), p.active, w.typing, len(w.limbo))
+	}
+	if w.note != "codex invoked from Limbo." {
+		t.Errorf("note %q", w.note)
+	}
+	if last := (*opened)[len(*opened)-1]; !slices.Equal(last.pastes, []string{"codex resume --last"}) {
+		t.Errorf("typed %q", last.pastes)
+	}
+}
+
+func TestRestRefusesWhatCannotComeBack(t *testing.T) {
+	t.Run("a shell", func(t *testing.T) {
+		w, _, p := agentTabs(t, "claude", "codex")
+		press(w, keyCtrlQ, keyS) // the new terminal runs nothing
+		press(w, keyCtrlQ, keyO)
+		if len(w.limbo) != 0 || len(p.tabs) != 2 {
+			t.Fatalf("%d resting, %d tabs", len(w.limbo), len(p.tabs))
+		}
+		if w.note != "Only agents rest in Limbo: #2[2] runs a shell." {
+			t.Errorf("note %q", w.note)
+		}
+		if got := w.restBlock(p, 1); got != "#2[2] runs a shell" {
+			t.Errorf("restBlock = %q", got)
+		}
+	})
+	t.Run("pinned", func(t *testing.T) {
+		w, _, p := agentTabs(t, "claude", "codex")
+		press(w, keyCtrlQ, keyP, keyO)
+		if len(w.limbo) != 0 || len(p.tabs) != 2 {
+			t.Fatalf("%d resting, %d tabs", len(w.limbo), len(p.tabs))
+		}
+		if w.note != "Pinned tabs stay on the bar: unpin it first." {
+			t.Errorf("note %q", w.note)
+		}
+		if got := w.restBlock(p, p.active); got != "pinned: unpin it first" {
+			t.Errorf("restBlock = %q", got)
+		}
+	})
+}
+
+func TestRestAsksWhileAnAgentIsBusy(t *testing.T) {
+	for _, busy := range []struct {
+		state state
+		doing string
+	}{{stateWorking, "working"}, {stateWaiting, "waiting"}} {
+		for _, answer := range []struct {
+			key    tea.KeyPressMsg
+			rested bool
+		}{{keyY, true}, {keyN, false}} {
+			t.Run(busy.doing+" "+answer.key.String(), func(t *testing.T) {
+				w, _, p := agentTabs(t, "claude", "codex")
+				p.current().current().state = busy.state
+				press(w, keyCtrlQ, keyO)
+				if w.dialog == nil {
+					t.Fatalf("rested without asking: %d resting", len(w.limbo))
+				}
+				want := []string{"codex is " + busy.doing + ": resting stops it.", "Its conversation is kept."}
+				if d := w.dialog; d.title != "Rest tab 2 (codex)?" || !slices.Equal(d.body, want) || d.action != "Rest" {
+					t.Errorf("asked %q %q %q", d.title, d.body, d.action)
+				}
+				press(w, answer.key)
+				if rested := len(w.limbo) == 1 && len(p.tabs) == 1; rested != answer.rested {
+					t.Errorf("%d resting, %d tabs", len(w.limbo), len(p.tabs))
+				}
+			})
+		}
+	}
+}
+
+func TestRestingTheLastTabTakesTheProjectAlong(t *testing.T) {
+	w, opened, _ := agentTabs(t, "claude")
+	press(w, keyCtrlQ, keyN)
+	(*opened)[1].dir, (*opened)[1].command = t.TempDir(), "claude"
+	w.View()
+	press(w, keyCtrlQ, keyShiftP) // to the top, with the pinned ones
+	second := w.projects[0]
+	press(w, keyO)
+	if slices.Contains(w.projects, second) || len(w.projects) != 1 {
+		t.Fatalf("%d projects left", len(w.projects))
+	}
+
+	w.invoke(0)
+	if len(w.projects) != 2 || w.projects[0] != second || w.cursor != 1 {
+		t.Fatalf("back at %d of %d, cursor %d", slices.Index(w.projects, second), len(w.projects), w.cursor)
+	}
+	if len(second.tabs) != 1 || !second.pinned {
+		t.Errorf("%d tabs, pinned %v", len(second.tabs), second.pinned)
+	}
+}
+
+func TestRestClearsTheTabsNews(t *testing.T) {
+	w, _, p := agentTabs(t, "claude", "codex")
+	tell(w, p.current().current(), stateDone)
+	if len(w.inbox) != 1 || w.banner == nil {
+		t.Fatalf("%d notes, banner %v", len(w.inbox), w.banner)
+	}
+	press(w, keyCtrlQ, keyO)
+	if len(w.limbo) != 1 {
+		t.Fatalf("%d resting", len(w.limbo))
+	}
+	if len(w.inbox) != 0 || w.banner != nil {
+		t.Errorf("%d notes, banner %v", len(w.inbox), w.banner)
+	}
+}
+
+// restart closes w and opens what it saved, with a size.
+func restart(w *workspace) (*workspace, *[]*frontFake) {
+	path, claude := w.statePath, w.claude
+	w.close()
+	w, opened := savedWorkspace(path, claude)
+	w.restore()
+	w.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
+	return w, opened
+}
+
+func TestLimboComesBackAfterARestart(t *testing.T) {
+	t.Run("into their projects", func(t *testing.T) {
+		w, opened, p := agentTabs(t, "claude", "codex", "claude")
+		codex := p.tabs[1].current().dir
+		press(w, keyCtrlQ, keyLeft, keyO) // codex, in the middle
+		press(w, keyN)
+		(*opened)[3].dir, (*opened)[3].command = t.TempDir(), "claude"
+		w.View()
+		press(w, keyCtrlQ, keyO) // and the only tab of the second project
+		if len(w.limbo) != 2 || len(w.projects) != 1 {
+			t.Fatalf("%d resting, %d projects", len(w.limbo), len(w.projects))
+		}
+
+		w, opened = restart(w)
+		if len(w.limbo) != 2 || len(w.projects) != 1 {
+			t.Fatalf("after: %d resting, %d projects", len(w.limbo), len(w.projects))
+		}
+		if len(*opened) != 2 {
+			t.Fatalf("%d started, not only the live tabs", len(*opened))
+		}
+		first := w.projects[0]
+		w.invoke(0)
+		if len(w.projects) != 1 || len(first.tabs) != 3 || first.tabs[1].current().dir != codex {
+			t.Fatalf("%d projects, %d tabs", len(w.projects), len(first.tabs))
+		}
+		if last := (*opened)[len(*opened)-1]; !slices.Equal(last.pastes, []string{"codex resume --last"}) {
+			t.Errorf("typed %q", last.pastes)
+		}
+		w.invoke(0)
+		if len(w.projects) != 2 || len(w.projects[1].tabs) != 1 || len(w.limbo) != 0 {
+			t.Errorf("%d projects, %d resting", len(w.projects), len(w.limbo))
+		}
+	})
+	t.Run("of the same gone project", func(t *testing.T) {
+		w, _, p := agentTabs(t, "claude", "codex")
+		dirs := []string{p.tabs[0].current().dir, p.tabs[1].current().dir}
+		press(w, keyCtrlQ, keyO, keyO) // codex, then claude, and the project with it
+		if len(w.limbo) != 2 || len(w.projects) != 0 {
+			t.Fatalf("%d resting, %d projects", len(w.limbo), len(w.projects))
+		}
+
+		w, _ = restart(w)
+		w.invoke(0)
+		w.invoke(0)
+		if len(w.projects) != 1 {
+			t.Fatalf("%d projects", len(w.projects))
+		}
+		var got []string
+		for _, tab := range w.projects[0].tabs {
+			got = append(got, tab.current().dir)
+		}
+		if !slices.Equal(got, dirs) {
+			t.Errorf("tabs in %q, were in %q", got, dirs)
+		}
+	})
+}
+
+func TestForgetAsksAndDrops(t *testing.T) {
+	w, _, _ := agentTabs(t, "claude", "codex")
+	press(w, keyCtrlQ, keyO)
+	w.askForget(0)
+	want := []string{"Its conversation stays with codex, but ouija will not bring it back."}
+	if d := w.dialog; d == nil || d.title != "Forget codex?" || !slices.Equal(d.body, want) || d.action != "Forget" {
+		t.Fatalf("asked %+v", d)
+	}
+	press(w, keyN)
+	if len(w.limbo) != 1 {
+		t.Fatalf("%d resting after no", len(w.limbo))
+	}
+	w.askForget(0)
+	press(w, keyY)
+	if len(w.limbo) != 0 {
+		t.Errorf("%d resting", len(w.limbo))
+	}
+}

@@ -198,6 +198,7 @@ type workspace struct {
 	find      func() []string // looks for them again; nil does not
 	foundAt   time.Time       // when it last looked
 	closed    []closedTab     // the tabs closed last, the latest at the end
+	limbo     []resting       // the tabs at rest, the oldest first
 	home      string
 	claude    string // where Claude Code keeps its records
 	start     startFunc
@@ -433,9 +434,15 @@ func (w *workspace) closeTerm(p *project, ti, i int) {
 	w.resizeTab(t)
 }
 
-// closeTab ends p's tab i; a project goes with its last one.
+// closeTab ends p's tab i, kept to bring back; a project goes with its last one.
 func (w *workspace) closeTab(p *project, i int) {
 	w.remember(p, i)
+	w.dropTab(p, i)
+}
+
+// dropTab ends p's tab i and takes it off the bar; a project goes with its last
+// one.
+func (w *workspace) dropTab(p *project, i int) {
 	if len(p.tabs) == 1 {
 		w.deleteProject(p)
 		return
@@ -1087,6 +1094,8 @@ func (w *workspace) menuKey(key string) tea.Cmd {
 		w.pinProject(p)
 	case "x":
 		w.askCloseTerm(p, p.active, t.focus)
+	case "o":
+		w.askRest(p, p.active)
 	case "d", "delete":
 		w.askDelete(p)
 	case "r":
