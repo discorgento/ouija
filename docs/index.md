@@ -30,7 +30,7 @@ Every page follows
 
 | Doc | What it covers |
 |---|---|
-| [Use the workspace](how-to/workspace.md) | Projects, tabs, splits, pins, closed tabs, the agent list, what comes back |
+| [Use the workspace](how-to/workspace.md) | Projects, tabs, splits, pins, closed tabs, Limbo, the agent list, what comes back |
 | [Install](how-to/install.md) | The install script, release archives and their provenance, building from source, `PATH` |
 
 For the optional harness:

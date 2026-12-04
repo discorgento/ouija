@@ -47,8 +47,11 @@ setup: your agents keep their own logins.
   whether it is idle, working, done, stuck on an error or waiting for you, with a
   sound when it stops, a bell ✉ with a balloon that takes you to it and an inbox, `i`,
   of all you have not opened. `a` jumps to the one that needs you.
-- **Pin what you keep.** A pinned project or tab stays first and asks before it
-  closes; a closed tab comes back with `T`.
+- **Pin what you keep, rest what can wait.** A pinned project or tab stays first
+  and asks before it closes; a closed tab comes back with `T`. A tab you need
+  later rests in Limbo (`☾`): its agents end and free their memory, and invoking
+  it brings them back in their conversations. When a tab has been idle out of
+  sight for two hours, ouija asks whether to rest it.
 - **Comes back as you left it.** Projects, tabs and folders are restored, and
   your agents start again in the conversations they were in.
 - **Stays up to date.** An installed release fetches the next one on its own and
@@ -123,12 +126,15 @@ project never touches your files.
 | `n` / `t` / `s` (menu) | **+ New project**, **+**, **split** | New project, tab or split |
 | `T` (menu) or `Alt+Shift+T` | | Bring back the tab closed last |
 | `C` (menu) | | Choose which closed tab to bring back |
+| `o` (menu) | drag a tab onto `☾` | Rest the tab in Limbo, to invoke it back later |
+| `O` (menu) or `Alt+Shift+O` | click the `☾` | Invoke a tab from Limbo, or forget it |
 | `/` (menu) or `Alt+Shift+F` | | Go to a project or tab by name |
 | `f` or `Ctrl+F` (menu) or `Alt+Shift+S` | | Find text in the terminal's output |
 | `p` / `P` (menu) | `⚑` | Pin the tab / the project: it stays first and asks before it closes |
 | `i` (menu) or `Alt+Shift+I` | click the ✉ | Open what the agents told you |
 | `m` (menu) | | Mute or unmute the bell and the sound of the agents |
-| `r` / `R` (menu) | right-click | Rename the tab / the project |
+| `r` / `R` (menu) | right click a project | Rename the tab / the project |
+| | right click a tab | Its menu: rename, pin, rest in Limbo, close |
 | `Tab` (menu) | click a terminal | Choose a terminal of a split tab |
 | `x` / `d` (menu) | `×` | Close a terminal / delete the project |
 | `b` (menu) | `«` / `»` | Hide or show the sidebar |
