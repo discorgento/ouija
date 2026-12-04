@@ -11,8 +11,8 @@ import (
 // The mouse pointer turns into a hand over what is clicked on its own: the flag
 // and the × of a card or a tab, the button of a new project, the one that hides
 // the sidebar or shows it again, and the ones that add a tab, split it or bring
-// back one that was closed, the × of a terminal, and the buttons of a dialog. A terminal that does not know the
-// sequence ignores it.
+// back one that was closed, the × of a terminal, the buttons of a dialog and the
+// items of a tab's menu. A terminal that does not know the sequence ignores it.
 const (
 	handPointer    = "pointer"
 	defaultPointer = "default"
@@ -22,6 +22,9 @@ const (
 func (w *workspace) onIcon(x, y int) bool {
 	if w.dialog != nil { // under a dialog, nothing is clicked on but its own
 		return w.onDialogButton(x, y)
+	}
+	if w.tabMenu != nil { // nor under the menu of a tab: a click away only closes it
+		return w.onMenuItem(x, y)
 	}
 	if w.noticeHand(x, y) || w.limboHand(x, y) {
 		return true

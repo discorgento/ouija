@@ -224,6 +224,8 @@ type workspace struct {
 	collapsed   bool          // the sidebar is hidden
 	muted       bool          // no bell or sound when an agent has news
 	dialog      *dialog       // the question that waits for an answer, if any
+	tabMenu     *tabMenu      // the menu of a tab, open under it
+	menuHeld    bool          // the button pressed over the menu, or to close it, is still down
 	help        bool          // the list of keys is shown
 	mouseAt     Rect          // the cell the mouse is over; empty until it moves
 	rounded     bool          // the terminal draws the round ends of the pills
@@ -893,11 +895,12 @@ func (w *workspace) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		if w.editing() {
 			w.fitField()
 		}
+		w.menuOpen() // the menu of a tab closes with no room left for it
 	case tea.PasteMsg:
 		switch {
 		case w.editing():
 			return w, w.edit(msg)
-		case w.typing && w.dialog == nil && !w.help:
+		case w.typing && w.dialog == nil && !w.help && w.tabMenu == nil:
 			if t := w.focused(); isAgent(t) {
 				t.write(msg.Content)
 			}
@@ -914,11 +917,17 @@ func (w *workspace) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		if w.limboOpen && limboLets(msg) {
 			w.limboOpen = false // and from Limbo too
 		}
+		// The menu of a tab does the same, and lets Alt+Shift+I through too.
+		if w.tabMenu != nil && (ouijaKey(msg) || isKey(msg, "alt+shift+i")) {
+			w.tabMenu = nil
+		}
 		switch {
 		case w.help: // any key closes it
 			w.help = false
 		case w.dialog != nil:
 			return w, w.dialogKey(msg)
+		case w.menuOpen():
+			return w, w.tabMenuKey(msg)
 		case w.inboxOpen:
 			return w, w.inboxKey(msg)
 		case w.limboOpen:
@@ -1155,6 +1164,10 @@ func (w *workspace) mouse(msg tea.MouseMsg) tea.Cmd {
 		}
 		return nil
 	}
+	// Before the dialog: an item may open one, and the release is still the menu's.
+	if cmd, taken := w.tabMenuMouse(msg); taken {
+		return cmd
+	}
 	if w.dialog == nil && (w.noticeMouse(msg) || w.limboMouse(msg)) {
 		return nil
 	}
@@ -1266,7 +1279,7 @@ func (w *workspace) sidebarMouse(msg tea.MouseMsg) tea.Cmd {
 }
 
 // barClick acts on a click at the column x of the tab bar. The right button only
-// renames tabs.
+// opens the menu of a tab.
 func (w *workspace) barClick(p *project, x int, button tea.MouseButton) tea.Cmd {
 	for _, l := range w.tabLabels(p) {
 		end := l.x + l.width()
@@ -1274,7 +1287,7 @@ func (w *workspace) barClick(p *project, x int, button tea.MouseButton) tea.Cmd 
 		case x < l.x || x >= end:
 		case button == tea.MouseRight:
 			if l.tab >= 0 {
-				return w.askRenameTab(p, l.tab)
+				w.openTabMenu(p, l.tab)
 			}
 		case l.tab == addTab:
 			w.newTab(p, p.current().current().dir)
