@@ -365,9 +365,11 @@ func (w *workspace) View() tea.View {
 		rows[y] = fit(rows[y]+right[y], w.width, 1)
 	}
 	w.overlayBell(rows)
+	w.overlayLimboButton(rows)
 	w.overlayBanner(rows)
 	w.overlayHint(rows)
 	w.overlayInbox(rows)
+	w.overlayLimbo(rows)
 	switch {
 	case w.help:
 		w.overlayHelp(rows)
@@ -938,12 +940,12 @@ func (l tabLabel) width() int { return ansi.StringWidth(l.text) }
 
 // tabLabels places p's tabs on the tab bar, scrolled no further than it takes
 // for the active one to be in sight, with the button that opens another after them and
-// the one that splits the tab at the end.
+// the one that splits the tab at the end, before the moon and the bell.
 func (w *workspace) tabLabels(p *project) []tabLabel {
 	bar := w.layout().tabs
 	x, end := bar.X+1, bar.X+bar.W-1
-	if bell := w.bellRect(); bell.W > 0 { // the split sits next to the bell, whatever it counts
-		end = bell.X
+	if moon := w.limboRect(); moon.W > 0 { // the split sits next to the moon, whatever they count
+		end = moon.X
 	}
 	if w.collapsed {
 		x = bar.X + w.expanderWidth() + 1
@@ -1255,6 +1257,7 @@ var shortcuts = [][2]string{
 	{"n", "new project"},
 	{"t", "new tab"},
 	{"T C", "bring back the closed tab (also alt+shift+t), or choose one"},
+	{"o O", "rest the tab in Limbo, or open Limbo (also alt+shift+o)"},
 	{"/", "go to a project or tab by name (also alt+shift+f)"},
 	{"f", "find text in the output (ctrl+f, or alt+shift+s anywhere)"},
 	{"s", "split the tab"},
