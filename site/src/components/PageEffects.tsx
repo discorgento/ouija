@@ -129,25 +129,6 @@ export function PageEffects() {
             el.style.setProperty('--d', `${delay}s`);
           }
         });
-        const wm = document.querySelector<HTMLElement>('.wm');
-        if (wm) {
-          wm.classList.add('draw');
-          timers.push(setTimeout(() => wm.classList.add('drawn'), 1900));
-          let ht: ReturnType<typeof setTimeout> | null = null;
-          const onWmEnter = () => {
-            if (!wm.classList.contains('drawn')) return;
-            wm.classList.remove('hov');
-            void wm.offsetWidth;
-            wm.classList.add('hov');
-            if (ht) clearTimeout(ht);
-            ht = setTimeout(() => wm.classList.remove('hov'), 1500);
-          };
-          wm.addEventListener('pointerenter', onWmEnter);
-          cleanups.push(() => {
-            wm.removeEventListener('pointerenter', onWmEnter);
-            if (ht) clearTimeout(ht);
-          });
-        }
       };
 
       const cancelBootSub = onBootDone(runIntro);

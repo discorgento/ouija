@@ -30,7 +30,7 @@
     display: none;
   }
 
-  .wm svg {
+  .wm {
     margin: 0 auto;
     height: 96px;
   }
@@ -151,7 +151,7 @@
     inset: -20px;
   }
 
-  .wm svg {
+  .wm {
     height: 64px;
   }
 
@@ -488,9 +488,7 @@
 
   .caret,
   .pane .l,
-  .ghost .pw,
   .ghost .glow,
-  .ghost .shade,
   .mote,
   footer .cursor,
   .starcta,
@@ -515,11 +513,6 @@
 
   .tbtn .ic {
     transition: none;
-  }
-
-  .wm.drawn.hov svg .st,
-  .wm.drawn.hov svg .dot {
-    animation: none;
   }
 
   .tile:hover,

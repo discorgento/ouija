@@ -118,3 +118,15 @@ td code {
 .c-err { color: var(--t-err); }
 .b { font-weight: 700; }
 .wd { display: inline-block; width: 1.1em; text-align: center; }
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
