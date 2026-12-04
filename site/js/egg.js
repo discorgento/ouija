@@ -20,7 +20,7 @@ var MAP = [
   '#..............#',
   '################'
 ];
-var N = 16, W = 320, H = 200;
+var N = 16, W = 320, H = 200, PL = 0.66; // PL is the camera plane: it grows with the width so the pixels stay square when the screen is wider
 var BUGS = [[13.5, 1.5], [9.5, 1.5], [7.5, 3.5], [13.5, 6.5], [3.5, 7.5], [6.5, 10.5], [13.5, 10.5], [9.5, 12.5], [12.5, 13.5], [3.5, 13.5]];
 // three difficulties. The last one cannot be won: the bugs shrug off every bullet and are faster than you.
 var LEVELS = [
@@ -261,6 +261,9 @@ function start() {
   ov.innerHTML = '<div class="ar-box"><div class="ar-top"><b>ouija séance</b><span class="ar-sc"></span><span class="ar-x" title="Esc">esc</span></div><canvas class="ar-cv" width="' + W + '" height="' + H + '" aria-label="First-person shooter"></canvas><div class="ar-ft"><span>wasd / arrows move</span><span>space / click shoot</span><span>click to look with the mouse</span><span>esc leave</span></div></div>';
   demo.appendChild(ov);
   var cv = ov.querySelector('.ar-cv'), g = cv.getContext('2d'), sc = ov.querySelector('.ar-sc');
+  // the screen takes the shape of the terminal it sits in, so the game fills it without stretching the pixels
+  var rc0 = cv.getBoundingClientRect();
+  if (rc0.width && rc0.height) { W = Math.max(320, Math.min(520, Math.round(H * rc0.width / rc0.height))); PL = 0.66 * W / 320; cv.width = W; }
   var img = g.createImageData(W, H), fb = new Uint32Array(img.data.buffer), keys = {}, zb = new Array(W), raf = 0, last = 0, ac = null;
   var p, bugs, hp, state, cool, flash, hurt, recoil, grace, lv = 0, cur = LEVELS[0], endSel = 0;
 
@@ -375,7 +378,7 @@ function start() {
   function shoot() {
     if (state !== 'play' || cool > 0) return;
     cool = 0.38; flash = 0.07; recoil = 1; bang();
-    var dx = Math.cos(p.a), dy = Math.sin(p.a), px = -dy * 0.66, py = dx * 0.66, inv = 1 / (px * dy - dx * py), best = null, bd = zb[W >> 1];
+    var dx = Math.cos(p.a), dy = Math.sin(p.a), px = -dy * PL, py = dx * PL, inv = 1 / (px * dy - dx * py), best = null, bd = zb[W >> 1];
     alive().forEach(function (b) {
       var sx = b.x - p.x, sy = b.y - p.y, tx = inv * (dy * sx - dx * sy), ty = inv * (-py * sx + px * sy);
       if (ty > 0.2 && ty < bd && Math.abs(tx / ty) < 0.2) { best = b; bd = ty; }
@@ -411,7 +414,7 @@ function start() {
   }
 
   function render() {
-    var dx = Math.cos(p.a), dy = Math.sin(p.a), px = -dy * 0.66, py = dx * 0.66, x, y, i, half = H >> 1;
+    var dx = Math.cos(p.a), dy = Math.sin(p.a), px = -dy * PL, py = dx * PL, x, y, i, half = H >> 1;
     // floor and ceiling, one texture lookup per pixel
     for (y = half; y < H; y++) {
       var rd = (0.5 * H) / (y - half + 0.5), f = Math.round(Math.max(0.1, 1 / (1 + rd * rd * 0.06)) * 12) / 12;
@@ -475,7 +478,7 @@ function start() {
 
   // the end screens, in the same style: a tally like a level intermission when you win, a blood red screen when you lose
   function drawEnd() {
-    var won = state === 'won', now = performance.now(), lit = (now / 260 | 0) % 2 === 0, killed = bugs.length - alive().length, col = won ? '#ffc23a' : '#e02a18';
+    var won = state === 'won', now = performance.now(), lit = (now / 260 | 0) % 2 === 0, killed = bugs.length - alive().length, ox = (W - 320) >> 1, col = won ? '#ffc23a' : '#e02a18';
     g.fillStyle = won ? 'rgba(0,0,0,.94)' : 'rgba(26,0,0,.94)'; g.fillRect(0, 0, W, H);
     var vg = g.createRadialGradient(W / 2, H / 2, 40, W / 2, H / 2, 210); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, won ? 'rgba(90,60,0,.5)' : 'rgba(120,6,2,.6)');
     g.fillStyle = vg; g.fillRect(0, 0, W, H);
@@ -484,14 +487,14 @@ function start() {
     var rows = [['BUGS', killed + '/' + bugs.length], ['HEALTH', Math.max(hp, 0) + '%'], ['MODE', cur.name.toUpperCase()]];
     rows.forEach(function (r, n) {
       var y = 64 + n * 19;
-      pix(r[0], 34, y, '#b02214', '#2a0400', 2, false, 8);
-      pix(r[1], W - 30, y, '#ffb43a', '#2a0400', 2, 'right', 8);
+      pix(r[0], 34 + ox, y, '#b02214', '#2a0400', 2, false, 8);
+      pix(r[1], W - 30 - ox, y, '#ffb43a', '#2a0400', 2, 'right', 8);
     });
     var opts = [won ? 'PLAY AGAIN' : 'TRY AGAIN', 'GIVE UP'];
     opts.forEach(function (o, n) {
       var y = 134 + n * 22, on = n === endSel;
-      if (on) drawSkull(52, y - 2, lit);
-      pix(o, 88, y, on ? '#ffb43a' : '#b02214', '#2a0400', 2, false, 8);
+      if (on) drawSkull(52 + ox, y - 2, lit);
+      pix(o, 88 + ox, y, on ? '#ffb43a' : '#b02214', '#2a0400', 2, false, 8);
     });
     g.textAlign = 'center'; g.font = '500 9px "Geist Mono", monospace';
     if (!won && lv === 2) { g.fillStyle = '#ff5a3a'; g.fillText('it was friday. it was always going to happen.', W / 2, 181); }
@@ -518,7 +521,7 @@ function start() {
     });
   }
   function drawMenu() {
-    var now = performance.now(), lit = (now / 260 | 0) % 2 === 0, n;
+    var now = performance.now(), lit = (now / 260 | 0) % 2 === 0, n, ox = (W - 320) >> 1;
     g.fillStyle = '#000'; g.fillRect(0, 0, W, H);
     var vg = g.createRadialGradient(W / 2, H / 2, 40, W / 2, H / 2, 210); vg.addColorStop(0, 'rgba(70,6,2,.0)'); vg.addColorStop(1, 'rgba(90,10,4,.55)');
     g.fillStyle = vg; g.fillRect(0, 0, W, H);
@@ -526,9 +529,9 @@ function start() {
     pix('CHOOSE YOUR SIN', W / 2, 14, '#e02a18', '#3a0500', 3, true);
     LEVELS.forEach(function (l, i) {
       var y = 74 + i * 38, on = i === lv;
-      if (on) drawSkull(36, y, lit);
-      pix(l.name.toUpperCase(), 68, y + 1, on ? '#ffb43a' : '#b02214', '#2a0400', 2, false, 8);
-      if (on) { g.font = '500 9px "Geist Mono", monospace'; g.textAlign = 'left'; g.fillStyle = i === 2 ? '#ff5a3a' : '#c8a070'; g.fillText(l.sub, 69, y + 28); }
+      if (on) drawSkull(36 + ox, y, lit);
+      pix(l.name.toUpperCase(), 68 + ox, y + 1, on ? '#ffb43a' : '#b02214', '#2a0400', 2, false, 8);
+      if (on) { g.font = '500 9px "Geist Mono", monospace'; g.textAlign = 'left'; g.fillStyle = i === 2 ? '#ff5a3a' : '#c8a070'; g.fillText(l.sub, 69 + ox, y + 28); }
     });
     g.textAlign = 'center'; g.font = '500 9px "Geist Mono", monospace'; g.fillStyle = '#7a5a40';
     g.fillText('w s or click  ·  enter  ·  esc to leave', W / 2, H - 6);
