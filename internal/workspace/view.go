@@ -366,6 +366,7 @@ func (w *workspace) View() tea.View {
 	}
 	w.overlayBell(rows)
 	w.overlayLimboButton(rows)
+	w.overlayLimboDrop(rows)
 	w.overlayBanner(rows)
 	w.overlayHint(rows)
 	w.overlayInbox(rows)
@@ -1075,6 +1076,24 @@ func (w *workspace) tabBar(p *project) string {
 		}
 	}
 	return s.String()
+}
+
+// overlayLimboDrop lights the moon under a tab carried over it, which is let go
+// there to rest, or crosses it out in red when that tab cannot rest.
+func (w *workspace) overlayLimboDrop(rows []string) {
+	over, refused := w.dropOnLimbo()
+	if !over {
+		return
+	}
+	b, label := w.limboRect(), w.limboLabel()
+	s := ink(theme.Bright, theme.Purple).Bold(true).Render(label)
+	switch {
+	case refused != "":
+		s = paint(theme.Red).Bold(true).Render(strings.Replace(label, "☾", "✗", 1))
+	case strings.HasPrefix(label, " "): // room for the round ends
+		s = w.pill(label, theme.Bright, theme.Purple)
+	}
+	w.put(rows, b.Y, b.X, s)
 }
 
 // status is the bottom line: where the keys go and the main ones.

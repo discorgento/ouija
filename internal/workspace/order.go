@@ -78,7 +78,8 @@ func (w *workspace) moveTab(p *project, t *tab, to int) {
 
 // dragMouse moves what is held after the mouse, and reports whether msg was part
 // of that, and so for nothing else. Any message but the wheel and the mouse
-// moving with the button down lets go.
+// moving with the button down lets go. A tab let go over the moon is laid to
+// rest, if it can be.
 func (w *workspace) dragMouse(msg tea.MouseMsg) bool {
 	if w.held == nil {
 		return false
@@ -88,6 +89,10 @@ func (w *workspace) dragMouse(msg tea.MouseMsg) bool {
 	case tea.MouseWheelMsg: // the lists hold still under what is held
 		return true
 	case tea.MouseReleaseMsg:
+		if over, _ := w.dropOnLimbo(); over {
+			p := w.held.project
+			w.askRest(p, slices.Index(p.tabs, w.held.tab))
+		}
 		w.held = nil
 		return true
 	case tea.MouseMotionMsg:
@@ -101,16 +106,33 @@ func (w *workspace) dragMouse(msg tea.MouseMsg) bool {
 	return false
 }
 
-// dragTo takes what is held to where the cell at x, y asks.
+// dragTo takes what is held to where the cell at x, y asks. Over the moon it
+// stays where it is, and the bar holds still: past the last tab as it is, it
+// would scroll.
 func (w *workspace) dragTo(x, y int) {
 	p, t := w.held.project, w.held.tab
 	switch {
+	case w.limboRect().has(x, y): // to be let go there
 	case !slices.Contains(w.projects, p): // gone since it was taken
 	case t == nil:
 		w.moveProject(p, w.projectPlace(y))
 	case slices.Contains(p.tabs, t):
 		w.moveTab(p, t, w.tabPlace(p, slices.Index(p.tabs, t), x))
 	}
+}
+
+// dropOnLimbo reports whether the mouse carries a tab over the moon, to be laid
+// to rest there, and why that tab cannot rest, or "" when it can.
+func (w *workspace) dropOnLimbo() (over bool, refused string) {
+	if w.carried().tab == nil || !w.hovered(w.limboRect()) {
+		return false, ""
+	}
+	p := w.held.project
+	i := slices.Index(p.tabs, w.held.tab)
+	if i < 0 || !slices.Contains(w.projects, p) { // gone since it was taken
+		return false, ""
+	}
+	return true, w.restBlock(p, i)
 }
 
 // projectPlace is the place in the list that the row y of the sidebar stands

@@ -6,9 +6,12 @@ package workspace
 import (
 	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
 
 	tea "charm.land/bubbletea/v2"
+
+	"github.com/discorgento/ouija/internal/theme"
 )
 
 var keyO = tea.KeyPressMsg{Code: 'o', Text: "o"}
@@ -233,5 +236,78 @@ func TestForgetAsksAndDrops(t *testing.T) {
 	press(w, keyY)
 	if len(w.limbo) != 0 {
 		t.Errorf("%d resting", len(w.limbo))
+	}
+}
+
+func TestDropOnTheMoonRestsTheTab(t *testing.T) {
+	w, _, p := agentTabs(t, "claude", "codex")
+	moon := w.limboRect()
+	click(w, labelAt(t, w, 1).x+2, tabRow)
+	w.Update(tea.MouseMotionMsg{X: moon.X, Y: moon.Y, Button: tea.MouseLeft})
+	// The moon lights up under the tab.
+	if lit := ink(theme.Bright, theme.Purple).Bold(true).Render("☾ "); !strings.Contains(w.View().Content, lit) {
+		t.Errorf("the moon is not lit under the tab: %q", textIn(w, moon))
+	}
+	w.Update(tea.MouseReleaseMsg{X: moon.X, Y: moon.Y, Button: tea.MouseLeft})
+	if len(w.limbo) != 1 || len(p.tabs) != 1 || w.held != nil {
+		t.Fatalf("%d resting, %d tabs, held %v", len(w.limbo), len(p.tabs), w.held)
+	}
+	if w.note != "☾ codex rests in Limbo." {
+		t.Errorf("note %q", w.note)
+	}
+}
+
+func TestDragOverTheMoonDoesNotScroll(t *testing.T) {
+	w, _, p := agentTabs(t, slices.Repeat([]string{"claude", "codex"}, 5)...)
+	press(w, keyCtrlQ, keyRight) // round to the first, the last ones out of sight
+	if slices.ContainsFunc(w.tabLabels(p), func(l tabLabel) bool { return l.tab == len(p.tabs)-1 }) {
+		t.Fatalf("all the tabs are in sight:\n%s", text(w))
+	}
+	held, top, moon := p.tabs[1], p.top, w.limboRect()
+	click(w, labelAt(t, w, 1).x+2, tabRow)
+	for i := range 4 {
+		w.Update(tea.MouseMotionMsg{X: moon.X + i%2, Y: moon.Y, Button: tea.MouseLeft})
+		if at := slices.Index(p.tabs, held); at != 1 || p.top != top {
+			t.Fatalf("move %d: the tab went to %d, the bar from %d to %d", i, at, top, p.top)
+		}
+	}
+	w.Update(tea.MouseReleaseMsg{X: labelAt(t, w, 1).x + 2, Y: tabRow, Button: tea.MouseLeft})
+	if len(w.limbo) != 0 || w.held != nil {
+		t.Errorf("released off the moon: %d resting, held %v", len(w.limbo), w.held)
+	}
+}
+
+func TestDropOnTheMoonRefusesAndSaysWhy(t *testing.T) {
+	w, _, p := agentTabs(t, "claude", "codex")
+	press(w, keyCtrlQ, keyS) // the new terminal runs nothing
+	moon := w.limboRect()
+	click(w, labelAt(t, w, 1).x+2, tabRow)
+	w.Update(tea.MouseMotionMsg{X: moon.X, Y: moon.Y, Button: tea.MouseLeft})
+	if got := textIn(w, moon); !strings.Contains(got, "✗") {
+		t.Errorf("the moon reads %q under a tab that cannot rest", got)
+	}
+	w.Update(tea.MouseReleaseMsg{X: moon.X, Y: moon.Y, Button: tea.MouseLeft})
+	if len(w.limbo) != 0 || len(p.tabs) != 2 {
+		t.Fatalf("%d resting, %d tabs", len(w.limbo), len(p.tabs))
+	}
+	if w.note != "Only agents rest in Limbo: #2[2] runs a shell." {
+		t.Errorf("note %q", w.note)
+	}
+	if got := textIn(w, moon); got != "☾ " {
+		t.Errorf("after the release the moon reads %q", got)
+	}
+}
+
+func TestDropOnTheMoonAsksWhileBusy(t *testing.T) {
+	w, _, p := agentTabs(t, "claude", "codex")
+	p.tabs[1].current().state = stateWorking
+	moon := w.limboRect()
+	drags(w, labelAt(t, w, 1).x+2, tabRow, [2]int{moon.X, moon.Y})
+	if w.dialog == nil || w.dialog.title != "Rest tab 2 (codex)?" {
+		t.Fatalf("dropped without asking: dialog %+v, %d resting", w.dialog, len(w.limbo))
+	}
+	press(w, keyY)
+	if len(w.limbo) != 1 || len(p.tabs) != 1 {
+		t.Errorf("%d resting, %d tabs", len(w.limbo), len(p.tabs))
 	}
 }
