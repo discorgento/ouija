@@ -3,291 +3,384 @@
 
 'use client';
 
-interface Particle {
-  hx: number;
-  hy: number;
-  x: number;
-  y: number;
-  vx: number;
-  vy: number;
-  s: number;
-  k: number;
-  c: string;
-}
-
-export interface DustOptions {
-  host: HTMLElement;
-  trigger: Element;
+export interface ParticleCloudConfig {
+  maxCells: number;
   pad: number;
-  cells: number;
-  origin?: () => { x: number; y: number };
-  ok?: () => boolean;
-  size: () => { w: number; h: number } | null;
-  paint: (ctx: CanvasRenderingContext2D, w: number, h: number, done: (err?: Error) => void) => void;
+  repelRadius: number;
+  forceScale: number;
 }
 
-// the logo and the name fall to dust under the cursor: their pixels become dots that scatter, drift and settle back
-export function createDustEffect(o: DustOptions): { stale: () => void; destroy: () => void } {
-  const host = o.host;
-  const trig = o.trigger;
-  let PAD = o.pad;
-  let RR = 100;
-  let FS = 1;
-  const cv = document.createElement('canvas');
-  const ctx = cv.getContext('2d');
-  if (!ctx) {
-    return { stale: () => {}, destroy: () => {} };
-  }
-  const context = ctx;
+/**
+ * High-performance Structure-of-Arrays (SoA) particle engine backed by
+ * TypedArrays and an offscreen color-quantized circular sprite atlas.
+ * Physics are dt-normalized so 240 / 120 / 60 fps tiers behave identically.
+ */
+export class ParticleCloud {
+  count = 0;
+  private hx = new Float32Array(0);
+  private hy = new Float32Array(0);
+  private px = new Float32Array(0);
+  private py = new Float32Array(0);
+  private vx = new Float32Array(0);
+  private vy = new Float32Array(0);
+  private spin = new Int8Array(0);
+  private randK = new Float32Array(0);
+  private colorIdx = new Uint8Array(0);
 
-  cv.className = 'dust';
-  cv.setAttribute('aria-hidden', 'true');
-  host.appendChild(cv);
+  private atlas: HTMLCanvasElement | null = null;
+  private cellPx = 0;
+  private baseLogicalSize = 3;
+  private pRadius = 1.5;
 
-  let P: Particle[] = [];
-  let pRadius = 1.5;
-  let ready = false;
-  let building = false;
-  let dead = false;
-  let running = false;
-  let raf = 0;
-  let fadeT: ReturnType<typeof setTimeout> | 0 = 0;
-  let dpr = 1;
-  let cw = 0;
-  let ch = 0;
-  let mx = -999;
-  let my = -999;
-  let lx = 0;
-  let ly = 0;
-  let mvx = 0;
-  let mvy = 0;
-  let over = false;
-  let destroyed = false;
+  private pad = 0;
+  private cw = 0;
+  private ch = 0;
+  private repelRadius = 80;
+  private forceScale = 1;
 
-  function sample(src: HTMLCanvasElement, lw: number, lh: number) {
+  /**
+   * Samples non-transparent pixels from an offscreen source canvas and builds
+   * a quantized circular sprite atlas for fast GPU-accelerated blitting.
+   */
+  buildFromCanvas(
+    src: HTMLCanvasElement,
+    lw: number,
+    lh: number,
+    dpr: number,
+    config: ParticleCloudConfig,
+  ): boolean {
     const sctx = src.getContext('2d', { willReadFrequently: true });
-    if (!sctx) return;
-    const d = sctx.getImageData(0, 0, lw, lh).data;
-    const gap = Math.max(2, Math.round(lw / o.cells));
-    P = [];
-    for (let y = gap / 2; y < lh; y += gap) {
-      for (let x = gap / 2; x < lw; x += gap) {
-        const i = (Math.floor(y) * lw + Math.floor(x)) * 4;
-        if (d[i + 3] < 110) continue;
-        P.push({
-          hx: x + PAD,
-          hy: y + PAD,
-          x: x + PAD,
-          y: y + PAD,
-          vx: 0,
-          vy: 0,
-          s: Math.random() < 0.5 ? -1 : 1,
-          k: 0.6 + Math.random() * 0.8,
-          c: `rgb(${d[i]},${d[i + 1]},${d[i + 2]})`,
-        });
-      }
-    }
-    pRadius = gap * 0.62;
-  }
+    if (!sctx || lw <= 0 || lh <= 0) return false;
 
-  function build(done: (err?: Error) => void) {
-    const z = o.size();
-    if (!z) return done(new Error('not ready'));
-    const lw = z.w;
-    const lh = z.h;
-    const small = Math.min(lw, lh);
-    dpr = Math.min(window.devicePixelRatio || 1, 2);
-    PAD = Math.round(o.pad * Math.min(1, small / 140));
-    RR = Math.min(100, Math.max(24, small * 0.4));
-    FS = 0.55 + 0.45 * Math.min(1, small / 140);
-    const org = o.origin ? o.origin() : { x: 0, y: 0 };
-    cw = lw + PAD * 2;
-    ch = lh + PAD * 2;
-    cv.width = cw * dpr;
-    cv.height = ch * dpr;
-    cv.style.cssText = `display:block;left:${org.x - PAD}px;top:${org.y - PAD}px;width:${cw}px;height:${ch}px`;
-    const off = document.createElement('canvas');
-    off.width = lw;
-    off.height = lh;
-    const octx = off.getContext('2d');
-    if (!octx) return done(new Error('2d unavailable'));
-    o.paint(octx, lw, lh, (err) => {
-      if (err) return done(err);
-      try {
-        sample(off, lw, lh);
-      } catch (e) {
-        return done(e instanceof Error ? e : new Error('sample failed'));
-      }
-      done();
-    });
-  }
+    this.pad = config.pad;
+    this.cw = lw + config.pad * 2;
+    this.ch = lh + config.pad * 2;
+    this.repelRadius = config.repelRadius;
+    this.forceScale = config.forceScale;
 
-  function fade() {
-    host.classList.add('fading');
-    fadeT = setTimeout(() => {
-      fadeT = 0;
-      context.clearRect(0, 0, cw, ch);
-      host.classList.remove('dusting', 'fading');
-    }, 640);
-  }
+    const imgData = sctx.getImageData(0, 0, lw, lh).data;
+    const gap = Math.max(2, Math.round(lw / config.maxCells));
+    this.pRadius = gap * 0.62;
 
-  function frame() {
-    if (destroyed) return;
-    const R = RR;
-    const R2 = R * R;
-    let e = 0;
-    const n = P.length;
-    context.setTransform(dpr, 0, 0, dpr, 0, 0);
-    context.clearRect(0, 0, cw, ch);
-    mvx *= 0.82;
-    mvy *= 0.82;
-    for (let i = 0; i < n; i++) {
-      const p = P[i];
-      if (!(p.x === p.x && p.y === p.y && p.vx === p.vx && p.vy === p.vy)) {
-        p.x = p.hx;
-        p.y = p.hy;
-        p.vx = p.vy = 0;
-      }
-      let dx = p.x - mx;
-      let dy = p.y - my;
-      const d2 = dx * dx + dy * dy;
-      if (over && d2 < R2 && d2 > 0.01) {
-        const dd = Math.sqrt(d2);
-        const t = 1 - dd / R;
-        const f = t * Math.sqrt(t) * 12 * p.k * FS;
-        p.vx += (dx / dd) * f - (dy / dd) * f * 0.45 * p.s + mvx * t * 0.42 + (Math.random() - 0.5) * f * 2.4;
-        p.vy += (dy / dd) * f + (dx / dd) * f * 0.45 * p.s + mvy * t * 0.42 + (Math.random() - 0.5) * f * 2.4;
-      }
-      p.vx += (p.hx - p.x) * 0.02;
-      p.vy += (p.hy - p.y) * 0.02;
-      p.vx *= 0.93;
-      p.vy *= 0.93;
-      p.x += p.vx;
-      p.y += p.vy;
-      dx = p.hx - p.x;
-      dy = p.hy - p.y;
-      const disp = Math.sqrt(dx * dx + dy * dy);
-      e += Math.abs(p.vx) + Math.abs(p.vy) + disp;
-      context.globalAlpha = Math.max(0.3, 1 - disp / 220);
-      context.fillStyle = p.c;
-      context.beginPath();
-      context.arc(p.x, p.y, pRadius * (1 - Math.min(disp / 260, 0.4)), 0, 6.2832);
-      context.fill();
-    }
-    context.globalAlpha = 1;
-    if (!over && n > 0 && e / n < 0.06) {
-      running = false;
-      fade();
-      return;
-    }
-    raf = requestAnimationFrame(frame);
-  }
+    // First pass: count active particles and collect quantized palette
+    const tempIndices: number[] = [];
+    const paletteMap = new Map<number, number>();
+    const paletteRgb: number[] = [];
 
-  function start() {
-    if (destroyed || dead || (o.ok && !o.ok())) return;
-    if (fadeT) {
-      clearTimeout(fadeT);
-      fadeT = 0;
-      host.classList.remove('fading');
-    }
-    if (!ready) {
-      if (building) return;
-      building = true;
-      build((err) => {
-        building = false;
-        if (destroyed) return;
-        if (err) {
-          if (err.message !== 'not ready') dead = true;
-          return;
+    const quantizeShift = 3; // 5-bit per channel (32 levels), falls back to 4-bit with nearest-match cap
+    const findNearestColor = (r: number, g: number, b: number): number => {
+      let bestIdx = 0;
+      let bestDist = Infinity;
+      const count = paletteRgb.length / 3;
+      for (let i = 0; i < count; i++) {
+        const dr = paletteRgb[i * 3] - r;
+        const dg = paletteRgb[i * 3 + 1] - g;
+        const db = paletteRgb[i * 3 + 2] - b;
+        const dist = dr * dr + dg * dg + db * db;
+        if (dist < bestDist) {
+          bestDist = dist;
+          bestIdx = i;
         }
-        ready = true;
-        if (over) start();
-      });
+      }
+      return bestIdx;
+    };
+
+    const collect = (shift: number, mapExcess: boolean): boolean => {
+      tempIndices.length = 0;
+      paletteMap.clear();
+      paletteRgb.length = 0;
+
+      for (let y = gap * 0.5; y < lh; y += gap) {
+        const iy = Math.floor(y);
+        for (let x = gap * 0.5; x < lw; x += gap) {
+          const ix = Math.floor(x);
+          const off = (iy * lw + ix) * 4;
+          if (imgData[off + 3] < 110) continue;
+
+          const r = imgData[off];
+          const g = imgData[off + 1];
+          const b = imgData[off + 2];
+          const qr = r >> shift;
+          const qg = g >> shift;
+          const qb = b >> shift;
+          const key = (qr << 16) | (qg << 8) | qb;
+
+          let cIdx = paletteMap.get(key);
+          if (cIdx === undefined) {
+            if (paletteRgb.length >= 64 * 3) {
+              if (!mapExcess) return false;
+              cIdx = findNearestColor(r, g, b);
+            } else {
+              cIdx = paletteRgb.length / 3;
+              paletteMap.set(key, cIdx);
+              paletteRgb.push(r, g, b);
+            }
+          }
+
+          tempIndices.push(x + this.pad, y + this.pad, cIdx);
+        }
+      }
+      return true;
+    };
+
+    if (!collect(quantizeShift, false)) {
+      collect(4, true);
+    }
+
+    const n = tempIndices.length / 3;
+    this.count = n;
+    if (n === 0) {
+      this.atlas = null;
+      return true;
+    }
+
+    if (this.hx.length < n) {
+      this.hx = new Float32Array(n);
+      this.hy = new Float32Array(n);
+      this.px = new Float32Array(n);
+      this.py = new Float32Array(n);
+      this.vx = new Float32Array(n);
+      this.vy = new Float32Array(n);
+      this.spin = new Int8Array(n);
+      this.randK = new Float32Array(n);
+      this.colorIdx = new Uint8Array(n);
+    }
+
+    for (let i = 0; i < n; i++) {
+      const base = i * 3;
+      const x = tempIndices[base];
+      const y = tempIndices[base + 1];
+      this.hx[i] = x;
+      this.hy[i] = y;
+      this.px[i] = x;
+      this.py[i] = y;
+      this.vx[i] = 0;
+      this.vy[i] = 0;
+      this.spin[i] = Math.random() < 0.5 ? -1 : 1;
+      this.randK[i] = 0.6 + Math.random() * 0.8;
+      this.colorIdx[i] = tempIndices[base + 2];
+    }
+
+    this.buildAtlas(paletteRgb, dpr);
+    return true;
+  }
+
+  private buildAtlas(paletteRgb: number[], dpr: number): void {
+    const colorCount = paletteRgb.length / 3;
+    if (colorCount === 0) {
+      this.atlas = null;
       return;
     }
-    if (running) return;
-    running = true;
-    host.classList.add('dusting');
-    raf = requestAnimationFrame(frame);
-  }
 
-  function at(e: PointerEvent) {
-    const r = cv.getBoundingClientRect();
-    if (!ready || !r.width || !r.height) return;
-    const fresh = mx < -900;
-    mx = (e.clientX - r.left) * (cw / r.width);
-    my = (e.clientY - r.top) * (ch / r.height);
-    if (fresh) {
-      lx = mx;
-      ly = my;
-      mvx = mvy = 0;
+    const radiusPx = this.pRadius * dpr;
+    const cellPx = Math.max(8, Math.ceil(radiusPx * 2) + 4);
+    this.cellPx = cellPx;
+    this.baseLogicalSize = cellPx / dpr;
+
+    const atlas = this.atlas ?? document.createElement('canvas');
+    atlas.width = cellPx * colorCount;
+    atlas.height = cellPx;
+    const actx = atlas.getContext('2d');
+    if (!actx) return;
+
+    actx.clearRect(0, 0, atlas.width, atlas.height);
+    const half = cellPx * 0.5;
+
+    for (let i = 0; i < colorCount; i++) {
+      const r = paletteRgb[i * 3];
+      const g = paletteRgb[i * 3 + 1];
+      const b = paletteRgb[i * 3 + 2];
+      const cx = i * cellPx + half;
+      actx.fillStyle = `rgb(${r},${g},${b})`;
+      actx.beginPath();
+      actx.arc(cx, half, radiusPx, 0, 6.2831853);
+      actx.fill();
     }
-    mvx = mvx * 0.5 + (mx - lx) * 0.5;
-    mvy = mvy * 0.5 + (my - ly) * 0.5;
-    lx = mx;
-    ly = my;
-    if (!isFinite(mvx) || !isFinite(mvy)) mvx = mvy = 0;
+
+    this.atlas = atlas;
   }
 
-  const onEnter = (e: Event) => {
-    over = true;
-    lx = mx;
-    ly = my;
-    at(e as PointerEvent);
-    mvx = mvy = 0;
-    start();
-  };
-  const onMove = (e: Event) => {
-    over = true;
-    at(e as PointerEvent);
-    start();
-  };
-  const onLeave = () => {
-    over = false;
-    mx = my = -999;
-  };
-  const onDown = (e: Event) => {
-    const pe = e as PointerEvent;
-    at(pe);
-    start();
-    if (!ready) return;
-    P.forEach((p) => {
-      const dx = p.x - mx;
-      const dy = p.y - my;
+  /**
+   * Aligns particle starting positions to an active visual offset/rotation so
+   * transitioning from a floating/tilted sprite into dust has zero snap.
+   */
+  seedOffset(cx: number, cy: number, tx: number, ty: number, rotRad: number): void {
+    const n = this.count;
+    const cos = Math.cos(rotRad);
+    const sin = Math.sin(rotRad);
+    for (let i = 0; i < n; i++) {
+      const rx = this.hx[i] - cx;
+      const ry = this.hy[i] - cy;
+      this.px[i] = cx + tx + rx * cos - ry * sin;
+      this.py[i] = cy + ty + rx * sin + ry * cos;
+      this.vx[i] = 0;
+      this.vy[i] = 0;
+    }
+  }
+
+  resetToHome(): void {
+    const n = this.count;
+    for (let i = 0; i < n; i++) {
+      this.px[i] = this.hx[i];
+      this.py[i] = this.hy[i];
+      this.vx[i] = 0;
+      this.vy[i] = 0;
+    }
+  }
+
+  burst(mx: number, my: number): void {
+    const n = this.count;
+    const R = this.repelRadius;
+    const FS = this.forceScale;
+    for (let i = 0; i < n; i++) {
+      const dx = this.px[i] - mx;
+      const dy = this.py[i] - my;
       const dd = Math.sqrt(dx * dx + dy * dy) || 1;
-      if (dd < RR) {
-        const f = (1 - dd / RR) * 24 * p.k * FS;
-        p.vx += (dx / dd) * f;
-        p.vy += (dy / dd) * f;
+      if (dd < R) {
+        const f = (1 - dd / R) * 18 * this.randK[i] * FS;
+        this.vx[i] += (dx / dd) * f;
+        this.vy[i] += (dy / dd) * f;
       }
-    });
-    if (pe.pointerType !== 'mouse') {
-      setTimeout(() => {
-        over = false;
-        mx = my = -999;
-      }, 80);
     }
-  };
+  }
 
-  trig.addEventListener('pointerenter', onEnter);
-  trig.addEventListener('pointermove', onMove);
-  trig.addEventListener('pointerleave', onLeave);
-  trig.addEventListener('pointerdown', onDown);
+  /**
+   * Advances particle physics by dtSec. Returns average kinetic energy/displacement
+   * so callers know when particles have settled back to rest.
+   */
+  step(
+    dtSec: number,
+    over: boolean,
+    mx: number,
+    my: number,
+    mvx: number,
+    mvy: number,
+  ): number {
+    const n = this.count;
+    if (n === 0) return 0;
 
-  return {
-    stale: () => {
-      if (!running && !fadeT) ready = false;
-    },
-    destroy: () => {
-      destroyed = true;
-      cancelAnimationFrame(raf);
-      if (fadeT) clearTimeout(fadeT);
-      host.classList.remove('dusting', 'fading');
-      trig.removeEventListener('pointerenter', onEnter);
-      trig.removeEventListener('pointermove', onMove);
-      trig.removeEventListener('pointerleave', onLeave);
-      trig.removeEventListener('pointerdown', onDown);
-      cv.remove();
-    },
-  };
+    const dt60 = dtSec * 60;
+    const damp = Math.pow(0.93, dt60);
+    const spring = 0.02 * dt60;
+    const noiseScale = Math.sqrt(dt60);
+    const R = this.repelRadius;
+    const R2 = R * R;
+    const FS = this.forceScale;
+    const cw = this.cw;
+    const ch = this.ch;
+    const wallMargin = Math.min(34, this.pad * 0.55);
+
+    let energySum = 0;
+
+    for (let i = 0; i < n; i++) {
+      let x = this.px[i];
+      let y = this.py[i];
+      let vx = this.vx[i];
+      let vy = this.vy[i];
+      const hx = this.hx[i];
+      const hy = this.hy[i];
+
+      if (!(x === x && y === y && vx === vx && vy === vy)) {
+        x = hx;
+        y = hy;
+        vx = 0;
+        vy = 0;
+      }
+
+      if (over) {
+        const dx = x - mx;
+        const dy = y - my;
+        const d2 = dx * dx + dy * dy;
+        if (d2 < R2 && d2 > 0.01) {
+          const dd = Math.sqrt(d2);
+          const t = 1 - dd / R;
+          const f = t * Math.sqrt(t) * 9.5 * this.randK[i] * FS;
+          const s = this.spin[i];
+          const nx = dx / dd;
+          const ny = dy / dd;
+          vx +=
+            (nx * f - ny * f * 0.45 * s + mvx * t * 0.36) * dt60 +
+            (Math.random() - 0.5) * f * 1.9 * noiseScale;
+          vy +=
+            (ny * f + nx * f * 0.45 * s + mvy * t * 0.36) * dt60 +
+            (Math.random() - 0.5) * f * 1.9 * noiseScale;
+        }
+      }
+
+      vx += (hx - x) * spring;
+      vy += (hy - y) * spring;
+
+      // Soft cushion near canvas edges so particles never slam into a hard box
+      if (wallMargin > 0) {
+        if (x < wallMargin) vx += (wallMargin - x) * 0.045 * dt60;
+        else if (x > cw - wallMargin) vx -= (x - (cw - wallMargin)) * 0.045 * dt60;
+        if (y < wallMargin) vy += (wallMargin - y) * 0.045 * dt60;
+        else if (y > ch - wallMargin) vy -= (y - (ch - wallMargin)) * 0.045 * dt60;
+      }
+
+      vx *= damp;
+      vy *= damp;
+      x += vx * dt60;
+      y += vy * dt60;
+
+      this.px[i] = x;
+      this.py[i] = y;
+      this.vx[i] = vx;
+      this.vy[i] = vy;
+
+      const dispX = hx - x;
+      const dispY = hy - y;
+      energySum += Math.abs(vx) + Math.abs(vy) + Math.sqrt(dispX * dispX + dispY * dispY);
+    }
+
+    return energySum / n;
+  }
+
+  /**
+   * Renders particles using pre-rasterized circular sprites from the offscreen atlas.
+   */
+  render(ctx: CanvasRenderingContext2D, opacity = 1): void {
+    const n = this.count;
+    const atlas = this.atlas;
+    if (n === 0 || !atlas || opacity <= 0.01) return;
+
+    const cellPx = this.cellPx;
+    const baseSize = this.baseLogicalSize;
+    const cw = this.cw;
+    const ch = this.ch;
+    const edgeFade = Math.min(34, this.pad * 0.55);
+    let lastAlpha = -1;
+
+    for (let i = 0; i < n; i++) {
+      const x = this.px[i];
+      const y = this.py[i];
+      const edgeDist = Math.min(x, cw - x, y, ch - y);
+      if (edgeDist <= 0.5) continue;
+
+      const dx = this.hx[i] - x;
+      const dy = this.hy[i] - y;
+      const disp = Math.sqrt(dx * dx + dy * dy);
+
+      let rawAlpha = Math.max(0.3, 1 - disp / 220) * opacity;
+      if (edgeFade > 0 && edgeDist < edgeFade) {
+        const ef = edgeDist / edgeFade;
+        rawAlpha *= ef * ef;
+      }
+      const qAlpha = Math.round(rawAlpha * 20) * 0.05;
+      if (qAlpha <= 0) continue;
+      if (qAlpha !== lastAlpha) {
+        ctx.globalAlpha = qAlpha;
+        lastAlpha = qAlpha;
+      }
+
+      const scale = 1 - Math.min(disp / 260, 0.4);
+      const drawSize = baseSize * scale;
+      const half = drawSize * 0.5;
+      const sx = this.colorIdx[i] * cellPx;
+
+      ctx.drawImage(atlas, sx, 0, cellPx, cellPx, x - half, y - half, drawSize, drawSize);
+    }
+
+    ctx.globalAlpha = 1;
+  }
 }
