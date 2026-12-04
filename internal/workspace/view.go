@@ -164,6 +164,11 @@ func (d *dialog) button() string {
 // has reports whether the cell at x, y is inside r.
 func (r Rect) has(x, y int) bool { return x >= r.X && x < r.X+r.W && y >= r.Y && y < r.Y+r.H }
 
+// overlaps reports whether r and o share a cell.
+func (r Rect) overlaps(o Rect) bool {
+	return r.X < o.X+o.W && o.X < r.X+r.W && r.Y < o.Y+o.H && o.Y < r.Y+r.H
+}
+
 // size is r's size, never smaller than 1×1.
 func (r Rect) size() (w, h int) { return max(r.W, 1), max(r.H, 1) }
 
@@ -361,6 +366,7 @@ func (w *workspace) View() tea.View {
 	}
 	w.overlayBell(rows)
 	w.overlayBanner(rows)
+	w.overlayHint(rows)
 	w.overlayInbox(rows)
 	switch {
 	case w.help:
