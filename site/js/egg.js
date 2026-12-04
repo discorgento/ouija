@@ -136,50 +136,59 @@ var SPLAT = sprite(function (x, y0) {
   return null;
 });
 
-// the status bar face: a strong, angry, bearded guy. Five moods, drawn once.
-function sq(x, y, cx, cy, rx, ry, p) { return Math.pow(Math.abs(x - cx) / rx, p) + Math.pow(Math.abs(y - cy) / ry, p); } // squarer than an ellipse: a heavy jaw
+// the status bar face: a square-jawed blond in aviators, angry. Five moods and three glances, drawn once.
+var NAVY = [26, 24, 92], SK_L = [255, 200, 168], SK_D = [192, 138, 132], HAIR = [252, 208, 140], HAIR_D = [204, 160, 100], TEETH = [250, 250, 246];
 function facePix(x, y, mood, look) {
-  var ux = x - 11.5, uax = Math.abs(ux), cx = ux - look * 1.1, ax = Math.abs(cx), dead = mood === 'dead', hurt = mood === 'hurt' || mood === 'bad' || mood === 'shout';
-  var inFace = sq(x, y, 11.5, 11.8, 9.4, 10.6, 4) < 1 && (y < 13 || uax < 9.4 - (y - 13) * 0.62), big = sq(x, y, 11.5, 11.6, 9.9, 11.4, 3.4) < 1, n = noise(x * 2, y * 2);
-  // hair: short and dark
-  if (big && (y < 3 + (uax > 7 ? 1.6 : 0) + n * 1.1)) return n > 0.82 ? [92, 60, 36] : [44, 28, 16];
-  var chin = y >= 15 && y < 24 && ax < 7.8 - (y - 15) * 0.74; // a big beard on the chin only, tapering into a V
-  if (!inFace && !chin) return null;
-  var beardZone = chin;
-  var skin = uax > 5.2 && ux > 0 ? [168, 112, 62] : [217, 160, 102];
-  // blood
-  // blood stays on the forehead and the cheeks, never across the eyes
-  if (hurt && x === 15 && y >= 4 && y < 7) return [190, 24, 32];
-  if ((mood === 'bad' || dead) && ((x === 16 && y >= 4 && y < 6) || (x === 15 && y === 7) || ((x === 17 || x === 18) && y >= 12 && y < 14) || (x === 5 && y >= 12 && y < 15))) return [190, 24, 32];
-  // brows: thick, slanting down toward the nose
-  if (ax > 1.4 && ax < 7.4 && Math.abs(y - (8.2 - (ax - 1.8) * 0.45)) < 1.0 && !(mood === 'bad' && cx > 0 && y > 7)) return [30, 18, 10];
-  // eyes
-  if (y >= 9 && y < 11.2 && ax > 2.2 && ax < 6.4) {
-    if (dead) return (Math.round(ax) + (y | 0)) % 2 ? [30, 18, 10] : skin;
-    if (mood === 'bad' && cx > 0) return [30, 18, 10];                       // one eye swollen shut
-    if (y >= 10) return [90, 52, 30];
-    return Math.abs(cx - (cx < 0 ? -3.6 : 3.6) - look * 1.2) < 0.8 ? [32, 52, 96] : [240, 232, 212];
+  var ux = x - 11.5, uax = Math.abs(ux), cx = ux - look * 1.2, ax = Math.abs(cx), dead = mood === 'dead', hurt = mood === 'hurt' || mood === 'bad' || mood === 'shout';
+  // the head: nearly the full width, flat top, the jaw tapers into a flat chin
+  var jaw = y >= 19 ? (y - 19) * 1.25 : 0, inFace = x >= 1 + jaw && x <= 22 - jaw && y >= 1 && y <= 22 && !(y < 2 && uax > 7.6);
+  var shade = ux < -1.7;
+  // wraparound shades: one solid navy band edge to edge, a V under each lens, the nose pokes through the bridge
+  var lensBottom = 15.3 - Math.abs(ax - 5.6) * 0.4, inShades = y >= 11 && y < lensBottom && !(ax < 1.3 && y >= 12.6);
+  if (inShades) {
+    if (mood === 'bad' && ux > 0 && ((x + y) % 4 === 0)) return [150, 160, 215];       // one lens cracked
+    if (dead && ((x - y) % 5 === 0)) return [150, 160, 215];
+    if (y === 12 && ax > 4.6 && ax < 6.6) return [74, 78, 150];                        // a faint glint
+    return NAVY;
   }
-  // nose
-  if (ax < 1.5 && y >= 10 && y < 14.5) return cx < 0 ? [240, 196, 144] : (y > 13 ? [110, 62, 34] : [168, 112, 62]);
-  // mouth, hidden in the beard
-  if (ax < 4.2 && y >= 15.6 && y < 20) {
-    if (mood === 'shout' || dead) { if (y < 16.8) return [240, 232, 212]; if (y > 18.6 && ax < 2) return [200, 60, 80]; return [26, 10, 12]; }
-    if (mood === 'bad') return y < 17.4 && ((x & 1) === 0) ? [240, 232, 212] : [26, 10, 12];  // gritted teeth
-    if (y < 17) return [26, 10, 12];
+  if (!inFace) return null;
+  // blond quiff: wide and flat, long sides down to the shades, a point dipping into the middle of the forehead
+  var cut = 4.2 + (ax < 2.6 ? (2.6 - ax) * 0.8 : 0);
+  if (y < cut || (uax > 9 && y < 11)) {
+    if (y === 3 && uax > 2 && uax < 8) return [255, 238, 196];                         // the shine
+      return shade ? HAIR_D : HAIR;
   }
-  if (beardZone) {
-    return n > 0.78 ? [110, 72, 42] : n > 0.35 ? [74, 46, 26] : [52, 32, 18];
+  var skin = shade ? SK_D : SK_L;
+  // blood stays on the forehead and the cheeks, never across the glasses
+  if (hurt && x === 15 && y >= 5 && y < 8) return [190, 24, 32];
+  if ((mood === 'bad' || dead) && ((x === 16 && y >= 5 && y < 7) || (x === 4 && y >= 16 && y < 19) || (x === 19 && y >= 16 && y < 18))) return [190, 24, 32];
+  // angry brows: thick navy wedges sitting right on the shades, the inner end lower
+  if (ax > 0.8 && ax < 8.4 && y < 11 && y >= 8.4 + (8 - Math.min(ax, 8)) * 0.22) return NAVY;
+  // nose: a light block under the bridge, two small nostrils
+  if (ax < 1.6 && y >= 12 && y < 18) return y >= 16.4 && ax > 0.6 ? [196, 140, 130] : (shade ? [232, 176, 160] : [255, 218, 196]);
+  // mouth: the huge gritted grin, shouting when hurt
+  var my = y - 18;
+  if (my >= 0 && my < 4 && uax < 7.6) {
+    var edge = my < 1 || my >= 3 || uax > 6.6 || (my === 1 && uax > 5.6);
+    if (mood === 'shout' || dead) return edge ? NAVY : (my === 1 ? TEETH : (uax < 2.4 ? [200, 60, 80] : [60, 16, 30]));
+    if (mood === 'bad') return edge ? NAVY : ((x & 1) ? TEETH : [214, 100, 100]);
+    return edge ? NAVY : (my === 2 && (x + 2) % 4 === 0 ? [200, 210, 204] : (my === 1 && (x % 5) === 1 ? [200, 210, 204] : TEETH));
   }
-  return y < 6 ? [236, 184, 130] : skin;
+  if (uax < 3 && y >= 22) return [170, 118, 110];                                      // under the lip
+  return skin;
 }
 var FACE = (function () {
   var out = {};
   ['ok', 'shout', 'hurt', 'bad', 'dead'].forEach(function (m) {
     [-1, 0, 1].forEach(function (l) {
-      var cv = document.createElement('canvas'), c = cv.getContext('2d'), x, y;
+      var cv = document.createElement('canvas'), c = cv.getContext('2d'), a = [], x, y;
       cv.width = 24; cv.height = 24;
-      for (y = 0; y < 24; y++) for (x = 0; x < 24; x++) { var p = facePix(x, y, m, l); if (p) { c.fillStyle = 'rgb(' + (p[0] | 0) + ',' + (p[1] | 0) + ',' + (p[2] | 0) + ')'; c.fillRect(x, y, 1, 1); } }
+      for (y = 0; y < 24; y++) for (x = 0; x < 24; x++) a[y * 24 + x] = facePix(x, y, m, l);
+      for (y = 0; y < 24; y++) for (x = 0; x < 24; x++) {
+        var p = a[y * 24 + x];
+        if (!p && ((x > 0 && a[y * 24 + x - 1]) || (x < 23 && a[y * 24 + x + 1]) || (y > 0 && a[(y - 1) * 24 + x]) || (y < 23 && a[(y + 1) * 24 + x]))) p = NAVY; // a navy outline all around
+        if (p) { c.fillStyle = 'rgb(' + p[0] + ',' + p[1] + ',' + p[2] + ')'; c.fillRect(x, y, 1, 1); }
+      }
       out[m + l] = cv;
     });
   });
