@@ -28,7 +28,8 @@ type savedState struct {
 	Version   int            `json:"version"`
 	Collapsed bool           `json:"collapsed,omitempty"`
 	Muted     bool           `json:"muted,omitempty"`
-	Selected  int            `json:"selected,omitempty"` // as the cursor
+	RestAfter string         `json:"restAfter,omitempty"` // as restLabel says it; absent is 2h
+	Selected  int            `json:"selected,omitempty"`  // as the cursor
 	Projects  []savedProject `json:"projects"`
 	Limbo     []savedRest    `json:"limbo,omitempty"`
 }
@@ -169,6 +170,9 @@ func restoredTab(st savedTab) (t *tab, first *terminal) {
 func (w *workspace) snapshot() savedState {
 	s := savedState{Version: stateVersion, Collapsed: w.collapsed, Muted: w.muted, Selected: w.cursor,
 		Projects: []savedProject{}}
+	if w.restAfter != restDefault {
+		s.RestAfter = restLabel(w.restAfter)
+	}
 	for _, p := range w.projects {
 		saved := savedProject{Name: p.title, Pinned: p.pinned, Active: p.active}
 		for _, t := range p.tabs {
@@ -229,7 +233,7 @@ func (w *workspace) restore() {
 		}
 		return
 	}
-	w.saved, w.collapsed, w.muted = data, s.Collapsed, s.Muted
+	w.saved, w.collapsed, w.muted, w.restAfter = data, s.Collapsed, s.Muted, restStep(s.RestAfter)
 	places := make([]*project, len(s.Projects)) // by their place in the file, as Limbo points to them
 	for k, saved := range s.Projects {
 		p := &project{title: cleanTitle(saved.Name), pinned: saved.Pinned}

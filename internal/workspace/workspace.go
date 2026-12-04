@@ -76,6 +76,8 @@ type tab struct {
 	zoom  bool   // the focused terminal takes the whole tab
 	// pinned tabs come first and stay among themselves; closing one asks to unpin it.
 	pinned bool
+	seen   time.Time // when it was last in sight; zero until the clock starts
+	kept   bool      // the user chose to keep it out of Limbo, until the next visit
 }
 
 func (t *tab) current() *terminal { return t.terms[t.focus] }
@@ -199,6 +201,9 @@ type workspace struct {
 	foundAt   time.Time       // when it last looked
 	closed    []closedTab     // the tabs closed last, the latest at the end
 	limbo     []resting       // the tabs at rest, the oldest first
+	// restAfter is how long a tab stays out of sight, idle, before ouija asks to
+	// rest it; 0 is off.
+	restAfter time.Duration
 	home      string
 	claude    string // where Claude Code keeps its records
 	start     startFunc
@@ -260,7 +265,7 @@ func newWorkspace(shell []string, dir string, start startFunc) *workspace {
 	home, _ := os.UserHomeDir()
 	return &workspace{shell: shell, dir: dir, home: home, claude: claudeDir(), start: start,
 		changed: make(chan struct{}, 1), branches: map[string]branch{}, installed: installedAgents(),
-		find: installedAgents, foundAt: time.Now()}
+		find: installedAgents, foundAt: time.Now(), restAfter: restDefault}
 }
 
 // lookEvery is how long the agents found stand before the PATH is looked at
@@ -866,6 +871,7 @@ func (w *workspace) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case statusMsg:
 		news, from := w.readNews(msg.at)
 		w.dropStaleNotes()
+		w.markSeen(msg.at)
 		sound := w.announce(news, from, msg.at)
 		w.spin++
 		w.typeQueued(msg.at)
