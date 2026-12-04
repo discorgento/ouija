@@ -392,7 +392,7 @@ footer a { color: var(--muted); }
 
 /* boot: the first seconds, in a terminal */
 #boot { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; background: #0b0814; color: #ece7f8; font: 15px/1.7 var(--mono); cursor: pointer;
-  transition: clip-path .9s cubic-bezier(.7, 0, .2, 1), opacity .3s .7s; clip-path: circle(150% at 50% 50%); }
+  transition: clip-path .55s cubic-bezier(.7, 0, .2, 1), opacity .2s .35s; clip-path: circle(150% at 50% 50%); }
 #boot.out { clip-path: circle(0% at 50% 38%); opacity: 0; pointer-events: none; }
 #boot .in { width: min(520px, 88vw); }
 #boot img { width: 64px; height: auto; margin: 0 0 22px; filter: drop-shadow(0 0 24px rgba(139, 92, 246, .8)); animation: bootpulse 1.4s ease-in-out infinite; }
@@ -1441,10 +1441,10 @@ footer a { color: var(--muted); }
       if (over) return; over = true; tm.forEach(clearTimeout);
       lines.forEach(function (l) { l.classList.add('on'); });
       b.classList.add('out'); document.documentElement.style.overflow = '';
-      setTimeout(function () { b.remove(); }, 1300); setTimeout(resolve, 350);
+      setTimeout(function () { b.remove(); }, 800); setTimeout(resolve, 200);
     }
-    lines.forEach(function (l, i) { tm.push(setTimeout(function () { l.classList.add('on'); }, 250 + i * 330)); });
-    tm.push(setTimeout(end, 250 + lines.length * 330 + 700));
+    lines.forEach(function (l, i) { tm.push(setTimeout(function () { l.classList.add('on'); }, 100 + i * 120)); });
+    tm.push(setTimeout(end, 100 + lines.length * 120 + 300));
     b.addEventListener('click', end); addEventListener('keydown', end, { once: true });
   });
 
