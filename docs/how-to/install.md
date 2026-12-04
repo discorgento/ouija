@@ -58,6 +58,11 @@ after the version:
 
 (`v0.1.0` used `ouija-<os>-<arch>.tar.gz`.)
 
+Each archive holds `ouija` and `ouija-mcp` (`.exe` on Windows), plus the
+`LICENSE`, `THIRD_PARTY_NOTICES.md` and `THIRD_PARTY_LICENSES.txt` files. The
+last one reproduces the full license text of every Go module linked into the
+binaries, as their licenses ask when the binaries are redistributed.
+
 ouija is a terminal program, with no installer window or app icon. Once
 `ouija` is on your `PATH`, it is installed, and you run it from a terminal.
 
@@ -115,7 +120,7 @@ To install by hand, check and extract the archive:
 
 ```sh
 sha256sum -c SHA256SUMS --ignore-missing      # macOS: shasum -a 256 -c --ignore-missing
-tar -xzf ouija_0.2.0_linux_amd64.tar.gz       # ouija + ouija-mcp inside
+tar -xzf ouija_0.2.0_linux_amd64.tar.gz       # ouija + ouija-mcp + license files inside
 ```
 
 Put both binaries on your `PATH` (see the last step below).
