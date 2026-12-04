@@ -1,0 +1,120 @@
+/* Copyright (c) 2026 discorgento (https://discorgento.com/) */
+/* SPDX-License-Identifier: MIT */
+
+.wrap {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 0 24px;
+}
+
+.ic {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex: none;
+}
+
+.skip-link {
+  position: absolute;
+  left: 12px;
+  top: -60px;
+  z-index: 200;
+  padding: 10px 16px;
+  border-radius: 8px;
+  background: var(--btn);
+  color: #fff;
+  font: 600 14px var(--sans);
+  text-decoration: none;
+  transition: top 0.15s;
+}
+
+.skip-link:focus {
+  top: 12px;
+}
+
+.progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  z-index: 30;
+  background: linear-gradient(90deg, #7c3aed, #e9c46a);
+  transform-origin: 0 50%;
+  transform: scaleX(0);
+  pointer-events: none;
+}
+
+section {
+  padding: 112px 0 0;
+}
+
+.eyebrow {
+  font: 500 13px var(--mono);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin: 0 0 14px;
+}
+
+h2 {
+  font-size: clamp(28px, 3.8vw, 42px);
+  line-height: 1.12;
+  letter-spacing: -0.025em;
+  font-weight: 650;
+  margin: 0 0 14px;
+  max-width: 18ch;
+}
+
+.sub {
+  color: var(--muted);
+  max-width: 560px;
+  margin: 0;
+}
+
+p code,
+li code,
+td code {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  padding: 1px 5px;
+  color: var(--text);
+}
+
+.head-c {
+  text-align: center;
+}
+
+.head-c h2,
+.head-c .sub {
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.dim {
+  color: var(--t-dim);
+}
+
+.dot {
+  color: #cfc9e0;
+  font-size: 10px;
+}
+
+.flag {
+  color: #6b6a9a;
+}
+
+.c-claude { color: var(--t-claude); }
+.c-open { color: var(--t-open); }
+.c-dim { color: var(--t-dim); }
+.c-ok { color: var(--t-ok); }
+.c-warn { color: var(--t-warn); }
+.c-lav { color: var(--t-lav); }
+.c-err { color: var(--t-err); }
+.b { font-weight: 700; }
+.wd { display: inline-block; width: 1.1em; text-align: center; }

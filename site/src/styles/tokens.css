@@ -1,0 +1,20 @@
+/* Copyright (c) 2026 discorgento (https://discorgento.com/) */
+/* SPDX-License-Identifier: MIT */
+
+:root {
+  --bg: #0b0b0e;
+  --surface: #121217;
+  --line: #24242c;
+  --text: #ececf1;
+  --muted: #9b9bab;
+  --accent: #a78bfa;
+  --btn: #7c3aed;
+  --ok: #6ee7b7;
+  --sans: var(--font-inter), "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --mono: var(--font-jetbrains-mono), "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --geist: var(--font-geist-mono), "Geist Mono", var(--mono);
+  --wm1: #c39bff;
+  --wm2: #8b5cf6;
+  --wm3: #6d28d9;
+  color-scheme: dark;
+}
