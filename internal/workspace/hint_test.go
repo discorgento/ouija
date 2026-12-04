@@ -91,6 +91,10 @@ func TestHintHidesUnderWhatIsOnTop(t *testing.T) {
 		"a dialog": func(w *workspace, _ *project) { press(w, keyR) },
 		"help":     func(w *workspace, _ *project) { w.help = true },
 		"inbox":    func(w *workspace, _ *project) { w.inboxOpen = true },
+		"selecting": func(w *workspace, p *project) {
+			w.selecting = &selection{term: p.current().current(), moved: true}
+		},
+		"a program's drag": func(w *workspace, p *project) { w.passing = &passing{p.current().current(), Rect{}} },
 	} {
 		t.Run(name, func(t *testing.T) {
 			w, p, reopen := withClosed(t)
@@ -154,11 +158,13 @@ func TestNoBellHintOnATinyBar(t *testing.T) {
 	if bar.W >= 40 {
 		t.Fatalf("the bar is %d wide", bar.W)
 	}
-	hover(w, bar.X+bar.W-1, bar.Y)
-	if text, _ := w.hint(); text != "" {
-		t.Errorf("hint %q", text)
+	for x := bar.X; x < bar.X+bar.W; x++ {
+		hover(w, x, bar.Y)
+		if text, _ := w.hint(); strings.HasPrefix(text, "Notifications") {
+			t.Errorf("column %d: hint %q", x, text)
+		}
+		w.View()
 	}
-	w.View()
 }
 
 // barCell is the cell of the tab bar that is offset cells into the label of
@@ -251,5 +257,39 @@ func TestHintFollowsTheCollapsedSidebar(t *testing.T) {
 	hover(w, x, y)
 	if at := column(hintRow(w), "New tab"); at != x {
 		t.Errorf("hint at column %d, button at %d", at, x)
+	}
+}
+
+func TestHintStaysOnTheBarSide(t *testing.T) {
+	for width := 45; width <= 64; width++ {
+		w, _, _ := withClosed(t)
+		w.Update(tea.WindowSizeMsg{Width: width, Height: 31})
+		bar := w.layout().tabs
+		for x := bar.X; x < bar.X+bar.W; x++ {
+			hover(w, x, bar.Y)
+			said, at := w.hint()
+			if said == "" {
+				continue
+			}
+			if at.X < bar.X || at.X+at.W > w.width {
+				t.Errorf("width %d, column %d: hint %q at %d..%d, bar from %d", width, x, said, at.X, at.X+at.W, bar.X)
+			}
+			row := hintRow(w)
+			if !strings.Contains(row, "├") {
+				t.Errorf("width %d, column %d: the sidebar's divider is covered: %q", width, x, row)
+			}
+		}
+	}
+}
+
+func TestNoHintWithNoRoomUnderTheBar(t *testing.T) {
+	for _, height := range []int{3, 4} {
+		w, _, reopen := withClosed(t)
+		w.Update(tea.WindowSizeMsg{Width: 100, Height: height})
+		l := reopen()
+		hover(w, l.x+1, w.layout().tabs.Y)
+		if text, _ := w.hint(); text != "" {
+			t.Errorf("height %d: hint %q", height, text)
+		}
 	}
 }

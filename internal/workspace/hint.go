@@ -26,12 +26,15 @@ import (
 // nothing to say.
 func (w *workspace) hint() (text string, at Rect) {
 	p := w.selected()
-	if w.mouseAt.W == 0 || p == nil || w.held != nil || w.dialog != nil || w.help || w.inboxOpen {
+	busy := w.held != nil || w.selecting != nil || w.passing != nil || w.dialog != nil || w.help || w.inboxOpen
+	if w.mouseAt.W == 0 || p == nil || busy {
 		return "", Rect{}
 	}
-	bar := w.layout().tabs
+	a := w.layout()
+	bar := a.tabs
 	x, y := w.mouseAt.X, w.mouseAt.Y
-	if y != bar.Y {
+	// On a screen this low the rule under the bar is the status line's.
+	if y != bar.Y || bar.Y+1 >= a.status.Y-1 {
 		return "", Rect{}
 	}
 	from := -1
@@ -59,9 +62,21 @@ func (w *workspace) hint() (text string, at Rect) {
 	if text == "" {
 		return "", Rect{}
 	}
+	// Pulled left to fit, but never over the sidebar: cut short instead.
 	width := ansi.StringWidth(text) + 2
-	return text, Rect{max(min(from, w.width-width), 0), bar.Y + 1, width, 1}
+	left := max(min(from, w.width-width), bar.X)
+	if room := w.width - left - 2; room < width-2 {
+		if room < minHint {
+			return "", Rect{}
+		}
+		text = ansi.Truncate(text, room, "…")
+		width = ansi.StringWidth(text) + 2
+	}
+	return text, Rect{left, bar.Y + 1, width, 1}
 }
+
+// minHint is the narrowest a hint is cut to; with less room it says nothing.
+const minHint = 8
 
 // key is how a hint names the key of the menu letter: as it is in the menu, and
 // in a terminal as anywhere, the chord that works there, or else after ctrl+q.
