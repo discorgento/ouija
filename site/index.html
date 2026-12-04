@@ -372,7 +372,7 @@ footer a { color: var(--muted); }
 .chip:hover { transform: translateY(-3px) rotate(-2deg); border-color: var(--accent); color: var(--accent); }
 .copy { transition: transform .2s, background .2s; } .copy:active { transform: scale(.92); }
 #alerts, #install, #keys, #limits, #harness, #faq { content-visibility: auto; contain-intrinsic-size: auto 760px; }
-.hero.off *, .hero.off *::before, .hero.off *::after { animation-play-state: paused !important; }
+.hero.off *, .hero.off *::before, .hero.off *::after, .starcta.off, .starcta.off *, .starcta.off *::before, .starcta.off *::after { animation-play-state: paused !important; }
 @media (prefers-reduced-motion: no-preference) {
   .js .rv { opacity: 0; transform: translateY(28px) scale(.98);
     transition: opacity .8s cubic-bezier(.2, .7, .2, 1) var(--d, 0s), transform .8s cubic-bezier(.2, .7, .2, 1) var(--d, 0s); }
@@ -460,8 +460,8 @@ footer a { color: var(--muted); }
   .state:hover { transform: translateY(-3px) scale(1.04); border-color: currentColor; }
   .pt { transition: transform .3s cubic-bezier(.34, 1.56, .64, 1); } .pt:hover { transform: translateX(6px); }
   .pt .ic { transition: transform .4s cubic-bezier(.34, 1.56, .64, 1); } .pt:hover .ic { transform: scale(1.25) rotate(8deg); }
-  .shot { transition: transform .5s cubic-bezier(.2, .7, .2, 1), box-shadow .4s; transform-style: preserve-3d; will-change: transform; }
-  .shot:hover { box-shadow: 0 40px 80px -30px color-mix(in srgb, var(--accent) 55%, transparent); }
+  .shot { transition: transform .5s cubic-bezier(.2, .7, .2, 1), box-shadow .4s; transform-style: preserve-3d; }
+  .shot:hover { will-change: transform; box-shadow: 0 40px 80px -30px color-mix(in srgb, var(--accent) 55%, transparent); }
   .ntabs button { transition: color .2s, background .2s, transform .25s cubic-bezier(.34, 1.56, .64, 1); }
   .tabs button:hover, .tabs [role="tab"]:hover { transform: translateY(-2px); }
   .cmd:hover .copy { opacity: 1; background: var(--accent); color: #fff; }
@@ -517,7 +517,7 @@ footer a { color: var(--muted); }
 @keyframes twinkle { 0%, 100% { transform: scale(1) rotate(0); } 50% { transform: scale(1.18) rotate(14deg); filter: drop-shadow(0 0 12px rgba(255, 214, 120, 1)); } }
 .starcta .sn { padding: 3px 11px; border-radius: 999px; background: color-mix(in srgb, #e9c46a 22%, var(--surface)); color: var(--text); font: 700 13px var(--mono); }
 .starcta .sn::before { content: "★ "; color: #d69e22; }
-.starcta .shine { position: absolute; top: 0; bottom: 0; left: 0; width: 30%; transform: translateX(-133%) skewX(-20deg); will-change: transform; background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .35), transparent); animation: shine 4.5s ease-in-out infinite; pointer-events: none; }
+.starcta .shine { position: absolute; top: 0; bottom: 0; left: 0; width: 30%; transform: translateX(-133%) skewX(-20deg); background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .35), transparent); animation: shine 4.5s ease-in-out infinite; pointer-events: none; }
 @keyframes shine { 0%, 55% { transform: translateX(-133%) skewX(-20deg); } 100% { transform: translateX(433%) skewX(-20deg); } }
 @media (hover: hover) {
   .starcta:hover { transform: translateY(-3px) scale(1.03); box-shadow: 0 20px 50px -16px rgba(233, 196, 106, .95); }
@@ -1515,6 +1515,9 @@ footer a { color: var(--muted); }
 
     // the hero's loops rest while it is off screen
     if ('IntersectionObserver' in window) new IntersectionObserver(function (es) { $('hero').classList.toggle('off', !es[0].isIntersecting); }).observe($('hero'));
+    // and so do the star button's, which sits far down the page
+    var sc = document.querySelector('.starcta');
+    if (sc && 'IntersectionObserver' in window) new IntersectionObserver(function (es) { sc.classList.toggle('off', !es[0].isIntersecting); }).observe(sc);
 
     // the logo leans toward the cursor, a little
     var g = document.querySelector('.ghost'), hero = $('hero');
