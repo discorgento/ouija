@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.15.1](https://github.com/discorgento/ouija/compare/v0.15.0...v0.15.1) (2026-12-04)
+
+
+### Performance
+
+* **site:** speed up the landing page, build it with Vite and hide a shooter in the hero ([#71](https://github.com/discorgento/ouija/issues/71)) ([246511e](https://github.com/discorgento/ouija/commit/246511e814be788d86c8c202d327545f54ada25a))
+
 ## [0.15.0](https://github.com/discorgento/ouija/compare/v0.14.0...v0.15.0) (2026-12-03)
 
 
