@@ -1,0 +1,40 @@
+/* Copyright (c) 2026 discorgento (https://discorgento.com/) */
+/* SPDX-License-Identifier: MIT */
+
+:root[data-theme="light"] {
+  --bg: #fafaf9;
+  --surface: #ffffff;
+  --line: #e4e4e7;
+  --text: #16161a;
+  --muted: #5b5b6a;
+  --accent: #6d28d9;
+  --btn: #6d28d9;
+  --ok: #047857;
+  --wm1: #a781f5;
+  --wm2: #7c3aed;
+  --wm3: #5b21b6;
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme]) {
+    --bg: #fafaf9;
+    --surface: #ffffff;
+    --line: #e4e4e7;
+    --text: #16161a;
+    --muted: #5b5b6a;
+    --accent: #6d28d9;
+    --btn: #6d28d9;
+    --ok: #047857;
+    --wm1: #a781f5;
+    --wm2: #7c3aed;
+    --wm3: #5b21b6;
+    color-scheme: light;
+  }
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
