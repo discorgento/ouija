@@ -3,4 +3,5 @@ import './app.js';
 import './notifications.js';
 import './appbar.js';
 import './dust.js';
-import './egg.js';
+// the easter egg needs a keyboard and a mouse, so phones and tablets never download it
+if (matchMedia('(hover: hover) and (pointer: fine)').matches) import('./egg.js');
