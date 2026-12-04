@@ -235,6 +235,11 @@ type workspace struct {
 	inboxKeyed  bool          // a key picked an entry, so it shows
 	inboxSel    int           // the entry the keys act on, from the newest
 	inboxTop    int           // the first entry in sight of the open list, from the newest
+	limboOpen   bool          // the list of the tabs at rest is open on the right
+	limboHeld   bool          // the button pressed over the moon or its list is still down
+	limboKeyed  bool          // a key picked a tab of it, so it shows
+	limboSel    int           // the tab the keys act on, in limboOrder
+	limboTop    int           // the first line in sight of the open list
 	banner      *note         // the news in the bar over the status line
 	bannerLeft  time.Duration // before the bar leaves
 	bannerFrame int           // of its slide in
@@ -900,6 +905,9 @@ func (w *workspace) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		if w.inboxOpen && ouijaKey(msg) {
 			w.inboxOpen = false // the key is for ouija, and goes on to do its part
 		}
+		if w.limboOpen && limboLets(msg) {
+			w.limboOpen = false // and from Limbo too
+		}
 		switch {
 		case w.help: // any key closes it
 			w.help = false
@@ -907,8 +915,12 @@ func (w *workspace) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			return w, w.dialogKey(msg)
 		case w.inboxOpen:
 			return w, w.inboxKey(msg)
+		case w.limboOpen:
+			return w, w.limboKey(msg)
 		case isKey(msg, "alt+shift+i"):
 			w.openInbox()
+		case isKey(msg, "alt+shift+o"):
+			w.openLimbo()
 		case isKey(msg, "alt+shift+f"):
 			return w, w.askSwitch()
 		case isKey(msg, "alt+shift+s"):
@@ -1033,6 +1045,8 @@ func (w *workspace) menuKey(key string) tea.Cmd {
 		w.newProject()
 	case "i":
 		w.openInbox()
+	case "O":
+		w.openLimbo()
 	case "T":
 		w.reopenClosed()
 	case "C":
@@ -1135,7 +1149,7 @@ func (w *workspace) mouse(msg tea.MouseMsg) tea.Cmd {
 		}
 		return nil
 	}
-	if w.dialog == nil && w.noticeMouse(msg) {
+	if w.dialog == nil && (w.noticeMouse(msg) || w.limboMouse(msg)) {
 		return nil
 	}
 	if w.dialog != nil {

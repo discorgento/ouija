@@ -23,7 +23,7 @@ func (w *workspace) onIcon(x, y int) bool {
 	if w.dialog != nil { // under a dialog, nothing is clicked on but its own
 		return w.onDialogButton(x, y)
 	}
-	if w.noticeHand(x, y) {
+	if w.noticeHand(x, y) || w.limboHand(x, y) {
 		return true
 	}
 	a := w.layout()

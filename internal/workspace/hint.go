@@ -15,10 +15,10 @@ import (
 // While the mouse is over a button of the tab bar, a line under it says what
 // the button does and its key. It sits on the rule under the bar, so it covers
 // no terminal, and gives way to whatever is on top: a drag, a dialog, the help,
-// the inbox or the balloon. The key is the one that works where the user is: in
-// the menu its letter, in a terminal ouija's chord for anywhere, or else ctrl+q
-// before the letter. A flag or a × of a tab other than the active one names
-// none, as the keys act on the active tab.
+// the inbox, Limbo or the balloon. The key is the one that works where the user
+// is: in the menu its letter, in a terminal ouija's chord for anywhere, or else
+// ctrl+q before the letter. A flag or a × of a tab other than the active one
+// names none, as the keys act on the active tab.
 
 // hint is what the button under the mouse does, and where to say it: at is the
 // place of the text with a space on each side, on the rule under the bar, from
@@ -26,7 +26,8 @@ import (
 // nothing to say.
 func (w *workspace) hint() (text string, at Rect) {
 	p := w.selected()
-	busy := w.held != nil || w.selecting != nil || w.passing != nil || w.dialog != nil || w.help || w.inboxOpen
+	busy := w.held != nil || w.selecting != nil || w.passing != nil || w.dialog != nil || w.help || w.inboxOpen ||
+		w.limboOpen
 	if w.mouseAt.W == 0 || p == nil || busy {
 		return "", Rect{}
 	}
@@ -40,6 +41,9 @@ func (w *workspace) hint() (text string, at Rect) {
 	from := -1
 	if bell := w.bellRect(); bell.has(x, y) {
 		text, from = "Notifications"+w.key("i", "alt+shift+i"), bell.X
+	}
+	if moon := w.limboRect(); moon.has(x, y) {
+		text, from = "Limbo: invoke resting tabs"+w.key("O", "alt+shift+o"), moon.X
 	}
 	for _, l := range w.tabLabels(p) {
 		if !(Rect{l.x, bar.Y, l.width(), 1}).has(x, y) {

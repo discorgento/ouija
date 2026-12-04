@@ -233,7 +233,8 @@ func (w *workspace) bannerAt() (b bar) {
 	bell := w.bellRect()
 	a := w.layout()
 	width := min(44, max(w.width, 0)/2)
-	if w.banner == nil || w.dialog != nil || w.help || w.editing() || bell.W == 0 || width < 30 || a.status.Y-a.tabs.Y < balloonH+4 {
+	if w.banner == nil || w.dialog != nil || w.help || w.limboOpen || w.editing() || bell.W == 0 || width < 30 ||
+		a.status.Y-a.tabs.Y < balloonH+4 {
 		return b
 	}
 	behind := (bannerFrames - min(w.bannerFrame, bannerFrames)) * (width/bannerFrames + 1)
@@ -346,6 +347,7 @@ func (w *workspace) openInbox() {
 		return
 	}
 	w.inboxOpen, w.inboxTop, w.inboxSel, w.inboxKeyed, w.banner = true, 0, 0, false, nil
+	w.limboOpen = false // one list at a time
 }
 
 func (w *workspace) overlayInbox(rows []string) {
@@ -508,7 +510,8 @@ func (w *workspace) noticeClick(msg tea.MouseMsg) bool {
 			return false
 		case !r.has(m.X, m.Y):
 			w.inboxOpen = false
-			return true
+			// A click on the moon goes on to open Limbo in its place.
+			return !w.limboRect().has(m.X, m.Y)
 		}
 		shut, wipe := inboxButtons(r)
 		if m.Button == tea.MouseLeft && shut.has(m.X, m.Y) {
