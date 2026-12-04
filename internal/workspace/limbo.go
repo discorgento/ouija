@@ -110,9 +110,9 @@ func (w *workspace) rest(p *project, i int) {
 	t := p.tabs[i]
 	r := resting{project: p, at: i, since: time.Now(), tab: savedTabOf(t)}
 	w.limbo = append(w.limbo, r)
-	// What its agents told is no longer there to go to.
+	// What its agents told is no longer there to go to, nor is a question about it.
 	for _, n := range slices.Clone(w.inbox) {
-		if slices.Contains(t.terms, n.from) {
+		if n.idle == t || slices.Contains(t.terms, n.from) {
 			w.remove(n)
 		}
 	}

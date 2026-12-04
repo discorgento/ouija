@@ -879,7 +879,7 @@ func (w *workspace) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		news, from := w.readNews(msg.at)
 		w.dropStaleNotes()
 		w.markSeen(msg.at)
-		sound := w.announce(news, from, msg.at)
+		sound := tea.Batch(w.announce(news, from, msg.at), w.suggest(msg.at))
 		w.spin++
 		w.typeQueued(msg.at)
 		if len(w.agents()) == 0 && !w.queuedAny() {

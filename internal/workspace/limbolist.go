@@ -187,8 +187,39 @@ func (w *workspace) limboEntries() (rows []limboRow, places []Rect) {
 	return rows, places
 }
 
-// limboFooter is what the list says above its last line.
-func (w *workspace) limboFooter() []string { return nil }
+// limboFooter is what the list says above its last line: the setting of
+// auto-rest, which ‹ and › change.
+func (w *workspace) limboFooter() []string {
+	less, more := w.restArrows()
+	arrow := func(at Rect, s string) string {
+		if w.hovered(at) {
+			return paint(theme.Pink).Bold(true).Render(s)
+		}
+		return paint(theme.Lavender).Bold(true).Render(s)
+	}
+	label, value, _ := strings.Cut(w.restSetting(), ": ")
+	return []string{" " + paint(theme.Gray).Render(label+": ") + paint(theme.Text).Render(value) + " " +
+		arrow(less, "‹") + arrow(more, "›")}
+}
+
+// restSetting is the setting of auto-rest as the footer of the list says it.
+func (w *workspace) restSetting() string {
+	if w.restAfter == 0 {
+		return "auto-rest: off"
+	}
+	return "auto-rest: ask after " + restLabel(w.restAfter)
+}
+
+// restArrows are the ‹ and › of the setting, on the line of the footer, over the
+// last line of the list.
+func (w *workspace) restArrows() (less, more Rect) {
+	r := w.limboListRect()
+	if r.W == 0 {
+		return Rect{}, Rect{}
+	}
+	x, y := r.X+2+ansi.StringWidth(w.restSetting())+1, r.Y+r.H-3
+	return Rect{x, y, 1, 1}, Rect{x + 1, y, 1, 1}
+}
 
 func (w *workspace) openLimbo() {
 	if w.limboListRect().W == 0 {
@@ -333,6 +364,10 @@ func (w *workspace) limboKey(msg tea.KeyPressMsg) tea.Cmd {
 		w.pickLimbo(w.limboSel - 1)
 	case "down", "j":
 		w.pickLimbo(w.limboSel + 1)
+	case "left":
+		w.cycleRestAfter(-1)
+	case "right":
+		w.cycleRestAfter(1)
 	case "enter":
 		if w.limboSel < len(order) {
 			w.limboOpen = false
@@ -396,8 +431,15 @@ func (w *workspace) limboClick(msg tea.MouseMsg) bool {
 		w.limboOpen = false
 		return true
 	}
-	if m.Button == tea.MouseLeft && headerButton(r).has(m.X, m.Y) {
-		w.limboOpen = false
+	if less, more := w.restArrows(); m.Button == tea.MouseLeft {
+		switch {
+		case headerButton(r).has(m.X, m.Y):
+			w.limboOpen = false
+		case less.has(m.X, m.Y):
+			w.cycleRestAfter(-1)
+		case more.has(m.X, m.Y):
+			w.cycleRestAfter(1)
+		}
 	}
 	order := w.limboOrder()
 	rows, places := w.limboEntries()
@@ -426,6 +468,9 @@ func (w *workspace) limboHand(x, y int) bool {
 		return false
 	}
 	if r := w.limboListRect(); r.W > 0 && headerButton(r).has(x, y) {
+		return true
+	}
+	if less, more := w.restArrows(); less.has(x, y) || more.has(x, y) {
 		return true
 	}
 	rows, places := w.limboEntries()

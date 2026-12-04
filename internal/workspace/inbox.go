@@ -34,13 +34,17 @@ const (
 	noteRows     = 3 // lines of an entry of the inbox
 )
 
-// note is news from an agent that the user has not gone to. Which agent it is
-// and where is read when the note is shown: see about.
+// note is news from an agent that the user has not gone to, or a suggestion: a
+// question about a tab left idle, whether to lay it to rest. Which agent or tab
+// it is and where is read when the note is shown: see about and aboutTab.
 type note struct {
-	from *terminal
+	from *terminal // the agent; nil on a suggestion
 	news state
 	task string // the one it was given, as taskLine has it
 	at   time.Time
+	// The tab a suggestion is about, and its project; nil on news.
+	idle  *tab
+	place *project
 }
 
 // noteMsg is a turn of the clock of the balloon.
@@ -54,8 +58,32 @@ func noteTick(delay time.Duration) tea.Cmd {
 // agent takes the place of what was told of it before. It returns the command
 // that starts the clock, or nil when it already runs.
 func (w *workspace) addNote(t *terminal, news state, at time.Time) tea.Cmd {
-	n := &note{from: t, news: news, task: taskLine(t.task), at: at}
 	w.inbox = slices.DeleteFunc(w.inbox, func(o *note) bool { return o.from == t })
+	return w.post(&note{from: t, news: news, task: taskLine(t.task), at: at})
+}
+
+// suggest asks about each tab of idleTabs that it has not asked about yet, with
+// a note in the inbox. It asks quietly: no bell, no sound, and coming back to
+// the window does not go to it. As addNote does, it shows the newest in the
+// balloon, and returns the command that starts the clock.
+func (w *workspace) suggest(now time.Time) tea.Cmd {
+	var cmds []tea.Cmd
+	for _, c := range w.idleTabs(now) {
+		asked := slices.ContainsFunc(w.inbox, func(n *note) bool { return n.idle == c.tab })
+		// A full inbox has no room for it: it would push out the oldest, which
+		// may be one of its kind, to come back on the next read and push out
+		// another.
+		if asked || len(w.inbox) >= inboxKept {
+			continue
+		}
+		cmds = append(cmds, w.post(&note{idle: c.tab, place: c.project, at: now}))
+	}
+	return tea.Batch(cmds...)
+}
+
+// post keeps n in the inbox and shows it in the balloon. It returns the command
+// that starts the clock, or nil when it already runs.
+func (w *workspace) post(n *note) tea.Cmd {
 	w.inbox = append(w.inbox, n)
 	if extra := len(w.inbox) - inboxKept; extra > 0 {
 		w.inbox = w.inbox[extra:]
@@ -71,14 +99,21 @@ func (w *workspace) addNote(t *terminal, news state, at time.Time) tea.Cmd {
 }
 
 // dropStaleNotes takes away what is not news any more: the agent went on, the
-// user is at it, or it ended.
+// user is at it, or it ended. A suggestion goes once its tab is no longer one of
+// idleTabs: it closed or rested, the user went into it or kept it, or an agent of
+// it works, waits or has news. That news is looked for once the news gone stale
+// has left, so that it does not take a suggestion along with it.
 func (w *workspace) dropStaleNotes() {
 	live := map[*terminal]bool{} // an agent whose terminal was closed is not there to go to
 	for _, a := range w.agents() {
 		live[a.project.tabs[a.tab].terms[a.term]] = true
 	}
 	w.inbox = slices.DeleteFunc(w.inbox, func(o *note) bool {
-		return !live[o.from] || !isAgent(o.from) || o.from.shown() != o.news || w.watching(o.from)
+		return o.idle == nil && (!live[o.from] || !isAgent(o.from) || o.from.shown() != o.news || w.watching(o.from))
+	})
+	idle := w.idleTabs(time.Now())
+	w.inbox = slices.DeleteFunc(w.inbox, func(o *note) bool {
+		return o.idle != nil && !slices.Contains(idle, restCandidate{project: o.place, tab: o.idle})
 	})
 	if w.banner != nil && !slices.Contains(w.inbox, w.banner) {
 		w.banner = nil
@@ -123,10 +158,42 @@ func (w *workspace) remove(n *note) {
 	w.inboxTop = max(min(w.inboxTop, len(w.inbox)-1), 0)
 }
 
-// openNote goes to the agent of a note, which clears it.
-func (w *workspace) openNote(n *note) {
-	w.goTo(n.from)
+// dismiss takes a note out of the inbox at the user's word. The tab of a
+// suggestion is kept, as Keep does, or it would be asked about again on the next
+// read.
+func (w *workspace) dismiss(n *note) {
+	if n.idle != nil {
+		n.idle.kept = true
+	}
 	w.remove(n)
+}
+
+// clearInbox dismisses every note.
+func (w *workspace) clearInbox() {
+	for _, n := range slices.Clone(w.inbox) {
+		w.dismiss(n)
+	}
+	w.banner, w.inboxSel = nil, 0
+}
+
+// openNote goes to the agent of a note, or into the tab of a suggestion, which
+// clears it.
+func (w *workspace) openNote(n *note) {
+	if n.idle != nil {
+		w.goToTab(n.place, n.idle)
+	} else {
+		w.goTo(n.from)
+	}
+	w.remove(n)
+}
+
+// restIdle lays the tab of a suggestion to rest, by the path the menu takes,
+// which clears it.
+func (w *workspace) restIdle(n *note) {
+	w.remove(n)
+	if i := slices.Index(n.place.tabs, n.idle); i >= 0 && slices.Contains(w.projects, n.place) {
+		w.askRest(n.place, i)
+	}
 }
 
 // ago says how long it has been, as short as it can.
@@ -145,8 +212,17 @@ func ago(d time.Duration) string {
 // noteText is what a note says, in room columns: first who it comes from and
 // what it wants, as "#2 auth-fix needs you", with the tab faint, the name in the
 // style given and what it wants plain, the name giving way first when it does
-// not fit; then, unstyled, its project and the task.
+// not fit; then, unstyled, its project and the task. A suggestion says which tab
+// and project, as "auth-fix · api", and how long the tab had been idle when it
+// was asked about.
 func (w *workspace) noteText(n *note, style lipgloss.Style, room int) (headline, detail string) {
+	if n.idle != nil {
+		name, project := w.aboutTab(n.place, n.idle)
+		where := " · " + project
+		name = ansi.Truncate(name, max(room-ansi.StringWidth(where), 1), "…")
+		headline = ansi.Truncate(style.Render(name)+paint(theme.Text).Render(where), room, "…")
+		return headline, "idle for " + ago(n.at.Sub(n.idle.seen)) + ", rest it?"
+	}
 	tag, name, project := w.about(n.from)
 	if tag != "" {
 		tag += " "
@@ -157,26 +233,60 @@ func (w *workspace) noteText(n *note, style lipgloss.Style, room int) (headline,
 	return headline, strings.Join(slices.DeleteFunc([]string{project, n.task}, func(s string) bool { return s == "" }), " — ")
 }
 
-// glyph is the mark of news, in the color that says what it wants.
-func glyph(news state) string {
-	switch news {
-	case stateDone:
+// glyph is the mark of a note, in the color that says what it wants: the moon of
+// Limbo on a suggestion.
+func glyph(n *note) string {
+	switch {
+	case n.idle != nil:
+		return paint(theme.Lavender).Bold(true).Render("☾")
+	case n.news == stateDone:
 		return paint(softGreen).Bold(true).Render("✓")
-	case stateFailed:
+	case n.news == stateFailed:
 		return paint(theme.Red).Bold(true).Render("✗")
 	}
 	return paint(theme.Amber).Bold(true).Render("!")
 }
 
-// accent is the color that says what news wants.
-func accent(news state) color.Color {
-	switch news {
-	case stateDone:
+// accent is the color that says what a note wants.
+func accent(n *note) color.Color {
+	switch {
+	case n.idle != nil:
+		return theme.Lavender
+	case n.news == stateDone:
 		return softGreen
-	case stateFailed:
+	case n.news == stateFailed:
 		return theme.Red
 	}
 	return theme.Amber
+}
+
+// suggestButtons are the Rest and Keep of a suggestion whose lines start at
+// at: on its second line, at its right.
+func suggestButtons(at Rect) (rest, keep Rect) {
+	keep = Rect{at.X + at.W - 1 - len(" Keep "), at.Y + 1, len(" Keep "), 1}
+	return Rect{keep.X - 1 - len(" Rest "), keep.Y, len(" Rest "), 1}, keep
+}
+
+// detailRoom is how wide the second line of a suggestion whose lines start at
+// at is before its buttons, past the mark of its side.
+func detailRoom(at Rect) int {
+	rest, _ := suggestButtons(at)
+	return max(rest.X-at.X-6, 0)
+}
+
+// overlayButtons draws the Rest and Keep of a suggestion, lit under the mouse.
+func (w *workspace) overlayButtons(rows []string, rest, keep Rect) {
+	for _, b := range []struct {
+		at      Rect
+		label   string
+		resting color.Color
+	}{{rest, " Rest ", theme.Lavender}, {keep, " Keep ", theme.Silver}} {
+		s := w.pill(b.label, b.resting, highlight)
+		if w.hovered(b.at) {
+			s = w.pill(b.label, theme.Bright, theme.Purple)
+		}
+		w.put(rows, b.at.Y, b.at.X, s)
+	}
 }
 
 // ── the bell ─────────────────────────────────────────────────────────
@@ -211,8 +321,8 @@ func (w *workspace) overlayBell(rows []string) {
 	}
 	style := paint(theme.Muted)
 	switch {
-	case len(w.inbox) > 0 && w.bannerFrame < bannerFrames && w.banner != nil && w.bannerFrame%2 == 1:
-		style = ink(theme.Surface, theme.Pink).Bold(true) // it rings
+	case len(w.inbox) > 0 && w.bannerFrame < bannerFrames && w.banner != nil && w.banner.idle == nil && w.bannerFrame%2 == 1:
+		style = ink(theme.Surface, theme.Pink).Bold(true) // it rings, for news only
 	case len(w.inbox) > 0 && w.hovered(b):
 		style = ink(theme.Surface, theme.Pink).Bold(true)
 	case len(w.inbox) > 0:
@@ -226,8 +336,8 @@ func (w *workspace) overlayBell(rows []string) {
 // ── the balloon ──────────────────────────────────────────────────────
 
 // bar is the places of the balloon: all of it, the count of what else is in the
-// inbox, and the ×.
-type bar struct{ whole, more, cross Rect }
+// inbox, the ×, and the Rest and Keep of a suggestion.
+type bar struct{ whole, more, cross, rest, keep Rect }
 
 func (w *workspace) bannerAt() (b bar) {
 	bell := w.bellRect()
@@ -247,6 +357,13 @@ func (w *workspace) bannerAt() (b bar) {
 		label := fmt.Sprintf(" +%d more ", n)
 		b.more = Rect{b.whole.X + b.whole.W - 1 - len(label), b.whole.Y + 2, len(label), 1}
 	}
+	if w.banner.idle != nil {
+		// The buttons take the second line, and the count goes up beside the ×.
+		b.rest, b.keep = suggestButtons(Rect{b.whole.X + 1, b.whole.Y + 1, b.whole.W - 2, 2})
+		if b.more.W > 0 {
+			b.more.X, b.more.Y = b.cross.X-b.more.W, b.cross.Y
+		}
+	}
 	return b
 }
 
@@ -256,13 +373,19 @@ func (w *workspace) overlayBanner(rows []string) {
 		return
 	}
 	n, r := w.banner, b.whole
-	side := paint(accent(n.news)).Render("▎")
-	room := max(r.W-8-closeWidth, 0)
+	side := paint(accent(n)).Render("▎")
+	room, wide := max(r.W-8-closeWidth, 0), max(r.W-8-b.more.W, 0)
+	if n.idle != nil {
+		room, wide = max(room-b.more.W, 0), detailRoom(Rect{r.X + 1, r.Y + 1, r.W - 2, 2})
+	}
 	head, detail := w.noteText(n, paint(theme.Bright).Bold(true), room)
 	w.overlay(rows, r, []string{
-		" " + side + " " + glyph(n.news) + " " + head,
-		" " + side + "   " + paint(theme.Gray).Render(ansi.Truncate(detail, max(r.W-8-b.more.W, 0), "…")),
+		" " + side + " " + glyph(n) + " " + head,
+		" " + side + "   " + paint(theme.Gray).Render(ansi.Truncate(detail, wide, "…")),
 	})
+	if n.idle != nil {
+		w.overlayButtons(rows, b.rest, b.keep)
+	}
 	cross := paint(theme.Muted)
 	if w.hovered(b.cross) {
 		cross = paint(theme.Red).Bold(true)
@@ -363,16 +486,20 @@ func (w *workspace) overlayInbox(rows []string) {
 	list, places := w.entries()
 	room := max(r.W-8-closeWidth-5, 0)
 	for i, n := range list {
-		side := paint(accent(n.news)).Render("▎")
+		side := paint(accent(n)).Render("▎")
 		head := paint(theme.Bright).Bold(true)
 		picked := w.picked(i, places[i])
 		if picked {
 			head = paint(theme.Pink).Bold(true)
 		}
 		headline, detail := w.noteText(n, head, room)
+		wide := max(r.W-8, 0)
+		if n.idle != nil {
+			wide = detailRoom(places[i])
+		}
 		rows := []string{
-			" " + side + " " + glyph(n.news) + " " + headline,
-			" " + side + "   " + paint(theme.Gray).Render(ansi.Truncate(detail, max(r.W-8, 0), "…")),
+			" " + side + " " + glyph(n) + " " + headline,
+			" " + side + "   " + paint(theme.Gray).Render(ansi.Truncate(detail, wide, "…")),
 		}
 		content = append(content, append(rows, "")...)
 	}
@@ -408,6 +535,10 @@ func (w *workspace) overlayInbox(rows []string) {
 		age := paint(theme.Muted).Render(ago(time.Since(n.at)))
 		w.put(rows, x.Y, x.X-ansi.StringWidth(age)-1, age)
 		w.put(rows, x.Y, x.X, c.Render(" × "))
+		if n.idle != nil {
+			rest, keep := suggestButtons(places[i])
+			w.overlayButtons(rows, rest, keep)
+		}
 	}
 }
 
@@ -420,14 +551,20 @@ func ouijaKey(k tea.KeyPressMsg) bool {
 	return s == "ctrl+q" || strings.HasPrefix(s, "alt+shift+") && s != "alt+shift+i"
 }
 
-// inboxKey takes the keys while the inbox is open.
+// inboxKey takes the keys while the inbox is open. On a suggestion, o rests its
+// tab, and x, which takes it away, keeps it.
 func (w *workspace) inboxKey(msg tea.KeyPressMsg) tea.Cmd {
 	all := w.listed()
 	switch msg.String() {
 	case "esc", "i", "q", "alt+shift+i":
 		w.inboxOpen = false
 	case "c":
-		w.inbox, w.banner, w.inboxTop, w.inboxSel = nil, nil, 0, 0
+		w.clearInbox()
+	case "o":
+		if w.inboxSel < len(all) && all[w.inboxSel].idle != nil {
+			w.restIdle(all[w.inboxSel])
+			w.pick(w.inboxSel)
+		}
 	case "up", "k":
 		w.pick(w.inboxSel - 1)
 	case "down", "j":
@@ -439,7 +576,7 @@ func (w *workspace) inboxKey(msg tea.KeyPressMsg) tea.Cmd {
 		}
 	case "x", "delete", "backspace":
 		if w.inboxSel < len(all) {
-			w.remove(all[w.inboxSel])
+			w.dismiss(all[w.inboxSel])
 			w.pick(w.inboxSel)
 		}
 	}
@@ -517,16 +654,22 @@ func (w *workspace) noticeClick(msg tea.MouseMsg) bool {
 		if m.Button == tea.MouseLeft && shut.has(m.X, m.Y) {
 			w.inboxOpen = false
 		} else if m.Button == tea.MouseLeft && wipe.has(m.X, m.Y) && len(w.inbox) > 0 {
-			w.inbox, w.banner, w.inboxTop = nil, nil, 0
+			w.clearInbox()
 		}
 		list, places := w.entries()
 		for i, at := range places {
 			if !at.has(m.X, m.Y) {
 				continue
 			}
+			rest, keep := suggestButtons(at)
+			idle := list[i].idle != nil
 			switch {
 			case m.Button == tea.MouseRight || m.Button == tea.MouseLeft && entryCross(at).has(m.X, m.Y):
-				w.remove(list[i])
+				w.dismiss(list[i])
+			case m.Button == tea.MouseLeft && idle && rest.has(m.X, m.Y):
+				w.restIdle(list[i])
+			case m.Button == tea.MouseLeft && idle && keep.has(m.X, m.Y):
+				w.dismiss(list[i])
 			case m.Button == tea.MouseLeft:
 				w.inboxOpen = false
 				w.openNote(list[i])
@@ -543,6 +686,10 @@ func (w *workspace) noticeClick(msg tea.MouseMsg) bool {
 		w.banner = nil
 	case m.Button == tea.MouseLeft && b.more.W > 0 && b.more.has(m.X, m.Y):
 		w.openInbox()
+	case m.Button == tea.MouseLeft && b.rest.has(m.X, m.Y):
+		w.restIdle(w.banner)
+	case m.Button == tea.MouseLeft && b.keep.has(m.X, m.Y):
+		w.dismiss(w.banner)
 	case m.Button == tea.MouseLeft:
 		w.openNote(w.banner)
 	}
