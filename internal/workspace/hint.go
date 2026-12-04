@@ -39,8 +39,18 @@ func (w *workspace) hint() (text string, at Rect) {
 		if !(Rect{l.x, bar.Y, l.width(), 1}).has(x, y) {
 			continue
 		}
-		if l.tab == reopenTab {
+		end := l.x + l.width()
+		switch {
+		case l.tab == addTab:
+			text, from = "New tab · t", l.x
+		case l.tab == addSplit:
+			text, from = "Split · s", l.x
+		case l.tab == reopenTab:
 			text, from = w.reopenHint(), l.x
+		case l.tab >= 0 && x == end-4:
+			text, from = pinHint(p.tabs[l.tab]), x-1
+		case l.tab >= 0 && x == end-2:
+			text, from = closeHint(p.tabs[l.tab]), x-1
 		}
 	}
 	if text == "" {
@@ -57,6 +67,23 @@ func (w *workspace) reopenHint() string {
 		return fmt.Sprintf("Reopen a closed tab (%d) · C", n)
 	}
 	return "Reopen closed tab · T"
+}
+
+// pinHint says what the flag of t does.
+func pinHint(t *tab) string {
+	if t.pinned {
+		return "Unpin · p"
+	}
+	return "Pin · p"
+}
+
+// closeHint says what the × of t does. In the menu x closes the terminal in
+// focus, which is the tab only when it has no other.
+func closeHint(t *tab) string {
+	if len(t.terms) > 1 {
+		return "Close tab"
+	}
+	return "Close tab · x"
 }
 
 // overlayHint draws the hint, unless the balloon is where it would go.

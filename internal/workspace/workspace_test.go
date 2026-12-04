@@ -681,8 +681,16 @@ func TestWorkspaceHover(t *testing.T) {
 	plain := w.View().Content
 	x, y := find(t, w, "×")
 	w.Update(tea.MouseMotionMsg{X: x, Y: y}) // what it asks of the terminal is the pointer's
-	if w.View().Content == plain || ansi.Strip(w.View().Content) != ansi.Strip(plain) {
+	// Apart from the hint on the rule under the bar, only the colors change.
+	without := func(s string) string {
+		rows := strings.Split(ansi.Strip(s), "\n")
+		return strings.Join(slices.Delete(rows, tabRow+1, tabRow+2), "\n")
+	}
+	if w.View().Content == plain || without(w.View().Content) != without(plain) {
 		t.Error("the × under the mouse did not light up")
+	}
+	if !strings.Contains(hintRow(w), "Close tab · x") {
+		t.Errorf("no hint under the ×: %q", hintRow(w))
 	}
 	screen := inside(w.paneBoxes(1)[0])
 	w.Update(tea.MouseMotionMsg{X: screen.X, Y: screen.Y})

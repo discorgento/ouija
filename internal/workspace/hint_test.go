@@ -156,3 +156,77 @@ func TestNoBellHintOnATinyBar(t *testing.T) {
 	}
 	w.View()
 }
+
+// barCell is the cell of the tab bar that is offset cells into the label of
+// kind, or into the label of the tab at that place for kind 0 and up.
+func barCell(t *testing.T, w *workspace, kind, offset int) (x, y int) {
+	t.Helper()
+	for _, l := range w.tabLabels(w.projects[0]) {
+		if l.tab == kind {
+			if offset < 0 {
+				return l.x + l.width() + offset, w.layout().tabs.Y
+			}
+			return l.x + offset, w.layout().tabs.Y
+		}
+	}
+	t.Fatalf("no label %d:\n%s", kind, text(w))
+	return 0, 0
+}
+
+func TestHintNamesEachButtonAndItsKey(t *testing.T) {
+	for _, tt := range []struct {
+		name  string
+		setup func(*workspace)
+		cell  func(*testing.T, *workspace) (int, int)
+		hint  string
+	}{
+		{"new tab", nil, func(t *testing.T, w *workspace) (int, int) { return barCell(t, w, addTab, 1) }, "New tab · t"},
+		{"split", nil, func(t *testing.T, w *workspace) (int, int) { return barCell(t, w, addSplit, 1) }, "Split · s"},
+		{"envelope", nil, func(_ *testing.T, w *workspace) (int, int) { b := w.bellRect(); return b.X, b.Y }, "Notifications · i"},
+		{"flag", nil, func(t *testing.T, w *workspace) (int, int) { return barCell(t, w, 0, -4) }, "Pin · p"},
+		{"flag of a pinned tab", func(w *workspace) { press(w, keyCtrlQ, keyP) },
+			func(t *testing.T, w *workspace) (int, int) { return barCell(t, w, 0, -4) }, "Unpin · p"},
+		{"close", nil, func(t *testing.T, w *workspace) (int, int) { return barCell(t, w, 0, -2) }, "Close tab · x"},
+		{"close of a split tab", func(w *workspace) { press(w, keyCtrlQ, keyS) },
+			func(t *testing.T, w *workspace) (int, int) { return barCell(t, w, 1, -2) }, "Close tab"},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			w, opened := testWorkspace()
+			withTabs(w, opened, "a", "b")
+			if tt.setup != nil {
+				tt.setup(w)
+			}
+			x, y := tt.cell(t, w)
+			hover(w, x, y)
+			if text, _ := w.hint(); text != tt.hint {
+				t.Errorf("hint %q, want %q", text, tt.hint)
+			}
+			if row := hintRow(w); !strings.Contains(row, tt.hint) {
+				t.Errorf("row %q", row)
+			}
+		})
+	}
+}
+
+func TestNoHintOverATabsName(t *testing.T) {
+	w, opened := testWorkspace()
+	withTabs(w, opened, "a", "b")
+	hover(w, labelAt(t, w, 0).x+2, w.layout().tabs.Y)
+	if text, _ := w.hint(); text != "" {
+		t.Errorf("hint %q", text)
+	}
+}
+
+func TestHintFollowsTheCollapsedSidebar(t *testing.T) {
+	w, opened := testWorkspace()
+	withTabs(w, opened, "a")
+	press(w, keyCtrlQ, keyB)
+	if !w.collapsed {
+		t.Fatal("the sidebar shows")
+	}
+	x, y := barCell(t, w, addTab, 1)
+	hover(w, x, y)
+	if at := column(hintRow(w), "New tab"); at != x {
+		t.Errorf("hint at column %d, button at %d", at, x)
+	}
+}
