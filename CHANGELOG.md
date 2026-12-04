@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.15.2](https://github.com/discorgento/ouija/compare/v0.15.1...v0.15.2) (2026-12-04)
+
+
+### Bug Fixes
+
+* **deps:** bump the go-deps group with 3 updates ([#74](https://github.com/discorgento/ouija/issues/74)) ([e7b3dd1](https://github.com/discorgento/ouija/commit/e7b3dd11e86d1442860204cb7494d5cfb7949b68))
+
+
+### Documentation
+
+* list the third-party licenses by module, without versions ([#75](https://github.com/discorgento/ouija/issues/75)) ([2fe16e9](https://github.com/discorgento/ouija/commit/2fe16e9b09d5bd97fba5d5ba29c125e41a71c257))
+
 ## [0.15.1](https://github.com/discorgento/ouija/compare/v0.15.0...v0.15.1) (2026-12-04)
 
 
