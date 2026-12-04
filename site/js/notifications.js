@@ -42,7 +42,7 @@ export function mountNotifier(root, opts) {
   var list = [], shown = null, left = 0, last = 0, timer = null, muted = false;
 
   function sound(k) {
-    if (muted) return;
+    if (muted || document.documentElement.dataset.arcade) return; // the game has its own sounds, so the demo stays quiet while it runs
     try {
       if (!snd[k]) { snd[k] = new Audio(SOUNDS[k]); snd[k].volume = 0.7; }
       snd[k].currentTime = 0; var p = snd[k].play(); if (p && p.catch) p.catch(function () {});

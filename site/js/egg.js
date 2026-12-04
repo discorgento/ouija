@@ -421,9 +421,9 @@ function start() {
     cancelAnimationFrame(raf); unlock(); window.removeEventListener('blur', unlock);
     document.removeEventListener('keydown', onKey, true); document.removeEventListener('keyup', onKey, true); document.removeEventListener('mousemove', onMove);
     if (ac) try { ac.close(); } catch (e) {}
-    ov.remove(); game = null;
+    ov.remove(); game = null; delete document.documentElement.dataset.arcade;
   }
-  game = { stop: stop };
+  game = { stop: stop }; document.documentElement.dataset.arcade = '1';
   reset(); raf = requestAnimationFrame(loop);
 }
 
