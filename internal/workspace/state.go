@@ -42,10 +42,14 @@ type savedProject struct {
 }
 
 type savedTab struct {
-	Name    string   `json:"name,omitempty"`
-	Pinned  bool     `json:"pinned,omitempty"`
-	Focus   int      `json:"focus,omitempty"`
-	Folders []string `json:"folders"` // one for each terminal
+	Name   string `json:"name,omitempty"`
+	Pinned bool   `json:"pinned,omitempty"`
+	Focus  int    `json:"focus,omitempty"`
+	// Col and Row are where the dividers stand, as Split says; absent is half.
+	Col     float64  `json:"col,omitempty"`
+	Row     float64  `json:"row,omitempty"`
+	Low     float64  `json:"low,omitempty"` // the bottom row's Col; absent follows Col
+	Folders []string `json:"folders"`       // one for each terminal
 	// Names says that the first folder names the project, though its tab is no
 	// longer the first.
 	Names bool `json:"names,omitempty"`
@@ -130,7 +134,7 @@ func (w *workspace) wake() {
 
 // savedTabOf is t as it is saved: its folders and the agents to start again.
 func savedTabOf(t *tab) savedTab {
-	tab := savedTab{Name: t.title, Pinned: t.pinned, Focus: t.focus}
+	tab := savedTab{Name: t.title, Pinned: t.pinned, Focus: t.focus, Col: t.split.Col, Row: t.split.Row, Low: t.split.Low}
 	var agents []savedAgent
 	for _, term := range t.terms {
 		tab.Folders = append(tab.Folders, term.dir)
@@ -145,7 +149,7 @@ func savedTabOf(t *tab) savedTab {
 // restoredTab is the tab that st saved, asleep, or nil with no terminal to give
 // it. first is its first terminal, if it has one at the first folder.
 func restoredTab(st savedTab) (t *tab, first *terminal) {
-	t = &tab{title: cleanTitle(st.Name), pinned: st.Pinned}
+	t = &tab{title: cleanTitle(st.Name), pinned: st.Pinned, split: sane(Split{st.Col, st.Row, st.Low})}
 	for i, dir := range st.Folders {
 		if !filepath.IsAbs(dir) || len(t.terms) >= maxPanes {
 			continue

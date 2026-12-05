@@ -27,6 +27,10 @@ func TestMain(m *testing.M) {
 	case os.Getenv(signalsEnv) == "1":
 		signalsStandIn()
 	default:
+		// The helpers run the commands they get: the clocks of the effects
+		// would make each wait.
+		summonStep, fireStep, spellStep = 0, 0, 0
+		summonLength = 0 // the tests read the screens at once
 		os.Exit(m.Run())
 	}
 	os.Exit(0)

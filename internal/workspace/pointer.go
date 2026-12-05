@@ -91,8 +91,16 @@ func (w *workspace) onDialogButton(x, y int) bool {
 // leaves it, and does nothing otherwise.
 func (w *workspace) pointer(m tea.Mouse) tea.Cmd {
 	shape := defaultPointer
-	if !w.help && w.held == nil && w.onIcon(m.X, m.Y) {
+	switch {
+	case w.sizing != nil:
+		shape = w.sizing.shape()
+	case w.help || w.held != nil:
+	case w.onIcon(m.X, m.Y):
 		shape = handPointer
+	case w.dialog == nil && w.tabMenu == nil:
+		if d := w.dividerAt(m.X, m.Y); d != nil {
+			shape = d.shape()
+		}
 	}
 	if shape == w.shape || shape == defaultPointer && w.shape == "" {
 		return nil

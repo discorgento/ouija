@@ -58,6 +58,8 @@ type terminal struct {
 	located bool   // dir is where its program is, not only where it started
 	command string // what it runs in the foreground
 	pane    paneView
+	// summoned is what is left of the flash of a terminal just opened.
+	summoned int
 
 	entered string // the line last given to the shell; never saved
 	// enteredArgs are the flags of entered when ouija typed it, which it knows
@@ -102,6 +104,7 @@ type tab struct {
 	focus int
 	title string // the name the user gave it; empty is automatic
 	zoom  bool   // the focused terminal takes the whole tab
+	split Split  // where its dividers stand
 	// pinned tabs come first and stay among themselves; closing one asks to unpin it.
 	pinned bool
 	seen   time.Time // when it was last in sight; zero until the clock starts
@@ -294,9 +297,11 @@ type workspace struct {
 	branches  map[string]branch // by folder
 
 	width, height int
-	cursor        int   // 0 is the button, then the projects
-	top           int   // the first project in sight, while the cursor allows
-	held          *drag // what the left button is dragging, if anything
+	cursor        int     // 0 is the button, then the projects
+	top           int     // the first project in sight, while the cursor allows
+	held          *drag   // what the left button is dragging, if anything
+	sizing        *sizing // the divider the left button is dragging, if any
+	grabbed       grab    // the last divider taken, to tell a double click
 	selecting     *selection
 	passing       *passing // a drag that a program has, until the button is let go
 	note          string   // what was just done, on the status line until the next key or click
@@ -332,6 +337,14 @@ type workspace struct {
 	limboTop    int           // the first line in sight of the open list
 	moonFrame   int           // what is left of the flash of the moon, as a tab goes to rest
 	flashing    bool          // the clock of the flash runs
+	summoning   bool          // the clock of the flash of new terminals runs
+	flames      fire          // under the welcome
+	fireOn      bool          // its clock runs
+	glow        int           // turns of the fire's clock since the intro, for the logo's shine
+	fireTop     int           // the line the fire starts at, or -1 when it is not drawn
+	logoAt      Rect          // where the welcome's logo is, or empty when it is not in sight
+	spelling    *spelling     // what the planchette spells on the welcome, if anything
+	spellOn     bool          // its clock runs
 	banner      *note         // the news in the bar over the status line
 	bannerLeft  time.Duration // before the bar leaves
 	bannerFrame int           // of its slide in
@@ -455,10 +468,11 @@ func (w *workspace) focused() *terminal {
 	return nil
 }
 
-// startShell opens a terminal in dir; resize gives it its size.
-func (w *workspace) startShell(dir string, splits int) *terminal {
-	width, height := inside(w.paneBoxes(splits)[splits-1]).size()
-	return &terminal{dir: dir, pane: w.start(w.shell, dir, width, height, w.changed)}
+// startShell opens a terminal in dir, sized as the last of a tab of that many
+// terminals split as s says.
+func (w *workspace) startShell(dir string, splits int, s Split) *terminal {
+	width, height := inside(w.splitBoxes(splits, s)[splits-1]).size()
+	return summon(&terminal{dir: dir, pane: w.start(w.shell, dir, width, height, w.changed)})
 }
 
 // resize gives each terminal the size of its place.
@@ -501,7 +515,7 @@ func (w *workspace) newProject() {
 
 // newTab opens a tab with a terminal in dir and goes into it.
 func (w *workspace) newTab(p *project, dir string) {
-	p.tabs = append(p.tabs, &tab{terms: []*terminal{w.startShell(dir, 1)}})
+	p.tabs = append(p.tabs, &tab{terms: []*terminal{w.startShell(dir, 1, Split{})}})
 	p.active, w.typing = len(p.tabs)-1, true
 }
 
@@ -513,7 +527,7 @@ func (w *workspace) split(p *project) {
 		return
 	}
 	t.zoom = false // the new one is to be seen beside the others
-	t.terms = append(t.terms, w.startShell(t.current().dir, len(t.terms)+1))
+	t.terms = append(t.terms, w.startShell(t.current().dir, len(t.terms)+1, t.split))
 	t.focus, w.typing = len(t.terms)-1, true
 	w.resizeTab(t)
 }
@@ -913,7 +927,7 @@ func (w *workspace) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		w.wake()
 	}
 	switch msg.(type) {
-	case animMsg, statusMsg, updateMsg, checkDueMsg, moonMsg, barEdgeMsg, tea.MouseMotionMsg: // nothing to remember
+	case animMsg, statusMsg, updateMsg, checkDueMsg, moonMsg, barEdgeMsg, summonMsg, fireMsg, spellMsg, tea.MouseMotionMsg: // nothing to remember
 	case redrawMsg:
 		if time.Since(w.savedAt) >= saveEvery {
 			w.savedAt = time.Now()
@@ -947,6 +961,15 @@ func (w *workspace) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	if w.moonFrame > 0 && !w.flashing { // a tab went to rest, however it went
 		w.flashing = true
 		cmd = tea.Batch(cmd, moonTick())
+	}
+	if !w.summoning && w.summoningAny() {
+		w.summoning = true
+		cmd = tea.Batch(cmd, summonTick())
+	}
+	cmd = tea.Batch(cmd, w.kindle())
+	if s := w.spelling; s != nil && !w.spellOn {
+		w.spellOn = true
+		cmd = tea.Batch(cmd, s.tick())
 	}
 	return model, cmd
 }
@@ -993,6 +1016,16 @@ func (w *workspace) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return w, w.stepNote()
 	case moonMsg:
 		return w, w.stepMoon()
+	case summonMsg:
+		return w, w.stepSummon()
+	case fireMsg:
+		return w, w.stepFire(msg)
+	case spellMsg:
+		cmd := w.stepSpell(msg.s)
+		if cmd == nil {
+			w.spellOn = false
+		}
+		return w, cmd
 	case barEdgeMsg:
 		return w, w.stepEnd(msg.held)
 	case statusMsg:
@@ -1030,7 +1063,7 @@ func (w *workspace) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		cmd := w.mouse(msg)
 		return w, tea.Batch(cmd, w.pointer(msg.Mouse()))
 	case tea.KeyPressMsg:
-		w.held, w.selecting, w.passing, w.note = nil, nil, nil, ""
+		w.held, w.sizing, w.selecting, w.passing, w.note = nil, nil, nil, nil, ""
 		if w.inboxOpen && ouijaKey(msg) {
 			w.inboxOpen = false // the key is for ouija, and goes on to do its part
 		}
@@ -1229,6 +1262,16 @@ func (w *workspace) menuKey(key string) tea.Cmd {
 		w.split(p)
 	case "z":
 		w.zoom(p)
+	case "<":
+		w.nudge(t, -1, 0)
+	case ">":
+		w.nudge(t, 1, 0)
+	case "-":
+		w.nudge(t, 0, -1)
+	case "+":
+		w.nudge(t, 0, 1)
+	case "=":
+		w.evenOut(t)
 	case "shift+up", "K":
 		w.moveProject(p, w.cursor-2)
 	case "shift+down", "J":
@@ -1265,11 +1308,17 @@ func (w *workspace) mouse(msg tea.MouseMsg) tea.Cmd {
 	if cmd, taken := w.dragMouse(msg); taken {
 		return cmd
 	}
+	if w.sizeMouse(msg) {
+		return nil
+	}
 	if cmd, taken := w.selectMouse(msg); taken {
 		return cmd
 	}
 	if w.passMouse(msg) {
 		return nil
+	}
+	if w.selected() == nil && w.dialog == nil && !w.help {
+		w.stir(m.X, m.Y, left)
 	}
 	// The mouse moving on its own only lights what it is over.
 	if _, motion := msg.(tea.MouseMotionMsg); motion && m.Button == tea.MouseNone {
@@ -1323,10 +1372,15 @@ func (w *workspace) mouse(msg tea.MouseMsg) tea.Cmd {
 		case !left:
 		case button.has(m.X, m.Y):
 			w.newProject()
+		case w.logoAt.has(m.X, m.Y):
+			w.answerClick() // the board answers
 		default:
 			for _, a := range agents {
 				if a.place.has(m.X, m.Y) {
-					w.startAgent(a.name)
+					name := a.name
+					if !w.spell(strings.ToUpper(name), 0, func() { w.startAgent(name) }) {
+						w.startAgent(name)
+					}
 					break
 				}
 			}
@@ -1338,6 +1392,7 @@ func (w *workspace) mouse(msg tea.MouseMsg) tea.Cmd {
 		if left || right {
 			return w.barClick(p, m.X, m.Button)
 		}
+	case left && w.grabDivider(p.current(), m.X, m.Y):
 	default:
 		w.paneMouse(p, msg)
 	}

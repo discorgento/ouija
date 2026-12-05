@@ -200,10 +200,15 @@ func (w *workspace) layout() areas {
 	}
 }
 
-// paneBoxes are the places, border included, of the n terminals of a tab.
-func (w *workspace) paneBoxes(n int) []Rect {
+// paneBoxes are the places, border included, of the n terminals of a tab split
+// in halves.
+func (w *workspace) paneBoxes(n int) []Rect { return w.splitBoxes(n, Split{}) }
+
+// splitBoxes are the places, border included, of the n terminals of a tab with
+// its dividers where s puts them.
+func (w *workspace) splitBoxes(n int, s Split) []Rect {
 	panes := w.layout().panes
-	boxes := Layout(panes.W, panes.H, n)
+	boxes := SplitLayout(panes.W, panes.H, n, s)
 	for i := range boxes {
 		if boxes[i].X+boxes[i].W < panes.W {
 			boxes[i].W = max(boxes[i].W-1, 0) // a gap between columns
@@ -218,7 +223,7 @@ func (w *workspace) paneBoxes(n int) []Rect {
 // them all, and the others have none.
 func (w *workspace) boxes(t *tab) []Rect {
 	if !t.zoomed() {
-		return w.paneBoxes(len(t.terms))
+		return w.splitBoxes(len(t.terms), t.split)
 	}
 	boxes := make([]Rect, len(t.terms))
 	boxes[t.focus] = w.paneBoxes(1)[0]
@@ -689,7 +694,17 @@ func (w *workspace) card(n, y, width int) []string {
 	}
 	room := max(inner-pairWidth-3, 0) // beside a space, the dot and a space
 	text := ansi.Truncate(w.name(p), room, "…")
-	title := space(1) + dot + space(1) + paint(name).Bold(selected).Render(text)
+	shown := paint(name).Bold(selected).Render(text)
+	switch left := summoningIn(p.terms()); {
+	case left > 0: // just opened: the eye finds it
+		shown = glowText(text, summonFrames-left, nil)
+		if selected || hover {
+			edge = summonEdge(left)
+		}
+	case w.waitsIn(p.terms()):
+		shown = paint(w.breathing()).Bold(true).Render(text)
+	}
+	title := space(1) + dot + space(1) + shown
 	// How many tabs, where the name leaves room for it.
 	tabs := ""
 	if n := len(p.tabs); n > 1 {
@@ -828,6 +843,11 @@ func (w *workspace) content() []string {
 	if p == nil {
 		welcome, _, _ := w.welcome()
 		copy(rows, welcome)
+		used := len(welcome)
+		for used > 0 && welcome[used-1] == "" {
+			used--
+		}
+		w.drawFire(rows, used)
 		if w.collapsed && len(rows) > a.tabs.Y {
 			rows[a.tabs.Y] = w.expander()
 		}
@@ -879,10 +899,23 @@ func (w *workspace) paneBox(t *tab, i int, box Rect) []string {
 	case i == t.focus:
 		edge = paint(theme.Muted)
 	}
+	if term.summoned > 0 {
+		edge = summonEdge(term.summoned)
+	}
 	inner := box.W - 2
-	side := edge.Render("│")
-	across := func(left, right string) string {
-		return edge.Render(left + strings.Repeat("─", inner) + right)
+	left, right, top, bottom := edge, edge, edge, edge
+	lit := paint(theme.Violet)
+	l, r, tp, bt := w.lit(t, box)
+	for _, side := range []struct {
+		on    bool
+		style *lipgloss.Style
+	}{{l, &left}, {r, &right}, {tp, &top}, {bt, &bottom}} {
+		if side.on {
+			*side.style = lit
+		}
+	}
+	across := func(s lipgloss.Style, l, r string) string {
+		return s.Render(l + strings.Repeat("─", inner) + r)
 	}
 
 	glyph, style := w.marker(term.command, term.shown())
@@ -908,9 +941,9 @@ func (w *workspace) paneBox(t *tab, i int, box Rect) []string {
 	}
 	head = line(head, inner-closeWidth-ansi.StringWidth(above), nil) + above
 	lines := []string{
-		across("╭", "╮"),
-		side + line(head, inner-closeWidth, nil) + w.cross(headerButton(box), nil) + side,
-		across("├", "┤"),
+		across(top, "╭", "╮"),
+		left.Render("│") + line(head, inner-closeWidth, nil) + w.cross(headerButton(box), nil) + right.Render("│"),
+		left.Render("├") + edge.Render(strings.Repeat("─", inner)) + right.Render("┤"),
 	}
 	screen := inside(box)
 	var output []string
@@ -922,9 +955,9 @@ func (w *workspace) paneBox(t *tab, i int, box Rect) []string {
 		}
 	}
 	for y := range screen.H {
-		lines = append(lines, side+" "+output[y]+" "+side)
+		lines = append(lines, left.Render("│")+" "+output[y]+" "+right.Render("│"))
 	}
-	lines = append(lines, across("╰", "╯"))
+	lines = append(lines, across(bottom, "╰", "╯"))
 	// A box too short for the header and the border still takes its height.
 	if len(lines) > box.H {
 		lines = append(lines[:box.H-1], lines[len(lines)-1])
@@ -1093,12 +1126,20 @@ func (w *workspace) tabBar(p *project) string {
 		if active || over {
 			bg = highlight
 		}
+		terms := p.tabs[l.tab].terms
+		glow := summoningIn(terms)
+		if glow > summonFrames/2 { // just opened, it lights up as a button pressed
+			bg = theme.Purple
+		}
 		number, rest, _ := strings.Cut(strings.TrimPrefix(strings.TrimSuffix(l.text, " ⚑ × "), " "), " ")
 		name := ink(theme.Gray, bg)
 		if active {
 			name = ink(theme.Bright, bg).Bold(true)
 		} else if over {
 			name = ink(theme.Silver, bg)
+		}
+		if glow == 0 && w.waitsIn(terms) {
+			name = ink(w.breathing(), bg).Bold(true)
 		}
 		body := ink(kindColor(p.tabs[l.tab].current().command), bg).Bold(true).Render(number)
 		rest = " " + rest
@@ -1113,7 +1154,12 @@ func (w *workspace) tabBar(p *project) string {
 				rest = after
 			}
 		}
-		body += name.Render(rest) + w.pinMark(Rect{at - 4, bar.Y, 1, 1}, bg, p.tabs[l.tab].pinned) +
+		if glow > 0 { // just opened: the eye finds it
+			body += glowText(rest, summonFrames-glow, bg)
+		} else {
+			body += name.Render(rest)
+		}
+		body += w.pinMark(Rect{at - 4, bar.Y, 1, 1}, bg, p.tabs[l.tab].pinned) +
 			w.closeMark(Rect{at - 2, bar.Y, 1, 1}, bg)
 		switch {
 		case bg == nil:
@@ -1338,6 +1384,7 @@ var shortcuts = [][2]string{
 	{"f", "find text in the output (ctrl+f, or alt+shift+s anywhere)"},
 	{"s", "split the tab"},
 	{"z", "zoom a terminal (also alt+shift+z)"},
+	{"< > - +", "resize the split (or drag a divider); = or double-click evens it"},
 	{"shift ↑↓", "move the project (K J, or drag)"},
 	{"shift ←→", "move the tab (H L, or drag)"},
 	{"p P", "pin the tab, or the project"},

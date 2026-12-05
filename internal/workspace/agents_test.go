@@ -28,13 +28,18 @@ func TestWelcomeOffersTheAgentsFound(t *testing.T) {
 	hides("aider") // no more than maxAgentButtons
 	hides("It opens a terminal")
 
-	// Clicking one opens a project and starts the agent in it, as typed.
+	// Clicking one has the planchette spell it, then opens a project and
+	// starts the agent in it, as typed.
 	_, _, buttons := w.welcome()
 	if len(buttons) != maxAgentButtons {
 		t.Fatalf("%d buttons", len(buttons))
 	}
 	b := buttons[1]
 	click(w, b.place.X+2, b.place.Y)
+	if w.spelling == nil || w.spelling.word != strings.ToUpper(b.name) || len(w.projects) != 0 {
+		t.Fatalf("the click spells %+v, with %d projects", w.spelling, len(w.projects))
+	}
+	spellOut(w)
 	if len(w.projects) != 1 || len(*opened) != 1 || !w.typing {
 		t.Fatalf("%d projects, %d terminals, typing %v", len(w.projects), len(*opened), w.typing)
 	}

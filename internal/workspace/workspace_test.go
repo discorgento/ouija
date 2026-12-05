@@ -775,7 +775,7 @@ func TestWorkspaceWelcomeMoves(t *testing.T) {
 	if screens[last] == screens[last-1] || ansi.Strip(screens[last]) == "" {
 		t.Error("the gradient stood still")
 	}
-	shows(t, w, "the board is listening", "/ __ \\")
+	shows(t, w, slogan, "/ __ \\")
 }
 
 func TestWorkspaceWelcomePlaysAgain(t *testing.T) {
