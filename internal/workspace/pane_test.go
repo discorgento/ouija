@@ -5,6 +5,7 @@ package workspace
 
 import (
 	"fmt"
+	"os"
 	"os/exec"
 	"path/filepath"
 	"runtime"
@@ -486,7 +487,14 @@ func TestStartPaneMissingCommand(t *testing.T) {
 // A window dragged to a size takes many in a row: the program hears only the one
 // that holds still, and not at all a size it already had.
 func TestPaneResizeTellsTheProgramOnce(t *testing.T) {
-	p := startPane(t, "bash", "-c", `trap 'echo size $(stty size)' WINCH; echo ready; while :; do read -r -t 1 _; done`)
+	// The program is this test binary (sizesEnv): one that hears a size the
+	// way its system tells it, SIGWINCH or a console input event.
+	self, err := os.Executable()
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv(sizesEnv, "1")
+	p := startPane(t, self)
 	waitScreen(t, p, contains("ready"))
 	for w := 60; w <= 100; w += 10 {
 		p.Resize(w, 30)
