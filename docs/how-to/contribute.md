@@ -343,7 +343,7 @@ breaks a relative link or anchor, and when the code gains a config key, a CLI
 command or an `OUIJA_*` variable that the reference pages do not mention:
 document it in `docs/reference/` in the same change. The same package checks absolute
 `http(s)://` links, including the README badges, over the network in a
-separate CI job: `DOCCHECK_EXTERNAL=1 go test ./internal/doccheck -run
+separate CI job: `go test -tags external ./internal/doccheck -run
 TestExternalLinksReachable`.
 
 ## License
