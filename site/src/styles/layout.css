@@ -1,0 +1,316 @@
+/* Copyright (c) 2026 discorgento (https://discorgento.com/) */
+/* SPDX-License-Identifier: MIT */
+
+/* nav */
+.nav {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background: color-mix(in srgb, var(--bg) 96%, transparent);
+  border-bottom: 1px solid var(--line);
+}
+
+.nav .wrap {
+  display: flex;
+  align-items: center;
+  gap: 28px;
+  height: 60px;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font: 600 18px var(--sans);
+  text-decoration: none;
+  letter-spacing: -0.03em;
+}
+
+.brand img {
+  width: 24px;
+  height: 24px;
+}
+
+.nav nav {
+  display: flex;
+  gap: 24px;
+  margin-left: auto;
+  font-size: 15px;
+}
+
+.nav nav a {
+  color: var(--muted);
+  text-decoration: none;
+}
+
+.nav nav a:hover {
+  color: var(--text);
+}
+
+.tbtn {
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+  color: var(--muted);
+  background: none;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 4px 11px;
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border-radius: 50%;
+  line-height: 0;
+}
+
+.tbtn:hover {
+  color: var(--text);
+}
+
+.tbtn .ic {
+  position: absolute;
+  width: 20px;
+  height: 20px;
+  transition: transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.25s;
+}
+
+.tbtn:not([data-to]) .ti-moon,
+.tbtn[data-to="light"] .ti-moon,
+.tbtn[data-to="dark"] .ti-sun {
+  opacity: 0;
+  transform: rotate(-90deg) scale(0.4);
+}
+
+.tbtn[data-to="light"] .ti-sun,
+.tbtn[data-to="dark"] .ti-moon {
+  opacity: 1;
+  transform: none;
+}
+
+.tbtn[data-to="light"]:hover .ti-sun {
+  transform: rotate(45deg) scale(1.1);
+}
+
+.tbtn[data-to="dark"]:hover .ti-moon {
+  transform: rotate(-14deg) scale(1.1);
+}
+
+.brand:hover img {
+  animation: wiggle 0.6s ease;
+}
+
+@keyframes wiggle {
+  25% { transform: rotate(-12deg); }
+  75% { transform: rotate(10deg); }
+}
+
+/* footer */
+footer {
+  margin-top: 120px;
+  padding: 36px 0 48px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 14.5px;
+}
+
+footer .wrap {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 12px 28px;
+}
+
+footer nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 22px;
+}
+
+footer a {
+  color: var(--muted);
+}
+
+footer .made {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+footer .brand {
+  font: 700 22px/1 var(--geist);
+  letter-spacing: -0.07em;
+  text-transform: lowercase;
+  color: var(--text);
+  display: inline-flex;
+  align-items: baseline;
+  width: max-content;
+  gap: 0;
+}
+
+footer .brand:hover {
+  color: var(--text);
+}
+
+footer .dglogo {
+  width: 22px;
+  height: 22px;
+  align-self: center;
+  margin-right: 7px;
+  flex: none;
+}
+
+footer .cursor {
+  display: inline-block;
+  width: 0.34em;
+  height: 0.14em;
+  margin-left: 0.1em;
+  background: #f0743f;
+  background: oklch(67.11% 0.176 39.39);
+  animation: cursor-blink 1.1s step-end infinite;
+}
+
+footer .love {
+  font-family: var(--mono);
+  color: var(--muted);
+}
+
+footer .love b {
+  color: #f0743f;
+  color: oklch(67.11% 0.176 39.39);
+  font-weight: 700;
+}
+
+footer .wordmark {
+  pointer-events: none;
+  user-select: none;
+  text-align: center;
+  font: 700 clamp(2.5rem, 12.5vw, 10.5rem)/0.85 var(--geist);
+  letter-spacing: -0.07em;
+  color: rgba(236, 236, 241, 0.045);
+  color: color-mix(in srgb, var(--text) 4.5%, transparent);
+  margin-top: 56px;
+  overflow-x: clip;
+}
+
+footer .wordmark::after {
+  content: "discorgento_";
+}
+
+footer .legal {
+  font-size: 13px;
+  opacity: 0.8;
+}
+
+@keyframes cursor-blink {
+  50% { opacity: 0; }
+}
+
+/* app bar: on phones the sections live at the thumb, like the tabs of an app */
+.appbar {
+  display: none;
+}
+
+@media (max-width: 860px) {
+  .nav {
+    display: none;
+  }
+
+  html {
+    scroll-padding-top: 12px;
+    scroll-padding-bottom: 72px;
+  }
+
+  .hero {
+    padding-top: 28px !important;
+  }
+
+  .appbar {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 40;
+    padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
+    background: color-mix(in srgb, var(--bg) 96%, transparent);
+    border-top: 1px solid var(--line);
+  }
+
+  .appbar a {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    min-height: 48px;
+    border-radius: 12px;
+    color: var(--muted);
+    font: 500 11px/1 var(--sans);
+    text-decoration: none;
+    transition: color 0.2s, background 0.2s;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .appbar a .ic {
+    width: 22px;
+    height: 22px;
+  }
+
+  .appbar .abtn {
+    position: static;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    width: auto;
+    height: auto;
+    min-height: 48px;
+    padding: 0;
+    border: 0;
+    border-radius: 12px;
+    background: none;
+    color: var(--muted);
+    font: 500 11px/1 var(--sans);
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .appbar .abtn:active {
+    background: color-mix(in srgb, var(--accent) 14%, transparent);
+  }
+
+  .ticons {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 22px;
+    height: 22px;
+  }
+
+  .ticons .ic {
+    position: absolute;
+    width: 20px;
+    height: 20px;
+  }
+
+  .appbar a:active {
+    background: color-mix(in srgb, var(--accent) 14%, transparent);
+  }
+
+  .appbar a.on {
+    color: var(--accent);
+  }
+
+  .appbar a.on .ic {
+    filter: drop-shadow(0 0 6px color-mix(in srgb, var(--accent) 60%, transparent));
+  }
+
+  body {
+    padding-bottom: calc(68px + env(safe-area-inset-bottom));
+  }
+}

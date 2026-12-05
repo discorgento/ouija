@@ -3,11 +3,23 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "vite",
-    "build": "vite build",
-    "preview": "vite preview"
+    "dev": "node scripts/sync-assets.mjs dev && next dev",
+    "build": "node scripts/sync-assets.mjs clean-dev && next build && rm -rf dist && mv out dist && node scripts/sync-assets.mjs dist",
+    "preview": "node scripts/sync-assets.mjs preview",
+    "lint": "eslint .",
+    "typecheck": "next typegen && tsc --noEmit"
+  },
+  "dependencies": {
+    "next": "^16.5.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
   },
   "devDependencies": {
-    "vite": "^8.4.1"
+    "@types/node": "^26.6.11",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "eslint": "^9.39.5",
+    "eslint-config-next": "^16.5.0",
+    "typescript": "^6.0.3"
   }
 }

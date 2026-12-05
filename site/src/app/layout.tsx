@@ -1,0 +1,198 @@
+// Copyright (c) 2026 discorgento (https://discorgento.com/)
+// SPDX-License-Identifier: MIT
+
+import type { Metadata, Viewport } from 'next';
+import localFont from 'next/font/local';
+import '@/styles/globals.css';
+import { ASSET_BASE, FAQ_ITEMS, REPO_URL, SITE_URL } from '@/lib/constants';
+
+const inter = localFont({
+  src: '../fonts/inter-latin.woff2',
+  weight: '400 700',
+  style: 'normal',
+  display: 'swap',
+  variable: '--font-inter',
+});
+
+const jetbrainsMono = localFont({
+  src: '../fonts/jetbrains-mono-latin.woff2',
+  weight: '400 700',
+  style: 'normal',
+  display: 'swap',
+  variable: '--font-jetbrains-mono',
+});
+
+const geistMono = localFont({
+  src: '../fonts/geist-mono-latin.woff2',
+  weight: '700',
+  style: 'normal',
+  display: 'swap',
+  variable: '--font-geist-mono',
+});
+
+export const metadata: Metadata = {
+  metadataBase: new URL('https://discorgento.github.io'),
+  title: 'ouija: your coding agents, side by side',
+  description:
+    'An agent workspace for the terminal: projects with tabs and splits, where Claude Code, Codex, OpenCode or any other agent run side by side. One small binary, no account and no setup.',
+  authors: [{ name: 'discorgento' }],
+  keywords: [
+    'Claude Code',
+    'Codex',
+    'OpenCode',
+    'terminal multiplexer',
+    'AI coding agents',
+    'agent workspace',
+    'TUI',
+    'Go',
+  ],
+  alternates: {
+    canonical: `${SITE_URL}/`,
+    types: {
+      'text/plain': [{ url: `${SITE_URL}/llms.txt`, title: 'llms.txt' }],
+    },
+  },
+  icons: {
+    icon: [{ url: `${ASSET_BASE}/logo.svg`, type: 'image/svg+xml' }],
+  },
+  openGraph: {
+    title: 'ouija: your coding agents, side by side',
+    description:
+      'Run Claude Code, Codex, OpenCode or any agent side by side, in one terminal: projects, tabs, splits and a list of every agent running.',
+    type: 'website',
+    siteName: 'ouija',
+    url: `${SITE_URL}/`,
+    locale: 'en_US',
+    images: [
+      {
+        url: `${SITE_URL}/assets/social.png`,
+        width: 1200,
+        height: 630,
+        alt: 'The ouija shield logo and the line: your coding agents, side by side in one terminal, with claude, codex and opencode in one window.',
+      },
+    ],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'ouija: your coding agents, side by side',
+    description:
+      'Run Claude Code, Codex, OpenCode or any agent side by side, in one terminal: projects, tabs, splits and a list of every agent running.',
+    images: [`${SITE_URL}/assets/social.png`],
+  },
+  robots: {
+    index: true,
+    follow: true,
+    'max-image-preview': 'large',
+    'max-snippet': -1,
+  },
+};
+
+export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  viewportFit: 'cover',
+  themeColor: '#0b0b0e',
+};
+
+const FAQ_SCHEMA = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: FAQ_ITEMS.map((item) => ({
+    '@type': 'Question',
+    name: item.q,
+    acceptedAnswer: {
+      '@type': 'Answer',
+      text: item.aText,
+    },
+  })),
+};
+
+const APP_SCHEMA = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'SoftwareApplication',
+      '@id': `${SITE_URL}/#app`,
+      name: 'ouija',
+      alternateName: 'ouija agent workspace',
+      description:
+        'An agent workspace for the terminal: projects with tabs and splits, where Claude Code, Codex, OpenCode or any other agent run side by side. One small binary, no account and no setup.',
+      applicationCategory: 'DeveloperApplication',
+      applicationSubCategory: 'Terminal workspace for AI coding agents',
+      operatingSystem: 'Linux, macOS, Windows',
+      softwareHelp: {
+        '@type': 'CreativeWork',
+        url: `${REPO_URL}/blob/main/docs/index.md`,
+      },
+      downloadUrl: `${REPO_URL}/releases/latest`,
+      installUrl: `${REPO_URL}#quick-start`,
+      codeRepository: REPO_URL,
+      programmingLanguage: 'Go',
+      license: 'https://opensource.org/licenses/MIT',
+      featureList: [
+        'Run Claude Code, Codex, OpenCode, Gemini CLI, aider or any terminal agent side by side',
+        'Projects with tabs and up to four splits per tab',
+        'Sidebar listing every running agent with its state: idle, working, done, error, waiting',
+        'Notifications: a soft tone, a balloon and an inbox when an agent is done, fails or needs you',
+        'Pinned tabs and projects, closed tabs that come back, tabs that rest in Limbo and come back with their agents, go-to by name',
+        'Restores the workspace when reopened',
+        'Single Go binary for Linux, macOS and Windows, no account and no API key',
+      ],
+      isAccessibleForFree: true,
+      offers: {
+        '@type': 'Offer',
+        price: '0',
+        priceCurrency: 'USD',
+      },
+      image: `${SITE_URL}/assets/social.png`,
+      url: `${SITE_URL}/`,
+      author: {
+        '@type': 'Organization',
+        name: 'discorgento',
+        url: 'https://discorgento.com/',
+      },
+    },
+    {
+      '@type': 'WebSite',
+      '@id': `${SITE_URL}/#site`,
+      url: `${SITE_URL}/`,
+      name: 'ouija',
+      inLanguage: 'en',
+      publisher: {
+        '@type': 'Organization',
+        name: 'discorgento',
+        url: 'https://discorgento.com/',
+      },
+    },
+  ],
+};
+
+const PRE_HYDRATION_SCRIPT =
+  'try{var nv=performance.getEntriesByType("navigation")[0];if(!location.hash&&nv&&nv.type!=="back_forward"){history.scrollRestoration="manual";}}catch(e){}try{var t=localStorage.getItem("ouija-theme");if(t)document.documentElement.dataset.theme=t;}catch(e){}';
+
+export default function RootLayout({
+  children,
+}: Readonly<{
+  children: React.ReactNode;
+}>) {
+  return (
+    <html
+      lang="en"
+      className={`${inter.variable} ${jetbrainsMono.variable} ${geistMono.variable}`}
+      suppressHydrationWarning
+    >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: PRE_HYDRATION_SCRIPT }} />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(FAQ_SCHEMA) }}
+        />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(APP_SCHEMA) }}
+        />
+      </head>
+      <body>{children}</body>
+    </html>
+  );
+}

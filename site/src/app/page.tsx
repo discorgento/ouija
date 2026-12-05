@@ -1,0 +1,50 @@
+// Copyright (c) 2026 discorgento (https://discorgento.com/)
+// SPDX-License-Identifier: MIT
+
+import { AppBar } from '@/components/AppBar';
+import { BootSplash } from '@/components/BootSplash';
+import { Header } from '@/components/Header';
+import { Hero } from '@/components/Hero';
+import { InstallSection } from '@/components/InstallSection';
+import { PageEffects } from '@/components/PageEffects';
+import {
+  AgentsStrip,
+  AlertsSection,
+  FaqSection,
+  FeaturesSection,
+  Footer,
+  HarnessSection,
+  KeysSection,
+  LimitsSection,
+} from '@/components/StaticSections';
+import { SvgSprite } from '@/components/SvgSprite';
+import { TerminalDemo } from '@/components/terminal/TerminalDemo';
+
+export default function HomePage() {
+  return (
+    <>
+      <BootSplash />
+      <div className="progress" id="progress" aria-hidden="true" />
+      <SvgSprite />
+      <Header />
+      <a className="skip-link" href="#features">
+        Skip to content
+      </a>
+      <main id="top">
+        <Hero />
+        <TerminalDemo />
+        <AgentsStrip />
+        <FeaturesSection />
+        <AlertsSection />
+        <InstallSection />
+        <KeysSection />
+        <LimitsSection />
+        <HarnessSection />
+        <FaqSection />
+      </main>
+      <Footer />
+      <AppBar />
+      <PageEffects />
+    </>
+  );
+}
