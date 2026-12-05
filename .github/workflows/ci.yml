@@ -111,32 +111,6 @@ jobs:
       - name: test (race)
         run: make test-race
 
-  # The required check on Linux, under the name main's ruleset asks for: lint
-  # and the race tests run side by side, and this passes only when both did.
-  # It runs even when they fail, and fails: a skipped required check would
-  # count as passed.
-  check:
-    name: check
-    needs: [lint, test-race]
-    if: ${{ !cancelled() }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - name: lint and test (race) passed
-        env:
-          LINT: ${{ needs.lint.result }}
-          RACE: ${{ needs.test-race.result }}
-        run: |
-          {
-            echo "### check"
-            echo
-            echo "| job | result |"
-            echo "|---|---|"
-            echo "| lint + vet + build | $LINT |"
-            echo "| test (race) | $RACE |"
-          } | tee -a "$GITHUB_STEP_SUMMARY"
-          [ "$LINT" = success ] && [ "$RACE" = success ]
-
   # The release ships darwin and windows binaries, and the sandbox, symlink,
   # permission and bash code is OS-sensitive, so the tests run there too — as
   # a gate: a failure there turns the run red like one on Linux.
@@ -254,3 +228,37 @@ jobs:
 
       - name: govulncheck
         run: make vuln
+
+  # The end of the graph: every job above leads here, and this passes only
+  # when all of them did, with a table of their results on the run's summary
+  # page. Its name is the one main's ruleset asks for. It runs even when a job
+  # fails, and fails: a skipped required check would count as passed.
+  check:
+    name: check
+    needs: [lint, test-race, test-macos, test-windows, vuln]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: every job passed
+        env:
+          LINT: ${{ needs.lint.result }}
+          RACE: ${{ needs.test-race.result }}
+          MACOS: ${{ needs.test-macos.result }}
+          WINDOWS: ${{ needs.test-windows.result }}
+          VULN: ${{ needs.vuln.result }}
+        run: |
+          {
+            echo "### check"
+            echo
+            echo "| job | result |"
+            echo "|---|---|"
+            echo "| lint + vet + build | $LINT |"
+            echo "| test (race) | $RACE |"
+            echo "| test (macos-latest) | $MACOS |"
+            echo "| test (windows-latest) | $WINDOWS |"
+            echo "| vuln | $VULN |"
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+          for r in "$LINT" "$RACE" "$MACOS" "$WINDOWS" "$VULN"; do
+            [ "$r" = success ] || exit 1
+          done

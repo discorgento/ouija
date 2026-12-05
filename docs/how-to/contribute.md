@@ -37,8 +37,10 @@ make tidy-check gen-check license-check cross-vet lint actionlint vuln
 ### CI
 
 The checks a pull request must pass are `check`, `test (macos-latest)`,
-`test (windows-latest)` and `vuln`. `check` passes when its two parts do,
-`lint + vet + build` and `test (race)`, which run side by side. The Windows
+`test (windows-latest)` and `vuln`. Every job of the workflow leads to
+`check`, the last one, which passes only when all of them did and lists their
+results on the run's summary page; `lint + vet + build` and `test (race)` are
+its Linux part. The Windows
 tests are compiled on Linux (`build test binaries (windows)`, with
 `scripts/ci/build-windows-tests.sh`) and only run on Windows
 (`scripts/ci/run-windows-tests.ps1`), each in its package's folder: compiling
