@@ -1,0 +1,41 @@
+# Copyright (c) 2026 discorgento (https://discorgento.com/)
+# SPDX-License-Identifier: MIT
+
+# Runs the test binaries scripts/ci/build-windows-tests.sh compiled, from the
+# repository root: each in its package's folder, as go test runs it, with the
+# flags go test passes, as many at once as go test would run. Prints each
+# package's output and fails when any binary fails or is missing.
+param(
+  [Parameter(Mandatory)] [string] $Bin
+)
+$ErrorActionPreference = 'Stop'
+
+$root = $PWD.Path
+# go test puts GOROOT/bin first on PATH for the tests it runs; some of them
+# run go itself.
+$env:PATH = "$(go env GOROOT)\bin;$env:PATH"
+
+$tests = @(Import-Csv (Join-Path $Bin 'tests.tsv') -Delimiter "`t" -Header Exe, Dir)
+if ($tests.Count -eq 0) { throw "no test binaries in $Bin" }
+
+$results = @($tests | ForEach-Object -ThrottleLimit ([Environment]::ProcessorCount) -Parallel {
+    $test = $_
+    Set-Location (Join-Path $using:root $test.Dir)
+    $clock = [Diagnostics.Stopwatch]::StartNew()
+    $out = & (Join-Path $using:Bin $test.Exe) -test.paniconexit0 -test.timeout=10m 2>&1 |
+      ForEach-Object { "$_" } | Out-String
+    [pscustomobject]@{ Dir = $test.Dir; Code = $LASTEXITCODE; Out = $out; Secs = $clock.Elapsed.TotalSeconds }
+  })
+
+$failed = @()
+foreach ($r in $results | Sort-Object Dir) {
+  $line = "{0} {1} ({2:N1}s)" -f $(if ($r.Code -eq 0) { "ok  " } else { "FAIL" }), $r.Dir, $r.Secs
+  if ($r.Code -eq 0) {
+    "::group::$line"; $r.Out; "::endgroup::"
+  } else {
+    $failed += $r.Dir
+    "::error::$line, exit code $($r.Code)"; $r.Out
+  }
+}
+if ($results.Count -ne $tests.Count) { throw "ran $($results.Count) of $($tests.Count) test binaries" }
+if ($failed) { throw "failed: $($failed -join ', ')" }
