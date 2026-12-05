@@ -1,6 +1,12 @@
 // Copyright (c) 2026 discorgento (https://discorgento.com/)
 // SPDX-License-Identifier: MIT
 
+// This check needs the network: it is built only with the external tag, which
+// the docs-links workflow sets, so `go test ./...` stays offline and has no
+// test that would skip.
+
+//go:build external
+
 package doccheck
 
 import (
@@ -16,22 +22,13 @@ import (
 	"time"
 )
 
-// externalEnv gates the network-dependent check. Local `make check` stays fast
-// and offline; CI runs it as its own job (see .github/workflows/ci.yml).
-const externalEnv = "DOCCHECK_EXTERNAL"
-
 // hrefRE catches absolute links written as HTML attributes — the README badges
 // are `href`/`src`, not Markdown links.
 var hrefRE = regexp.MustCompile(`(?:href|src)="(https?://[^"]+)"`)
 
 // TestExternalLinksReachable verifies that every absolute http(s) link in the
-// documentation still resolves. Unlike the rest of the package it needs the
-// network, so it only runs when DOCCHECK_EXTERNAL=1 is set.
+// documentation still resolves.
 func TestExternalLinksReachable(t *testing.T) {
-	if os.Getenv(externalEnv) == "" {
-		t.Skipf("set %s=1 to verify absolute links over the network", externalEnv)
-	}
-
 	root := repoRoot(t)
 	uses := map[string][]string{} // URL → pages that link to it
 	for _, file := range docFiles(t, root) {

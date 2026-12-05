@@ -15,6 +15,8 @@ import (
 	"strings"
 	"syscall"
 	"testing"
+
+	"github.com/discorgento/ouija/internal/testenv"
 )
 
 // ICMP leaves no sandbox with a closed network: ping sockets (open to users
@@ -231,16 +233,19 @@ s = socket.socket(2, 1, 262); s.settimeout(2); s.connect(("127.0.0.1", %d)); pri
 func TestBashSandboxRefusesPeeking(t *testing.T) {
 	a, ok := seccompArches[runtime.GOARCH]
 	if !ok {
-		t.Skip("no socket filter on this architecture")
+		testenv.Unavailable(t, "no socket filter on %s", runtime.GOARCH)
 	}
 	if _, err := exec.LookPath("python3"); err != nil {
-		t.Skip("python3 not found")
+		testenv.Unavailable(t, "python3 not found (the test makes the calls with it)")
 	}
 	// process_vm_readv on the caller itself with nothing to copy: 0 when
-	// allowed, -1 EPERM when the filter refuses it.
+	// allowed, -1 EPERM when the filter refuses it. Each argument a c_long:
+	// syscall is variadic, and a bare int fills only half of the register,
+	// leaving the flags whatever was there, and the call EINVAL.
 	peek := fmt.Sprintf(`python3 -c 'import ctypes, os
 libc = ctypes.CDLL(None, use_errno=True)
-r = libc.syscall(%d, os.getpid(), None, 0, None, 0, 0)
+L = ctypes.c_long
+r = libc.syscall(L(%d), L(os.getpid()), None, L(0), None, L(0), L(0))
 print("peek", r, ctypes.get_errno())
 import socket
 try:
@@ -248,7 +253,7 @@ try:
 except OSError as e:
     print("diag errno", e.errno)'`, a.peek[1], netlinkSockDiag)
 	if out, _ := exec.Command("sh", "-c", peek).CombinedOutput(); !strings.Contains(string(out), "peek 0 ") {
-		t.Skipf("process_vm_readv unavailable here anyway: %s", out)
+		testenv.Unavailable(t, "process_vm_readv fails here even unconfined: %s", out)
 	}
 	_, _, run := sandboxFixture(t, DefaultSandbox())
 	got := fmtData(run(peek))

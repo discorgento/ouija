@@ -7,7 +7,6 @@ import (
 	"context"
 	"os"
 	"path/filepath"
-	"runtime"
 	"strings"
 	"testing"
 )
@@ -15,9 +14,7 @@ import (
 // A bash command that plants or changes a git hook, or the repo config, says
 // so in its result; one that leaves them alone adds nothing.
 func TestGitGuard(t *testing.T) {
-	if runtime.GOOS == "windows" {
-		t.Skip("uses /bin/sh")
-	}
+	needShell(t)
 	root := t.TempDir()
 	if err := os.MkdirAll(filepath.Join(root, ".git", "hooks"), 0o755); err != nil {
 		t.Fatal(err)
@@ -41,7 +38,10 @@ func TestGitGuard(t *testing.T) {
 	if !strings.Contains(out, filepath.Join(".git", "config")) {
 		t.Fatalf("a changed git config was not reported: %q", out)
 	}
-	if out := run("chmod -x .git/hooks/pre-commit"); !strings.Contains(out, "pre-commit") {
+	// Write permission, unlike the executable bit, exists on every system: on
+	// Windows Git's sh turns it into the read-only attribute.
+	t.Cleanup(func() { _ = os.Chmod(filepath.Join(root, ".git", "hooks", "pre-commit"), 0o600) })
+	if out := run("chmod a-w .git/hooks/pre-commit"); !strings.Contains(out, "pre-commit") {
 		t.Fatalf("a mode change was not reported: %q", out)
 	}
 

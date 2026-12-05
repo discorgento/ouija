@@ -67,12 +67,11 @@ func TestSetup_MissingFileFails(t *testing.T) {
 
 // The MCP identity must default to the embedder's choice, never leak "ouija".
 func TestServeMCP_ReportsCustomName(t *testing.T) {
-	app, err := Setup(context.Background(), WithName("meu-agente"))
+	// A config of its own: what this machine has set up is not for the test.
+	path := writeConfig(t, map[string]any{"provider": "ollama", "model": "llama3", "projectRoot": t.TempDir()})
+	app, err := Setup(context.Background(), WithConfigPath(path), WithName("meu-agente"))
 	if err != nil {
-		// Without any config layer the defaults still resolve a provider, so
-		// Setup should succeed; skip rather than fake a passing assertion if
-		// the environment has no HOME (config dir lookup fails).
-		t.Skipf("environment cannot resolve a default config: %v", err)
+		t.Fatalf("Setup() = %v", err)
 	}
 	defer app.Engine.Close()
 

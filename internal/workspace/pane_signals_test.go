@@ -17,10 +17,7 @@ import (
 // same test runs on every system, through ConPTY on Windows.
 const signalsEnv = "OUIJA_TEST_SIGNALS"
 
-func TestSignalsStandIn(t *testing.T) {
-	if os.Getenv(signalsEnv) != "1" {
-		t.Skip("only run in a pane, by TestPaneHearsTheAgentOnEverySystem")
-	}
+func signalsStandIn() {
 	fmt.Print("\x1b]0;⠋ agent\x07")       // a spinner in the title
 	fmt.Print("\x1b]9;4;3\x07")           // in progress
 	fmt.Print("\x1b]9;agent is done\x07") // a notification
@@ -33,7 +30,7 @@ func TestSignalsStandIn(t *testing.T) {
 // What an agent sends its terminal reaches ouija on every system.
 func TestPaneHearsTheAgentOnEverySystem(t *testing.T) {
 	t.Setenv(signalsEnv, "1")
-	p, err := StartPane([]string{os.Args[0], "-test.run=^TestSignalsStandIn$"}, t.TempDir(), 80, 24, make(chan struct{}, 1))
+	p, err := StartPane([]string{os.Args[0]}, t.TempDir(), 80, 24, make(chan struct{}, 1))
 	if err != nil {
 		t.Fatal(err)
 	}

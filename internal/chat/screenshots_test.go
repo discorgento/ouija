@@ -28,6 +28,17 @@ var screens = flag.String("screens", "", "write the screenshot scenes as .ans fi
 // Every visual is one terminal size, so they all come out the same size.
 const screenW, screenH = 100, 30
 
+// scenesDir is where the scenes go: the -screens directory, or, without it, a
+// temporary one, so that every test run draws every scene and a scene that no
+// longer draws fails the tests, not the next screenshot run.
+func scenesDir(t *testing.T) string {
+	t.Helper()
+	if *screens != "" {
+		return *screens
+	}
+	return t.TempDir()
+}
+
 // budgetDiff is the edit the conversation scene shows: output tokens now count
 // toward the budget.
 const budgetDiff = `  @@ -38,8 +38,9 @@
@@ -73,9 +84,7 @@ func writeScene(t *testing.T, path, content string) {
 // TestScreenshots writes the stills of the README: the welcome, a reply with
 // its tools and diff, and /task at work.
 func TestScreenshots(t *testing.T) {
-	if *screens == "" {
-		t.Skip("set -screens=<dir> to write the screenshot scenes")
-	}
+	dir := scenesDir(t)
 	scenes := map[string]func(m *model){
 		"chat-welcome": func(*model) {},
 		"chat-conversation": func(m *model) {
@@ -134,7 +143,7 @@ func TestScreenshots(t *testing.T) {
 			if m.totem != nil {
 				m.rebuildStreaming()
 			}
-			writeScene(t, filepath.Join(*screens, name+".ans"), m.View().Content)
+			writeScene(t, filepath.Join(dir, name+".ans"), m.View().Content)
 		})
 	}
 }
@@ -222,9 +231,7 @@ const demoDone = "\n\nFixed: an empty slice now averages to 0, and `go test ./..
 // the tools at work and a failing test, the reply streaming, the fix shown for
 // approval, approved, the test passing, and the reply with its diff.
 func TestDemo(t *testing.T) {
-	if *screens == "" {
-		t.Skip("set -screens=<dir> to write the screenshot scenes")
-	}
+	dir := scenesDir(t)
 	m := screenModel(t)
 	eng := &demoEngine{switchEngine: m.eng.(*switchEngine), tr: engine.NewTracer(true)}
 	m.eng = eng
@@ -233,7 +240,7 @@ func TestDemo(t *testing.T) {
 	m.welcomeKey = ""
 	m.setViewportSize()
 
-	a := &animation{t: t, dir: filepath.Join(*screens, "demo")}
+	a := &animation{t: t, dir: filepath.Join(dir, "demo")}
 	// The clock the screen shows: the session's age and the reply's.
 	session := 4*time.Minute + 12*time.Second
 	var sent time.Duration
@@ -363,9 +370,7 @@ func fixClock(screen, clock string) string {
 // the chat once the setup picked OpenRouter's free router. The frames before it
 // come from internal/commands (TestInstallFrames); this one sorts last.
 func TestInstallChat(t *testing.T) {
-	if *screens == "" {
-		t.Skip("set -screens=<dir> to write the screenshot scenes")
-	}
+	dir := scenesDir(t)
 	m := screenModel(t)
 	cfg := m.eng.Config()
 	cfg.Provider, cfg.Model, cfg.ContextWindow = "openrouter", "openrouter/free", 0
@@ -374,6 +379,6 @@ func TestInstallChat(t *testing.T) {
 	m.welcome.facts, m.welcomeKey = 0, ""
 	m.startTime = time.Now().Add(-500 * time.Millisecond)
 	m.setViewportSize()
-	a := &animation{t: t, dir: filepath.Join(*screens, "install"), next: 9000}
+	a := &animation{t: t, dir: filepath.Join(dir, "install"), next: 9000}
 	a.frame(m.View().Content, 4500)
 }

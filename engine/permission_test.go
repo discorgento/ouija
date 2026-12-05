@@ -6,7 +6,6 @@ package engine
 import (
 	"os"
 	"path/filepath"
-	"runtime"
 	"strings"
 	"testing"
 )
@@ -51,7 +50,6 @@ func TestParseLevel(t *testing.T) {
 }
 
 func TestPermissionConfigCheck(t *testing.T) {
-	skipOnWindows(t, "POSIX paths")
 	cfg := NewPermissionConfig(Ask)
 	cfg.Tools["read_file"] = Allow
 	cfg.Tools["delete_all"] = Deny
@@ -84,7 +82,6 @@ func TestIsProtectedPath(t *testing.T) {
 	// directory: the table's home is /home/u.
 	t.Setenv("HOME", "/home/u")
 	t.Setenv("USERPROFILE", "/home/u")
-	skipOnWindows(t, "POSIX paths")
 	tests := []struct {
 		path string
 		want bool
@@ -410,26 +407,5 @@ func TestSaveConfigAtKeepsTheProjectsOwnSandbox(t *testing.T) {
 	}
 	if sb := eng.Config().Tools.Bash.Sandbox; sb == nil || sb.Network == nil || !sb.Network.All {
 		t.Fatal("SaveConfigAt changed the running sandbox")
-	}
-}
-
-// With XDG_CONFIG_HOME a symlink, the real path of ouija's own config is
-// protected too: a project symlink reaches it by that path (#26).
-func TestOuijaConfigBehindASymlinkedConfigDir(t *testing.T) {
-	skipOnWindows(t, "XDG_CONFIG_HOME")
-	if runtime.GOOS != "linux" {
-		t.Skip("os.UserConfigDir reads XDG_CONFIG_HOME on Linux")
-	}
-	real := filepath.Join(t.TempDir(), "real-config")
-	if err := os.MkdirAll(filepath.Join(real, "ouija"), 0o700); err != nil {
-		t.Fatal(err)
-	}
-	link := filepath.Join(t.TempDir(), "cfg")
-	if err := os.Symlink(real, link); err != nil {
-		t.Skip("no symlinks here:", err)
-	}
-	t.Setenv("XDG_CONFIG_HOME", link)
-	if !isProtectedPath(filepath.Join(real, "ouija", "config.json")) {
-		t.Fatal("the real path of ouija's config is not protected")
 	}
 }

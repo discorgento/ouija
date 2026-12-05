@@ -8,11 +8,12 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
-	"runtime"
 	"strings"
 	"testing"
 
 	"github.com/discorgento/ouija/engine"
+
+	"github.com/discorgento/ouija/internal/testenv"
 )
 
 func TestTaskResultRender(t *testing.T) {
@@ -114,9 +115,7 @@ func TestWritePlanDef(t *testing.T) {
 // A docs/ symlink planted in the repo must not redirect the plan write (the
 // write_plan tool runs without approval) outside the project.
 func TestWritePlanRefusesSymlinkEscape(t *testing.T) {
-	if runtime.GOOS == "windows" {
-		t.Skip("symlinks need privileges on Windows")
-	}
+	testenv.Symlinks(t)
 	root, outside := t.TempDir(), t.TempDir()
 	if err := os.Symlink(outside, filepath.Join(root, "docs")); err != nil {
 		t.Fatal(err)

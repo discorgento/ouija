@@ -13,6 +13,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/discorgento/ouija/internal/testenv"
 )
 
 // A background job dies with the command: it cannot act after the command
@@ -42,7 +44,7 @@ func TestBashKillsBackgroundJobs(t *testing.T) {
 // lands, so the hook cannot appear after ouija put the git state back.
 func TestSandboxedBackgroundJobCannotPlantAHookLater(t *testing.T) {
 	if _, err := exec.LookPath("git"); err != nil {
-		t.Skip("no git")
+		testenv.Unavailable(t, "git not found")
 	}
 	project, _, run := sandboxFixture(t, DefaultSandbox())
 	if out, err := exec.Command("git", "-C", project, "init", "-q").CombinedOutput(); err != nil {
@@ -52,26 +54,5 @@ func TestSandboxedBackgroundJobCannotPlantAHookLater(t *testing.T) {
 	time.Sleep(2500 * time.Millisecond)
 	if _, err := os.Stat(filepath.Join(project, ".git", "hooks", "pre-commit")); err == nil {
 		t.Fatal("a background job planted a hook after the command returned")
-	}
-}
-
-// A job that leaves the command's process group (setsid, a double fork)
-// cannot outlive a confined command either: on Linux the sandbox runs the
-// command in a PID namespace of its own, which ends with it.
-func TestSandboxedSetsidJobDiesWithTheCommand(t *testing.T) {
-	if _, err := exec.LookPath("setsid"); err != nil {
-		t.Skip("setsid not found")
-	}
-	if !pidNamespaceAvailable() {
-		t.Skip("no unprivileged PID namespaces here: the process group is all there is")
-	}
-	project, _, run := sandboxFixture(t, DefaultSandbox())
-	run(`setsid sh -c 'sleep 1; touch late-setsid' >/dev/null 2>&1 < /dev/null & ` +
-		`(sh -c '(sleep 1; touch late-fork) &' &) >/dev/null 2>&1; sleep 0.3; echo started`) // the pause lets setsid run before the group is killed
-	time.Sleep(2500 * time.Millisecond)
-	for _, f := range []string{"late-setsid", "late-fork"} {
-		if _, err := os.Stat(filepath.Join(project, f)); err == nil {
-			t.Errorf("a job that left the process group outlived its command and wrote %s", f)
-		}
 	}
 }

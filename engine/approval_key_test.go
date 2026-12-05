@@ -7,9 +7,10 @@ import (
 	"context"
 	"os"
 	"path/filepath"
-	"runtime"
 	"strings"
 	"testing"
+
+	"github.com/discorgento/ouija/internal/testenv"
 )
 
 // "Approve for session" covers one target. A tool without a path or command
@@ -234,9 +235,7 @@ func TestPathWithControlCharRefusedBeforePrompt(t *testing.T) {
 // the name it is reached by; a session approval covers that file, so a
 // symlink later pointed elsewhere asks again.
 func TestApprovalShowsAndKeysThePhysicalTarget(t *testing.T) {
-	if runtime.GOOS == "windows" {
-		t.Skip("symlinks need privileges on Windows")
-	}
+	testenv.Symlinks(t)
 	root := t.TempDir()
 	for _, f := range []string{"Makefile", "notes.txt", "README"} {
 		if err := os.WriteFile(filepath.Join(root, f), []byte("orig"), 0o644); err != nil {

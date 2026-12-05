@@ -26,8 +26,8 @@ test -z "$(gofmt -l .)" && go vet ./... && go test ./...
 CI runs that gate and more on every push and pull request. Its workflow,
 `.github/workflows/ci.yml`, checks gofmt, `go.mod` tidiness and stale
 generated code, runs vet for linux/darwin/windows, staticcheck, actionlint,
-zizmor (workflow security), `go test -race ./...`, the build, the tests on
-macOS and Windows, and govulncheck. A pull request with a failing check cannot
+zizmor (workflow security), `go test -race ./...` on Linux 7.3 in a VM, the
+build, the tests on macOS and Windows, and govulncheck. A pull request with a failing check cannot
 merge. Each extra check is a `make` target you can run locally:
 
 ```sh
@@ -40,7 +40,7 @@ The checks a pull request must pass are `check`, `test (macos-latest)`,
 `test (windows-latest)` and `vuln`. The workflow runs in three steps: the
 static checks (`lint + vet + build` and `vuln`), with the Windows test build
 beside them; then the tests on the three systems side by side
-(`test (ubuntu-latest, race)`, `test (macos-latest)`, `test (windows-latest)`),
+(`test (linux 7.3, race)`, `test (macos-latest)`, `test (windows-latest)`),
 which start only once the static checks passed; then `check`, which passes
 only when the three tests did and lists their results on the run's summary
 page. The Windows
@@ -52,14 +52,38 @@ files from its working directory, as `go test` sets it, and not from the path
 it was built at, and must not depend on how the environment spells a
 variable's name (Windows calls `PATH` `Path`).
 
-The Windows job proves every test ran: it asks each binary which tests it
-holds, runs it verbose, and fails when a listed test did not run. Its summary
-page shows, per package, how many tests ran, passed and were skipped, and
-each skipped test with the reason its code gives. Tests of code that exists
-only on some systems live in files named for them (`_unix_test.go`,
-`_linux_test.go`, `_windows_test.go`). A test of shared code that cannot run
-on one system skips there with the reason (`t.Skip`), so the summary shows it;
-it is not moved out of that system's build to make it pass.
+The Linux tests run on a kernel of their own, booted under
+[virtme-ng](https://github.com/arighi/virtme-ng) with KVM on the runner: the
+bash sandbox needs Landlock ABI 9 (Linux 7.1), and the runner's kernel is
+older. `scripts/ci/build-test-kernel.sh` builds the version `ci.yml` names
+from kernel.org's tarball, checked against its SHA-256, with the options in
+`scripts/ci/kernel.config`; the build takes about eight minutes and is cached
+until the version, the config or virtme-ng changes. `scripts/ci/linux-vm-tests.sh`
+boots it and runs the tests there as the runner's user, and checks that the
+guest ran the expected kernel and got to the end. To try a newer kernel,
+change `KERNEL` and `KERNEL_SHA256` in `ci.yml` (the sum is in kernel.org's
+`sha256sums.asc`).
+
+No test is skipped, on any system: a skipped test proves nothing. On each
+system the job reads the results (`internal/tools/testreport` on Linux and
+macOS, `scripts/ci/run-windows-tests.ps1` on Windows) and fails on a failed
+test, a skipped one, or a package that did not build; the run's summary page
+lists, per package, how many tests ran, passed and were skipped, and each
+skipped test with the reason its code gives. The Windows job also asks each
+binary which tests it holds and fails when a listed one did not run.
+
+So a test does not call `t.Skip`:
+
+- A test of code, or of behaviour, that exists only on some systems lives in
+  a file built only there: named for them (`_unix_test.go`, `_linux_test.go`,
+  `_windows_test.go`) or with a `//go:build` line (`linux || darwin`).
+- A test that needs something the machine may lack (a tool, symlinks, user
+  namespaces) calls `testenv.Unavailable(t, ...)`
+  (`internal/testenv`): it skips on a developer's machine and fails in CI,
+  where it must be there. `testenv.Symlinks(t)` does this for symlinks.
+- A test that needs a program to run (a stand-in for ouija, a child that
+  reports its terminal size) runs the test binary itself, switched by an
+  environment variable its `TestMain` reads, not a skipped helper test.
 
 | Workflow | Runs | What it does |
 |---|---|---|
@@ -199,6 +223,8 @@ fmt.Fprintf(os.Stderr, "[ouija] starting agent %s\n", label)
 - Create temporary directories for file operations with `t.TempDir()`.
 - Put test files next to the source file (`foo_test.go`).
 - Mark tests with `t.Parallel()` when they are safe to run in parallel.
+- Do not call `t.Skip`: see [CI](#ci) for where a test that cannot run
+  everywhere goes.
 
 ```go
 func TestEngineLoopToolThenSubmit(t *testing.T) {
@@ -343,7 +369,7 @@ breaks a relative link or anchor, and when the code gains a config key, a CLI
 command or an `OUIJA_*` variable that the reference pages do not mention:
 document it in `docs/reference/` in the same change. The same package checks absolute
 `http(s)://` links, including the README badges, over the network in a
-separate CI job: `DOCCHECK_EXTERNAL=1 go test ./internal/doccheck -run
+separate CI job: `go test -tags external ./internal/doccheck -run
 TestExternalLinksReachable`.
 
 ## License

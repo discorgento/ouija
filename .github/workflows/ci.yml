@@ -146,10 +146,19 @@ jobs:
   # slip there is found in seconds and does not spend the macOS and Windows
   # runners.
   test-race:
-    name: test (ubuntu-latest, race)
+    name: test (linux 7.3, race)
     needs: [lint, vuln]
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 40
+    # The tests run on a kernel of our own, booted in a VM: the bash sandbox
+    # needs Landlock ABI 9 (Linux 7.1), and the runner's kernel is older (7.0,
+    # ABI 8), where every sandbox test could only fail. The kernel is built
+    # from kernel.org's tarball, checked against its SHA-256, once per
+    # version and config, then cached.
+    env:
+      KERNEL: 7.3.7
+      KERNEL_SHA256: c4cbb90c12f90d59e49320b9ab0b5e7b7de0c15dd56ede5bc0c81ba16b30e59d
+      VIRTME_NG: "1.42"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -170,8 +179,51 @@ jobs:
           restore-keys: |
             race-go${{ steps.go.outputs.go-version }}-
 
-      - name: go test -race
-        run: make test-race
+      - name: allow KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' |
+            sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          sudo udevadm settle
+          # Without KVM, QEMU would emulate the CPU, many times slower: fail.
+          if [ ! -w /dev/kvm ]; then
+            echo "::error::/dev/kvm is not writable: the Linux tests need KVM"
+            exit 1
+          fi
+
+      - name: install QEMU, the kernel build tools and virtme-ng
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends \
+            qemu-system-x86 virtiofsd flex bison bc libelf-dev libssl-dev
+          pipx install "virtme-ng==$VIRTME_NG"
+
+      - id: kernel
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ouija-kernel
+          key: kernel-${{ env.KERNEL }}-vng${{ env.VIRTME_NG }}-${{ hashFiles('scripts/ci/kernel.config', 'scripts/ci/build-test-kernel.sh') }}
+
+      - name: build Linux ${{ env.KERNEL }}
+        if: steps.kernel.outputs.cache-hit != 'true'
+        run: scripts/ci/build-test-kernel.sh "$KERNEL" "$KERNEL_SHA256" ~/.cache/ouija-kernel
+
+      # Saved right after the build, so a failing test run still keeps it.
+      - if: steps.kernel.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ouija-kernel
+          key: ${{ steps.kernel.outputs.cache-primary-key }}
+
+      # The VM sees this machine's files: the modules are fetched here.
+      - name: modules
+        run: go mod download
+
+      # testreport fails the run on a failed or skipped test, and lists each
+      # package and every skipped test, with its reason, on the run's summary.
+      - name: go test -race, on Linux ${{ env.KERNEL }}
+        run: scripts/ci/linux-vm-tests.sh ~/.cache/ouija-kernel/bzImage "$KERNEL"
 
   # The release ships darwin and windows binaries, and the sandbox, symlink,
   # permission and bash code is OS-sensitive, so the tests run there too — as
@@ -192,7 +244,8 @@ jobs:
           cache: true
 
       - name: test
-        run: go test ./...
+        shell: bash
+        run: go test -json ./... | go run ./internal/tools/testreport
 
   # Runs on every PR, as a required check, once the static checks passed.
   # When build-tests fails this job still runs, and fails, so the failure shows
@@ -264,7 +317,7 @@ jobs:
             echo
             echo "| job | result |"
             echo "|---|---|"
-            echo "| test (ubuntu-latest, race) | $RACE |"
+            echo "| test (linux 7.3, race) | $RACE |"
             echo "| test (macos-latest) | $MACOS |"
             echo "| test (windows-latest) | $WINDOWS |"
             echo

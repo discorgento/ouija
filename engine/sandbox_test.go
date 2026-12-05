@@ -8,9 +8,10 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"runtime"
 	"strings"
 	"testing"
+
+	"github.com/discorgento/ouija/internal/testenv"
 )
 
 // Protected paths must be unreachable through every path-resolving tool, not
@@ -36,9 +37,7 @@ func TestResolveRejectsProtectedPaths(t *testing.T) {
 // A symlinked directory inside the root that points outside must not become a
 // read path (SafeResolve reflects the same check the file tools use).
 func TestSafeResolveRefusesSymlinkEscape(t *testing.T) {
-	if runtime.GOOS == "windows" {
-		t.Skip("symlink semantics differ on windows")
-	}
+	testenv.Symlinks(t)
 	root := t.TempDir()
 	outside := t.TempDir()
 	if err := os.WriteFile(filepath.Join(outside, "secret.txt"), []byte("s"), 0o600); err != nil {
@@ -99,9 +98,7 @@ func TestWriteFileToProtectedPathDenied(t *testing.T) {
 // that is also inside it: the policy holds for where the path physically
 // lands, not only for its name.
 func TestProtectedPathsHoldThroughSymlinks(t *testing.T) {
-	if runtime.GOOS == "windows" {
-		t.Skip("symlinks need privileges on Windows")
-	}
+	testenv.Symlinks(t)
 	root := t.TempDir()
 	mustWrite := func(rel, content string) {
 		t.Helper()
@@ -148,9 +145,7 @@ func TestProtectedPathsHoldThroughSymlinks(t *testing.T) {
 }
 
 func TestPhysicalPath(t *testing.T) {
-	if runtime.GOOS == "windows" {
-		t.Skip("symlinks need privileges on Windows")
-	}
+	testenv.Symlinks(t)
 	root, _ := filepath.EvalSymlinks(t.TempDir())
 	if err := os.Mkdir(filepath.Join(root, "real"), 0o700); err != nil {
 		t.Fatal(err)
@@ -189,9 +184,7 @@ func TestSkipPath(t *testing.T) {
 // not let a write land outside: EvalSymlinks fails on it, and the walk used to
 // take that for "not created yet".
 func TestResolveRejectsDanglingSymlinkEscape(t *testing.T) {
-	if runtime.GOOS == "windows" {
-		t.Skip("symlinks need privileges on Windows")
-	}
+	testenv.Symlinks(t)
 	root, outside := t.TempDir(), t.TempDir()
 	target := filepath.Join(outside, "authorized_keys") // does not exist
 	if err := os.Symlink(target, filepath.Join(root, "out")); err != nil {
@@ -220,9 +213,7 @@ func TestResolveRejectsDanglingSymlinkEscape(t *testing.T) {
 // open goes through the project's os.Root (no way out) and the opened file is
 // checked against the policy again (no protected file inside).
 func TestOpenResolvedRefusesASymlinkSwappedInAfterTheCheck(t *testing.T) {
-	if runtime.GOOS == "windows" {
-		t.Skip("symlinks need privileges on Windows")
-	}
+	testenv.Symlinks(t)
 	ctx := context.Background()
 	root, outside := t.TempDir(), t.TempDir()
 	secret := filepath.Join(outside, "secret.txt")
@@ -271,9 +262,7 @@ func TestOpenResolvedRefusesASymlinkSwappedInAfterTheCheck(t *testing.T) {
 // os.Root refuses absolute symlinks; a project's own absolute link to a file
 // inside it still reads, since the open uses the path resolve judged.
 func TestReadFileThroughAnAbsoluteSymlinkInsideTheProject(t *testing.T) {
-	if runtime.GOOS == "windows" {
-		t.Skip("symlinks need privileges on Windows")
-	}
+	testenv.Symlinks(t)
 	root := t.TempDir()
 	writeTree(t, root, map[string]string{"src/real.txt": "content"})
 	if err := os.Symlink(filepath.Join(root, "src"), filepath.Join(root, "alias")); err != nil {

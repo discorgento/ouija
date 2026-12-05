@@ -1,0 +1,33 @@
+// Copyright (c) 2026 discorgento (https://discorgento.com/)
+// SPDX-License-Identifier: MIT
+
+package workspace
+
+import (
+	"os"
+	"testing"
+)
+
+// TestMain runs the tests, or, with one of these in its environment, makes
+// this test binary a program other tests start, instead of a test that would
+// be skipped everywhere else: an agent (standInEnv), one that sends what agents
+// send their terminal (signalsEnv), or one that tells each size it hears of
+// (sizesEnv).
+//
+// sizesEnv's program is the same on every system and hears a size the way that
+// system tells it.
+const sizesEnv = "OUIJA_TEST_SIZES"
+
+func TestMain(m *testing.M) {
+	switch {
+	case os.Getenv(sizesEnv) != "":
+		tellSizes()
+	case os.Getenv(standInEnv) != "":
+		standInAgent()
+	case os.Getenv(signalsEnv) == "1":
+		signalsStandIn()
+	default:
+		os.Exit(m.Run())
+	}
+	os.Exit(0)
+}

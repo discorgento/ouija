@@ -5,8 +5,8 @@ package workspace
 
 import (
 	"fmt"
-	"path/filepath"
-	"runtime"
+	"os"
+	"os/exec"
 	"slices"
 	"strings"
 	"testing"
@@ -15,12 +15,14 @@ import (
 	tea "charm.land/bubbletea/v2"
 	uv "github.com/charmbracelet/ultraviolet"
 	"github.com/charmbracelet/x/ansi"
+	"github.com/discorgento/ouija/internal/testenv"
 )
 
 func startPane(t *testing.T, argv ...string) *Pane {
 	t.Helper()
-	if runtime.GOOS == "windows" {
-		t.Skip("needs a Unix pseudo-terminal and shell")
+	// On Windows the programs come from Git for Windows, as for the bash tool.
+	if _, err := exec.LookPath(argv[0]); err != nil {
+		testenv.Unavailable(t, "no %s to run in the pane: %v", argv[0], err)
 	}
 	p, err := StartPane(argv, t.TempDir(), 80, 24, make(chan struct{}, 1))
 	if err != nil {
@@ -28,6 +30,20 @@ func startPane(t *testing.T, argv ...string) *Pane {
 	}
 	t.Cleanup(p.Close)
 	return p
+}
+
+// startSizesPane starts, in a pane, this test binary as a program that says
+// each size it hears of (sizesEnv), the way its system tells it: SIGWINCH, or
+// a console input event on Windows. A shell is no use there: Git's bash hears
+// a resize under ConPTY only now and then.
+func startSizesPane(t *testing.T) *Pane {
+	t.Helper()
+	self, err := os.Executable()
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv(sizesEnv, "1")
+	return startPane(t, self)
 }
 
 func waitExit(t *testing.T, p *Pane) {
@@ -97,10 +113,10 @@ func TestPaneAnswersTerminalQueries(t *testing.T) {
 }
 
 func TestPaneResizeReachesTheProgram(t *testing.T) {
-	p := startPane(t, "bash", "-c", `trap 'stty size; exit' WINCH; echo ready; while :; do sleep 0.05; done`)
+	p := startSizesPane(t)
 	waitScreen(t, p, contains("ready"))
 	p.Resize(100, 30)
-	waitScreen(t, p, contains("30 100"))
+	waitScreen(t, p, contains("size 30 100"))
 }
 
 func TestPaneCtrlCInterruptsTheProgram(t *testing.T) {
@@ -344,31 +360,6 @@ func TestStringFilter(t *testing.T) {
 	}
 }
 
-func TestPaneLocation(t *testing.T) {
-	if runtime.GOOS != "linux" && runtime.GOOS != "darwin" {
-		t.Skip("needs a foreground command") // see location_windows_test.go
-	}
-	dir, err := filepath.EvalSymlinks(t.TempDir())
-	if err != nil {
-		t.Fatal(err)
-	}
-	p := startPane(t, "bash", "--norc", "--noprofile", "-i")
-	enter(p, "cd '"+dir+"'; sleep 30")
-	var at, command string
-	for deadline := time.Now().Add(3 * time.Second); command != "sleep"; time.Sleep(10 * time.Millisecond) {
-		if at, command = p.Location(); time.Now().After(deadline) {
-			t.Fatalf("location = %q, %q", at, command)
-		}
-	}
-	if !sameDir(at, dir) {
-		t.Errorf("dir = %q, want %q", at, dir)
-	}
-	p.Close()
-	if at, command := p.Location(); at != "" || command != "" {
-		t.Errorf("after the end: %q, %q", at, command)
-	}
-}
-
 // enter types a command into a shell. The key goes apart from the text: a shell
 // that is already reading takes a paste's line ends as text, and runs nothing.
 func enter(p *Pane, command string) {
@@ -381,18 +372,27 @@ func wheel(p *Pane, button tea.MouseButton) {
 }
 
 func TestPaneScrollsThroughTheHistory(t *testing.T) {
-	p := startPane(t, "sh", "-c", `i=1; while [ $i -le 100 ]; do echo "line $i."; i=$((i+1)); done; sleep 30`)
+	// The last line has no newline after it: ConPTY puts off the scroll a
+	// newline at the bottom asks for, and doing it later can repaint the
+	// screen and leave its top line in the history twice.
+	p := startPane(t, "sh", "-c", `i=1; while [ $i -lt 100 ]; do echo "line $i."; i=$((i+1)); done; printf 'line 100.'; sleep 30`)
 	waitScreen(t, p, contains("line 100."))
 	if strings.Contains(screen(p), "line 1.") {
 		t.Fatal("the first line is still on the screen")
 	}
+	var top int
+	if _, err := fmt.Sscanf(screen(p), "line %d.", &top); err != nil {
+		t.Fatalf("no line at the top: %v\n%s", err, screen(p))
+	}
 	wheel(p, tea.MouseWheelUp)
-	// 100 lines and the cursor's on 24 rows: 77 above, 3 turned back.
 	if got := p.Scrolled(); got != wheelLines {
 		t.Fatalf("scrolled %d", got)
 	}
-	if got := screen(p); !strings.HasPrefix(got, "line 75.") || strings.Contains(got, "line 99.") {
-		t.Errorf("screen:\n%s", got)
+	// The wheel turns the history back by wheelLines: the screen's 24 rows
+	// start that many lines higher.
+	first, below := top-wheelLines, top-wheelLines+24
+	if got := screen(p); !strings.HasPrefix(got, fmt.Sprintf("line %d.", first)) || strings.Contains(got, fmt.Sprintf("line %d.", below)) {
+		t.Errorf("screen, from line %d:\n%s", top, got)
 	}
 	if lines := strings.Split(p.Render(), "\n"); len(lines) != 24 {
 		t.Errorf("%d lines", len(lines))
@@ -457,9 +457,6 @@ func TestProgramName(t *testing.T) {
 }
 
 func TestStartPaneMissingCommand(t *testing.T) {
-	if runtime.GOOS == "windows" {
-		t.Skip("ConPTY words its errors its own way")
-	}
 	for _, name := range []string{"ouija-does-not-exist", "/ouija/does/not/exist"} {
 		_, err := StartPane([]string{name}, t.TempDir(), 80, 24, make(chan struct{}, 1))
 		if err == nil {
@@ -474,7 +471,7 @@ func TestStartPaneMissingCommand(t *testing.T) {
 // A window dragged to a size takes many in a row: the program hears only the one
 // that holds still, and not at all a size it already had.
 func TestPaneResizeTellsTheProgramOnce(t *testing.T) {
-	p := startPane(t, "bash", "-c", `trap 'echo size $(stty size)' WINCH; echo ready; while :; do sleep 0.05; done`)
+	p := startSizesPane(t)
 	waitScreen(t, p, contains("ready"))
 	for w := 60; w <= 100; w += 10 {
 		p.Resize(w, 30)
