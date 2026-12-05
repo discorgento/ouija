@@ -443,3 +443,33 @@ func TestMoonFlashesAsATabRests(t *testing.T) {
 		t.Errorf("after the flash: flashing %v, %q", w.flashing, textIn(w, w.limboRect()))
 	}
 }
+
+// Over the moon a tab that can rest shows the moon, not the arrows of a tab
+// being moved along the bar: let go there, it rests and does not move.
+func TestCarriedTabShowsTheMoonOverIt(t *testing.T) {
+	w, _, p := agentTabs(t, "claude", "codex")
+	moon := w.limboRect()
+	click(w, labelAt(t, w, 0).x+2, tabRow)
+	w.Update(tea.MouseMotionMsg{X: labelAt(t, w, 1).x + 2, Y: tabRow, Button: tea.MouseLeft})
+	if bar := text(w); !strings.Contains(bar, "claude ↔") {
+		t.Fatalf("off the moon the tab has no arrows:\n%s", bar)
+	}
+	w.Update(tea.MouseMotionMsg{X: moon.X + 1, Y: moon.Y, Button: tea.MouseLeft})
+	if row := strings.Split(text(w), "\n")[tabRow]; !strings.Contains(row, "claude ☾") || strings.Contains(row, "↔") {
+		t.Errorf("over the moon the tab reads %q", row)
+	}
+	w.Update(tea.MouseReleaseMsg{X: moon.X + 1, Y: moon.Y, Button: tea.MouseLeft})
+	if len(w.limbo) != 1 {
+		t.Fatalf("%d resting", len(w.limbo))
+	}
+	// A tab the moon refuses keeps its arrows: the moon says no, with its ✗.
+	press(w, keyCtrlQ, keyS)
+	click(w, labelAt(t, w, 0).x+2, tabRow)
+	w.Update(tea.MouseMotionMsg{X: moon.X + 1, Y: moon.Y, Button: tea.MouseLeft})
+	if row := strings.Split(text(w), "\n")[tabRow]; strings.Contains(row, "codex ☾") || !strings.Contains(row, "↔") {
+		t.Errorf("over the moon a refused tab reads %q", row)
+	}
+	if len(p.tabs) != 1 {
+		t.Errorf("%d tabs", len(p.tabs))
+	}
+}

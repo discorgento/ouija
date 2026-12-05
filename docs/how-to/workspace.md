@@ -124,8 +124,9 @@ their conversations. Its screen and scrollback do not come back.
 | A tab ouija asks about | Click **Rest** on its notification ([below](#rest-the-tabs-ouija-asks-about)) |
 
 While you drag a tab that can rest, **☾ limbo** stands out. Over it, the tab
-goes back to where you took it from, and rests from there: invoked, it comes
-back to that place. Moved off it, the tab follows the mouse again.
+goes back to where you took it from and shows `☾` instead of its arrows: let go
+there, it rests from that place, and comes back to it when invoked. Moved off
+it, the tab follows the mouse again.
 
 The tab leaves the bar, **☾ limbo** flashes, and the others are numbered again,
 as when a tab closes. With its last tab, the project leaves the sidebar, and

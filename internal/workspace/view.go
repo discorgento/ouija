@@ -1033,8 +1033,13 @@ func (w *workspace) tabBar(p *project) string {
 			continue
 		}
 		if p.tabs[l.tab] == w.carried().tab {
-			// The one being dragged is filled, with the ways it can go.
-			s.WriteString(w.pill(strings.TrimSuffix(l.text, " ⚑ × ")+" ↔   ", theme.Bright, theme.Purple))
+			// The one being dragged is filled, with the ways it can go, or over
+			// the moon that takes it the moon, as it goes to rest there.
+			mark := " ↔   "
+			if _, _, refused, ok := w.carriedTab(); ok && refused == "" && w.hovered(w.limboRect()) {
+				mark = " ☾   "
+			}
+			s.WriteString(w.pill(strings.TrimSuffix(l.text, " ⚑ × ")+mark, theme.Bright, theme.Purple))
 			continue
 		}
 		active := l.tab == p.active
