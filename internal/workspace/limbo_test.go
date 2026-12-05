@@ -338,3 +338,108 @@ func TestDropOnTheMoonAsksWhileBusy(t *testing.T) {
 		t.Errorf("%d resting, %d tabs", len(w.limbo), len(p.tabs))
 	}
 }
+
+// A tab carried past the others to the moon goes back to its place there: it
+// rests from it, and comes back to it. Off the moon it moves on again.
+func TestDropOnTheMoonRestsFromItsPlace(t *testing.T) {
+	w, _, p := agentTabs(t, "claude", "codex", "claude")
+	held, moon, far := p.tabs[0], w.limboRect(), labelAt(t, w, 2).x+2
+	click(w, labelAt(t, w, 0).x+2, tabRow)
+	carry := func(x, y, want int) {
+		t.Helper()
+		w.Update(tea.MouseMotionMsg{X: x, Y: y, Button: tea.MouseLeft})
+		if at := slices.Index(p.tabs, held); at != want {
+			t.Fatalf("at %d,%d the tab is at %d, not %d", x, y, at, want)
+		}
+	}
+	carry(far, tabRow, 2)
+	carry(moon.X+1, moon.Y, 0)
+	carry(far, tabRow, 2)
+	carry(moon.X+1, moon.Y, 0)
+	w.Update(tea.MouseReleaseMsg{X: moon.X + 1, Y: moon.Y, Button: tea.MouseLeft})
+	if len(w.limbo) != 1 || w.limbo[0].at != 0 {
+		t.Fatalf("%d resting, %+v", len(w.limbo), w.limbo)
+	}
+	w.invoke(0)
+	if p.active != 0 || len(p.tabs) != 3 {
+		t.Errorf("invoked to %d of %d tabs", p.active, len(p.tabs))
+	}
+}
+
+// A tab the moon refuses, or whose rest is cancelled, is left in its place, not
+// where the drag took it on the way.
+func TestDropOnTheMoonLeavesTheTabInPlace(t *testing.T) {
+	carry := func(w *workspace, p *project) *tab {
+		held, moon := p.tabs[0], w.limboRect()
+		drags(w, labelAt(t, w, 0).x+2, tabRow, [2]int{labelAt(t, w, 2).x + 2, tabRow}, [2]int{moon.X + 1, moon.Y})
+		return held
+	}
+	t.Run("refused", func(t *testing.T) {
+		w, _, p := agentTabs(t, "claude", "codex", "claude")
+		drags(w, labelAt(t, w, 0).x+2, tabRow) // into it
+		press(w, keyCtrlQ, keyS)               // a shell beside the agent
+		held := carry(w, p)
+		if !strings.HasPrefix(w.note, "Only agents rest in Limbo") || p.tabs[0] != held {
+			t.Errorf("note %q, the tab at %d", w.note, slices.Index(p.tabs, held))
+		}
+	})
+	t.Run("cancelled", func(t *testing.T) {
+		w, _, p := agentTabs(t, "claude", "codex", "claude")
+		p.tabs[0].current().state = stateWorking
+		held := carry(w, p)
+		if w.dialog == nil {
+			t.Fatal("dropped without asking")
+		}
+		press(w, keyEsc)
+		if len(w.limbo) != 0 || p.tabs[0] != held {
+			t.Errorf("%d resting, the tab at %d", len(w.limbo), slices.Index(p.tabs, held))
+		}
+	})
+}
+
+// While a tab that can rest is carried, the moon stands out as a place to let it
+// go; not for a tab it would refuse.
+func TestMoonInvitesACarriedTab(t *testing.T) {
+	w, _, p := agentTabs(t, "claude", "codex")
+	invite := w.pill(" ☾ limbo ", theme.Lavender, highlight)
+	click(w, labelAt(t, w, 0).x+2, tabRow)
+	w.Update(tea.MouseMotionMsg{X: labelAt(t, w, 1).x + 2, Y: tabRow, Button: tea.MouseLeft})
+	if !strings.Contains(w.View().Content, invite) {
+		t.Errorf("the moon does not stand out while a tab is carried: %q", textIn(w, w.limboRect()))
+	}
+	w.Update(tea.MouseReleaseMsg{X: labelAt(t, w, 1).x + 2, Y: tabRow, Button: tea.MouseLeft})
+	if strings.Contains(w.View().Content, invite) {
+		t.Error("the moon still stands out after the drop")
+	}
+	press(w, keyCtrlQ, keyS) // the carried tab, now the second, gets a shell
+	held := p.current()
+	click(w, labelAt(t, w, 1).x+2, tabRow)
+	w.Update(tea.MouseMotionMsg{X: labelAt(t, w, 0).x + 2, Y: tabRow, Button: tea.MouseLeft})
+	if w.carried().tab != held || strings.Contains(w.View().Content, invite) {
+		t.Errorf("carried %v, the moon stands out for a tab it refuses", w.carried().tab == held)
+	}
+}
+
+// The moon flashes as a tab goes to rest, so the eye follows it there.
+func TestMoonFlashesAsATabRests(t *testing.T) {
+	w, _, _ := agentTabs(t, "claude", "codex")
+	steady := w.pill(" ☾ limbo 1 ", theme.Surface, theme.Lavender)
+	lit := w.pill(" ☾ limbo 1 ", theme.Surface, theme.Pink)
+	press(w, keyCtrlQ, keyO)
+	if !w.flashing {
+		t.Fatal("no clock for the flash")
+	}
+	seen := 0
+	for range moonFrames {
+		if strings.Contains(w.View().Content, lit) {
+			seen++
+		}
+		w.Update(moonMsg{})
+	}
+	if seen == 0 {
+		t.Error("the moon never flashed")
+	}
+	if w.flashing || !strings.Contains(w.View().Content, steady) {
+		t.Errorf("after the flash: flashing %v, %q", w.flashing, textIn(w, w.limboRect()))
+	}
+}

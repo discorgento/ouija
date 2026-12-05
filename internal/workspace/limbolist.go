@@ -25,6 +25,27 @@ import (
 
 // ── the moon ─────────────────────────────────────────────────────────
 
+// As a tab goes to rest the moon flashes a few times, so the eye follows it
+// there.
+const (
+	moonFrames = 6
+	moonStep   = 120 * time.Millisecond
+)
+
+type moonMsg struct{}
+
+func moonTick() tea.Cmd { return tea.Tick(moonStep, func(time.Time) tea.Msg { return moonMsg{} }) }
+
+// stepMoon is one turn of the flash: it returns the next, or nil once it is over.
+func (w *workspace) stepMoon() tea.Cmd {
+	w.moonFrame = max(w.moonFrame-1, 0)
+	if w.moonFrame == 0 {
+		w.flashing = false
+		return nil
+	}
+	return moonTick()
+}
+
 // limboLabel is the button of Limbo on the tab bar, named as the split is, with
 // how many tabs rest.
 func (w *workspace) limboLabel() string {
@@ -54,6 +75,8 @@ func (w *workspace) overlayLimboButton(rows []string) {
 	label := w.limboLabel()
 	s := paint(theme.Lavender).Bold(true).Render(label)
 	switch {
+	case w.moonFrame > 0 && w.moonFrame%2 == 0: // a tab just went to rest
+		s = w.pill(label, theme.Surface, theme.Pink)
 	case len(w.limbo) > 0 && w.hovered(b):
 		s = w.pill(label, theme.Surface, theme.Pink)
 	case len(w.limbo) > 0:

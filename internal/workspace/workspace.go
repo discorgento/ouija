@@ -247,6 +247,8 @@ type workspace struct {
 	limboKeyed  bool          // a key picked a tab of it, so it shows
 	limboSel    int           // the tab the keys act on, in limboOrder
 	limboTop    int           // the first line in sight of the open list
+	moonFrame   int           // what is left of the flash of the moon, as a tab goes to rest
+	flashing    bool          // the clock of the flash runs
 	banner      *note         // the news in the bar over the status line
 	bannerLeft  time.Duration // before the bar leaves
 	bannerFrame int           // of its slide in
@@ -810,7 +812,7 @@ func (w *workspace) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		w.wake()
 	}
 	switch msg.(type) {
-	case animMsg, statusMsg, updateMsg, checkDueMsg, tea.MouseMotionMsg: // nothing to remember
+	case animMsg, statusMsg, updateMsg, checkDueMsg, moonMsg, tea.MouseMotionMsg: // nothing to remember
 	case redrawMsg:
 		if time.Since(w.savedAt) >= saveEvery {
 			w.savedAt = time.Now()
@@ -834,6 +836,10 @@ func (w *workspace) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	}
 	if away && w.selected() == nil {
 		cmd = tea.Batch(cmd, w.animate())
+	}
+	if w.moonFrame > 0 && !w.flashing { // a tab went to rest, however it went
+		w.flashing = true
+		cmd = tea.Batch(cmd, moonTick())
 	}
 	return model, cmd
 }
@@ -875,6 +881,8 @@ func (w *workspace) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return w, w.roll(msg.s)
 	case noteMsg:
 		return w, w.stepNote()
+	case moonMsg:
+		return w, w.stepMoon()
 	case statusMsg:
 		news, from := w.readNews(msg.at)
 		w.dropStaleNotes()
@@ -1304,7 +1312,7 @@ func (w *workspace) barClick(p *project, x int, button tea.MouseButton) tea.Cmd 
 			w.pinTab(p, p.tabs[l.tab])
 		default:
 			p.active, w.typing = l.tab, true
-			w.held = &drag{project: p, tab: p.tabs[l.tab]}
+			w.held = &drag{project: p, tab: p.tabs[l.tab], from: l.tab}
 		}
 	}
 	return nil

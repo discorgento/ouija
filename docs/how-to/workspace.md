@@ -123,10 +123,14 @@ their conversations. Its screen and scrollback do not come back.
 | Any tab | Drag it onto **☾ limbo**, between **split** and the envelope on the tab bar |
 | A tab ouija asks about | Click **Rest** on its notification ([below](#rest-the-tabs-ouija-asks-about)) |
 
-The tab leaves the bar, and the others are numbered again, as when a tab
-closes. With its last tab, the project leaves the sidebar, and comes back with
-it. What its agents told you leaves the inbox. The status line says
-`☾ auth-fix rests in Limbo.`
+While you drag a tab that can rest, **☾ limbo** stands out. Over it, the tab
+goes back to where you took it from, and rests from there: invoked, it comes
+back to that place. Moved off it, the tab follows the mouse again.
+
+The tab leaves the bar, **☾ limbo** flashes, and the others are numbered again,
+as when a tab closes. With its last tab, the project leaves the sidebar, and
+comes back with it. What its agents told you leaves the inbox. The status line
+says `☾ auth-fix rests in Limbo.`
 
 If one of its agents is working or waiting for you, ouija asks first, since
 resting stops it. Its conversation is kept. Press `y` or click **Rest** to go
@@ -138,8 +142,8 @@ agent ouija cannot resume stays on the bar, and the status line names the
 terminal as the sidebar does: `Only agents rest in Limbo: #2[2] runs a shell.`
 A pinned tab does not rest either: unpin it first. In the menu of a tab that
 cannot rest, **Rest in Limbo** is dimmed, with the reason under it. Over
-**☾ limbo**, a tab that cannot rest shows a red `✗`: releasing it there does
-nothing, and the status line says why.
+**☾ limbo**, a tab that cannot rest shows a red `✗`: releasing it there leaves
+the tab in its place, and the status line says why.
 
 ### Invoke a tab back
 

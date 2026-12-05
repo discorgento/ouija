@@ -1078,19 +1078,24 @@ func (w *workspace) tabBar(p *project) string {
 	return s.String()
 }
 
-// overlayLimboDrop lights the moon under a tab carried over it, which is let go
-// there to rest, or crosses it out in red when that tab cannot rest.
+// overlayLimboDrop shows the moon as a place to let a carried tab go: it stands
+// out while the tab is carried, if it can rest, lights up under it, and is
+// crossed out in red when that tab cannot rest.
 func (w *workspace) overlayLimboDrop(rows []string) {
-	over, refused := w.dropOnLimbo()
-	if !over {
+	b, label := w.limboRect(), w.limboLabel()
+	_, _, refused, ok := w.carriedTab()
+	if !ok || b.W == 0 {
 		return
 	}
-	b, label := w.limboRect(), w.limboLabel()
-	s := ink(theme.Bright, theme.Purple).Bold(true).Render(label)
+	var s string
 	switch {
+	case !w.hovered(b) && refused != "":
+		return
+	case !w.hovered(b):
+		s = w.pill(label, theme.Lavender, highlight)
 	case refused != "":
 		s = paint(theme.Red).Bold(true).Render(strings.Replace(label, "☾", "✗", 1))
-	case strings.HasPrefix(label, " "): // room for the round ends
+	default:
 		s = w.pill(label, theme.Bright, theme.Purple)
 	}
 	w.put(rows, b.Y, b.X, s)

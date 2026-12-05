@@ -17,6 +17,7 @@ import (
 type drag struct {
 	project *project
 	tab     *tab // nil when it is the project that moves
+	from    int  // the place of the tab when it was taken, where the moon puts it back
 	moved   bool // the mouse moved with it: it is a drag, not a click
 }
 
@@ -89,9 +90,8 @@ func (w *workspace) dragMouse(msg tea.MouseMsg) bool {
 	case tea.MouseWheelMsg: // the lists hold still under what is held
 		return true
 	case tea.MouseReleaseMsg:
-		if over, _ := w.dropOnLimbo(); over {
-			p := w.held.project
-			w.askRest(p, slices.Index(p.tabs, w.held.tab))
+		if p, i, _, ok := w.carriedTab(); ok && w.hovered(w.limboRect()) {
+			w.askRest(p, i)
 		}
 		w.held = nil
 		return true
@@ -106,14 +106,17 @@ func (w *workspace) dragMouse(msg tea.MouseMsg) bool {
 	return false
 }
 
-// dragTo takes what is held to where the cell at x, y asks. Over the moon it
-// stays where it is, and the bar holds still: past the last tab as it is, it
-// would scroll.
+// dragTo takes what is held to where the cell at x, y asks. Over the moon a tab
+// goes back to where it was taken from, to rest from there, and the bar holds
+// still: past the last tab as it is, it would scroll.
 func (w *workspace) dragTo(x, y int) {
 	p, t := w.held.project, w.held.tab
 	switch {
-	case w.limboRect().has(x, y): // to be let go there
 	case !slices.Contains(w.projects, p): // gone since it was taken
+	case w.limboRect().has(x, y):
+		if slices.Contains(p.tabs, t) {
+			w.moveTab(p, t, w.held.from)
+		}
 	case t == nil:
 		w.moveProject(p, w.projectPlace(y))
 	case slices.Contains(p.tabs, t):
@@ -121,18 +124,18 @@ func (w *workspace) dragTo(x, y int) {
 	}
 }
 
-// dropOnLimbo reports whether the mouse carries a tab over the moon, to be laid
-// to rest there, and why that tab cannot rest, or "" when it can.
-func (w *workspace) dropOnLimbo() (over bool, refused string) {
-	if w.carried().tab == nil || !w.hovered(w.limboRect()) {
-		return false, ""
+// carriedTab is the tab the mouse carries, where it is, and why it cannot rest,
+// or "" when it can. ok is false when no tab is carried.
+func (w *workspace) carriedTab() (p *project, i int, refused string, ok bool) {
+	if w.carried().tab == nil {
+		return nil, 0, "", false
 	}
-	p := w.held.project
-	i := slices.Index(p.tabs, w.held.tab)
+	p = w.held.project
+	i = slices.Index(p.tabs, w.held.tab)
 	if i < 0 || !slices.Contains(w.projects, p) { // gone since it was taken
-		return false, ""
+		return nil, 0, "", false
 	}
-	return true, w.restBlock(p, i)
+	return p, i, w.restBlock(p, i), true
 }
 
 // projectPlace is the place in the list that the row y of the sidebar stands

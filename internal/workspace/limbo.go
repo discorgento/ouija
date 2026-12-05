@@ -122,6 +122,7 @@ func (w *workspace) rest(p *project, i int) {
 	}
 	w.dropTab(p, i)
 	w.note = "☾ " + restName(r) + " rests in Limbo."
+	w.moonFrame = moonFrames
 }
 
 // invoke brings back the tab at rest i, in its place, and goes into it. Its
