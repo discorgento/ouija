@@ -4,12 +4,18 @@
 # Weekly dependency updates, with Conventional Commits prefixes. Go modules ship
 # inside the binaries, so they are "fix": release-please offers a patch release
 # for them. Actions are "ci", which it hides and does not release.
+#
+# Each new version waits a week before it is proposed: a hijacked release is
+# usually found and pulled within days, before it would reach a PR here.
+# Security updates for a known vulnerability do not wait.
 version: 2
 updates:
   - package-ecosystem: gomod
     directory: /
     schedule:
       interval: weekly
+    cooldown:
+      default-days: 7
     commit-message:
       prefix: fix
       include: scope
@@ -23,6 +29,8 @@ updates:
     directory: /site
     schedule:
       interval: weekly
+    cooldown:
+      default-days: 7
     commit-message:
       prefix: chore
       include: scope
@@ -34,6 +42,8 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    cooldown:
+      default-days: 7
     commit-message:
       prefix: ci
       include: scope
