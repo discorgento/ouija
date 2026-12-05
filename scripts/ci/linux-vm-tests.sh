@@ -31,10 +31,12 @@ results=$(mktemp -d "${RUNNER_TEMP:-/tmp}/vm.XXXXXX")
 
 # ping sockets are closed to users by default; the sandbox test of them needs
 # them open, to see the sandbox close them.
-vng --run "$kernel" --user "$(id -un)" --cpus "$(nproc)" --memory 8G \
+# The guest script starts as root, to set /dev up, and runs the tests as this
+# user.
+vng --run "$kernel" --cpus "$(nproc)" --memory 8G \
   --rwdir "$HOME" --rwdir "$results" \
   --append 'sysctl.net.ipv4.ping_group_range="0 2147483647"' \
-  --exec "$PWD/scripts/ci/linux-vm-guest.sh $results $PWD"
+  --exec "$PWD/scripts/ci/linux-vm-guest.sh $results $PWD $(id -u) $(id -g)"
 
 got=$(cat "$results/kernel" 2>/dev/null || true)
 if [ "$got" != "$want" ]; then
