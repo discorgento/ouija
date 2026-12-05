@@ -254,6 +254,7 @@ func TestTabMenuClosesOnEscAClickAwayOrOuijaKeys(t *testing.T) {
 	t.Run("alt+shift+t", func(t *testing.T) {
 		w, opened := testWorkspace()
 		p := withTabs(w, opened, "a", "b", "c")
+		inFolders(t, p, "a", "b", "c") // a closed tab comes back only in a real folder
 		press(w, keyCtrlQ, keyX, keyY) // c
 		rightClickTab(t, w, 0)
 		press(w, keyAltShiftT)
