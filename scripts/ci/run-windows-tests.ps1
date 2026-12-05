@@ -7,7 +7,7 @@
 #
 # It also proves every test ran: it asks each binary which tests it holds
 # (-test.list), runs it verbose (-test.v) and fails when a listed test did not
-# run, as well as when any binary fails or is missing. The run's summary page
+# run or was skipped, as well as when any binary fails or is missing. The run's summary page
 # shows, per package, how many tests ran, passed and were skipped, and each
 # skipped test with the reason its code gives.
 param(
@@ -54,7 +54,7 @@ $results = @($tests | ForEach-Object -ThrottleLimit ([Environment]::ProcessorCou
       elseif ($current -and $l -match '^\s+\S+\.go:\d+: (.*)$') { $lastLog[$current] = $Matches[1] }
       elseif ($l -match '^--- PASS: ') { $passed++ }
       elseif ($l -match '^--- FAIL: ') { $failedTests++ }
-      elseif ($l -match '^--- SKIP: (\S+)') {
+      elseif ($l -match '^\s*--- SKIP: (\S+)') {
         $skips += [pscustomobject]@{ Name = $Matches[1]; Reason = [string]$lastLog[$Matches[1]] }
       }
     }
@@ -69,7 +69,7 @@ $results = @($tests | ForEach-Object -ThrottleLimit ([Environment]::ProcessorCou
 
 $failed = @()
 foreach ($r in $results | Sort-Object Dir) {
-  $ok = $r.Code -eq 0 -and $r.Missing.Count -eq 0
+  $ok = $r.Code -eq 0 -and $r.Missing.Count -eq 0 -and $r.Skips.Count -eq 0
   $line = "{0} {1} ({2:N1}s): {3} of {4} tests ran, {5} passed, {6} skipped" -f `
     $(if ($ok) { "ok  " } else { "FAIL" }), $r.Dir, $r.Secs, $r.Ran, $r.Listed, $r.Passed, $r.Skips.Count
   if ($ok) {
@@ -78,6 +78,7 @@ foreach ($r in $results | Sort-Object Dir) {
     $failed += $r.Dir
     "::error::$line, exit code $($r.Code)"
     if ($r.Missing.Count) { "::error::$($r.Dir): listed but never ran: $($r.Missing -join ', ')" }
+    foreach ($s in $r.Skips) { "::error::$($r.Dir): $($s.Name) was skipped ($($s.Reason)): a skipped test proves nothing; build it only where it can run" }
     $r.Out
   }
 }
@@ -85,7 +86,7 @@ foreach ($r in $results | Sort-Object Dir) {
 # The run's summary page, for whoever opens it from the PR: failures first,
 # then every package with its counts and time, then every skipped test.
 if ($env:GITHUB_STEP_SUMMARY) {
-  $okCount = @($results | Where-Object { $_.Code -eq 0 -and $_.Missing.Count -eq 0 }).Count
+  $okCount = @($results | Where-Object { $_.Code -eq 0 -and $_.Missing.Count -eq 0 -and $_.Skips.Count -eq 0 }).Count
   $sum = { param($p) ($results | Measure-Object -Property $p -Sum).Sum }
   $md = @(
     "### Windows tests: $okCount of $($tests.Count) packages passed",
@@ -95,13 +96,13 @@ if ($env:GITHUB_STEP_SUMMARY) {
     '| | package | ran / listed | passed | skipped | time |',
     '|---|---|---|---|---|---|'
   )
-  foreach ($r in $results | Sort-Object @{ Expression = { $_.Code -eq 0 -and $_.Missing.Count -eq 0 } }, Dir) {
+  foreach ($r in $results | Sort-Object @{ Expression = { $_.Code -eq 0 -and $_.Missing.Count -eq 0 -and $_.Skips.Count -eq 0 } }, Dir) {
     $mark = if ($r.Code -eq 0 -and $r.Missing.Count -eq 0) { 'ok' } else { '**FAIL**' }
     $md += "| $mark | ``$($r.Dir)`` | $($r.Ran) / $($r.Listed) | $($r.Passed) | $($r.Skips.Count) | {0:N1}s |" -f $r.Secs
   }
   $skipped = @($results | Sort-Object Dir | ForEach-Object { $d = $_.Dir; $_.Skips | ForEach-Object { "| ``$d`` | $($_.Name) | $($_.Reason -replace '\|', '\|') |" } })
   if ($skipped.Count) {
-    $md += @('', '<details><summary>Skipped tests and why</summary>', '', '| package | test | reason |', '|---|---|---|') + $skipped + @('', '</details>')
+    $md += @('', '<details open><summary>Skipped tests, which fail the run</summary>', '', '| package | test | reason |', '|---|---|---|') + $skipped + @('', '</details>')
   }
   $md | Add-Content -Path $env:GITHUB_STEP_SUMMARY -Encoding utf8
 }

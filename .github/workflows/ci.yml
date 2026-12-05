@@ -170,8 +170,11 @@ jobs:
           restore-keys: |
             race-go${{ steps.go.outputs.go-version }}-
 
+      # testreport fails the run on a failed or skipped test, and lists each
+      # package and every skipped test, with its reason, on the run's summary.
       - name: go test -race
-        run: make test-race
+        shell: bash
+        run: go test -race -json ./... | go run ./internal/tools/testreport
 
   # The release ships darwin and windows binaries, and the sandbox, symlink,
   # permission and bash code is OS-sensitive, so the tests run there too — as
@@ -192,7 +195,8 @@ jobs:
           cache: true
 
       - name: test
-        run: go test ./...
+        shell: bash
+        run: go test -json ./... | go run ./internal/tools/testreport
 
   # Runs on every PR, as a required check, once the static checks passed.
   # When build-tests fails this job still runs, and fails, so the failure shows
