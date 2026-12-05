@@ -329,14 +329,21 @@ A release happens in five steps:
    the runs; if one still waits, its page has an **Approve and run** button.
 3. Merging that PR creates the tag `vX.Y.Z` and the GitHub Release, as a
    draft that no installer or updater sees.
-4. The same workflow runs the gate again on the tag (gofmt, vet and tests on
-   Linux, tests on macOS and Windows), in jobs of their own with a read-only
+4. The same workflow runs the gate again on the tag (gofmt and vet, then the
+   tests on Linux, macOS and Windows), in jobs of their own with a read-only
    token and no cache, and only once all pass cross-compiles with `make dist`.
+   The Linux tests run as in CI, with the same action
+   (`.github/actions/linux-vm-tests`), on a kernel of their own in a VM; with
+   no cache, the release builds that kernel, about ten minutes.
    It then smoke-tests the archives (their checksums, and the binary's
    `version` against the tag), attests their provenance, attaches them to the
-   draft and publishes it as the latest release. If any job fails, the release
-   stays a draft and the run says so: fix the cause, or re-run the failed jobs
-   for a flaky test.
+   draft and publishes it as the latest release. The jobs are named by stage
+   (1 tag, 2 gate, 3 publish, 4 verify), and the first one's summary says what
+   each does. If any job fails, the release stays a draft and the run says so.
+   For a flaky test, re-run the failed jobs. For a cause fixed in the workflow
+   since, re-running would run the workflow as it was at the tag: run it by
+   hand instead, **Actions → release → Run workflow** with the tag, which runs
+   the gate again on it and publishes it.
 5. Once it is public, the installers install it on every system, as a user
    would (`installers.yml`, called by the release workflow).
 
