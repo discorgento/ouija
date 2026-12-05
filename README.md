@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <strong>Run Claude Code, Codex, OpenCode, or any agent you like, side by side, in one terminal.</strong>
+  <strong>An agent workspace for the terminal: run Claude Code, Codex or any agent side by side, and see which one needs you.</strong>
 </p>
 
 <p align="center">
@@ -17,7 +17,7 @@
   <a href="#quick-start">Quick start</a> ·
   <a href="#features">Features</a> ·
   <a href="#keys-and-mouse">Keys and mouse</a> ·
-  <a href="#optional-ouijas-own-harness">Own harness (optional)</a> ·
+  <a href="#also-included-ouijas-own-agent">Own agent</a> ·
   <a href="docs/index.md">Docs</a>
 </p>
 
@@ -153,11 +153,11 @@ The full guide: [Use the workspace](docs/how-to/workspace.md).
 - **Linux is where it is tested.** The workspace on macOS and Windows is untried
   with real agents.
 
-## Optional: ouija's own harness
+## Also included: ouija's own agent
 
-ouija also ships a coding agent of its own, for models you pay by the token or
-run for free. Nothing above needs it. Set it up once, then use it in a terminal
-of its own, in the workspace or anywhere:
+ouija also ships a coding agent of its own (a *harness*), for models you pay by
+the token or run for free. Set it up once, then use it in a terminal of the
+workspace, like any other agent, or anywhere:
 
 ```sh
 ouija setup                # provider, key and model (Ollama or openrouter/free cost nothing)
@@ -202,7 +202,7 @@ ouija task "describe X"    # one-shot: a verified plan from several independent 
 | `ouija generate totem` | Scaffold a new totem |
 | `ouija doctor` | Diagnose config, provider key, sandbox and harness wiring |
 
-Every command from `ouija chat` down belongs to the optional harness.
+Every command from `ouija chat` down belongs to ouija's own agent.
 `ouija install` also exists, but the install script runs it for you: it asks
 about the `PATH` and the chat. Flags, slash commands, shortcuts and exit codes:
 [CLI reference](docs/reference/cli.md).

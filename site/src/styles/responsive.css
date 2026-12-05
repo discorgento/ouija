@@ -415,20 +415,7 @@
   }
 
   .steps li {
-    display: grid;
-    grid-template-columns: 28px 1fr;
-    column-gap: 14px;
-    align-items: start;
     padding: 14px 16px;
-  }
-
-  .steps li::before {
-    margin: 0;
-    grid-row: span 2;
-  }
-
-  .steps b {
-    margin: 0;
   }
 
   .pts {

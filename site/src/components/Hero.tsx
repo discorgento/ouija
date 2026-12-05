@@ -31,13 +31,14 @@ export function Hero() {
             oui + ja <s>=</s> yes, yes. Summon your agents.
           </p>
           <p className="lede">
-            Run five agents and watch one. ouija tells you the moment another finishes, fails or needs you. One
-            terminal for Claude Code, Codex, OpenCode and any other agent.
+            An agent workspace for the terminal. Run Claude Code, Codex or any agent side by side in projects, tabs
+            and splits, and see which one needs you.
           </p>
         </div>
       </div>
       <HeroInstallBox />
       <HeroMeta />
+      <p className="hero-note">Tested on Linux. macOS and Windows are not yet tried with real agents.</p>
     </div>
   );
 }
