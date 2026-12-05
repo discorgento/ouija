@@ -338,15 +338,20 @@ func (w *workspace) overlayBell(rows []string) {
 		return
 	}
 	style := paint(theme.Muted)
+	var fill color.Color // with news it is a pill, rounded as the tabs are
 	switch {
 	case len(w.inbox) > 0 && w.bannerFrame < bannerFrames && w.banner != nil && w.banner.idle == nil && w.bannerFrame%2 == 1:
-		style = ink(theme.Surface, theme.Pink).Bold(true) // it rings, for news only
+		fill = theme.Pink // it rings, for news only
 	case len(w.inbox) > 0 && w.hovered(b):
-		style = ink(theme.Surface, theme.Pink).Bold(true)
+		fill = theme.Pink
 	case len(w.inbox) > 0:
-		style = ink(theme.Surface, theme.Amber).Bold(true)
+		fill = theme.Amber
 	case w.hovered(b) || w.inboxOpen:
 		style = paint(theme.Pink).Bold(true)
+	}
+	if fill != nil {
+		w.put(rows, b.Y, b.X, w.pill(w.bellLabel(), theme.Surface, fill))
+		return
 	}
 	w.put(rows, b.Y, b.X, style.Render(w.bellLabel()))
 }
@@ -498,7 +503,7 @@ func (w *workspace) overlayInbox(rows []string) {
 	}
 	title := " ✉" + envelopeGap + paint(theme.Bright).Bold(true).Render("Notifications")
 	if n := len(w.inbox); n > 0 {
-		title += " " + ink(theme.Surface, theme.Amber).Bold(true).Render(fmt.Sprintf(" %d ", n))
+		title += " " + w.pill(fmt.Sprintf(" %d ", n), theme.Surface, theme.Amber)
 	}
 	content := []string{title, " " + paint(theme.Muted).Render(strings.Repeat("─", r.W-4))}
 	list, places := w.entries()
