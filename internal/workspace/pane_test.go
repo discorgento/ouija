@@ -390,13 +390,21 @@ func TestPaneScrollsThroughTheHistory(t *testing.T) {
 	if strings.Contains(screen(p), "line 1.") {
 		t.Fatal("the first line is still on the screen")
 	}
+	// Where the last line sits depends on the terminal: a Unix one moves the
+	// cursor below it at once, ConPTY only when something is written there.
+	var top int
+	if _, err := fmt.Sscanf(screen(p), "line %d.", &top); err != nil {
+		t.Fatalf("no line at the top: %v\n%s", err, screen(p))
+	}
 	wheel(p, tea.MouseWheelUp)
-	// 100 lines and the cursor's on 24 rows: 77 above, 3 turned back.
 	if got := p.Scrolled(); got != wheelLines {
 		t.Fatalf("scrolled %d", got)
 	}
-	if got := screen(p); !strings.HasPrefix(got, "line 75.") || strings.Contains(got, "line 99.") {
-		t.Errorf("screen:\n%s", got)
+	// The wheel turns the history back by wheelLines: the screen's 24 rows
+	// start that many lines higher.
+	first, below := top-wheelLines, top-wheelLines+24
+	if got := screen(p); !strings.HasPrefix(got, fmt.Sprintf("line %d.", first)) || strings.Contains(got, fmt.Sprintf("line %d.", below)) {
+		t.Errorf("screen, from line %d:\n%s", top, got)
 	}
 	if lines := strings.Split(p.Render(), "\n"); len(lines) != 24 {
 		t.Errorf("%d lines", len(lines))
@@ -478,7 +486,7 @@ func TestStartPaneMissingCommand(t *testing.T) {
 // A window dragged to a size takes many in a row: the program hears only the one
 // that holds still, and not at all a size it already had.
 func TestPaneResizeTellsTheProgramOnce(t *testing.T) {
-	p := startPane(t, "bash", "-c", `trap 'echo size $(stty size)' WINCH; echo ready; while :; do sleep 0.05; done`)
+	p := startPane(t, "bash", "-c", `trap 'echo size $(stty size)' WINCH; echo ready; while :; do read -r -t 0.05 _; done`)
 	waitScreen(t, p, contains("ready"))
 	for w := 60; w <= 100; w += 10 {
 		p.Resize(w, 30)
