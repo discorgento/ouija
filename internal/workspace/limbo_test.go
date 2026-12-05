@@ -220,6 +220,33 @@ func TestLimboComesBackAfterARestart(t *testing.T) {
 	})
 }
 
+// A pinned project that went with its last tab comes back after a restart as it
+// was: pinned, with its name, and with the cursor on it.
+func TestPinnedProjectComesBackFromLimboAfterARestart(t *testing.T) {
+	w, opened, _ := agentTabs(t, "claude")
+	press(w, keyCtrlQ, keyN)
+	(*opened)[1].dir, (*opened)[1].command = t.TempDir(), "claude"
+	w.View()
+	press(w, keyCtrlQ, keyShiftP) // to the top, with the pinned ones
+	w.projects[0].title = "web"
+	press(w, keyO)
+	if len(w.limbo) != 1 || len(w.projects) != 1 {
+		t.Fatalf("%d resting, %d projects", len(w.limbo), len(w.projects))
+	}
+
+	w, _ = restart(w)
+	if len(w.limbo) != 1 || len(w.projects) != 1 {
+		t.Fatalf("after: %d resting, %d projects", len(w.limbo), len(w.projects))
+	}
+	w.invoke(0)
+	if len(w.projects) != 2 || w.cursor != 1 {
+		t.Fatalf("%d projects, cursor %d", len(w.projects), w.cursor)
+	}
+	if back := w.projects[0]; !back.pinned || w.name(back) != "web" || len(back.tabs) != 1 {
+		t.Errorf("back pinned %v, named %q, %d tabs", back.pinned, w.name(back), len(back.tabs))
+	}
+}
+
 func TestForgetAsksAndDrops(t *testing.T) {
 	w, _, _ := agentTabs(t, "claude", "codex")
 	press(w, keyCtrlQ, keyO)

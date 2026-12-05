@@ -70,6 +70,12 @@ func (w *workspace) restBlock(p *project, i int) string {
 	return tag + " runs " + w.termName(term)
 }
 
+// busyAgent reports whether t runs an agent that works or waits for the user:
+// resting its tab, or a restart, would stop it.
+func busyAgent(t *terminal) bool {
+	return isAgent(t) && (t.shown() == stateWorking || t.shown() == stateWaiting)
+}
+
 // askRest lays p's tab i to rest, asking first while one of its agents works or
 // waits for the user. A tab that cannot rest stays, and the status line says why.
 func (w *workspace) askRest(p *project, i int) {
@@ -82,9 +88,7 @@ func (w *workspace) askRest(p *project, i int) {
 		w.note = "Only agents rest in Limbo: " + block + "."
 		return
 	}
-	k := slices.IndexFunc(t.terms, func(term *terminal) bool {
-		return isAgent(term) && (term.shown() == stateWorking || term.shown() == stateWaiting)
-	})
+	k := slices.IndexFunc(t.terms, busyAgent)
 	if k < 0 {
 		w.rest(p, i)
 		return
@@ -130,13 +134,18 @@ func (w *workspace) invoke(i int) {
 	w.bringBack(r.project, r.at, r.tab)
 }
 
-// askForget asks before letting the tab at rest i go for good.
+// askForget asks before letting the tab at rest i go for good. The tab the keys
+// act on stays in the list: the last one, if it was the one forgotten.
 func (w *workspace) askForget(i int) {
 	r := w.limbo[i]
 	w.dialog = &dialog{
 		title:  "Forget " + restName(r) + "?",
 		body:   []string{"Its conversation stays with " + restAgent(r) + ", but ouija will not bring it back."},
 		action: "Forget",
-		act:    func() tea.Cmd { w.limbo = slices.Delete(w.limbo, i, i+1); return nil },
+		act: func() tea.Cmd {
+			w.limbo = slices.Delete(w.limbo, i, i+1)
+			w.limboSel = max(min(w.limboSel, len(w.limbo)-1), 0)
+			return nil
+		},
 	}
 }

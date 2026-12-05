@@ -12,7 +12,8 @@ import (
 // A tab left out of sight long enough, its agents quiet and with no news of
 // theirs in the inbox, may as well rest in Limbo: ouija asks the user once it
 // has been so for restAfter. A tab the user chose to keep is not asked about
-// again until the next visit.
+// again until the next visit, and news of its agents let go of unread starts
+// its time again.
 
 // restSteps are the choices of restAfter, in the order they go round; 0 is off.
 var restSteps = []time.Duration{0, time.Hour, 2 * time.Hour, 4 * time.Hour, 8 * time.Hour}
@@ -97,9 +98,7 @@ func (w *workspace) idle(p *project, i int, now time.Time) bool {
 	case w.restBlock(p, i) != "":
 		return false
 	}
-	busy := slices.ContainsFunc(t.terms, func(term *terminal) bool {
-		return isAgent(term) && (term.shown() == stateWorking || term.shown() == stateWaiting)
-	})
+	busy := slices.ContainsFunc(t.terms, busyAgent)
 	told := slices.ContainsFunc(w.inbox, func(n *note) bool {
 		return n.from != nil && slices.Contains(t.terms, n.from)
 	})

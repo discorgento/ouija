@@ -65,7 +65,7 @@ func (w *workspace) addNote(t *terminal, news state, at time.Time) tea.Cmd {
 // suggest asks about each tab of idleTabs that it has not asked about yet, with
 // a note in the inbox. It asks quietly: no bell, no sound, and coming back to
 // the window does not go to it. As addNote does, it shows the newest in the
-// balloon, and returns the command that starts the clock.
+// balloon, unless news is there, and returns the command that starts the clock.
 func (w *workspace) suggest(now time.Time) tea.Cmd {
 	var cmds []tea.Cmd
 	for _, c := range w.idleTabs(now) {
@@ -81,14 +81,16 @@ func (w *workspace) suggest(now time.Time) tea.Cmd {
 	return tea.Batch(cmds...)
 }
 
-// post keeps n in the inbox and shows it in the balloon. It returns the command
+// post keeps n in the inbox and shows it in the balloon. A suggestion does not
+// take the balloon from news, and waits in the inbox. It returns the command
 // that starts the clock, or nil when it already runs.
 func (w *workspace) post(n *note) tea.Cmd {
 	w.inbox = append(w.inbox, n)
 	if extra := len(w.inbox) - inboxKept; extra > 0 {
 		w.inbox = w.inbox[extra:]
 	}
-	if !w.inboxOpen {
+	news := w.banner != nil && w.banner.idle == nil
+	if !w.inboxOpen && (n.idle == nil || !news) {
 		w.banner, w.bannerLeft, w.bannerFrame = n, bannerFor, 0
 	}
 	if w.noting || w.banner == nil {
@@ -160,10 +162,21 @@ func (w *workspace) remove(n *note) {
 
 // dismiss takes a note out of the inbox at the user's word. The tab of a
 // suggestion is kept, as Keep does, or it would be asked about again on the next
-// read.
+// read. News let go of unread starts the time of its agent's tab again: with it
+// gone, the tab would be asked about on the next read. It is not kept, so a tab
+// the user does not go back to is still asked about later.
 func (w *workspace) dismiss(n *note) {
-	if n.idle != nil {
+	switch {
+	case n.idle != nil:
 		n.idle.kept = true
+	case n.from != nil:
+		for _, p := range w.projects {
+			for _, t := range p.tabs {
+				if slices.Contains(t.terms, n.from) {
+					t.seen = time.Now()
+				}
+			}
+		}
 	}
 	w.remove(n)
 }
@@ -214,14 +227,19 @@ func ago(d time.Duration) string {
 // style given and what it wants plain, the name giving way first when it does
 // not fit; then, unstyled, its project and the task. A suggestion says which tab
 // and project, as "auth-fix · api", and how long the tab had been idle when it
-// was asked about.
-func (w *workspace) noteText(n *note, style lipgloss.Style, room int) (headline, detail string) {
+// was asked about, as "idle for 2h, rest it?", or "idle 2h, rest it?" where
+// that does not fit in wide columns.
+func (w *workspace) noteText(n *note, style lipgloss.Style, room, wide int) (headline, detail string) {
 	if n.idle != nil {
 		name, project := w.aboutTab(n.place, n.idle)
 		where := " · " + project
 		name = ansi.Truncate(name, max(room-ansi.StringWidth(where), 1), "…")
 		headline = ansi.Truncate(style.Render(name)+paint(theme.Text).Render(where), room, "…")
-		return headline, "idle for " + ago(n.at.Sub(n.idle.seen)) + ", rest it?"
+		idle := ago(n.at.Sub(n.idle.seen))
+		if detail = "idle for " + idle + ", rest it?"; ansi.StringWidth(detail) > wide {
+			detail = "idle " + idle + ", rest it?"
+		}
+		return headline, detail
 	}
 	tag, name, project := w.about(n.from)
 	if tag != "" {
@@ -378,7 +396,7 @@ func (w *workspace) overlayBanner(rows []string) {
 	if n.idle != nil {
 		room, wide = max(room-b.more.W, 0), detailRoom(Rect{r.X + 1, r.Y + 1, r.W - 2, 2})
 	}
-	head, detail := w.noteText(n, paint(theme.Bright).Bold(true), room)
+	head, detail := w.noteText(n, paint(theme.Bright).Bold(true), room, wide)
 	w.overlay(rows, r, []string{
 		" " + side + " " + glyph(n) + " " + head,
 		" " + side + "   " + paint(theme.Gray).Render(ansi.Truncate(detail, wide, "…")),
@@ -492,11 +510,11 @@ func (w *workspace) overlayInbox(rows []string) {
 		if picked {
 			head = paint(theme.Pink).Bold(true)
 		}
-		headline, detail := w.noteText(n, head, room)
 		wide := max(r.W-8, 0)
 		if n.idle != nil {
 			wide = detailRoom(places[i])
 		}
+		headline, detail := w.noteText(n, head, room, wide)
 		rows := []string{
 			" " + side + " " + glyph(n) + " " + headline,
 			" " + side + "   " + paint(theme.Gray).Render(ansi.Truncate(detail, wide, "…")),

@@ -136,10 +136,10 @@ Only agents rest, and only those ouija can start again in their conversations,
 so that resting never loses one. A tab with a shell, another program, or an
 agent ouija cannot resume stays on the bar, and the status line names the
 terminal as the sidebar does: `Only agents rest in Limbo: #2[2] runs a shell.`
-A pinned tab does not rest either: unpin it first. In the tab's menu,
-**Rest in Limbo** is then dimmed, with the reason under it. While you drag a tab
-that cannot rest, **☾ limbo** shows a red `✗`: releasing it there does nothing, and
-the status line says why.
+A pinned tab does not rest either: unpin it first. In the menu of a tab that
+cannot rest, **Rest in Limbo** is dimmed, with the reason under it. Over
+**☾ limbo**, a tab that cannot rest shows a red `✗`: releasing it there does
+nothing, and the status line says why.
 
 ### Invoke a tab back
 
@@ -169,15 +169,16 @@ open.
 
 ### Rest the tabs ouija asks about
 
-When a tab has been out of sight for two hours, ouija asks whether to rest it,
-with a balloon under the envelope: `☾ auth-fix · api` and
+When a tab has been out of sight for two hours by default, ouija asks whether
+to rest it, with a balloon under the envelope: `☾ auth-fix · api` and
 `idle for 2h, rest it?`, with **Rest** and **Keep**. It makes no sound and rings
 no bell. It counts in `✉` and stays in the inbox list with the same buttons.
 There, `o` rests the tab, `x` keeps it, and a click on the entry goes to the tab.
 
 ouija asks only about a tab that can rest and is not pinned, whose agents are
-neither working nor waiting, with nothing unread in the inbox. Only the time
-with ouija open counts.
+neither working nor waiting, with nothing of theirs unread in the inbox. Only
+the time with ouija open counts. Dismissing a tab's news without going to it
+starts its time again.
 
 **Keep** leaves the tab alone until your next visit: once you have been in it
 and left, the time starts again. The question also leaves when you go into the

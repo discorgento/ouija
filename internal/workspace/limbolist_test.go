@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	tea "charm.land/bubbletea/v2"
+	uv "github.com/charmbracelet/ultraviolet"
 	"github.com/charmbracelet/x/ansi"
 
 	"github.com/discorgento/ouija/internal/theme"
@@ -142,6 +143,19 @@ func TestLimboListForgetsWithXOrARightClick(t *testing.T) {
 		t.Errorf("after yes: %d resting, open %v", len(w.limbo), w.limboOpen)
 	}
 	shows(t, w, "Nothing rests here.")
+}
+
+// Once the last tab of the list is forgotten, the keys pick the one now last.
+func TestForgettingTheLastPicksTheOneBefore(t *testing.T) {
+	w, _, _ := agentTabs(t, "claude", "codex", "claude")
+	press(w, keyCtrlQ, keyO, keyO, keyShiftO) // the last claude, then codex
+	press(w, keyDown, keyX, keyY)             // the claude, last in the list
+	if len(w.limbo) != 1 || restName(w.limbo[0]) != "codex" {
+		t.Fatalf("%d resting", len(w.limbo))
+	}
+	if got := textIn(w, limboEntry(t, w, 0)); !strings.Contains(got, "codex") || !strings.Contains(got, "invoke") {
+		t.Errorf("the entry left reads %q", got)
+	}
 }
 
 func TestLimboListSaysInvokeWhereThePointerIs(t *testing.T) {
@@ -363,6 +377,66 @@ func TestLimboNamesTheProjectThatWent(t *testing.T) {
 	if list := textIn(w, w.limboListRect()); !strings.Contains(list, " "+name+" ") {
 		t.Errorf("after a restart, %q is not in the list:\n%s", name, list)
 	}
+}
+
+// releaseReaches clicks the screen of the terminal of p in sight, lets the
+// button go there and reports whether the release reached the program in it.
+func releaseReaches(w *workspace, p *project) bool {
+	tab := p.current()
+	screen := inside(w.boxes(tab)[tab.focus])
+	pane := tab.current().pane.(*frontFake)
+	pane.mouse = nil
+	x, y := screen.X+screen.W/2, screen.Y+screen.H/2
+	w.Update(tea.MouseClickMsg{X: x, Y: y, Button: tea.MouseLeft})
+	w.Update(tea.MouseReleaseMsg{X: x, Y: y, Button: tea.MouseLeft})
+	return slices.ContainsFunc(pane.mouse, func(e uv.MouseEvent) bool {
+		_, release := e.(uv.MouseReleaseEvent)
+		return release
+	})
+}
+
+// A click on the list or the balloon that opens a dialog has its release, even
+// with the dialog open: once the dialog is gone, the next release is not taken
+// for it, and reaches the terminal it is let go over.
+func TestReleaseOfAClickThatOpensADialog(t *testing.T) {
+	t.Run("forget, in Limbo", func(t *testing.T) {
+		w, _, p := agentTabs(t, "claude", "codex")
+		// Codex rests, and claude gets a shell beside it, which takes the mouse.
+		press(w, keyCtrlQ, keyO, keyS, keyCtrlQ, keyShiftO)
+		at := limboEntry(t, w, 0)
+		w.Update(tea.MouseClickMsg{X: at.X + 4, Y: at.Y, Button: tea.MouseRight})
+		if d := w.dialog; d == nil || d.title != "Forget codex?" {
+			t.Fatalf("a right click asked %+v", d)
+		}
+		w.Update(tea.MouseReleaseMsg{X: at.X + 4, Y: at.Y, Button: tea.MouseRight})
+		press(w, keyN)
+		if w.limboHeld {
+			t.Error("Limbo still holds the click")
+		}
+		press(w, keyEsc)
+		if !releaseReaches(w, p) {
+			t.Error("the release did not reach the terminal")
+		}
+	})
+	t.Run("Rest, on the balloon", func(t *testing.T) {
+		w, p := idleAPI(t)
+		press(w, keyCtrlQ, keyS) // the codex tab gets a shell beside it, which takes the mouse
+		reveal(w)
+		p.tabs[0].current().state = stateWorking // since the question
+		rest := w.bannerAt().rest
+		w.Update(tea.MouseClickMsg{X: rest.X + 1, Y: rest.Y, Button: tea.MouseLeft})
+		if d := w.dialog; d == nil || d.title != "Rest tab 1 (claude)?" {
+			t.Fatalf("Rest asked %+v", d)
+		}
+		w.Update(tea.MouseReleaseMsg{X: rest.X + 1, Y: rest.Y, Button: tea.MouseLeft})
+		press(w, keyN)
+		if w.noticeHeld {
+			t.Error("the balloon still holds the click")
+		}
+		if !releaseReaches(w, p) {
+			t.Error("the release did not reach the terminal")
+		}
+	})
 }
 
 // The balloon does not come over the open list, where it would take its clicks.

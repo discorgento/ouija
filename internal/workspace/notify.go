@@ -73,11 +73,12 @@ type notice struct {
 // goToNotice takes the user to the agent of the last notice, when the window
 // comes back soon after it: the terminal tells that its window has the focus
 // again, not what was clicked, and a click on a notification of the desktop is
-// the usual way back. It goes only once.
+// the usual way back. It goes only once, and not while a dialog, the help or
+// the menu of a tab is open: the menu would be left with no place in sight.
 func (w *workspace) goToNotice(now time.Time) {
 	n := w.noticed
 	w.noticed = notice{}
-	if n.from == nil || now.Sub(n.at) > noticeFor || w.dialog != nil || w.help {
+	if n.from == nil || now.Sub(n.at) > noticeFor || w.dialog != nil || w.help || w.tabMenu != nil {
 		return
 	}
 	w.goTo(n.from)

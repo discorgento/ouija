@@ -4,6 +4,7 @@
 package workspace
 
 import (
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -263,6 +264,133 @@ func TestSuggestionLeaves(t *testing.T) {
 		w.dropStaleNotes()
 		if len(w.inbox) != 1 || w.inbox[0].from != agent {
 			t.Errorf("%d notes", len(w.inbox))
+		}
+	})
+}
+
+// readTabs opens a project of a claude, a codex and a claude tab, the last in
+// sight, whose screens are read and quiet, all last seen long ago.
+func readTabs(t *testing.T) (*workspace, *[]*statusPane, *project) {
+	t.Helper()
+	testRules(t)
+	w, opened := statusWorkspace()
+	press(w, keyEnter, keyCtrlQ, keyT, keyCtrlQ, keyT)
+	for i, c := range []string{"claude", "codex", "claude"} {
+		(*opened)[i].command, (*opened)[i].screen = c, "IDLE"
+	}
+	w.View() // notes what they run
+	w.markSeen(time.Now().Add(-longAgo))
+	return w, opened, w.projects[0]
+}
+
+// idleNews is readTabs where the agents of the first two tabs are done, and the
+// user has not been back to them: their news keeps their tabs from being asked
+// about.
+func idleNews(t *testing.T) (*workspace, *project) {
+	t.Helper()
+	w, _, p := readTabs(t)
+	for _, tab := range p.tabs[:2] {
+		agent := tab.current()
+		agent.state, agent.done = stateIdle, true
+		w.addNote(agent, stateDone, time.Now())
+	}
+	w.Update(statusMsg{time.Now()})
+	if len(w.inbox) != 2 || len(suggestions(w)) != 0 {
+		t.Fatalf("%d notes, %d suggestions", len(w.inbox), len(suggestions(w)))
+	}
+	return w, p
+}
+
+// News let go of unread starts the time of its tab again, as a visit would, but
+// does not keep it: the question comes once that time has passed.
+func TestDismissedNewsStartsTheTimeAgain(t *testing.T) {
+	later := func(t *testing.T, w *workspace, want ...*tab) {
+		t.Helper()
+		w.Update(statusMsg{time.Now()})
+		if got := suggestions(w); len(got) != 0 {
+			t.Fatalf("the next read asks about %d tabs", len(got))
+		}
+		w.Update(statusMsg{time.Now().Add(w.restAfter + time.Minute)})
+		var got []*tab
+		for _, n := range suggestions(w) {
+			got = append(got, n.idle)
+		}
+		if !slices.Equal(got, want) {
+			t.Errorf("after %v, asked about %d tabs, not %d", w.restAfter, len(got), len(want))
+		}
+	}
+	t.Run("clear all", func(t *testing.T) {
+		w, p := idleNews(t)
+		w.openInbox()
+		press(w, tea.KeyPressMsg{Code: 'c', Text: "c"})
+		if len(w.inbox) != 0 || p.tabs[0].kept || p.tabs[1].kept {
+			t.Fatalf("%d notes, kept %v %v", len(w.inbox), p.tabs[0].kept, p.tabs[1].kept)
+		}
+		later(t, w, p.tabs[0], p.tabs[1])
+	})
+	t.Run("x on one", func(t *testing.T) {
+		w, p := idleNews(t)
+		w.openInbox()
+		press(w, keyX) // the newest, of the codex tab
+		if len(w.inbox) != 1 || w.inbox[0].from != p.tabs[0].current() || p.tabs[1].kept {
+			t.Fatalf("%d notes, kept %v", len(w.inbox), p.tabs[1].kept)
+		}
+		later(t, w, p.tabs[1]) // the other has news still
+	})
+}
+
+// On a screen of 80 columns the question is whole, in its short form; on a
+// wider one it keeps the long one (see TestIdleTabIsSuggestedOnce).
+func TestQuestionIsWholeOnANarrowScreen(t *testing.T) {
+	w, _ := idleAPI(t)
+	w.Update(tea.WindowSizeMsg{Width: 80, Height: 24})
+	reveal(w)
+	if got := balloon(w); !strings.Contains(got, "idle 2h, rest it?") || strings.Contains(got, "…") {
+		t.Errorf("the balloon reads:\n%s", got)
+	}
+	w.openInbox()
+	_, places := w.entries()
+	if len(places) != 1 {
+		t.Fatalf("%d entries", len(places))
+	}
+	if got := textIn(w, places[0]); !strings.Contains(got, "idle 2h, rest it?") || strings.Contains(got, "…") {
+		t.Errorf("the entry reads:\n%s", got)
+	}
+}
+
+// A question does not take the balloon from news: it waits in the inbox.
+func TestSuggestionLeavesTheBalloonToNews(t *testing.T) {
+	t.Run("on the same read", func(t *testing.T) {
+		w, opened, p := readTabs(t)
+		(*opened)[1].screen = "WAITING" // codex, out of sight
+		w.Update(statusMsg{time.Now()})
+		if got := suggestions(w); len(got) != 1 || got[0].idle != p.tabs[0] {
+			t.Fatalf("%d suggestions", len(got))
+		}
+		if w.banner == nil || w.banner.from != p.tabs[1].current() {
+			t.Fatalf("the balloon does not show the news (a question: %v)", w.banner != nil && w.banner.idle != nil)
+		}
+		reveal(w)
+		if got := balloon(w); !strings.Contains(got, "codex needs you") || strings.Contains(got, "rest it?") {
+			t.Errorf("the balloon reads:\n%s", got)
+		}
+	})
+	t.Run("while news shows", func(t *testing.T) {
+		w, _, p := agentTabs(t, "claude", "codex", "claude") // the last in sight
+		w.markSeen(time.Now().Add(-longAgo))
+		codex := p.tabs[1].current()
+		tell(w, codex, stateDone)
+		reveal(w)
+		w.suggest(time.Now()) // about the first
+		if got := suggestions(w); len(got) != 1 || got[0].idle != p.tabs[0] {
+			t.Fatalf("%d suggestions", len(got))
+		}
+		if w.banner == nil || w.banner.from != codex || w.bannerFrame < bannerFrames {
+			t.Fatalf("the balloon does not show the news (a question: %v), frame %d",
+				w.banner != nil && w.banner.idle != nil, w.bannerFrame)
+		}
+		if got := balloon(w); !strings.Contains(got, "codex is done") || !strings.Contains(got, "+1 more") {
+			t.Errorf("the balloon reads:\n%s", got)
 		}
 	})
 }

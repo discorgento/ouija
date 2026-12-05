@@ -1168,7 +1168,10 @@ func (w *workspace) mouse(msg tea.MouseMsg) tea.Cmd {
 	if cmd, taken := w.tabMenuMouse(msg); taken {
 		return cmd
 	}
-	if w.dialog == nil && (w.noticeMouse(msg) || w.limboMouse(msg)) {
+	// The release of a click on the inbox or Limbo is theirs, even once the click
+	// opened a dialog; the rest is the dialog's while it is open.
+	_, release := msg.(tea.MouseReleaseMsg)
+	if (release || w.dialog == nil) && (w.noticeMouse(msg) || w.limboMouse(msg)) {
 		return nil
 	}
 	if w.dialog != nil {

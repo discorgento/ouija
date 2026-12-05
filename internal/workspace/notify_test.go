@@ -4,8 +4,11 @@
 package workspace
 
 import (
+	"slices"
 	"testing"
 	"time"
+
+	tea "charm.land/bubbletea/v2"
 )
 
 // A notice names the tab of the agent, the agent, its project and what it
@@ -99,6 +102,30 @@ func TestComingBackGoesToTheAgentOfTheNotice(t *testing.T) {
 	w.goToNotice(at.Add(noticeFor + time.Second)) // too late
 	if w.selected() != w.projects[0] {
 		t.Error("it went long after the notice")
+	}
+}
+
+// The menu of a tab, as a dialog does, keeps the user where they are when they
+// come back to the window: the menu stays in its place, and once it closes a
+// paste goes to the terminal.
+func TestComingBackLeavesAnOpenTabMenu(t *testing.T) {
+	w, a := agentsWithNews(t, "a", "b")
+	w.typing = true // in the first project's agent
+	rightClickTab(t, w, 0)
+	w.Update(tea.BlurMsg{})
+	a[1].state = stateWaiting
+	w.announce(stateWaiting, a[1], time.Now())
+	w.Update(tea.FocusMsg{})
+	if w.selected() != w.projects[0] {
+		t.Fatal("it went to the agent of the notice, away from the menu")
+	}
+	if w.tabMenu == nil || w.tabMenuRect().W == 0 {
+		t.Fatal("the menu is not in sight")
+	}
+	press(w, keyEsc)
+	w.Update(tea.PasteMsg{Content: "hello"})
+	if pane := w.projects[0].tabs[0].terms[0].pane.(*terminalFake); !slices.Equal(pane.pastes, []string{"hello"}) {
+		t.Errorf("the terminal got %q", pane.pastes)
 	}
 }
 
