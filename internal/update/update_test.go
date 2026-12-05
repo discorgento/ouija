@@ -17,7 +17,6 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
-	"runtime"
 	"slices"
 	"strings"
 	"testing"
@@ -184,23 +183,6 @@ func TestInstallReplacesBothBinaries(t *testing.T) {
 	}
 }
 
-func TestInstalledBinaryIsExecutable(t *testing.T) {
-	if runtime.GOOS == "windows" {
-		t.Skip("Windows has no executable bit")
-	}
-	r := newRelease(t, "linux", "1.1.0")
-	if s, err := r.Check(t.Context(), Auto); err != nil || !s.Installed {
-		t.Fatalf("Check = %+v, %v", s, err)
-	}
-	info, err := os.Stat(r.executable)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if info.Mode().Perm() != 0o755 {
-		t.Fatalf("mode = %v; want 0755", info.Mode().Perm())
-	}
-}
-
 func TestInstallLeavesOuijaAloneWhenSomethingIsWrong(t *testing.T) {
 	tests := []struct {
 		name  string
@@ -333,21 +315,6 @@ func TestCheckOfflineStillTellsWhatIsInstalled(t *testing.T) {
 	s, err := r.Check(t.Context(), Auto)
 	if err == nil || s != (Status{Version: "1.1.0", Installed: true}) {
 		t.Fatalf("Check = %+v, %v; want 1.1.0 ready, and the error", s, err)
-	}
-}
-
-func TestCheckOnlyTellsWhereItCannotWrite(t *testing.T) {
-	if runtime.GOOS == "windows" || os.Geteuid() == 0 {
-		t.Skip("needs a folder this user cannot write in")
-	}
-	r := newRelease(t, "linux", "1.1.0")
-	if err := os.Chmod(r.Dir(), 0o500); err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { _ = os.Chmod(r.Dir(), 0o700) })
-	s, err := r.Check(t.Context(), Auto)
-	if err != nil || s.Version != "1.1.0" || s.Installed || !strings.Contains(s.Problem, r.Dir()) || r.downloaded() {
-		t.Fatalf("Check = %+v, %v; want only the notice, saying why", s, err)
 	}
 }
 

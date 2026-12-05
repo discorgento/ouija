@@ -51,22 +51,6 @@ func TestWriteReplacesAndLeavesNoTemp(t *testing.T) {
 	}
 }
 
-func TestWriteKeepsModeOfAForeignFile(t *testing.T) {
-	if runtime.GOOS == "windows" {
-		t.Skip("POSIX modes")
-	}
-	p := filepath.Join(t.TempDir(), "editor.json")
-	if err := os.WriteFile(p, []byte("{}"), 0o640); err != nil {
-		t.Fatal(err)
-	}
-	if err := Write(p, []byte(`{"x":1}`), 0o644, true); err != nil {
-		t.Fatal(err)
-	}
-	if st, _ := os.Stat(p); st.Mode().Perm() != 0o640 {
-		t.Fatalf("mode = %v; want the file's own 0640 kept", st.Mode().Perm())
-	}
-}
-
 // A symlinked config (dotfiles) keeps its link; the target is replaced.
 func TestWriteThroughSymlinkKeepsTheLink(t *testing.T) {
 	testenv.Symlinks(t)

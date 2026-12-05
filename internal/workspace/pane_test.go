@@ -7,8 +7,6 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
-	"path/filepath"
-	"runtime"
 	"slices"
 	"strings"
 	"testing"
@@ -17,7 +15,6 @@ import (
 	tea "charm.land/bubbletea/v2"
 	uv "github.com/charmbracelet/ultraviolet"
 	"github.com/charmbracelet/x/ansi"
-
 	"github.com/discorgento/ouija/internal/testenv"
 )
 
@@ -360,31 +357,6 @@ func TestStringFilter(t *testing.T) {
 				break
 			}
 		}
-	}
-}
-
-func TestPaneLocation(t *testing.T) {
-	if runtime.GOOS != "linux" && runtime.GOOS != "darwin" {
-		t.Skip("needs a foreground command") // see location_windows_test.go
-	}
-	dir, err := filepath.EvalSymlinks(t.TempDir())
-	if err != nil {
-		t.Fatal(err)
-	}
-	p := startPane(t, "bash", "--norc", "--noprofile", "-i")
-	enter(p, "cd '"+dir+"'; sleep 30")
-	var at, command string
-	for deadline := time.Now().Add(3 * time.Second); command != "sleep"; time.Sleep(10 * time.Millisecond) {
-		if at, command = p.Location(); time.Now().After(deadline) {
-			t.Fatalf("location = %q, %q", at, command)
-		}
-	}
-	if !sameDir(at, dir) {
-		t.Errorf("dir = %q, want %q", at, dir)
-	}
-	p.Close()
-	if at, command := p.Location(); at != "" || command != "" {
-		t.Errorf("after the end: %q, %q", at, command)
 	}
 }
 

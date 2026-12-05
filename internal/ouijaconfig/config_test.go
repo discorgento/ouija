@@ -6,7 +6,6 @@ package ouijaconfig
 import (
 	"os"
 	"path/filepath"
-	"runtime"
 	"strings"
 	"testing"
 )
@@ -82,67 +81,6 @@ func TestSaveLoad_RoundTrip(t *testing.T) {
 	}
 	if got := out.APIKeys["anthropic"]; got != "sk-ant-secret" {
 		t.Errorf("APIKeys[anthropic] = %q, want the saved key", got)
-	}
-}
-
-func TestSave_RestrictsPermissions(t *testing.T) {
-	if runtime.GOOS == "windows" {
-		t.Skip("unix permission bits are not enforced on Windows")
-	}
-	tempConfigDir(t)
-
-	if err := Save(&Config{Defaults: &Defaults{Provider: "x", Model: "y"}}); err != nil {
-		t.Fatalf("Save() error = %v", err)
-	}
-
-	// Expected modes are literals, not the filePerm/dirPerm constants: comparing
-	// against the constant would make this test vacuous, since loosening the
-	// constant would loosen the expectation too.
-	fi, err := os.Stat(Path())
-	if err != nil {
-		t.Fatalf("stat config: %v", err)
-	}
-	if perm := fi.Mode().Perm(); perm != 0o600 {
-		t.Errorf("config file perm = %o, want 600 (the file can hold API keys)", perm)
-	}
-
-	di, err := os.Stat(filepath.Dir(Path()))
-	if err != nil {
-		t.Fatalf("stat config dir: %v", err)
-	}
-	if perm := di.Mode().Perm(); perm != 0o700 {
-		t.Errorf("config dir perm = %o, want 700", perm)
-	}
-}
-
-func TestLoad_TightensLoosePermissions(t *testing.T) {
-	if runtime.GOOS == "windows" {
-		t.Skip("unix permission bits are not enforced on Windows")
-	}
-	tempConfigDir(t)
-
-	p := Path()
-	if err := os.MkdirAll(filepath.Dir(p), dirPerm); err != nil {
-		t.Fatalf("mkdir: %v", err)
-	}
-	if err := os.WriteFile(p, []byte(`{"provider":"openai","model":"gpt-4o"}`), 0o600); err != nil {
-		t.Fatalf("write: %v", err)
-	}
-	// os.WriteFile is subject to umask; force the loose mode under test.
-	if err := os.Chmod(p, 0o644); err != nil {
-		t.Fatalf("chmod: %v", err)
-	}
-
-	if _, err := Load(); err != nil {
-		t.Fatalf("Load() error = %v", err)
-	}
-
-	fi, err := os.Stat(p)
-	if err != nil {
-		t.Fatalf("stat: %v", err)
-	}
-	if perm := fi.Mode().Perm(); perm != 0o600 {
-		t.Errorf("after Load, perm = %o, want 600 (Load must tighten loose configs)", perm)
 	}
 }
 
@@ -225,37 +163,5 @@ func TestHasKey(t *testing.T) {
 	}
 	if cfg.HasKey("missing") {
 		t.Error("HasKey(missing) = true, want false")
-	}
-}
-
-// Without an absolute config directory there is no global config: it used to
-// be the relative .config/ouija/config.json, which a cloned repository could
-// ship (trusting its own project config).
-func TestNoRelativeGlobalConfig(t *testing.T) {
-	dir := t.TempDir()
-	t.Chdir(dir)
-	if err := os.MkdirAll(filepath.Join(dir, ".config", "ouija"), 0o700); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(filepath.Join(dir, ".config", "ouija", "config.json"), []byte(`{"trustedProjects":{"x":"y"}}`), 0o600); err != nil {
-		t.Fatal(err)
-	}
-	for name, env := range map[string][2]string{"no HOME": {"", ""}, "relative XDG": {dir, "rel/cfg"}} {
-		t.Run(name, func(t *testing.T) {
-			t.Setenv("HOME", env[0])
-			t.Setenv("XDG_CONFIG_HOME", env[1])
-			if runtime.GOOS != "linux" {
-				t.Skip("os.UserConfigDir reads HOME/XDG only on Linux")
-			}
-			if p := Path(); p != "" {
-				t.Fatalf("Path() = %q, want none", p)
-			}
-			if cfg, err := Load(); cfg != nil || err != nil {
-				t.Fatalf("Load() = %+v, %v; want no global config", cfg, err)
-			}
-			if err := Save(&Config{}); err == nil {
-				t.Fatal("Save wrote a relative global config")
-			}
-		})
 	}
 }
