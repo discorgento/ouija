@@ -37,5 +37,17 @@ foreach ($r in $results | Sort-Object Dir) {
     "::error::$line, exit code $($r.Code)"; $r.Out
   }
 }
+# The run's summary page, for whoever opens it from the PR: failures first,
+# then every package with its time.
+if ($env:GITHUB_STEP_SUMMARY) {
+  $passed = @($results | Where-Object Code -EQ 0).Count
+  $md = @("### Windows tests: $passed of $($tests.Count) packages passed", '', '| | package | time |', '|---|---|---|')
+  foreach ($r in $results | Sort-Object @{ Expression = { $_.Code -eq 0 } }, Dir) {
+    $mark = if ($r.Code -eq 0) { 'ok' } else { '**FAIL**' }
+    $md += "| $mark | ``$($r.Dir)`` | {0:N1}s |" -f $r.Secs
+  }
+  $md | Add-Content -Path $env:GITHUB_STEP_SUMMARY -Encoding utf8
+}
+
 if ($results.Count -ne $tests.Count) { throw "ran $($results.Count) of $($tests.Count) test binaries" }
 if ($failed) { throw "failed: $($failed -join ', ')" }

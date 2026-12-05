@@ -127,7 +127,14 @@ jobs:
           LINT: ${{ needs.lint.result }}
           RACE: ${{ needs.test-race.result }}
         run: |
-          echo "lint: $LINT, test (race): $RACE"
+          {
+            echo "### check"
+            echo
+            echo "| job | result |"
+            echo "|---|---|"
+            echo "| lint + vet + build | $LINT |"
+            echo "| test (race) | $RACE |"
+          } | tee -a "$GITHUB_STEP_SUMMARY"
           [ "$LINT" = success ] && [ "$RACE" = success ]
 
   # The release ships darwin and windows binaries, and the sandbox, symlink,

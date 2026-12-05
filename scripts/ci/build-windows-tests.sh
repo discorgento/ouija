@@ -41,4 +41,9 @@ while IFS=$'\t' read -r pkg dir; do
   printf '%s\t.%s\n' "$exe" "${dir#"$PWD"}"
 done < "$pkgs" > "$out/tests.tsv"
 
-echo "$(wc -l < "$out/tests.tsv") test binaries, $(du -sh "$out" | cut -f1)"
+summary="$(wc -l < "$out/tests.tsv") Windows test binaries built, $(du -sh "$out" | cut -f1) before compression"
+echo "$summary"
+# The run's summary page, for whoever opens it from the PR.
+if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+  echo "$summary." >> "$GITHUB_STEP_SUMMARY"
+fi
