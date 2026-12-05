@@ -105,12 +105,17 @@ func StartPane(argv []string, dir string, w, h int, changed chan<- struct{}) (*P
 	if len(argv) == 0 {
 		return nil, errors.New("empty command")
 	}
+	cmd := exec.Command(argv[0], argv[1:]...)
+	// A name not found in PATH is known here, on every system: told as such,
+	// not in the words of whatever would then fail to start it (ConPTY).
+	if cmd.Err != nil {
+		return nil, cmd.Err
+	}
 	w, h = max(w, 1), max(h, 1)
 	p, err := xpty.NewPty(w, h)
 	if err != nil {
 		return nil, err
 	}
-	cmd := exec.Command(argv[0], argv[1:]...)
 	cmd.Dir = dir
 	id := newPaneID()
 	cmd.Env = append(os.Environ(), "TERM=xterm-256color", "COLORTERM=truecolor", paneEnv+"="+id)
