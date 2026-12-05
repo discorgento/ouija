@@ -17,7 +17,6 @@ set -euo pipefail
 kernel=$1 want=$2
 cd "$(dirname "$0")/../.."
 results=$(mktemp -d "${RUNNER_TEMP:-/tmp}/vm.XXXXXX")
-mkdir "$results/tmp"
 
 # The guest starts with an environment of its own: hand it what the tests and
 # go need of this one.
@@ -27,7 +26,7 @@ mkdir "$results/tmp"
       printf 'export %s=%q\n' "$name" "${!name}"
     fi
   done
-  printf 'export GOCACHE=%q GOMODCACHE=%q TMPDIR=%q\n' "$(go env GOCACHE)" "$(go env GOMODCACHE)" "$results/tmp"
+  printf 'export GOCACHE=%q GOMODCACHE=%q\n' "$(go env GOCACHE)" "$(go env GOMODCACHE)"
 } >"$results/env"
 
 # ping sockets are closed to users by default; the sandbox test of them needs

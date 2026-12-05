@@ -196,7 +196,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install --yes --no-install-recommends \
-            qemu-system-x86 flex bison bc libelf-dev libssl-dev
+            qemu-system-x86 virtiofsd flex bison bc libelf-dev libssl-dev
           pipx install "virtme-ng==$VIRTME_NG"
 
       - id: kernel
