@@ -18,14 +18,16 @@
 #      A release is never public without its files; with immutable releases
 #      on, once public its files and tag can no longer change.
 #
-# The jobs are named by stage, so the run's graph reads left to right: 1 the
-# tag and the draft, 2 the gate (check, then tests on each system), 3 publish,
-# 4 verify the installers. The first job's summary says the same, with the tag.
+# The run's graph reads as CI's, left to right: the tag and the draft, the
+# quick checks (gofmt + vet, and the Windows test build), the tests on the three
+# systems side by side, then publish and the installers. The tests and their
+# jobs' names are CI's own, so a failure here reads as one on a pull request.
+# The first job's summary says the same, with the tag.
 #
 # A release left as a draft, because a job failed for a cause fixed since in
 # this workflow (re-running its failed jobs would run the workflow as it was at
 # the tag), is resumed by hand: Actions → release → Run workflow, with the tag.
-# It runs stages 2 to 4 as this workflow is now, on the tag's code.
+# It runs every job after the first as this workflow is now, on the tag's code.
 #
 # Artifacts run in the SAME workflow on purpose: releases created with the
 # default GITHUB_TOKEN do not trigger other workflows (`on: release` would
@@ -57,7 +59,7 @@ permissions: {}
 
 jobs:
   release-please:
-    name: 1 · release PR → tag + draft release
+    name: tag + draft release
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -106,7 +108,7 @@ jobs:
             echo "version=${TAG#v}"
           } >> "$GITHUB_OUTPUT"
 
-      # What this run does, on top of its page: the graph's stages, with the
+      # What this run does, on top of its page: the graph's jobs, with the
       # tag. Each later job adds its own summary under it.
       - name: Say what this run does
         env:
@@ -120,19 +122,20 @@ jobs:
           fi
           how="Merging the release PR created the tag and the release, as a draft."
           if [ "$EVENT" = workflow_dispatch ]; then
-            how="Run by hand to resume the draft, after a failure: stages 2 to 4 run again on the tag."
+            how="Run by hand to resume the draft, after a failure: every job after this one runs again on the tag."
           fi
           cat >> "$GITHUB_STEP_SUMMARY" <<EOF
-          ### $TAG is a draft: nobody sees it until stage 3 publishes it
+          ### $TAG is a draft: nobody sees it until publish
 
           $how
 
-          | Stage | Jobs | What happens |
-          |---|---|---|
-          | 1 | release PR → tag + draft release | The tag $TAG and its release, as a draft that no installer or updater sees. |
-          | 2 | check, test (linux, macos, windows) | The gate again, on the tag's code: gofmt and vet, then the tests on each system, Linux on its own kernel in a VM, as in CI. |
-          | 3 | publish | Only once all of stage 2 passed: the 5 archives, their checksums and provenance, attached to the draft, which becomes the latest release. Installed ouijas update to it within hours. |
-          | 4 | verify: installers | The installers install the published release on each system, as a user would. |
+          | Job | What happens |
+          |---|---|
+          | tag + draft release | The tag $TAG and its release, as a draft that no installer or updater sees. |
+          | gofmt + vet, build test binaries (windows) | The quick checks on the tag's code, and the Windows tests built on Linux, as in CI. |
+          | test (linux 7.3, race), test (macos-latest), test (windows-latest) | The tests on each system, as in CI: Linux on its own kernel in a VM, built here with no cache. |
+          | publish | Only once every test passed: the 5 archives, their checksums and provenance, attached to the draft, which becomes the latest release. Installed ouijas update to it within hours. |
+          | installers | The installers install the published release on each system, as a user would. |
 
           If a job fails, the release stays a draft and the job "left as a draft" says so. A flaky test: re-run the failed jobs. A cause fixed in this workflow since: Actions → release → Run workflow, with $TAG.
           EOF
@@ -172,7 +175,7 @@ jobs:
   # The tests run code from the whole tree: they get a read-only token, not
   # the signing identity and release write access the next job holds.
   gate:
-    name: "2 · check: gofmt + vet"
+    name: gofmt + vet
     needs: release-please
     if: needs.release-please.outputs.created == 'true'
     runs-on: ubuntu-latest
@@ -198,8 +201,8 @@ jobs:
   # own in a VM, since the runner's is too old for the bash sandbox. Built
   # here with no cache, about ten minutes more.
   gate-linux:
-    name: "2 · test: linux 7.3, race (VM)"
-    needs: release-please
+    name: test (linux 7.3, race)
+    needs: [release-please, gate]
     if: needs.release-please.outputs.created == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 40
@@ -238,8 +241,8 @@ jobs:
   # release that fails here stays a draft, which installers and updaters never
   # see; for a flaky test, re-run the failed jobs.
   gate-macos:
-    name: "2 · test: macos"
-    needs: release-please
+    name: test (macos-latest)
+    needs: [release-please, gate]
     if: needs.release-please.outputs.created == 'true'
     runs-on: macos-latest
     timeout-minutes: 20
@@ -264,7 +267,7 @@ jobs:
   # and run on Windows by gate-windows. With no cache, compiling them on the
   # Windows runner took about ten minutes.
   build-tests-windows:
-    name: "2 · build: windows test binaries"
+    name: build test binaries (windows)
     needs: release-please
     if: needs.release-please.outputs.created == 'true'
     runs-on: ubuntu-latest
@@ -294,8 +297,8 @@ jobs:
           retention-days: 1
 
   gate-windows:
-    name: "2 · test: windows"
-    needs: [release-please, build-tests-windows]
+    name: test (windows-latest)
+    needs: [release-please, gate, build-tests-windows]
     if: needs.release-please.outputs.created == 'true'
     runs-on: windows-latest
     timeout-minutes: 20
@@ -327,7 +330,7 @@ jobs:
         run: ./scripts/ci/run-windows-tests.ps1 -Bin "$env:RUNNER_TEMP\tests"
 
   artifacts:
-    name: "3 · publish: archives + provenance → latest release"
+    name: publish
     needs: [release-please, gate, gate-linux, gate-macos, gate-windows]
     if: needs.release-please.outputs.created == 'true'
     runs-on: ubuntu-latest
@@ -418,7 +421,7 @@ jobs:
   # published release does not install; it is already out, so fix it with a
   # new release.
   installers:
-    name: "4 · verify: installers"
+    name: installers
     needs: [release-please, artifacts]
     if: needs.release-please.outputs.created == 'true'
     permissions:
@@ -431,7 +434,7 @@ jobs:
   # in the run's summary that the release is still a draft, nobody can install
   # it, and what to do.
   left-as-draft:
-    name: ✗ left as a draft (see the summary)
+    name: left as a draft
     needs: [release-please, gate, gate-linux, gate-macos, build-tests-windows, gate-windows, artifacts]
     if: failure() && needs.release-please.outputs.created == 'true'
     runs-on: ubuntu-latest

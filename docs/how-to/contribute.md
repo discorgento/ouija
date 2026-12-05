@@ -341,9 +341,11 @@ A release happens in five steps:
    no cache, the release builds that kernel, about ten minutes.
    It then smoke-tests the archives (their checksums, and the binary's
    `version` against the tag), attests their provenance, attaches them to the
-   draft and publishes it as the latest release. The jobs are named by stage
-   (1 tag, 2 gate, 3 publish, 4 verify), and the first one's summary says what
-   each does. If any job fails, the release stays a draft and the run says so.
+   draft and publishes it as the latest release. The run's graph reads as
+   CI's: the quick checks, then the tests on the three systems, with CI's own
+   job names, then `publish` and `installers`; the first job's summary says
+   what each does. If any job fails, the release stays a draft and the run
+   says so.
    For a flaky test, re-run the failed jobs. For a cause fixed in the workflow
    since, re-running would run the workflow as it was at the tag: run it by
    hand instead, **Actions → release → Run workflow** with the tag, which runs
