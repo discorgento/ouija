@@ -11,6 +11,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"time"
 
 	tea "charm.land/bubbletea/v2"
 
@@ -27,8 +28,10 @@ type savedState struct {
 	Version   int            `json:"version"`
 	Collapsed bool           `json:"collapsed,omitempty"`
 	Muted     bool           `json:"muted,omitempty"`
-	Selected  int            `json:"selected,omitempty"` // as the cursor
+	RestAfter string         `json:"restAfter,omitempty"` // as restLabel says it; absent is 2h
+	Selected  int            `json:"selected,omitempty"`  // as the cursor
 	Projects  []savedProject `json:"projects"`
+	Limbo     []savedRest    `json:"limbo,omitempty"`
 }
 
 type savedProject struct {
@@ -48,6 +51,20 @@ type savedTab struct {
 	Names bool `json:"names,omitempty"`
 	// Agents are the ones to start again, in the order of the folders.
 	Agents []savedAgent `json:"agents,omitempty"`
+}
+
+// savedRest is a tab at rest in Limbo, and the project it goes back to.
+type savedRest struct {
+	// Project is the place of that project in Projects, plus one, or 0 when it
+	// went with its last tab. Then Name and Pinned make it again, once for all
+	// the tabs of the same Group.
+	Project int       `json:"project,omitempty"`
+	Name    string    `json:"name,omitempty"`
+	Pinned  bool      `json:"pinned,omitempty"`
+	Group   int       `json:"group,omitempty"`
+	At      int       `json:"at,omitempty"`
+	Since   time.Time `json:"since"`
+	Tab     savedTab  `json:"tab"`
 }
 
 // statePath is where the workspace is saved, or "" with no home folder.
@@ -153,6 +170,9 @@ func restoredTab(st savedTab) (t *tab, first *terminal) {
 func (w *workspace) snapshot() savedState {
 	s := savedState{Version: stateVersion, Collapsed: w.collapsed, Muted: w.muted, Selected: w.cursor,
 		Projects: []savedProject{}}
+	if w.restAfter != restDefault {
+		s.RestAfter = restLabel(w.restAfter)
+	}
 	for _, p := range w.projects {
 		saved := savedProject{Name: p.title, Pinned: p.pinned, Active: p.active}
 		for _, t := range p.tabs {
@@ -161,6 +181,18 @@ func (w *workspace) snapshot() savedState {
 			saved.Tabs = append(saved.Tabs, tab)
 		}
 		s.Projects = append(s.Projects, saved)
+	}
+	gone := map[*project]int{} // the group of each project that went
+	for _, r := range w.limbo {
+		saved := savedRest{Project: slices.Index(w.projects, r.project) + 1, Name: r.project.title,
+			Pinned: r.project.pinned, At: r.at, Since: r.since, Tab: r.tab}
+		if saved.Project == 0 {
+			if gone[r.project] == 0 {
+				gone[r.project] = len(gone) + 1
+			}
+			saved.Group = gone[r.project]
+		}
+		s.Limbo = append(s.Limbo, saved)
 	}
 	return s
 }
@@ -201,9 +233,11 @@ func (w *workspace) restore() {
 		}
 		return
 	}
-	w.saved, w.collapsed, w.muted = data, s.Collapsed, s.Muted
-	for _, saved := range s.Projects {
+	w.saved, w.collapsed, w.muted, w.restAfter = data, s.Collapsed, s.Muted, restStep(s.RestAfter)
+	places := make([]*project, len(s.Projects)) // by their place in the file, as Limbo points to them
+	for k, saved := range s.Projects {
 		p := &project{title: cleanTitle(saved.Name), pinned: saved.Pinned}
+		places[k] = p
 		for _, st := range saved.Tabs {
 			if t, first := restoredTab(st); t != nil {
 				if st.Names {
@@ -221,11 +255,38 @@ func (w *workspace) restore() {
 			w.projects = append(w.projects, p)
 		}
 	}
+	w.restoreLimbo(s.Limbo, places)
 	w.cursor = max(min(s.Selected, len(w.projects)), 0)
 	selected := w.selected()
 	slices.SortStableFunc(w.projects, func(a, b *project) int { return b2i(b.pinned) - b2i(a.pinned) })
 	if selected != nil {
 		w.cursor = slices.Index(w.projects, selected) + 1
+	}
+}
+
+// restoreLimbo brings back the tabs at rest, each with its project: the one at
+// its place in the file, or else one made again for each Group of those that
+// went. Nothing starts until they are invoked.
+func (w *workspace) restoreLimbo(saved []savedRest, places []*project) {
+	gone := map[int]*project{}
+	for _, sr := range saved {
+		if !slices.ContainsFunc(sr.Tab.Folders, filepath.IsAbs) {
+			continue // with no folder to open, it could never come back
+		}
+		var p *project
+		switch {
+		case sr.Project > 0 && sr.Project <= len(places):
+			p = places[sr.Project-1]
+		case sr.Group > 0 && gone[sr.Group] != nil:
+			p = gone[sr.Group]
+		default:
+			p = &project{title: cleanTitle(sr.Name), pinned: sr.Pinned}
+			if sr.Group > 0 {
+				gone[sr.Group] = p
+			}
+		}
+		sr.Tab.Pinned = false // a pinned tab does not rest, whatever the file says
+		w.limbo = append(w.limbo, resting{project: p, at: sr.At, since: sr.Since, tab: sr.Tab})
 	}
 }
 

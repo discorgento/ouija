@@ -5,6 +5,7 @@ package workspace
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 
@@ -26,7 +27,9 @@ func notify(news state) tea.Cmd {
 // Everything the user is told about the agents comes through here: announce
 // decides how, and the pieces are in this file (the bell and the tones), in
 // tones.go (the sound) and in inbox.go (the balloon and the inbox). Muting turns
-// off the bell and the sound, and leaves the balloon and the inbox.
+// off the bell and the sound, and leaves the balloon and the inbox. A suggestion
+// to rest a tab is not news from an agent: suggest tells it, in the balloon and
+// the inbox alone.
 
 // announce tells the user the news from the agent from, which is none while news
 // is stateRunning. It returns the commands that ring the balloon's clock and play
@@ -70,11 +73,12 @@ type notice struct {
 // goToNotice takes the user to the agent of the last notice, when the window
 // comes back soon after it: the terminal tells that its window has the focus
 // again, not what was clicked, and a click on a notification of the desktop is
-// the usual way back. It goes only once.
+// the usual way back. It goes only once, and not while a dialog, the help or
+// the menu of a tab is open: the menu would be left with no place in sight.
 func (w *workspace) goToNotice(now time.Time) {
 	n := w.noticed
 	w.noticed = notice{}
-	if n.from == nil || now.Sub(n.at) > noticeFor || w.dialog != nil || w.help {
+	if n.from == nil || now.Sub(n.at) > noticeFor || w.dialog != nil || w.help || w.tabMenu != nil {
 		return
 	}
 	w.goTo(n.from)
@@ -84,6 +88,14 @@ func (w *workspace) goToNotice(now time.Time) {
 func (w *workspace) goTo(t *terminal) {
 	if a, _, ok := w.agentOf(t); ok {
 		w.show(a)
+	}
+}
+
+// goToTab takes the user into the tab t of p, if it is still there.
+func (w *workspace) goToTab(p *project, t *tab) {
+	at, i := slices.Index(w.projects, p), slices.Index(p.tabs, t)
+	if at >= 0 && i >= 0 {
+		w.cursor, p.active, w.typing = at+1, i, true
 	}
 }
 
@@ -127,6 +139,12 @@ func (w *workspace) about(t *terminal) (tag, name, project string) {
 		return "", termsafe.Clean(t.command), ""
 	}
 	return tabTag(a, list), agentName(a), termsafe.Clean(w.uniqueName(a.project))
+}
+
+// aboutTab is the tab t of p that a suggestion is about, named as the tab bar
+// names it, and its project, read each time as about does.
+func (w *workspace) aboutTab(p *project, t *tab) (name, project string) {
+	return termsafe.Clean(w.tabName(t)), termsafe.Clean(w.uniqueName(p))
 }
 
 // taskLine is the task an agent was given, on one line and without the prompt

@@ -47,6 +47,10 @@ A tab holds up to four terminals. A new one starts in the folder of the terminal
 it was opened from. Unless you give it a name, the tab is named after what its
 focused terminal runs.
 
+To learn what a button of the tab bar does, rest the mouse on it: a line under
+it says what it does and its key, as `Split · s` in the menu, or
+`Split · ctrl+q s` while you type in a terminal.
+
 <p align="center">
   <img src="../../assets/screens/workspace-split.png" alt="Two projects in the sidebar, claude and codex side by side in the first, and the three running agents listed by project, with what each is doing" width="800">
 </p>
@@ -55,12 +59,17 @@ focused terminal runs.
 
 | You want to rename | Do |
 |---|---|
-| A tab | Right click it, or press `r` in the menu for the active one |
+| A tab | Right click it and choose **Rename**, or press `r` in the menu for the active one |
 | A project | Right click its card, or press `R` (`Shift+R`) in the menu for the selected one |
 
 Type the name, then press `Enter` or click **Save**. `Esc` or **Cancel** keeps
 the old one. Right click does not switch to what you rename. With the sidebar
 hidden, rename a project with `R`.
+
+A right click on a tab opens its menu under it: **Rename** `r`, **Pin** `p`
+(**Unpin** on a pinned tab), **Rest in Limbo** `o` and **Close** `x`. Click an
+item or press its letter, or pick one with `↑` `↓` and press `Enter`. `Esc` or a
+click away closes the menu.
 
 A name you give stays, whatever the folder or the command becomes, and comes
 back the next time. A split tab still shows ` +N` after it, and a tab keeps the
@@ -99,6 +108,92 @@ ouija remembers the tabs you closed. Press `T` in the menu, or `Alt+Shift+T`
 anywhere, to bring back the last one, in its place and with its agents started
 again in their conversations. Press `C` in the menu to choose which of the closed
 tabs to bring back, or click the button for it on the tab bar.
+
+## Rest tabs in Limbo
+
+A tab you will need later keeps its agents running until then, and they take
+memory. Lay it to rest in **Limbo** instead: its terminals end and free what
+they took. When you invoke it, it comes back in its place, with its agents in
+their conversations. Its screen and scrollback do not come back.
+
+| To rest | Do |
+|---|---|
+| The active tab | Press `o` in the menu |
+| Any tab | Right click it and choose **Rest in Limbo** |
+| Any tab | Drag it onto **☾ limbo**, between **split** and the envelope on the tab bar |
+| A tab ouija asks about | Click **Rest** on its notification ([below](#rest-the-tabs-ouija-asks-about)) |
+
+While you drag a tab that can rest, **☾ limbo** stands out. Over it, the tab
+goes back to where you took it from and shows `☾` instead of its arrows: let go
+there, it rests from that place, and comes back to it when invoked. Moved off
+it, the tab follows the mouse again.
+
+The tab leaves the bar, **☾ limbo** flashes, and the others are numbered again,
+as when a tab closes. With its last tab, the project leaves the sidebar, and
+comes back with it. What its agents told you leaves the inbox. The status line
+says `☾ auth-fix rests in Limbo.`
+
+If one of its agents is working or waiting for you, ouija asks first, since
+resting stops it. Its conversation is kept. Press `y` or click **Rest** to go
+ahead.
+
+Only agents rest, and only those ouija can start again in their conversations,
+so that resting never loses one. A tab with a shell, another program, or an
+agent ouija cannot resume stays on the bar, and the status line names the
+terminal as the sidebar does: `Only agents rest in Limbo: #2[2] runs a shell.`
+A pinned tab does not rest either: unpin it first. In the menu of a tab that
+cannot rest, **Rest in Limbo** is dimmed, with the reason under it. Over
+**☾ limbo**, a tab that cannot rest shows a red `✗`: releasing it there leaves
+the tab in its place, and the status line says why.
+
+### Invoke a tab back
+
+**☾ limbo** counts the tabs at rest (`☾ limbo 3`). Click it, press `O` (`Shift+O`) in the
+menu, or press `Alt+Shift+O` anywhere to open the Limbo list under it. It shows
+the tabs at rest under their projects, the most recent first, with their agents
+and how long they have rested. Empty, it says how to rest one.
+
+| You want to | Do |
+|---|---|
+| Invoke a tab | Click it, or pick it with `↑` `↓` (or `j` `k`) and press `Enter` |
+| Forget a tab | Click its `×`, right click it, or pick it and press `x` |
+| Close the list | `Esc`, `O`, **☾ limbo**, or a click away |
+
+The tab under the mouse, or picked, reads `invoke` in place of its age. An
+invoked tab goes back into its project, in its place, and you go into it. Its
+agents start again in their conversations, as they do when ouija opens
+([Come back later](#come-back-later)). The status line says
+`auth-fix invoked from Limbo.`
+
+Forgetting asks first. The agent keeps the conversation, but ouija will not
+bring the tab back.
+
+Limbo is kept between runs. A tab stays in it until you invoke or forget it, and
+nothing in it starts until then. On a screen too small for the list, it does not
+open.
+
+### Rest the tabs ouija asks about
+
+When a tab has been out of sight for two hours by default, ouija asks whether
+to rest it, with a balloon under the envelope: `☾ auth-fix · api` and
+`idle for 2h, rest it?`, with **Rest** and **Keep**. It makes no sound and rings
+no bell. It counts in `✉` and stays in the inbox list with the same buttons.
+There, `o` rests the tab, `x` keeps it, and a click on the entry goes to the tab.
+
+ouija asks only about a tab that can rest and is not pinned, whose agents are
+neither working nor waiting, with nothing of theirs unread in the inbox. Only
+the time with ouija open counts. Dismissing a tab's news without going to it
+starts its time again.
+
+**Keep** leaves the tab alone until your next visit: once you have been in it
+and left, the time starts again. The question also leaves when you go into the
+tab, when one of its agents starts working, waits or sends news, and when the
+tab closes or rests.
+
+The Limbo list sets how long ouija waits: under the tabs at rest, it reads
+`auto-rest: ask after 2h ‹›`. Click `‹` or `›`, or press `←` or `→` while the
+list is open, to choose `off`, `1h`, `2h` (the default), `4h` or `8h`. The
+choice is kept for the next run.
 
 ## Go to a project or tab by name
 

@@ -200,7 +200,7 @@ func whatIsNew(notes string) []string {
 func busyWarning(terms []*terminal) string {
 	busy := 0
 	for _, t := range terms {
-		if isAgent(t) && (t.shown() == stateWorking || t.shown() == stateWaiting) {
+		if busyAgent(t) {
 			busy++
 		}
 	}

@@ -339,7 +339,7 @@ func TestBalloonFollowsTheTab(t *testing.T) {
 func TestHeadlineKeepsWhatTheAgentWants(t *testing.T) {
 	w, a := agentsWithNews(t, "a")
 	w.projects[0].tabs[0].title = "a-very-long-name-for-a-tab"
-	headline, _ := w.noteText(&note{from: a[0], news: stateDone}, paint(theme.Bright), 20)
+	headline, _ := w.noteText(&note{from: a[0], news: stateDone}, paint(theme.Bright), 20, 20)
 	if got := ansi.Strip(headline); got != "#1 a-very-l… is done" {
 		t.Errorf("headline %q", got)
 	}

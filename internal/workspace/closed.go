@@ -42,22 +42,31 @@ func (w *workspace) reopenClosed() {
 func (w *workspace) reopenAt(i int) {
 	c := w.closed[i]
 	w.closed = slices.Delete(w.closed, i, i+1)
-	t, _ := restoredTab(c.tab)
+	w.bringBack(c.project, c.at, c.tab)
+}
+
+// bringBack puts the tab that st saved back in p at the place at, or the nearest
+// one among the tabs that are not pinned, and goes into it. Its agents start in
+// the conversations they were in. It returns the tab, or nil with no terminal to
+// give it.
+func (w *workspace) bringBack(p *project, at int, st savedTab) *tab {
+	t, _ := restoredTab(st)
 	if t == nil {
-		return
+		return nil
 	}
-	p := c.project
 	if !slices.Contains(w.projects, p) { // it went with its last tab
 		p.tabs = nil
 		w.projects = append(w.projects, p)
+		w.moveProject(p, len(w.projects)-1) // a pinned one goes back among its own
 	}
-	at := min(c.at, len(p.tabs))
+	at = max(min(at, len(p.tabs)), pinned(p.tabs, tabPinned))
 	p.tabs = slices.Insert(p.tabs, at, t)
 	p.active = at
 	w.cursor, w.typing = slices.Index(w.projects, p)+1, true
 	w.resizeTab(t)
 	w.reopen()
 	w.wake()
+	return t
 }
 
 // clickReopen is the button of the tab bar: with one closed tab it brings it

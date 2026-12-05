@@ -134,7 +134,7 @@ const APP_SCHEMA = {
         'Projects with tabs and up to four splits per tab',
         'Sidebar listing every running agent with its state: idle, working, done, error, waiting',
         'Notifications: a soft tone, a balloon and an inbox when an agent is done, fails or needs you',
-        'Pinned tabs and projects, closed tabs that come back, go-to by name',
+        'Pinned tabs and projects, closed tabs that come back, tabs that rest in Limbo and come back with their agents, go-to by name',
         'Restores the workspace when reopened',
         'Single Go binary for Linux, macOS and Windows, no account and no API key',
       ],

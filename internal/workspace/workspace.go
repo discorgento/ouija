@@ -104,6 +104,8 @@ type tab struct {
 	zoom  bool   // the focused terminal takes the whole tab
 	// pinned tabs come first and stay among themselves; closing one asks to unpin it.
 	pinned bool
+	seen   time.Time // when it was last in sight; zero until the clock starts
+	kept   bool      // the user chose to keep it out of Limbo, until the next visit
 }
 
 func (t *tab) current() *terminal { return t.terms[t.focus] }
@@ -271,6 +273,10 @@ type workspace struct {
 	find      func() []string // looks for them again; nil does not
 	foundAt   time.Time       // when it last looked
 	closed    []closedTab     // the tabs closed last, the latest at the end
+	limbo     []resting       // the tabs at rest, the oldest first
+	// restAfter is how long a tab stays out of sight, idle, before ouija asks to
+	// rest it; 0 is off.
+	restAfter time.Duration
 	home      string
 	claude    string // where Claude Code keeps its records
 	start     startFunc
@@ -291,6 +297,8 @@ type workspace struct {
 	collapsed   bool          // the sidebar is hidden
 	muted       bool          // no bell or sound when an agent has news
 	dialog      *dialog       // the question that waits for an answer, if any
+	tabMenu     *tabMenu      // the menu of a tab, open under it
+	menuHeld    bool          // the button pressed over the menu, or to close it, is still down
 	help        bool          // the list of keys is shown
 	mouseAt     Rect          // the cell the mouse is over; empty until it moves
 	rounded     bool          // the terminal draws the round ends of the pills
@@ -307,6 +315,13 @@ type workspace struct {
 	inboxKeyed  bool          // a key picked an entry, so it shows
 	inboxSel    int           // the entry the keys act on, from the newest
 	inboxTop    int           // the first entry in sight of the open list, from the newest
+	limboOpen   bool          // the list of the tabs at rest is open on the right
+	limboHeld   bool          // the button pressed over the moon or its list is still down
+	limboKeyed  bool          // a key picked a tab of it, so it shows
+	limboSel    int           // the tab the keys act on, in limboOrder
+	limboTop    int           // the first line in sight of the open list
+	moonFrame   int           // what is left of the flash of the moon, as a tab goes to rest
+	flashing    bool          // the clock of the flash runs
 	banner      *note         // the news in the bar over the status line
 	bannerLeft  time.Duration // before the bar leaves
 	bannerFrame int           // of its slide in
@@ -332,7 +347,7 @@ func newWorkspace(shell []string, dir string, start startFunc) *workspace {
 	home, _ := os.UserHomeDir()
 	return &workspace{shell: shell, dir: dir, home: home, claude: claudeDir(), start: start,
 		changed: make(chan struct{}, 1), branches: map[string]branch{}, installed: installedAgents(),
-		find: installedAgents, foundAt: time.Now()}
+		find: installedAgents, foundAt: time.Now(), restAfter: restDefault}
 }
 
 // lookEvery is how long the agents found stand before the PATH is looked at
@@ -506,9 +521,15 @@ func (w *workspace) closeTerm(p *project, ti, i int) {
 	w.resizeTab(t)
 }
 
-// closeTab ends p's tab i; a project goes with its last one.
+// closeTab ends p's tab i, kept to bring back; a project goes with its last one.
 func (w *workspace) closeTab(p *project, i int) {
 	w.remember(p, i)
+	w.dropTab(p, i)
+}
+
+// dropTab ends p's tab i and takes it off the bar; a project goes with its last
+// one.
+func (w *workspace) dropTab(p *project, i int) {
 	if len(p.tabs) == 1 {
 		w.deleteProject(p)
 		return
@@ -882,7 +903,7 @@ func (w *workspace) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		w.wake()
 	}
 	switch msg.(type) {
-	case animMsg, statusMsg, updateMsg, checkDueMsg, tea.MouseMotionMsg: // nothing to remember
+	case animMsg, statusMsg, updateMsg, checkDueMsg, moonMsg, tea.MouseMotionMsg: // nothing to remember
 	case redrawMsg:
 		if time.Since(w.savedAt) >= saveEvery {
 			w.savedAt = time.Now()
@@ -912,6 +933,10 @@ func (w *workspace) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	}
 	if away && w.selected() == nil {
 		cmd = tea.Batch(cmd, w.animate())
+	}
+	if w.moonFrame > 0 && !w.flashing { // a tab went to rest, however it went
+		w.flashing = true
+		cmd = tea.Batch(cmd, moonTick())
 	}
 	return model, cmd
 }
@@ -953,10 +978,13 @@ func (w *workspace) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return w, w.roll(msg.s)
 	case noteMsg:
 		return w, w.stepNote()
+	case moonMsg:
+		return w, w.stepMoon()
 	case statusMsg:
 		news, from := w.readNews(msg.at)
 		w.dropStaleNotes()
-		sound := w.announce(news, from, msg.at)
+		w.markSeen(msg.at)
+		sound := tea.Batch(w.announce(news, from, msg.at), w.suggest(msg.at))
 		w.spin++
 		w.typeQueued(msg.at)
 		if len(w.agents()) == 0 && !w.queuedAny() {
@@ -972,11 +1000,12 @@ func (w *workspace) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		if w.editing() {
 			w.fitField()
 		}
+		w.menuOpen() // the menu of a tab closes with no room left for it
 	case tea.PasteMsg:
 		switch {
 		case w.editing():
 			return w, w.edit(msg)
-		case w.typing && w.dialog == nil && !w.help:
+		case w.typing && w.dialog == nil && !w.help && w.tabMenu == nil:
 			if t := w.focused(); isAgent(t) {
 				t.write(msg.Content)
 			}
@@ -990,15 +1019,28 @@ func (w *workspace) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		if w.inboxOpen && ouijaKey(msg) {
 			w.inboxOpen = false // the key is for ouija, and goes on to do its part
 		}
+		if w.limboOpen && limboLets(msg) {
+			w.limboOpen = false // and from Limbo too
+		}
+		// The menu of a tab does the same, and lets Alt+Shift+I through too.
+		if w.tabMenu != nil && (ouijaKey(msg) || isKey(msg, "alt+shift+i")) {
+			w.tabMenu = nil
+		}
 		switch {
 		case w.help: // any key closes it
 			w.help = false
 		case w.dialog != nil:
 			return w, w.dialogKey(msg)
+		case w.menuOpen():
+			return w, w.tabMenuKey(msg)
 		case w.inboxOpen:
 			return w, w.inboxKey(msg)
+		case w.limboOpen:
+			return w, w.limboKey(msg)
 		case isKey(msg, "alt+shift+i"):
 			w.openInbox()
+		case isKey(msg, "alt+shift+o"):
+			w.openLimbo()
 		case isKey(msg, "alt+shift+f"):
 			return w, w.askSwitch()
 		case isKey(msg, "alt+shift+s"):
@@ -1123,6 +1165,8 @@ func (w *workspace) menuKey(key string) tea.Cmd {
 		w.newProject()
 	case "i":
 		w.openInbox()
+	case "O":
+		w.openLimbo()
 	case "T":
 		w.reopenClosed()
 	case "C":
@@ -1184,6 +1228,8 @@ func (w *workspace) menuKey(key string) tea.Cmd {
 		w.pinProject(p)
 	case "x":
 		w.askCloseTerm(p, p.active, t.focus)
+	case "o":
+		w.askRest(p, p.active)
 	case "d", "delete":
 		w.askDelete(p)
 	case "r":
@@ -1223,7 +1269,14 @@ func (w *workspace) mouse(msg tea.MouseMsg) tea.Cmd {
 		}
 		return nil
 	}
-	if w.dialog == nil && w.noticeMouse(msg) {
+	// Before the dialog: an item may open one, and the release is still the menu's.
+	if cmd, taken := w.tabMenuMouse(msg); taken {
+		return cmd
+	}
+	// The release of a click on the inbox or Limbo is theirs, even once the click
+	// opened a dialog; the rest is the dialog's while it is open.
+	_, release := msg.(tea.MouseReleaseMsg)
+	if (release || w.dialog == nil) && (w.noticeMouse(msg) || w.limboMouse(msg)) {
 		return nil
 	}
 	if w.dialog != nil {
@@ -1334,7 +1387,7 @@ func (w *workspace) sidebarMouse(msg tea.MouseMsg) tea.Cmd {
 }
 
 // barClick acts on a click at the column x of the tab bar. The right button only
-// renames tabs.
+// opens the menu of a tab.
 func (w *workspace) barClick(p *project, x int, button tea.MouseButton) tea.Cmd {
 	for _, l := range w.tabLabels(p) {
 		end := l.x + l.width()
@@ -1342,7 +1395,7 @@ func (w *workspace) barClick(p *project, x int, button tea.MouseButton) tea.Cmd 
 		case x < l.x || x >= end:
 		case button == tea.MouseRight:
 			if l.tab >= 0 {
-				return w.askRenameTab(p, l.tab)
+				w.openTabMenu(p, l.tab)
 			}
 		case l.tab == addTab:
 			w.newTab(p, p.current().current().dir)
@@ -1356,7 +1409,7 @@ func (w *workspace) barClick(p *project, x int, button tea.MouseButton) tea.Cmd 
 			w.pinTab(p, p.tabs[l.tab])
 		default:
 			p.active, w.typing = l.tab, true
-			w.held = &drag{project: p, tab: p.tabs[l.tab]}
+			w.held = &drag{project: p, tab: p.tabs[l.tab], from: l.tab}
 		}
 	}
 	return nil

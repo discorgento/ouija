@@ -37,8 +37,9 @@ does.
   (`~` for the home folder), with the git branch checked out there.
 - **Order.** Projects and tabs can be dragged into another order, also from a
   terminal. Reordering tabs does not change the project's name, folder or branch.
-- **Names.** `r` renames a tab and `R` a project, as does a right click on
-  either, which does not switch to it. A given name (at most 40 characters)
+- **Names.** `r` renames a tab and `R` a project. A right click on a project
+  renames it, and one on a tab opens the tab's menu, with **Rename**; neither
+  switches to what it acts on. A given name (at most 40 characters)
   stays whatever the folder or the command becomes; a split tab still shows
   ` +N`. Saving the field empty brings the automatic name back. In the box,
   `Enter` saves, `Esc` cancels and every other key is typed.
@@ -87,12 +88,15 @@ followed and no agent is listed.
 | Menu | | click an agent on the welcome screen | New project that starts that agent |
 | Both | `T` (menu) or `Alt+Shift+T` | | Bring back the tab closed last, with its agents in their conversations |
 | Menu | `C` | | Choose which of the closed tabs to bring back |
+| Menu | `o` | drag a tab onto `☾ limbo` | Rest the active tab, or the one dragged, in Limbo: its terminals end, and it waits to be invoked back. Only a tab whose terminals all run agents ouija can resume, and not a pinned one ([how](../how-to/workspace.md#rest-tabs-in-limbo)) |
+| Both | `O` (menu) or `Alt+Shift+O` | click `☾ limbo` | Open or close the Limbo list: `Enter` or a click invokes a tab back, with its agents in their conversations; `x`, its `×` or a right click forgets it, after asking. Kept between runs |
+| Limbo list | `←` / `→` | click `‹` / `›` | How long a tab stays out of sight before ouija asks to rest it: `off`, `1h`, `2h` (default), `4h` or `8h`. Kept between runs |
 | Both | `/` (menu) or `Alt+Shift+F` | | Go to a project or tab by name: type to filter, ↑ ↓ to move, enter to go |
 | Both | `f` or `Ctrl+F` (menu) or `Alt+Shift+S` | | Find text in the output of the terminal: type to filter its lines, ↑ ↓ to move, enter to scroll to the line. The last 10000 lines are kept |
 | Menu | `m` | | Mute or unmute the bell and the sound when an agent is done, fails or waits; also the `♪ on` / `♪ off` button in the AGENTS heading. Kept between runs |
 | Menu | `r` | | Rename the active tab |
 | Menu | `R` | | Rename the selected project |
-| Both | | right click a tab | Rename that tab, without switching to it |
+| Both | | right click a tab | Open that tab's menu, without switching to it: **Rename** `r`, **Pin** or **Unpin** `p`, **Rest in Limbo** `o`, **Close** `x` |
 | Both | | right click a project | Rename that project, without selecting it |
 | Menu | `p` / `P` | click the `⚑` of a tab / a project | Pin the active tab / the selected project: it moves to the front, and closing it asks to unpin it first. Kept between runs |
 | Menu | `d` / `Delete` | click a project's `×` | Delete the project |

@@ -164,6 +164,11 @@ func (d *dialog) button() string {
 // has reports whether the cell at x, y is inside r.
 func (r Rect) has(x, y int) bool { return x >= r.X && x < r.X+r.W && y >= r.Y && y < r.Y+r.H }
 
+// overlaps reports whether r and o share a cell.
+func (r Rect) overlaps(o Rect) bool {
+	return r.X < o.X+o.W && o.X < r.X+r.W && r.Y < o.Y+o.H && o.Y < r.Y+r.H
+}
+
 // size is r's size, never smaller than 1×1.
 func (r Rect) size() (w, h int) { return max(r.W, 1), max(r.H, 1) }
 
@@ -360,8 +365,13 @@ func (w *workspace) View() tea.View {
 		rows[y] = fit(rows[y]+right[y], w.width, 1)
 	}
 	w.overlayBell(rows)
+	w.overlayLimboButton(rows)
+	w.overlayLimboDrop(rows)
 	w.overlayBanner(rows)
+	w.overlayHint(rows)
 	w.overlayInbox(rows)
+	w.overlayLimbo(rows)
+	w.overlayTabMenu(rows)
 	switch {
 	case w.help:
 		w.overlayHelp(rows)
@@ -372,7 +382,7 @@ func (w *workspace) View() tea.View {
 	v.AltScreen = true
 	v.ReportFocus = true // to ring only for what the user is not watching
 	v.MouseMode = tea.MouseModeAllMotion
-	if w.typing && w.dialog == nil && !w.help && (w.selecting == nil || !w.selecting.moved) {
+	if w.typing && w.dialog == nil && !w.help && w.tabMenu == nil && (w.selecting == nil || !w.selecting.moved) {
 		t := w.selected().current()
 		screen := inside(w.boxes(t)[t.focus])
 		if p, ok := t.current().pane.(cursorPane); ok {
@@ -932,12 +942,12 @@ func (l tabLabel) width() int { return ansi.StringWidth(l.text) }
 
 // tabLabels places p's tabs on the tab bar, scrolled no further than it takes
 // for the active one to be in sight, with the button that opens another after them and
-// the one that splits the tab at the end.
+// the one that splits the tab at the end, before the moon and the bell.
 func (w *workspace) tabLabels(p *project) []tabLabel {
 	bar := w.layout().tabs
 	x, end := bar.X+1, bar.X+bar.W-1
-	if bell := w.bellRect(); bell.W > 0 { // the split sits next to the bell, whatever it counts
-		end = bell.X
+	if moon := w.limboRect(); moon.W > 0 { // the split sits next to the moon, whatever they count
+		end = moon.X
 	}
 	if w.collapsed {
 		x = bar.X + w.expanderWidth() + 1
@@ -1023,8 +1033,13 @@ func (w *workspace) tabBar(p *project) string {
 			continue
 		}
 		if p.tabs[l.tab] == w.carried().tab {
-			// The one being dragged is filled, with the ways it can go.
-			s.WriteString(w.pill(strings.TrimSuffix(l.text, " ⚑ × ")+" ↔   ", theme.Bright, theme.Purple))
+			// The one being dragged is filled, with the ways it can go, or over
+			// the moon that takes it the moon, as it goes to rest there.
+			mark := " ↔   "
+			if _, _, refused, ok := w.carriedTab(); ok && refused == "" && w.hovered(w.limboRect()) {
+				mark = " ☾   "
+			}
+			s.WriteString(w.pill(strings.TrimSuffix(l.text, " ⚑ × ")+mark, theme.Bright, theme.Purple))
 			continue
 		}
 		active := l.tab == p.active
@@ -1066,6 +1081,29 @@ func (w *workspace) tabBar(p *project) string {
 		}
 	}
 	return s.String()
+}
+
+// overlayLimboDrop shows the moon as a place to let a carried tab go: it stands
+// out while the tab is carried, if it can rest, lights up under it, and is
+// crossed out in red when that tab cannot rest.
+func (w *workspace) overlayLimboDrop(rows []string) {
+	b, label := w.limboRect(), w.limboLabel()
+	_, _, refused, ok := w.carriedTab()
+	if !ok || b.W == 0 {
+		return
+	}
+	var s string
+	switch {
+	case !w.hovered(b) && refused != "":
+		return
+	case !w.hovered(b):
+		s = w.pill(label, theme.Lavender, highlight)
+	case refused != "":
+		s = paint(theme.Red).Bold(true).Render(strings.Replace(label, "☾", "✗", 1))
+	default:
+		s = w.pill(label, theme.Bright, theme.Purple)
+	}
+	w.put(rows, b.Y, b.X, s)
 }
 
 // status is the bottom line: where the keys go and the main ones.
@@ -1249,6 +1287,7 @@ var shortcuts = [][2]string{
 	{"n", "new project"},
 	{"t", "new tab"},
 	{"T C", "bring back the closed tab (also alt+shift+t), or choose one"},
+	{"o O", "rest the tab in Limbo, or open Limbo (also alt+shift+o)"},
 	{"/", "go to a project or tab by name (also alt+shift+f)"},
 	{"f", "find text in the output (ctrl+f, or alt+shift+s anywhere)"},
 	{"s", "split the tab"},
@@ -1258,7 +1297,7 @@ var shortcuts = [][2]string{
 	{"p P", "pin the tab, or the project"},
 	{"x", "close the terminal"},
 	{"d", "delete the project"},
-	{"r", "rename the tab (or right-click)"},
+	{"r", "rename the tab (or right-click it)"},
 	{"R", "rename the project (or right-click)"},
 	{"b", "hide or show the sidebar"},
 	{"i", "open what the agents told you (Alt+Shift+I anywhere)"},
