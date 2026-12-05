@@ -37,17 +37,29 @@ make tidy-check gen-check license-check cross-vet lint actionlint vuln
 ### CI
 
 The checks a pull request must pass are `check`, `test (macos-latest)`,
-`test (windows-latest)` and `vuln`. Every job of the workflow leads to
-`check`, the last one, which passes only when all of them did and lists their
-results on the run's summary page; `lint + vet + build` and `test (race)` are
-its Linux part. The Windows
+`test (windows-latest)` and `vuln`. The workflow runs in three steps: the
+static checks (`lint + vet + build` and `vuln`), with the Windows test build
+beside them; then the tests on the three systems side by side
+(`test (ubuntu-latest, race)`, `test (macos-latest)`, `test (windows-latest)`),
+which start only once the static checks passed; then `check`, which passes
+only when the three tests did and lists their results on the run's summary
+page. The Windows
 tests are compiled on Linux (`build test binaries (windows)`, with
 `scripts/ci/build-windows-tests.sh`) and only run on Windows
 (`scripts/ci/run-windows-tests.ps1`), each in its package's folder: compiling
 on the Windows runner took most of that job. A test must therefore find its
 files from its working directory, as `go test` sets it, and not from the path
-it was built at. Each run's summary page shows the results, and the Windows
-tests per package with their time.
+it was built at, and must not depend on how the environment spells a
+variable's name (Windows calls `PATH` `Path`).
+
+The Windows job proves every test ran: it asks each binary which tests it
+holds, runs it verbose, and fails when a listed test did not run. Its summary
+page shows, per package, how many tests ran, passed and were skipped, and
+each skipped test with the reason its code gives. Tests of code that exists
+only on some systems live in files named for them (`_unix_test.go`,
+`_linux_test.go`, `_windows_test.go`). A test of shared code that cannot run
+on one system skips there with the reason (`t.Skip`), so the summary shows it;
+it is not moved out of that system's build to make it pass.
 
 | Workflow | Runs | What it does |
 |---|---|---|
