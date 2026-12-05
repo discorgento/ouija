@@ -1,5 +1,29 @@
 # Changelog
 
+## [0.16.0](https://github.com/discorgento/ouija/compare/v0.15.3...v0.16.0) (2026-12-05)
+
+
+### Features
+
+* **cli:** show the new tagline in help and the installer banner ([b1d457d](https://github.com/discorgento/ouija/commit/b1d457dd22fc83ba81305f1f3aee1f6fbac5f632))
+* **site:** use the new tagline in the title and the hero ([b1d457d](https://github.com/discorgento/ouija/commit/b1d457dd22fc83ba81305f1f3aee1f6fbac5f632))
+* **site:** use the tagline in the metadata and the hero lede ([b1d457d](https://github.com/discorgento/ouija/commit/b1d457dd22fc83ba81305f1f3aee1f6fbac5f632))
+* **workspace:** count the tabs out of sight and scroll the bar to them ([#88](https://github.com/discorgento/ouija/issues/88)) ([fe122c4](https://github.com/discorgento/ouija/commit/fe122c48f77c79b999a2fd0e5b53c4ef104bf3ba))
+* **workspace:** rest tabs in Limbo and invoke them back ([#82](https://github.com/discorgento/ouija/issues/82)) ([b10c80c](https://github.com/discorgento/ouija/commit/b10c80c86427bc239eb3339d3259855a135e470e))
+* **workspace:** tell agent state from terminal signals and agent hooks ([#80](https://github.com/discorgento/ouija/issues/80)) ([06713e2](https://github.com/discorgento/ouija/commit/06713e2792582475dd6b5c78591c89d66be06eb8))
+
+
+### Bug Fixes
+
+* **install:** skip draft releases in install.sh ([b1d457d](https://github.com/discorgento/ouija/commit/b1d457dd22fc83ba81305f1f3aee1f6fbac5f632))
+
+
+### Documentation
+
+* adopt "the agent summoning board" as the tagline ([b1d457d](https://github.com/discorgento/ouija/commit/b1d457dd22fc83ba81305f1f3aee1f6fbac5f632))
+* describe the CI workflows and the draft release flow ([b1d457d](https://github.com/discorgento/ouija/commit/b1d457dd22fc83ba81305f1f3aee1f6fbac5f632))
+* use the tagline in the descriptions and the social card ([b1d457d](https://github.com/discorgento/ouija/commit/b1d457dd22fc83ba81305f1f3aee1f6fbac5f632))
+
 ## [0.15.3](https://github.com/discorgento/ouija/compare/v0.15.2...v0.15.3) (2026-12-04)
 
 
