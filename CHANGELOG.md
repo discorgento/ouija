@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.17.0](https://github.com/discorgento/ouija/compare/v0.16.1...v0.17.0) (2026-12-05)
+
+
+### Features
+
+* **workspace:** resize the terminals of a split, and bring the welcome to life ([#93](https://github.com/discorgento/ouija/issues/93)) ([49a0bef](https://github.com/discorgento/ouija/commit/49a0bef4699dcf18156449d60155bd7aa1d4a7d7))
+
 ## [0.16.1](https://github.com/discorgento/ouija/compare/v0.16.0...v0.16.1) (2026-12-05)
 
 
