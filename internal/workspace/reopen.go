@@ -36,6 +36,10 @@ var reopenCommands = map[string]string{
 	"gemini":       "gemini --resume latest",
 	"crush":        "crush --continue",
 	"amp":          "amp",
+	"agy":          "agy --continue",
+	"goose":        "goose session --resume",
+	"qwen":         "qwen --continue",
+	"kimi":         "kimi --continue",
 }
 
 // sessionID is what the name of a conversation may look like: it goes into a
@@ -203,6 +207,9 @@ func (a savedAgent) flags() []string {
 // command is what is typed to start a again, or "" for what is not an agent.
 func (a savedAgent) command() string {
 	command := reopenCommands[a.Name]
+	if command == "" && slices.Contains(userAgents, a.Name) {
+		command = a.Name // the user's own: no conversation to resume
+	}
 	if a.Name == "claude" {
 		switch {
 		case a.Fresh:

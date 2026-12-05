@@ -18,9 +18,25 @@ import (
 )
 
 // statusPane is a fake terminal whose screen can be read.
-type statusPane struct{ terminalFake }
+type statusPane struct {
+	terminalFake
+	title      string
+	inProgress bool
+	calls      uint64
+	said       state
+	saying     bool
+}
 
-func (p *statusPane) Screen() []string { return strings.Split(p.screen, "\n") }
+func (p *statusPane) Said() (state, bool) { return p.said, p.saying }
+func (p *statusPane) ForgetSaid()         { p.said, p.saying = 0, false }
+
+func (p *statusPane) Calls() uint64 { return p.calls }
+
+func (p *statusPane) InProgress() bool { return p.inProgress }
+func (p *statusPane) ResetSignals()    {}
+
+func (p *statusPane) Screen() []string     { return strings.Split(p.screen, "\n") }
+func (p *statusPane) ProgramTitle() string { return p.title }
 
 // testRules makes a screen show its state by naming it, for one test.
 func testRules(t *testing.T) {
@@ -60,7 +76,7 @@ func statusWorkspace() (*workspace, *[]*statusPane) {
 	opened := &[]*statusPane{}
 	w, _ := testWorkspace()
 	w.start = func(argv []string, dir string, _, _ int, _ chan<- struct{}) paneView {
-		p := &statusPane{terminalFake{argv: argv, startDir: dir, dir: dir}}
+		p := &statusPane{terminalFake: terminalFake{argv: argv, startDir: dir, dir: dir}}
 		*opened = append(*opened, p)
 		return p
 	}
@@ -294,6 +310,11 @@ func TestScreenRules(t *testing.T) {
 		{"  ⎿  API Error: 529\n✻ Retrying (esc to interrupt)", stateWorking},
 		{"  ⎿  API Error: 529\n● Done.\n❯ \n  ? for shortcuts", stateIdle},
 		{"● I handle the API Error case.\n❯ ", stateRunning},
+		// A question quoted in what the agent printed, above the line that says
+		// it works, is not one.
+		{"● Bash(sed 's/x/return \"Permission required\"/')\n  Running…\n❯ \n  ⏵⏵ auto mode on · esc to interrupt", stateWorking},
+		{"  ❯ 1. Yes\n✻ Thinking… (esc to interrupt)", stateWorking},
+		{"✻ Thinking… (esc to interrupt)\n Do you want to proceed?\n ❯ 1. Yes", stateWaiting},
 	} {
 		if got := detect(strings.Split(c.screen, "\n")); got != c.want {
 			t.Errorf("%q: got %d, want %d", c.screen, got, c.want)
@@ -415,6 +436,174 @@ func TestMovingScreenMeansWorking(t *testing.T) {
 	reads(3*recent, func(i int) string { return fmt.Sprint("time ", i/5) })
 	if term.state == stateWorking {
 		t.Error("a clock counts as work")
+	}
+}
+
+// Whatever the agent, a status line at the bottom that keeps changing is not
+// work, while its spinner and its answer, above it, are.
+func TestStatusLineAtTheBottomIsNotWork(t *testing.T) {
+	w, opened := statusWorkspace()
+	press(w, keyEnter, keyCtrlQ)
+	p := (*opened)[0]
+	p.command = "kimi" // no phrase of its own is known
+	at := 0
+	reads := func(n int, screen func(int) string) {
+		for range n {
+			at++
+			p.screen = screen(at)
+			w.readStates(time.Unix(0, 0).Add(time.Duration(at) * readEvery))
+		}
+	}
+	rows := func(first, last string) string {
+		body := strings.Repeat("a line of the conversation\n", 12)
+		return "title\nbar\nbar\n" + first + "\n" + body + "> \n" + last + "\n\n"
+	}
+	term := w.projects[0].tabs[0].terms[0]
+	reads(1, func(int) string { return "" })
+	term.asked = true
+
+	// Only the three lines at the bottom change, on every read.
+	reads(warmup+4*recent, func(i int) string { return rows("answer", fmt.Sprint("cost $", i)) })
+	if term.state == stateWorking {
+		t.Fatalf("a status line counts as work: state %d", term.state)
+	}
+	// The answer above it moves: work.
+	reads(3*burst, func(i int) string { return rows(fmt.Sprint("answer ", i), "cost $1") })
+	if term.state != stateWorking {
+		t.Errorf("an answer that grows is not seen: state %d", term.state)
+	}
+}
+
+// An agent that animates the title of its terminal says by it whether it works,
+// whatever it is and whatever else moves on its screen.
+func TestSpinnerInTheTitleTellsTheWork(t *testing.T) {
+	w, opened := statusWorkspace()
+	press(w, keyEnter, keyCtrlQ)
+	p := (*opened)[0]
+	p.command = "someagent"
+	withUserAgents(t, "someagent")
+	at := 0
+	reads := func(n int, title string, screen func(int) string) {
+		for range n {
+			at++
+			p.title, p.screen = title, screen(at)
+			w.readStates(time.Unix(0, 0).Add(time.Duration(at) * readEvery))
+		}
+	}
+	quiet := func(int) string { return "a prompt" }
+	term := w.projects[0].tabs[0].terms[0]
+	reads(1, "", quiet)
+	term.asked = true
+
+	// The title spins: work, though the screen does not move.
+	reads(3, "⠋ someagent", quiet)
+	if term.state != stateWorking {
+		t.Fatalf("spinning title: state %d", term.state)
+	}
+	// It stops spinning and its screen is still: the work is done.
+	reads(4*recent, "✳ someagent", quiet)
+	if term.state == stateWorking || term.shown() != stateDone {
+		t.Errorf("title at rest: state %d, shown %d", term.state, term.shown())
+	}
+}
+
+// A title at rest does not outweigh a screen that moves: some agents spin it
+// only while they think, and not while their tools run.
+func TestTitleAtRestLeavesTheScreenToTell(t *testing.T) {
+	w, opened := statusWorkspace()
+	press(w, keyEnter, keyCtrlQ)
+	p := (*opened)[0]
+	p.command = "claude"
+	at := 0
+	reads := func(n int, title string, screen func(int) string) {
+		for range n {
+			at++
+			p.title, p.screen = title, screen(at)
+			w.readStates(time.Unix(0, 0).Add(time.Duration(at) * readEvery))
+		}
+	}
+	term := w.projects[0].tabs[0].terms[0]
+	reads(1, "", func(int) string { return "" })
+	term.asked = true
+
+	reads(warmup, "⠋ claude", func(int) string { return "a prompt" })
+	reads(4*recent, "✳ claude", func(i int) string { return fmt.Sprint("tool output ", i) })
+	if term.state != stateWorking {
+		t.Errorf("a tool that prints, after the title stopped: state %d", term.state)
+	}
+}
+
+// An agent that calls for the user, with a bell or a notification, has
+// finished or waits on them, though its screen keeps moving; once the user
+// types, the screen tells again.
+func TestACallForTheUserEndsTheWork(t *testing.T) {
+	w, opened := statusWorkspace()
+	press(w, keyEnter, keyCtrlQ)
+	p := (*opened)[0]
+	p.command = "kimi"
+	at := 0
+	reads := func(n int, screen func(int) string) {
+		for range n {
+			at++
+			p.screen = screen(at)
+			w.readStates(time.Unix(0, 0).Add(time.Duration(at) * readEvery))
+		}
+	}
+	moving := func(i int) string { return fmt.Sprint("count ", i) }
+	term := w.projects[0].tabs[0].terms[0]
+	reads(1, func(int) string { return "" })
+	term.asked = true
+
+	reads(warmup+3*burst, moving)
+	if term.state != stateWorking {
+		t.Fatalf("moving: state %d", term.state)
+	}
+	p.calls++
+	reads(4*recent, moving)
+	if term.state == stateWorking || term.shown() != stateDone {
+		t.Errorf("after the call: state %d, shown %d", term.state, term.shown())
+	}
+	if !term.activity.called {
+		t.Errorf("the call is not kept")
+	}
+}
+
+// An agent that sets its progress with OSC 9;4 says by it whether it works.
+func TestProgressSequenceTellsTheWork(t *testing.T) {
+	w, opened := statusWorkspace()
+	press(w, keyEnter, keyCtrlQ)
+	p := (*opened)[0]
+	p.command = "claude"
+	at := 0
+	reads := func(n int, on bool, screen func(int) string) {
+		for range n {
+			at++
+			p.inProgress, p.screen = on, screen(at)
+			w.readStates(time.Unix(0, 0).Add(time.Duration(at) * readEvery))
+		}
+	}
+	term := w.projects[0].tabs[0].terms[0]
+	reads(1, false, func(int) string { return "" })
+	term.asked = true
+
+	reads(3, true, func(int) string { return "a prompt" })
+	if term.state != stateWorking {
+		t.Fatalf("in progress: state %d", term.state)
+	}
+	reads(4*recent, false, func(int) string { return "a prompt" })
+	if term.state == stateWorking || term.shown() != stateDone {
+		t.Errorf("progress cleared: state %d, shown %d", term.state, term.shown())
+	}
+}
+
+func TestTitleWithoutASpinnerChangesNothing(t *testing.T) {
+	for title, want := range map[string]bool{
+		"⠋ Claude Code": true, "⠂ x": true, "✳ Claude Code": false, "": false, "vim": false,
+		"a long title and only then ⠋": false,
+	} {
+		if got := titleSpins(title); got != want {
+			t.Errorf("titleSpins(%q) = %v, want %v", title, got, want)
+		}
 	}
 }
 
@@ -600,5 +789,45 @@ func TestMovingHeaderIsNotWork(t *testing.T) {
 		if moving != c.want {
 			t.Errorf("changes on row %d: moving %v", c.row, moving)
 		}
+	}
+}
+
+// A bell right after the user typed is a program refusing a key, not the end
+// of the work; and an agent that works again after a call is seen working.
+func TestCallsAfterTypingAndAfterWorkAgain(t *testing.T) {
+	w, opened := statusWorkspace()
+	press(w, keyEnter, keyCtrlQ)
+	p := (*opened)[0]
+	p.command = "kimi"
+	at := 0
+	reads := func(n int, title string, screen func(int) string) {
+		for range n {
+			at++
+			p.title, p.screen = title, screen(at)
+			w.readStates(time.Unix(0, 0).Add(time.Duration(at) * readEvery))
+		}
+	}
+	moving := func(i int) string { return fmt.Sprint("count ", i) }
+	term := w.projects[0].tabs[0].terms[0]
+	reads(1, "", func(int) string { return "" })
+	term.asked = true
+	reads(warmup+3*burst, "", moving)
+
+	term.activity.hush = callHush // as when the user types
+	p.calls++
+	reads(4*recent, "", moving)
+	if term.activity.called || term.state != stateWorking {
+		t.Errorf("a bell after typing: called %t, state %d", term.activity.called, term.state)
+	}
+
+	p.calls++
+	reads(2, "", moving)
+	if !term.activity.called {
+		t.Fatal("a call is not heard")
+	}
+	reads(3, "⠋ kimi", moving)
+	reads(4*recent, "kimi", moving)
+	if term.activity.called || term.state != stateWorking {
+		t.Errorf("at work again after the call: called %t, state %d", term.activity.called, term.state)
 	}
 }

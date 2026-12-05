@@ -18,6 +18,7 @@ import (
 	uv "github.com/charmbracelet/ultraviolet"
 	"github.com/charmbracelet/x/ansi"
 
+	"github.com/discorgento/ouija/internal/ouijaconfig"
 	"github.com/discorgento/ouija/internal/termsafe"
 	"github.com/discorgento/ouija/internal/theme"
 	"github.com/discorgento/ouija/internal/update"
@@ -26,8 +27,30 @@ import (
 // branchAge is how long a project's branch is shown before it is read again.
 const branchAge = 2 * time.Second
 
-// agentNames are the commands listed as agents.
-var agentNames = []string{"claude", "opencode", "codex", "ouija", "gemini", "aider", "copilot", "cursor-agent", "crush", "amp"}
+// agentNames are the commands the workspace knows as agents. They never change.
+var agentNames = []string{"claude", "opencode", "codex", "ouija", "gemini", "aider", "copilot", "cursor-agent", "crush", "amp", "agy", "goose", "qwen", "kimi"}
+
+// userAgents are the commands the user named in the config as agents too
+// (`ouija agents`). Set once by addAgents, before the workspace opens.
+var userAgents []string
+
+// addAgents lists the commands the user named in the config as agents too. They
+// start again by their name alone.
+func addAgents(names []string) {
+	for _, name := range names {
+		if ouijaconfig.ValidAgentName(name) && !isAgentName(name) {
+			userAgents = append(userAgents, name)
+		}
+	}
+}
+
+// isAgentName reports whether command is listed as an agent.
+func isAgentName(command string) bool {
+	return slices.Contains(agentNames, command) || slices.Contains(userAgents, command)
+}
+
+// allAgents are the commands listed as agents: those known, then the user's.
+func allAgents() []string { return slices.Concat(agentNames, userAgents) }
 
 // terminal is a shell, and whatever the user runs in it.
 type terminal struct {
@@ -46,10 +69,15 @@ type terminal struct {
 
 	args []string // the flags it was started with; see launchArgs
 
-	state state     // what the agent it runs is doing
-	next  state     // seen since then, and not shown yet; see observe
-	since time.Time // zero while there is none
-	done  bool      // it stopped working, and the user has not been back
+	title    string    // what its program last called the terminal
+	progress bool      // its program says, with OSC 9;4, that it is at work
+	calls    uint64    // how many calls for the user (bells, notifications) were seen
+	said     state     // what the agent said it does, with `ouija status`
+	saying   bool      // it has said it
+	state    state     // what the agent it runs is doing
+	next     state     // seen since then, and not shown yet; see observe
+	since    time.Time // zero while there is none
+	done     bool      // it stopped working, and the user has not been back
 
 	activity activity
 	reopen   *savedAgent // the agent on its way back, until it is seen
@@ -65,7 +93,7 @@ type terminal struct {
 
 // isAgent reports whether t runs an agent.
 func isAgent(t *terminal) bool {
-	return !t.pane.Exited() && slices.Contains(agentNames, t.command)
+	return !t.pane.Exited() && isAgentName(t.command)
 }
 
 // tab is one or more terminals shown together.
@@ -158,6 +186,51 @@ type locatedPane interface {
 // screenPane is a pane that can tell the plain text on its screen.
 type screenPane interface {
 	Screen() []string
+}
+
+// titlePane is a pane that has a title: what its program says of itself.
+type titlePane interface {
+	ProgramTitle() string
+}
+
+// progressPane is a pane whose program may say, with OSC 9;4, that it is at work.
+// Both ends of what it says belong to the program that said it: they are
+// forgotten with the state.
+type progressPane interface {
+	InProgress() bool
+	ResetSignals()
+}
+
+// callPane is a pane whose program may call for the user, with a bell or a
+// notification.
+type callPane interface {
+	Calls() uint64
+}
+
+// heard is the user back at t: what its agent said, but that it works, is
+// over, and its screen tells again until it says more. An agent that only says
+// when it is done, as Codex does, is then seen at work.
+func (t *terminal) heard() {
+	if sp, ok := t.pane.(sayingPane); ok && t.saying && t.said != stateWorking {
+		sp.ForgetSaid()
+		t.said, t.saying = 0, false
+	}
+}
+
+// interrupted is the user stopping t's agent: an agent says it works when it
+// starts, but not always when it is stopped, so what it said is over and its
+// screen tells again.
+func (t *terminal) interrupted() {
+	if sp, ok := t.pane.(sayingPane); ok && t.saying {
+		sp.ForgetSaid()
+		t.said, t.saying = 0, false
+	}
+}
+
+// sayingPane is a pane whose agent may say what it does, with `ouija status`.
+type sayingPane interface {
+	Said() (state, bool)
+	ForgetSaid()
 }
 
 // mousePane is a pane that takes mouse events.
@@ -304,7 +377,7 @@ func (w *workspace) offered() []string {
 // installedAgents lists the agents that can be started from the PATH, in the
 // order of agentNames. ouija itself is not one to offer from inside ouija.
 func installedAgents() (found []string) {
-	for _, name := range agentNames {
+	for _, name := range allAgents() {
 		if _, err := exec.LookPath(name); err == nil && name != "ouija" {
 			found = append(found, name)
 		}
@@ -736,6 +809,24 @@ func (w *workspace) readNews(now time.Time) (news state, from *terminal) {
 	w.locate()
 	for _, t := range w.terms() {
 		if p, ok := t.pane.(screenPane); ok && isAgent(t) {
+			t.title, t.progress = "", false
+			if tp, ok := t.pane.(titlePane); ok {
+				t.title = tp.ProgramTitle()
+			}
+			if pp, ok := t.pane.(progressPane); ok {
+				t.progress = pp.InProgress()
+			}
+			if cp, ok := t.pane.(callPane); ok {
+				if n := cp.Calls(); n != t.calls {
+					t.calls = n
+					t.activity.called = t.activity.called || t.activity.hush == 0
+				}
+			}
+			t.activity.hush = max(t.activity.hush-1, 0)
+			t.said, t.saying = 0, false
+			if sp, ok := t.pane.(sayingPane); ok {
+				t.said, t.saying = sp.Said()
+			}
 			if told := t.observe(t.see(p.Screen()), now); !w.watching(t) && told > news {
 				news, from = told, t
 			}
@@ -826,6 +917,12 @@ func (w *workspace) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		case tea.KeyPressMsg, tea.PasteMsg, tea.MouseClickMsg:
 			w.focused().done = false // the user is back
 			w.focused().activity.touched = true
+			w.focused().activity.called = false // and has answered the call
+			w.focused().activity.hush = callHush
+			w.focused().heard()
+			if k, ok := msg.(tea.KeyPressMsg); ok && (k.Keystroke() == "esc" || k.Keystroke() == "ctrl+c") {
+				w.focused().interrupted()
+			}
 		case tea.MouseMsg:
 			w.focused().activity.touched = true
 		}
@@ -1374,8 +1471,12 @@ func (w *workspace) locate() {
 		dir, command := l.Location()
 		if command != t.command {
 			t.forget()
+			// What the program set belongs to the one that is gone.
+			if p, ok := t.pane.(progressPane); ok {
+				p.ResetSignals()
+			}
 			t.located, t.otherAccount = false, false
-			if slices.Contains(agentNames, command) {
+			if isAgentName(command) {
 				t.launcher = launcherIn(t.entered, command)
 				if t.ourLine {
 					t.args = t.enteredArgs

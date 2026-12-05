@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -196,6 +197,128 @@ func TestPaneDoesNotPrintTitles(t *testing.T) {
 	}
 }
 
+// A program names its terminal with OSC 0 or 2; many agents show a spinner there.
+func TestPaneKeepsTheTitleTheProgramGives(t *testing.T) {
+	p := startPane(t, "sh", "-c", `printf '\033]0;\342\240\213 work\007hi'; sleep 30`)
+	waitScreen(t, p, contains("hi"))
+	if got := p.ProgramTitle(); got != "⠋ work" {
+		t.Errorf("title = %q, want %q", got, "⠋ work")
+	}
+	if !titleSpins(p.ProgramTitle()) {
+		t.Error("the spinner in the title is not seen")
+	}
+}
+
+func TestStringFilterReadsTheTitle(t *testing.T) {
+	tests := []struct {
+		name, in string
+		want     []string
+	}{
+		{"OSC 0 ended by BEL", "\x1b]0;⠋ work\a", []string{"⠋ work"}},
+		{"OSC 2 ended by ST", "\x1b]2;✳ Claude Code\x1b\\", []string{"✳ Claude Code"}},
+		{"between text", "a\x1b]0;⠙ x\ab", []string{"⠙ x"}},
+		{"two in a row", "\x1b]0;⠋ a\a\x1b]0;✳ a\a", []string{"⠋ a", "✳ a"}},
+		{"icon name only", "\x1b]1;icon\a", nil},
+		{"hyperlink", "\x1b]8;;http://x\alink\x1b]8;;\a", nil},
+		{"cancelled", "\x1b]0;⠋ x\x18rest\a", nil},
+		{"controls dropped", "\x1b]0;a\tb\a", []string{"ab"}},
+		{"too long", "\x1b]0;" + strings.Repeat("x", 400) + "\a", nil},
+		{"not text", "\x1b]0;\xff\xfe\a", nil},
+	}
+	for _, tt := range tests {
+		// Output arrives in chunks that may be cut anywhere.
+		for cut := range len(tt.in) + 1 {
+			var got []string
+			f := stringFilter{onTitle: func(s string) { got = append(got, s) }}
+			f.filter([]byte(tt.in[:cut]))
+			f.filter([]byte(tt.in[cut:]))
+			if !slices.Equal(got, tt.want) {
+				t.Errorf("%s, cut at %d: %q, want %q", tt.name, cut, got, tt.want)
+				break
+			}
+		}
+	}
+}
+
+func TestStringFilterReadsTheProgress(t *testing.T) {
+	tests := []struct {
+		name, in string
+		want     []bool
+	}{
+		{"indeterminate", "\x1b]9;4;3\a", []bool{true}},
+		{"with a value", "\x1b]9;4;1;40\x1b\\", []bool{true}},
+		{"cleared", "\x1b]9;4;0\a", []bool{false}},
+		{"on then off", "\x1b]9;4;3;\a\x1b]9;4;0;\a", []bool{true, false}},
+		{"error and warning change nothing", "\x1b]9;4;2;50\a\x1b]9;4;4;50\a", nil},
+		{"a notification", "\x1b]9;Claude is done\a", nil},
+		{"other ConEmu command", "\x1b]9;9;/home/u\a", nil},
+		{"a title is not progress", "\x1b]0;4;3\a", nil},
+	}
+	for _, tt := range tests {
+		for cut := range len(tt.in) + 1 {
+			var got []bool
+			f := stringFilter{onProgress: func(on bool) { got = append(got, on) }}
+			f.filter([]byte(tt.in[:cut]))
+			f.filter([]byte(tt.in[cut:]))
+			if !slices.Equal(got, tt.want) {
+				t.Errorf("%s, cut at %d: %v, want %v", tt.name, cut, got, tt.want)
+				break
+			}
+		}
+	}
+}
+
+func TestStringFilterHearsTheCalls(t *testing.T) {
+	tests := []struct {
+		name, in string
+		want     int
+	}{
+		{"bell", "done\a", 1},
+		{"OSC 9 notification", "\x1b]9;Claude is done\a", 1},
+		{"OSC 9 notification, long", "\x1b]9;" + strings.Repeat("x", 400) + "\x1b\\", 1},
+		{"OSC 777", "\x1b]777;notify;agent;done\a", 1},
+		{"OSC 99, one chunk", "\x1b]99;;done\x1b\\", 1},
+		{"OSC 99, two chunks", "\x1b]99;i=1:d=0;title\x1b\\\x1b]99;i=1:p=body;done\x1b\\", 1},
+		{"progress is not a call", "\x1b]9;4;3\a", 0},
+		{"a ConEmu command", "\x1b]9;9;/home/u\a", 0},
+		{"a title ended by BEL", "\x1b]0;x\a", 0},
+		{"other OSC 777", "\x1b]777;preexec\a", 0},
+		{"cancelled", "\x1b]9;done\x18\a", 1}, // the BEL after it is a bell
+	}
+	for _, tt := range tests {
+		for cut := range len(tt.in) + 1 {
+			got := 0
+			f := stringFilter{onCall: func() { got++ }}
+			f.filter([]byte(tt.in[:cut]))
+			f.filter([]byte(tt.in[cut:]))
+			if got != tt.want {
+				t.Errorf("%s, cut at %d: %d calls, want %d", tt.name, cut, got, tt.want)
+				break
+			}
+		}
+	}
+}
+
+func TestPaneCountsTheCalls(t *testing.T) {
+	p := startPane(t, "sh", "-c", `printf 'a\007\033]9;done\007hi'; sleep 30`)
+	waitScreen(t, p, contains("hi"))
+	if got := p.Calls(); got != 2 {
+		t.Errorf("calls = %d, want 2", got)
+	}
+}
+
+func TestPaneKeepsTheProgressTheProgramSets(t *testing.T) {
+	p := startPane(t, "sh", "-c", `printf '\033]9;4;3\007hi'; sleep 30`)
+	waitScreen(t, p, contains("hi"))
+	if !p.InProgress() {
+		t.Fatal("the progress is not seen")
+	}
+	p.ResetSignals()
+	if p.InProgress() || p.ProgramTitle() != "" {
+		t.Error("signals are not forgotten")
+	}
+}
+
 func TestStringFilter(t *testing.T) {
 	tests := []struct{ name, in, want string }{
 		{"title ended by BEL", "\x1b]0;✳ Claude\ahi ✳", "\x1b]0; Claude\ahi ✳"},
@@ -318,6 +441,13 @@ func TestProgramName(t *testing.T) {
 		{"node", "node\x00--no-warnings\x00/usr/lib/bin/codex.js\x00exec\x00", "codex"},
 		{"MainThread", "node\x00/home/u/.bin/gemini\x00", "gemini"},
 		{"node", "node\x00", "node"},
+		{"python3", "python3\x00/home/u/.local/bin/kimi\x00--continue\x00", "kimi"},
+		{"python3.12", "python3.12\x00-u\x00/opt/aider/bin/aider\x00", "aider"},
+		{"python3", "python3\x00-c\x00print(1)\x00", "python3"},
+		{"Python", "/usr/bin/python3\x00/Users/u/.local/bin/kimi\x00", "kimi"},
+		{"bun", "bun\x00run\x00/home/u/.bun/bin/qwen.js\x00", "qwen"},
+		{"deno", "deno\x00run\x00-A\x00/home/u/agent.ts\x00", "agent"},
+		{"zsh", "zsh\x00/home/u/script.sh\x00", "zsh"},
 		{"node", "", "node"},
 	} {
 		if got := programName(tt.name, tt.args); got != tt.want {

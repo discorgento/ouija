@@ -294,9 +294,53 @@ type into that terminal, click it or go into it.
 
 > **ouija reads the screen, so it can be wrong.** After you send an agent
 > something, a screen that keeps changing means working, and `done` follows once
-> it stops; a few common phrases tell approvals, questions and errors. An
-> agent that works without drawing anything looks done, and an approval or error
-> worded in another way looks done or idle.
+> it stops; a few common phrases tell approvals, questions and errors. The three
+> bottom lines are left out, since a status line with a clock or a cost keeps
+> changing when the work is done. An agent that animates the title of its
+> terminal with a braille spinner, or sets its progress (OSC 9;4), shows as
+> working while it does, and one that rings the bell or sends a notification
+> (OSC 9, 777 or 99) shows as done until you type into it: the same for every
+> agent, on every system and in every terminal. A question above the line that
+> says the agent works, such as one quoted in a command it runs, is not taken
+> for one. An agent that works without drawing anything looks done, and an
+> approval or error worded in another way looks done or idle. To be sure, [let
+> the agent say what it does](#let-the-agent-say-what-it-does).
+
+## Let the agent say what it does
+
+An agent with hooks can tell ouija itself, with `ouija status working`,
+`waiting`, `done` or `idle`: then its screen is not read, and nothing is surer,
+on every system and in every terminal. Each terminal of the workspace names
+itself in `OUIJA_PANE`; out of the workspace the command does nothing, so the
+hooks can stay set for every run. `waiting`, `done` and `idle` last until you
+type into the terminal, and then its screen tells again until the agent says
+more: an agent that only says when it is done still shows at work. `working`
+lasts until the agent says more, until you press `Esc` or `Ctrl+C` in its
+terminal, since an agent you stop does not always say so, or until a minute
+goes by with no sign of work: no motion on its screen, no spinner in its title,
+no progress. To check that a terminal hears it, run `ouija doctor` there.
+
+Claude Code, in `~/.claude/settings.json`:
+
+```json
+{
+  "hooks": {
+    "UserPromptSubmit": [{ "hooks": [{ "type": "command", "command": "ouija status working" }] }],
+    "PostToolUse": [{ "hooks": [{ "type": "command", "command": "ouija status working" }] }],
+    "PermissionRequest": [{ "hooks": [{ "type": "command", "command": "ouija status waiting" }] }],
+    "Stop": [{ "hooks": [{ "type": "command", "command": "ouija status done" }] }]
+  }
+}
+```
+
+Codex, in `~/.codex/config.toml`, says when its turn is over:
+
+```toml
+notify = ["ouija", "status", "done"]
+```
+
+Any other agent: run the same commands from the hooks it has, at the start of
+its work, when it asks for an approval, and at its end.
 
 ## Move between menu and terminal
 
@@ -362,6 +406,16 @@ on and **starts every agent again**, in sight or not, resuming its conversation:
 | `gemini` | `gemini --resume latest` |
 | `crush` | `crush --continue` |
 | `amp` | `amp`, with no conversation |
+| `agy` | `agy --continue` (Antigravity) |
+| `goose` | `goose session --resume` |
+| `qwen` | `qwen --continue` |
+| `kimi` | `kimi --continue` |
+
+Any other agent: `ouija agents add my-agent` (see [`ouija agents`](../reference/cli.md#ouija-agents-list--add-name--remove-name)),
+or `"agents": ["my-agent"]` in the config (see the
+[config schema](../reference/config-schema.md)). The workspace lists it like the
+others from its next start, and starts it again by that name, with no
+conversation to resume.
 
 If you start an agent by another name, such as a `claude2` or `codex2` alias for
 a second account, ouija starts it again by that name. It reads the name from the

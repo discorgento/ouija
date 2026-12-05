@@ -28,7 +28,15 @@ ran in each and the flags you typed after its name, never what was printed in
 them or typed to the agent, in a file only you can read. Those flags come back
 typed into a shell when the agent starts again, so ouija keeps only plain ones
 and checks them again when it reads the file: see
-[Come back later](../how-to/workspace.md#come-back-later).
+[Come back later](../how-to/workspace.md#come-back-later). The commands you add
+with `ouija agents` are typed the same way, so they live only in your global
+config, as plain names that a shell cannot read as anything else.
+
+The workspace reads the title, progress, bell and notifications that a program
+sends its terminal only to tell the agent's state, and keeps none of it. What an agent says with `ouija status` is a word in a file only you can
+read, named by a random id the workspace gives each terminal in `OUIJA_PANE`; a
+file with another name or another word is ignored, and the file goes with its
+terminal.
 
 ## Layer 1: Filesystem sandbox
 

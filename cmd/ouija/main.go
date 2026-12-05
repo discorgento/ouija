@@ -63,6 +63,10 @@ func help() string {
 	b.WriteString("\n  ◆ Workflow\n")
 	b.WriteString("      chat       Interactive chat with project-aware AI\n")
 	b.WriteString("                   ouija chat\n")
+	b.WriteString("      agents     Choose the commands the workspace lists as agents\n")
+	b.WriteString("                   ouija agents add my-agent\n")
+	b.WriteString("      status     Tell the workspace, from an agent's hook, what it does\n")
+	b.WriteString("                   ouija status done\n")
 	b.WriteString("      learn      Save/show knowledge about the project\n")
 	b.WriteString("                   ouija learn \"fact\"\n")
 
@@ -141,6 +145,10 @@ func run(args []string, stdout, stderr io.Writer) int {
 		return runCommand(commands.Init, args[2:], stderr)
 	case "trust":
 		return runCommand(commands.Trust, args[2:], stderr)
+	case "agents":
+		return runCommand(commands.Agents, args[2:], stderr)
+	case "status":
+		return runCommand(commands.Status, args[2:], stderr)
 	case "config":
 		return runCommand(commands.Config, args[2:], stderr)
 	case "learn":
@@ -370,6 +378,8 @@ var commandUsage = map[string]string{
 	"init":     "usage: ouija init\n  Interactive: write .ouija/config.json for this project (provider, model, optional key).",
 	"doctor":   "usage: ouija doctor\n  Check the config, the provider key and the harness wiring.",
 	"trust":    "usage: ouija trust [--revoke] [--yes] [path]\n  Review and trust the project config (its permission, tools and sandbox, apiKey, systemPrompt, rules, totem dimensions, projectRoot, a raised budget and a provider or model other than yours then apply).\n  Asks before it records the trust; --yes skips the question, for scripts.",
+	"agents":   "usage: ouija agents [list | add <name>… | remove <name>…]\n  The commands the workspace lists as agents besides the ones it knows, kept in your global config.\n  They start again by their name, with no conversation to resume.",
+	"status":   "usage: ouija status <working|waiting|done|idle>\n  For an agent's hooks: tells the workspace what the agent in this terminal does. Anything after the word is ignored; out of the workspace it does nothing.",
 	"learn":    "usage: ouija learn [fact…]\n  Without a fact: show what was learned. A fact starting with - goes after --: ouija learn -- \"-v means verbose\"",
 	"generate": "usage: ouija generate totem [--external [dir]]\n  Scaffold a totem: in this ouija checkout, or as a standalone module with --external.",
 	"chat":     "usage: ouija chat [--continue|-c] [--config <file>] [--trace-file <file>]\n  Interactive chat with the project; --continue resumes this project's latest conversation.",

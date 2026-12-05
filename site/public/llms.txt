@@ -1,6 +1,6 @@
 # ouija
 
-> ouija is an agent workspace for the terminal. It runs Claude Code, Codex, OpenCode, Gemini CLI, aider or any other coding agent side by side in one window, with projects, tabs, splits and a list of every agent running and what each one is doing. One small Go binary for Linux, macOS and Windows. MIT licensed. No account, no API key.
+> ouija is an agent workspace for the terminal. Run Claude Code, Codex, OpenCode, Gemini CLI, aider or any other coding agent side by side in projects, tabs and splits, and see which one needs you. It also has an agent of its own, ouija chat. One small Go binary for Linux, macOS and Windows. MIT licensed. No account, no API key.
 
 Key facts:
 - It does not replace your agents: each one runs as the real CLI in its own terminal.

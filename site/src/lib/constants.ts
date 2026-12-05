@@ -17,7 +17,7 @@ export const FAQ_ITEMS = [
   {
     q: 'What is ouija?',
     aText:
-      'An agent workspace for the terminal. It runs Claude Code, Codex, OpenCode, Gemini CLI, aider or any other coding agent side by side in one window, with projects, tabs, splits and a list of every agent running and what each one is doing.',
+      'An agent workspace for the terminal. Run Claude Code, Codex, OpenCode, Gemini CLI, aider or any other coding agent side by side in projects, tabs and splits, and see which one needs you. It also has an agent of its own, ouija chat.',
   },
   {
     q: 'Does it replace Claude Code or Codex?',
@@ -42,7 +42,7 @@ export const FAQ_ITEMS = [
   {
     q: 'Is it safe to run agents in it?',
     aText:
-      'Agents run with your own permissions, as in any terminal; the workspace adds no sandbox. The optional chat harness is the part with its own sandbox.',
+      'Agents run with your own permissions, as in any terminal; the workspace adds no sandbox. Only ouija chat, the agent that comes with ouija, runs sandboxed.',
   },
   {
     q: 'What happens when I close ouija?',

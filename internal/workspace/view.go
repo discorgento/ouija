@@ -82,7 +82,7 @@ var (
 // kindColor is the color of what a terminal runs: an agent's own, always the
 // same one, or the color of everything else.
 func kindColor(command string) color.Color {
-	if !slices.Contains(agentNames, command) {
+	if !isAgentName(command) {
 		return theme.Lavender
 	}
 	h := fnv.New32a()

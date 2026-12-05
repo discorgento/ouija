@@ -220,3 +220,20 @@ func TestDoctor_Sandbox(t *testing.T) {
 		t.Errorf("global sandbox on, machine without it:\n%s", on)
 	}
 }
+
+func TestDoctorChecksOuijaStatus(t *testing.T) {
+	isolateHome(t)
+	t.Setenv("XDG_STATE_HOME", t.TempDir())
+	for _, c := range []struct{ pane, want string }{
+		{"", "run `ouija doctor` in a terminal of the workspace"},
+		{strings.Repeat("ab", 16), "hears what its agent's hooks say"},
+		{"nope", "not a name the workspace gives"},
+	} {
+		t.Setenv("OUIJA_PANE", c.pane)
+		var out strings.Builder
+		_ = Doctor(&out)
+		if !strings.Contains(out.String(), c.want) {
+			t.Errorf("OUIJA_PANE=%q: no %q in\n%s", c.pane, c.want, out.String())
+		}
+	}
+}

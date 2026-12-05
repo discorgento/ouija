@@ -100,6 +100,15 @@ h1 em {
   color: var(--muted);
 }
 
+.hero-note {
+  position: relative;
+  z-index: 1;
+  margin: 10px 0 0;
+  text-align: center;
+  font-size: 13.5px;
+  color: var(--muted);
+}
+
 .meta a {
   color: var(--muted);
 }
@@ -802,6 +811,14 @@ h1 em {
   color: #fff;
   font: 600 13px var(--mono);
   margin-bottom: 14px;
+}
+
+.steps code {
+  display: block;
+  margin: 8px 0;
+  padding: 8px 10px;
+  overflow-x: auto;
+  white-space: pre;
 }
 
 .steps b {

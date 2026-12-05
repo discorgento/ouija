@@ -24,7 +24,7 @@ var validName = regexp.MustCompile(`^[a-z][a-z0-9-_]{1,31}$`)
 // bootstrap host) runs the builtin, never a totem with that name.
 var reservedNames = map[string]bool{
 	"help": true, "version": true, "setup": true, "init": true, "trust": true, "config": true,
-	"learn": true, "generate": true, "chat": true, "mcp": true, "doctor": true,
+	"learn": true, "agents": true, "status": true, "generate": true, "chat": true, "mcp": true, "doctor": true,
 }
 
 // buildSuffixes are GOOS/GOARCH values: a file named x_<one of these>.go is

@@ -33,6 +33,7 @@ print the path in use.
 | `apiKeys` | `map[string]string` | No | API keys per provider. An empty string means not configured |
 | `defaults.provider` | `string` | Yes (if defaults block) | Default provider name |
 | `defaults.model` | `string` | Yes (if defaults block) | Default model ID |
+| `agents` | `[]string` | No | Commands the workspace lists as agents besides the ones it knows, such as `["my-agent"]`. Each is a plain name (letters, digits, `.`, `_`, `-`, at most 32); the workspace starts it again by that name, with no conversation to resume. Only this file sets it, never a project's. See [Come back later](../how-to/workspace.md#come-back-later) |
 | `theme` | `string` | No | UI color theme: `ouija` (default), `catppuccin`, `dracula`, `mono`. Set by `/theme` in the chat; `OUIJA_THEME` overrides it |
 | `update` | `string` | No | What ouija does about a new release: `auto` (default) installs it, `notify` only tells, `off` does not look. `OUIJA_UPDATE` overrides it, and `ouija update` ignores it. Only this file sets it, never a project's. A value that is none of the three, or a file that cannot be read, installs nothing. See [Updates](../how-to/install.md#updates) |
 | `sandbox` | `object` | No | The bash sandbox for **every** project, same keys as [`tools.bash.sandbox`](#toolsbashsandbox). Set, a project cannot turn it off; a trusted one may add paths and ports. `{"enabled": false}` turns the default sandbox off |

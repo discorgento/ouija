@@ -8,7 +8,7 @@
 
 Follow this guide from top to bottom. Each step tells you what to run and what
 you should see. Steps 1 to 4 are the workspace. Step 5 onwards sets up ouija's
-own harness, which is **optional**.
+own agent, which you can then run in the workspace like any other.
 
 ## 1. Install
 
