@@ -46,8 +46,12 @@ updates:
       - dependency-name: typescript
         update-types: ["version-update:semver-major"]
 
+  # "/" covers .github/workflows only: each action of our own, which pins
+  # actions too, is listed by its folder.
   - package-ecosystem: github-actions
-    directory: /
+    directories:
+      - /
+      - /.github/actions/linux-vm-tests
     schedule:
       interval: weekly
     cooldown:

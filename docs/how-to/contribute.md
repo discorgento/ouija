@@ -55,14 +55,18 @@ variable's name (Windows calls `PATH` `Path`).
 The Linux tests run on a kernel of their own, booted under
 [virtme-ng](https://github.com/arighi/virtme-ng) with KVM on the runner: the
 bash sandbox needs Landlock ABI 9 (Linux 7.1), and the runner's kernel is
-older. `scripts/ci/build-test-kernel.sh` builds the version `ci.yml` names
-from kernel.org's tarball, checked against its SHA-256, with the options in
-`scripts/ci/kernel.config`; the build takes about eight minutes and is cached
-until the version, the config or virtme-ng changes. `scripts/ci/linux-vm-tests.sh`
-boots it and runs the tests there as the runner's user, and checks that the
-guest ran the expected kernel and got to the end. To try a newer kernel,
-change `KERNEL` and `KERNEL_SHA256` in `ci.yml` (the sum is in kernel.org's
-`sha256sums.asc`).
+older. The steps live in one action, `.github/actions/linux-vm-tests`, which
+CI and the release both use. `scripts/ci/build-test-kernel.sh` builds the
+version the action names from kernel.org's tarball, checked against its
+SHA-256, with the options in `scripts/ci/kernel.config`; the build takes about
+eight minutes, and CI caches it until the version, the config or virtme-ng
+changes (the release builds it every time, with no cache).
+`scripts/ci/linux-vm-tests.sh` boots it and runs the tests there as the
+runner's user, and checks that the guest ran the expected kernel and got to
+the end. To try a newer kernel, change the `kernel` and `kernel-sha256`
+defaults in the action (the sum is in kernel.org's `sha256sums.asc`), and the
+version in the name of `ci.yml`'s job, `test (linux 7.3, race)`: it is a check
+`main` requires, so the ruleset must name the new one too.
 
 No test is skipped, on any system: a skipped test proves nothing. On each
 system the job reads the results (`internal/tools/testreport` on Linux and
@@ -94,7 +98,7 @@ So a test does not call `t.Skip`:
 | `docs-links.yml` | pull requests that touch Markdown, weekly | the external links in the docs |
 | `vuln-weekly.yml` | weekly | govulncheck between pushes |
 | `pages.yml` | pushes to `main` that touch `site/` or `assets/` | builds and publishes the landing page |
-| `release.yml` | pushes to `main` | see [Releases](#releases) |
+| `release.yml` | pushes to `main`, and by hand to resume a release left as a draft | see [Releases](#releases) |
 
 Actions are pinned to a commit SHA with the tag in a comment. Dependabot
 updates them, the Go modules and the site's npm packages weekly, each new
@@ -329,14 +333,21 @@ A release happens in five steps:
    the runs; if one still waits, its page has an **Approve and run** button.
 3. Merging that PR creates the tag `vX.Y.Z` and the GitHub Release, as a
    draft that no installer or updater sees.
-4. The same workflow runs the gate again on the tag (gofmt, vet and tests on
-   Linux, tests on macOS and Windows), in jobs of their own with a read-only
+4. The same workflow runs the gate again on the tag (gofmt and vet, then the
+   tests on Linux, macOS and Windows), in jobs of their own with a read-only
    token and no cache, and only once all pass cross-compiles with `make dist`.
+   The Linux tests run as in CI, with the same action
+   (`.github/actions/linux-vm-tests`), on a kernel of their own in a VM; with
+   no cache, the release builds that kernel, about ten minutes.
    It then smoke-tests the archives (their checksums, and the binary's
    `version` against the tag), attests their provenance, attaches them to the
-   draft and publishes it as the latest release. If any job fails, the release
-   stays a draft and the run says so: fix the cause, or re-run the failed jobs
-   for a flaky test.
+   draft and publishes it as the latest release. The jobs are named by stage
+   (1 tag, 2 gate, 3 publish, 4 verify), and the first one's summary says what
+   each does. If any job fails, the release stays a draft and the run says so.
+   For a flaky test, re-run the failed jobs. For a cause fixed in the workflow
+   since, re-running would run the workflow as it was at the tag: run it by
+   hand instead, **Actions → release → Run workflow** with the tag, which runs
+   the gate again on it and publishes it.
 5. Once it is public, the installers install it on every system, as a user
    would (`installers.yml`, called by the release workflow).
 

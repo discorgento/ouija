@@ -18,6 +18,15 @@
 #      A release is never public without its files; with immutable releases
 #      on, once public its files and tag can no longer change.
 #
+# The jobs are named by stage, so the run's graph reads left to right: 1 the
+# tag and the draft, 2 the gate (check, then tests on each system), 3 publish,
+# 4 verify the installers. The first job's summary says the same, with the tag.
+#
+# A release left as a draft, because a job failed for a cause fixed since in
+# this workflow (re-running its failed jobs would run the workflow as it was at
+# the tag), is resumed by hand: Actions → release → Run workflow, with the tag.
+# It runs stages 2 to 4 as this workflow is now, on the tag's code.
+#
 # Artifacts run in the SAME workflow on purpose: releases created with the
 # default GITHUB_TOKEN do not trigger other workflows (`on: release` would
 # never fire). For the same reason GitHub holds the CI runs of the release PR
@@ -31,6 +40,12 @@ name: release
 on:
   push:
     branches: [main]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "A release left as a draft, such as v0.16.0: its gate runs again, and it is published if the gate passes"
+        required: true
+        type: string
 
 # Never cancel a release half-way (tag created, binaries missing).
 concurrency:
@@ -42,7 +57,7 @@ permissions: {}
 
 jobs:
   release-please:
-    name: release PR → tag + GitHub Release
+    name: 1 · release PR → tag + draft release
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -50,16 +65,77 @@ jobs:
       pull-requests: write # open and update the release PR
       issues: write # release-please labels its PR
       actions: write # approve CI on the release PR (below)
+    # On a push, what release-please did; by hand, the draft to resume.
     outputs:
-      created: ${{ steps.release.outputs.release_created }}
-      tag: ${{ steps.release.outputs.tag_name }}
-      version: ${{ steps.release.outputs.version }}
+      created: ${{ steps.release.outputs.release_created || steps.draft.outputs.created }}
+      tag: ${{ steps.release.outputs.tag_name || steps.draft.outputs.tag }}
+      version: ${{ steps.release.outputs.version || steps.draft.outputs.version }}
     steps:
       - uses: googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7 # v5.0.0
+        if: github.event_name == 'push'
         id: release
         with:
           config-file: release-please-config.json
           manifest-file: .release-please-manifest.json
+
+      # Run by hand: the tag must be a release still left as a draft. A
+      # published one is out already, and immutable: it is fixed with a new
+      # release.
+      - name: Find the draft to resume
+        if: github.event_name == 'workflow_dispatch'
+        id: draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          if ! [[ $TAG =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::'$TAG' is not a release tag such as v0.16.0"
+            exit 1
+          fi
+          draft="$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft 2>/dev/null)" || {
+            echo "::error::there is no release $TAG"
+            exit 1
+          }
+          if [ "$draft" != true ]; then
+            echo "::error::$TAG is published already: a published release cannot change, fix it with a new one"
+            exit 1
+          fi
+          {
+            echo "created=true"
+            echo "tag=$TAG"
+            echo "version=${TAG#v}"
+          } >> "$GITHUB_OUTPUT"
+
+      # What this run does, on top of its page: the graph's stages, with the
+      # tag. Each later job adds its own summary under it.
+      - name: Say what this run does
+        env:
+          CREATED: ${{ steps.release.outputs.release_created || steps.draft.outputs.created }}
+          TAG: ${{ steps.release.outputs.tag_name || steps.draft.outputs.tag }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          if [ "$CREATED" != true ]; then
+            echo "No release in this push: release-please only opened or updated the release PR. Merging it cuts the release." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          how="Merging the release PR created the tag and the release, as a draft."
+          if [ "$EVENT" = workflow_dispatch ]; then
+            how="Run by hand to resume the draft, after a failure: stages 2 to 4 run again on the tag."
+          fi
+          cat >> "$GITHUB_STEP_SUMMARY" <<EOF
+          ### $TAG is a draft: nobody sees it until stage 3 publishes it
+
+          $how
+
+          | Stage | Jobs | What happens |
+          |---|---|---|
+          | 1 | release PR → tag + draft release | The tag $TAG and its release, as a draft that no installer or updater sees. |
+          | 2 | check, test (linux, macos, windows) | The gate again, on the tag's code: gofmt and vet, then the tests on each system, Linux on its own kernel in a VM, as in CI. |
+          | 3 | publish | Only once all of stage 2 passed: the 5 archives, their checksums and provenance, attached to the draft, which becomes the latest release. Installed ouijas update to it within hours. |
+          | 4 | verify: installers | The installers install the published release on each system, as a user would. |
+
+          If a job fails, the release stays a draft and the job "left as a draft" says so. A flaky test: re-run the failed jobs. A cause fixed in this workflow since: Actions → release → Run workflow, with $TAG.
+          EOF
 
       # The release PR needs CI's checks to merge, but GitHub holds the runs
       # of a PR the GITHUB_TOKEN pushed as "action required" until someone
@@ -69,7 +145,7 @@ jobs:
       # hence the wait. A failure here only means approving them by hand
       # (the run's "Approve and run" button); it never fails the release.
       - name: Approve CI on the release PR
-        if: steps.release.outputs.release_created != 'true'
+        if: github.event_name == 'push' && steps.release.outputs.release_created != 'true'
         continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
@@ -96,7 +172,7 @@ jobs:
   # The tests run code from the whole tree: they get a read-only token, not
   # the signing identity and release write access the next job holds.
   gate:
-    name: gate (gofmt + vet + tests) on the tag
+    name: "2 · check: gofmt + vet"
     needs: release-please
     if: needs.release-please.outputs.created == 'true'
     runs-on: ubuntu-latest
@@ -115,8 +191,46 @@ jobs:
           # Nothing from a shared cache in the release path.
           cache: false
 
-      - name: Gate (gofmt + vet + tests) on the tagged commit
-        run: make check
+      - name: gofmt + vet on the tagged commit
+        run: make fmt-check vet
+
+  # The Linux tests as CI runs them, with the same action: on a kernel of our
+  # own in a VM, since the runner's is too old for the bash sandbox. Built
+  # here with no cache, about ten minutes more.
+  gate-linux:
+    name: "2 · test: linux 7.3, race (VM)"
+    needs: release-please
+    if: needs.release-please.outputs.created == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.release-please.outputs.tag }}
+          persist-credentials: false
+
+      # The action as this workflow knows it, not as the tag had it: a draft
+      # resumed by hand may predate it. The tests are still the tag's.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          path: .release-ci
+          sparse-checkout: .github/actions
+          persist-credentials: false
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          # Nothing from a shared cache in the release path.
+          cache: false
+
+      # From the checkout above, the workflow's commit. actionlint (1.7.12) does
+      # not know the $/ self-repository syntax zizmor prefers yet.
+      - uses: ./.release-ci/.github/actions/linux-vm-tests # zizmor: ignore[self-repository]
+        with:
+          cache: "false"
 
   # The release ships macOS and Windows binaries, which installed ouijas fetch
   # on their own: the tests pass there too before any is attached. CI runs them
@@ -124,7 +238,7 @@ jobs:
   # release that fails here stays a draft, which installers and updaters never
   # see; for a flaky test, re-run the failed jobs.
   gate-macos:
-    name: gate (tests on macos-latest) on the tag
+    name: "2 · test: macos"
     needs: release-please
     if: needs.release-please.outputs.created == 'true'
     runs-on: macos-latest
@@ -150,7 +264,7 @@ jobs:
   # and run on Windows by gate-windows. With no cache, compiling them on the
   # Windows runner took about ten minutes.
   build-tests-windows:
-    name: build test binaries (windows) on the tag
+    name: "2 · build: windows test binaries"
     needs: release-please
     if: needs.release-please.outputs.created == 'true'
     runs-on: ubuntu-latest
@@ -180,7 +294,7 @@ jobs:
           retention-days: 1
 
   gate-windows:
-    name: gate (tests on windows-latest) on the tag
+    name: "2 · test: windows"
     needs: [release-please, build-tests-windows]
     if: needs.release-please.outputs.created == 'true'
     runs-on: windows-latest
@@ -213,8 +327,8 @@ jobs:
         run: ./scripts/ci/run-windows-tests.ps1 -Bin "$env:RUNNER_TEMP\tests"
 
   artifacts:
-    name: cross-compile + attest + attach + publish
-    needs: [release-please, gate, gate-macos, gate-windows]
+    name: "3 · publish: archives + provenance → latest release"
+    needs: [release-please, gate, gate-linux, gate-macos, gate-windows]
     if: needs.release-please.outputs.created == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -304,7 +418,7 @@ jobs:
   # published release does not install; it is already out, so fix it with a
   # new release.
   installers:
-    name: installers on the published release
+    name: "4 · verify: installers"
     needs: [release-please, artifacts]
     if: needs.release-please.outputs.created == 'true'
     permissions:
@@ -317,8 +431,8 @@ jobs:
   # in the run's summary that the release is still a draft, nobody can install
   # it, and what to do.
   left-as-draft:
-    name: release left as a draft
-    needs: [release-please, gate, gate-macos, build-tests-windows, gate-windows, artifacts]
+    name: ✗ left as a draft (see the summary)
+    needs: [release-please, gate, gate-linux, gate-macos, build-tests-windows, gate-windows, artifacts]
     if: failure() && needs.release-please.outputs.created == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -328,7 +442,7 @@ jobs:
         env:
           TAG: ${{ needs.release-please.outputs.tag }}
         run: |
-          msg="$TAG was not published: a job above failed, so the release is still a draft and no installer or updater sees it. Fix the cause, or for a flaky test re-run the failed jobs; publishing happens at the end of a successful run."
+          msg="$TAG was not published: a job above failed, so the release is still a draft and no installer or updater sees it. For a flaky test, re-run the failed jobs. For a cause fixed in this workflow since, run it by hand (Actions → release → Run workflow) with $TAG: re-running would run the workflow as it was. Publishing happens at the end of a successful run."
           echo "::error title=Release left as a draft::$msg"
           {
             echo "> [!WARNING]"
