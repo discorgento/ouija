@@ -63,7 +63,9 @@ eight minutes, and CI caches it until the version, the config or virtme-ng
 changes (the release builds it every time, with no cache).
 `scripts/ci/linux-vm-tests.sh` boots it and runs the tests there as the
 runner's user, and checks that the guest ran the expected kernel and got to
-the end. To try a newer kernel, change the `kernel` and `kernel-sha256`
+the end. The VM has no network: the modules are downloaded before it boots,
+and checked against `go.sum` then, and the action turns off the checksum
+database (`GOSUMDB=off`) for the guest, which could not reach it. To try a newer kernel, change the `kernel` and `kernel-sha256`
 defaults in the action (the sum is in kernel.org's `sha256sums.asc`), and the
 version in the name of `ci.yml`'s job, `test (linux 7.3, race)`: it is a check
 `main` requires, so the ruleset must name the new one too.

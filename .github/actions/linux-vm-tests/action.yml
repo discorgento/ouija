@@ -97,6 +97,16 @@ runs:
       shell: bash
       run: go mod download
 
+    # The VM has no network, so sum.golang.org is out of its reach: a test that
+    # writes a new go.sum (TestScaffoldsCompile) would ask it and fail. CI only
+    # passed with a module cache that had kept an earlier answer; the release,
+    # with no cache, failed. The modules the VM uses were checked against
+    # go.sum when go mod download fetched them, above. The guest reads this
+    # file: it runs as this user, with this HOME, and no XDG_CONFIG_HOME.
+    - name: no checksum database in the VM, which has no network
+      shell: bash
+      run: GOENV="$HOME/.config/go/env" go env -w GOSUMDB=off
+
     # testreport fails the run on a failed or skipped test, and lists each
     # package and every skipped test, with its reason, on the run's summary.
     - name: go test -race, on Linux ${{ inputs.kernel }}
