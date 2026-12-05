@@ -63,13 +63,9 @@ jobs:
   # The release ships darwin and windows binaries, and the sandbox, symlink,
   # permission and bash code is OS-sensitive, so the tests run there too — as
   # a gate: a failure there turns the run red like one on Linux.
-  test-os:
-    name: test (${{ matrix.os }})
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [macos-latest, windows-latest]
-    runs-on: ${{ matrix.os }}
+  test-macos:
+    name: test (macos-latest)
+    runs-on: macos-latest
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -83,6 +79,135 @@ jobs:
 
       - name: test
         run: go test ./...
+
+  # The Windows tests are compiled here, on Linux, and run on Windows by
+  # test-windows. Compiling and linking them on the Windows runner took most of
+  # that job (about 9 of 13 minutes); running them, about one.
+  build-tests:
+    name: build test binaries (windows)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        id: go
+        with:
+          go-version-file: go.mod
+          cache: false
+
+      # setup-go keys its cache on go.sum alone, so it is saved once and never
+      # renewed. This key follows the code: each change saves a warmer cache,
+      # and a run with no exact match starts from the closest one.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cache/go-build
+            ~/go/pkg/mod
+          key: build-tests-windows-go${{ steps.go.outputs.go-version }}-${{ hashFiles('go.sum', '**/*.go') }}
+          restore-keys: |
+            build-tests-windows-go${{ steps.go.outputs.go-version }}-
+
+      # One test binary per package with tests, and tests.tsv, which says the
+      # folder each one runs in. -s -w drops the symbol table and DWARF, about
+      # half the download; stack traces keep their file and line.
+      - name: build
+        env:
+          GOOS: windows
+          GOARCH: amd64
+        run: |
+          out="$RUNNER_TEMP/tests"
+          pkgs="$RUNNER_TEMP/pkgs.tsv"
+          mkdir -p "$out"
+          go list -f '{{if or .TestGoFiles .XTestGoFiles}}{{.ImportPath}}{{"\t"}}{{.Dir}}{{end}}' ./... | grep . > "$pkgs"
+          # go test -c -o dir/ names each binary after the last element of
+          # its import path: two packages ending alike would share one file.
+          dup=$(cut -f1 "$pkgs" | sed 's|.*/||' | sort | uniq -d)
+          if [ -n "$dup" ]; then echo "::error::test binary name taken twice: $dup"; exit 1; fi
+          # shellcheck disable=SC2046 # one argument per package
+          go test -c -ldflags='-s -w' -o "$out/" $(cut -f1 "$pkgs")
+          while IFS=$'\t' read -r pkg dir; do
+            exe="${pkg##*/}.test.exe"
+            test -f "$out/$exe" || { echo "::error::$exe was not built for $pkg"; exit 1; }
+            printf '%s\t.%s\n' "$exe" "${dir#"$PWD"}"
+          done < "$pkgs" > "$out/tests.tsv"
+          echo "$(wc -l < "$out/tests.tsv") test binaries, $(du -sh "$out" | cut -f1)"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: windows-tests
+          path: ${{ runner.temp }}/tests
+          if-no-files-found: error
+          retention-days: 1
+
+  # Runs on every PR, as a required check. When build-tests fails this job
+  # still runs, and fails: a skipped required check would count as passed.
+  test-windows:
+    name: test (windows-latest)
+    needs: build-tests
+    if: ${{ !cancelled() }}
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - name: test binaries built
+        if: needs.build-tests.result != 'success'
+        run: |
+          echo "::error::build test binaries (windows) did not succeed: ${{ needs.build-tests.result }}"
+          exit 1
+
+      # The tests read their testdata from the checkout, and some run go itself
+      # (the totem scaffolds are vetted with go vet).
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      # The scaffold test resolves modules offline (GOPROXY=off). go test used
+      # to fill the module cache while building; nothing builds here now.
+      - name: modules
+        run: go mod download
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: windows-tests
+          path: ${{ runner.temp }}/tests
+
+      # Each binary runs in its package's folder, as go test runs it, with the
+      # flags go test passes, as many at once as go test would run.
+      - name: test
+        shell: pwsh
+        run: |
+          $bin = "$env:RUNNER_TEMP\tests"
+          $root = $PWD.Path
+          # go test puts GOROOT/bin first on PATH for the tests it runs.
+          $env:PATH = "$(go env GOROOT)\bin;$env:PATH"
+          $tests = Import-Csv "$bin\tests.tsv" -Delimiter "`t" -Header Exe, Dir
+          $results = $tests | ForEach-Object -ThrottleLimit ([Environment]::ProcessorCount) -Parallel {
+            $test = $_
+            Set-Location (Join-Path $using:root $test.Dir)
+            $clock = [Diagnostics.Stopwatch]::StartNew()
+            $out = & (Join-Path $using:bin $test.Exe) -test.paniconexit0 -test.timeout=10m 2>&1 |
+              ForEach-Object { "$_" } | Out-String
+            [pscustomobject]@{ Dir = $test.Dir; Code = $LASTEXITCODE; Out = $out; Secs = $clock.Elapsed.TotalSeconds }
+          }
+          $failed = @()
+          foreach ($r in $results | Sort-Object Dir) {
+            $line = "{0} {1} ({2:N1}s)" -f $(if ($r.Code -eq 0) { "ok  " } else { "FAIL" }), $r.Dir, $r.Secs
+            if ($r.Code -eq 0) {
+              "::group::$line"; $r.Out; "::endgroup::"
+            } else {
+              $failed += $r.Dir
+              "::error::$line, exit code $($r.Code)"; $r.Out
+            }
+          }
+          if ($results.Count -ne $tests.Count) { throw "ran $($results.Count) of $($tests.Count) test binaries" }
+          if ($failed) { throw "failed: $($failed -join ', ')" }
 
   # The Windows installer end to end, against the latest release: download,
   # checksum, install, `ouija version` — in PowerShell 7 and in the 5.1 that
