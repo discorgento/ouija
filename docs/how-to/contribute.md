@@ -65,7 +65,7 @@ it is not moved out of that system's build to make it pass.
 |---|---|---|
 | `ci.yml` | every push and pull request | the checks above |
 | `site.yml` | pull requests that touch `site/` or `assets/` | the landing page's lint, types and build |
-| `installers.yml` | changes to `scripts/install.*`, weekly | `install.sh` and `install.ps1` end to end, against the latest release |
+| `installers.yml` | changes to `scripts/install.*`, weekly | each system's installer end to end, against the latest release: `sh scripts/ci/test-install.sh` (Linux, macOS) and `pwsh -File scripts/ci/test-install.ps1` (Windows), which also run by hand |
 | `docs-links.yml` | pull requests that touch Markdown, weekly | the external links in the docs |
 | `vuln-weekly.yml` | weekly | govulncheck between pushes |
 | `pages.yml` | pushes to `main` that touch `site/` or `assets/` | builds and publishes the landing page |

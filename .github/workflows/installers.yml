@@ -14,12 +14,14 @@ on:
     paths:
       - "scripts/install.sh"
       - "scripts/install.ps1"
+      - "scripts/ci/test-install.*"
       - ".github/workflows/installers.yml"
   push:
     branches: [main]
     paths:
       - "scripts/install.sh"
       - "scripts/install.ps1"
+      - "scripts/ci/test-install.*"
       - ".github/workflows/installers.yml"
   schedule:
     - cron: "0 9 * * 1" # Mondays 09:00 UTC
@@ -33,68 +35,36 @@ permissions:
   contents: read
 
 jobs:
-  # One job per system, each with its own script: install.sh on Linux and
-  # macOS (Apple silicon), in the POSIX sh it is written for; install.ps1 on
-  # Windows, in PowerShell 7 and in the 5.1 that Windows ships. Then the pin
-  # the updater reads (internal/update): a version asked for by number is
-  # pinned, and installing the latest lets go of it. Any release that exists
-  # does for the number.
+  # One job per system, each testing its own installer end to end, against
+  # the latest release: install.sh on Linux and macOS (Apple silicon),
+  # install.ps1 on Windows. The tests are scripts in scripts/ci, which run by
+  # hand the same way.
   install:
     name: install (${{ matrix.os }})
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
+        include:
+          - os: ubuntu-latest
+            installer: install.sh
+          - os: macos-latest
+            installer: install.sh
+          - os: windows-latest
+            installer: install.ps1
     runs-on: ${{ matrix.os }}
     timeout-minutes: 10
-    env:
-      GITHUB_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
-      - name: install.sh
-        if: runner.os != 'Windows'
+      - name: ${{ matrix.installer }} end to end
+        shell: bash
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          INSTALLER: ${{ matrix.installer }}
         run: |
-          sh scripts/install.sh --require-provenance --dir "$RUNNER_TEMP/ouija"
-          "$RUNNER_TEMP/ouija/ouija" version
-          test -x "$RUNNER_TEMP/ouija/ouija-mcp"
-
-      - name: install.sh pins a chosen version
-        if: runner.os != 'Windows'
-        run: |
-          dir="$RUNNER_TEMP/pin"
-          sh scripts/install.sh --version 0.9.1 --require-provenance --dir "$dir"
-          test "$(cat "$dir/.ouija-pin")" = v0.9.1
-          sh scripts/install.sh --require-provenance --dir "$dir"
-          test ! -e "$dir/.ouija-pin"
-
-      - name: install.ps1 in PowerShell 7
-        if: runner.os == 'Windows'
-        shell: pwsh
-        run: |
-          ./scripts/install.ps1 -InstallDir "$env:RUNNER_TEMP\ouija7" -NoPath -RequireProvenance
-          & "$env:RUNNER_TEMP\ouija7\ouija.exe" version
-
-      - name: install.ps1 in Windows PowerShell 5.1
-        if: runner.os == 'Windows'
-        shell: powershell
-        run: |
-          ./scripts/install.ps1 -InstallDir "$env:RUNNER_TEMP\ouija5" -NoPath -RequireProvenance
-          & "$env:RUNNER_TEMP\ouija5\ouija.exe" version
-
-      - name: install.ps1 pins a chosen version
-        if: runner.os == 'Windows'
-        shell: pwsh
-        run: |
-          foreach ($ps in "pwsh", "powershell") {
-            $dir = "$env:RUNNER_TEMP\pin-$ps"
-            & $ps -NoProfile -ExecutionPolicy Bypass -File ./scripts/install.ps1 -Version 0.9.1 -InstallDir $dir -NoPath -RequireProvenance
-            if ($LASTEXITCODE -ne 0) { throw "$ps could not install 0.9.1" }
-            $pin = (Get-Content "$dir\.ouija-pin" -Raw).Trim()
-            if ($pin -ne "v0.9.1") { throw "$ps pinned '$pin', want v0.9.1" }
-            & $ps -NoProfile -ExecutionPolicy Bypass -File ./scripts/install.ps1 -InstallDir $dir -NoPath -RequireProvenance
-            if ($LASTEXITCODE -ne 0) { throw "$ps could not install the latest" }
-            if (Test-Path "$dir\.ouija-pin") { throw "$ps left the pin after installing the latest" }
-          }
+          case "$INSTALLER" in
+            install.sh) sh scripts/ci/test-install.sh ;;
+            install.ps1) pwsh -NoProfile -File scripts/ci/test-install.ps1 ;;
+          esac
