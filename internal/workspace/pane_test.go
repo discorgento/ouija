@@ -372,13 +372,14 @@ func wheel(p *Pane, button tea.MouseButton) {
 }
 
 func TestPaneScrollsThroughTheHistory(t *testing.T) {
-	p := startPane(t, "sh", "-c", `i=1; while [ $i -le 100 ]; do echo "line $i."; i=$((i+1)); done; sleep 30`)
+	// The last line has no newline after it: ConPTY puts off the scroll a
+	// newline at the bottom asks for, and doing it later can repaint the
+	// screen and leave its top line in the history twice.
+	p := startPane(t, "sh", "-c", `i=1; while [ $i -lt 100 ]; do echo "line $i."; i=$((i+1)); done; printf 'line 100.'; sleep 30`)
 	waitScreen(t, p, contains("line 100."))
 	if strings.Contains(screen(p), "line 1.") {
 		t.Fatal("the first line is still on the screen")
 	}
-	// Where the last line sits depends on the terminal: a Unix one moves the
-	// cursor below it at once, ConPTY only when something is written there.
 	var top int
 	if _, err := fmt.Sscanf(screen(p), "line %d.", &top); err != nil {
 		t.Fatalf("no line at the top: %v\n%s", err, screen(p))
