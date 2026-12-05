@@ -102,6 +102,7 @@ type tab struct {
 	focus int
 	title string // the name the user gave it; empty is automatic
 	zoom  bool   // the focused terminal takes the whole tab
+	split Split  // where its dividers stand
 	// pinned tabs come first and stay among themselves; closing one asks to unpin it.
 	pinned bool
 	seen   time.Time // when it was last in sight; zero until the clock starts
@@ -294,9 +295,11 @@ type workspace struct {
 	branches  map[string]branch // by folder
 
 	width, height int
-	cursor        int   // 0 is the button, then the projects
-	top           int   // the first project in sight, while the cursor allows
-	held          *drag // what the left button is dragging, if anything
+	cursor        int     // 0 is the button, then the projects
+	top           int     // the first project in sight, while the cursor allows
+	held          *drag   // what the left button is dragging, if anything
+	sizing        *sizing // the divider the left button is dragging, if any
+	grabbed       grab    // the last divider taken, to tell a double click
 	selecting     *selection
 	passing       *passing // a drag that a program has, until the button is let go
 	note          string   // what was just done, on the status line until the next key or click
@@ -455,9 +458,10 @@ func (w *workspace) focused() *terminal {
 	return nil
 }
 
-// startShell opens a terminal in dir; resize gives it its size.
-func (w *workspace) startShell(dir string, splits int) *terminal {
-	width, height := inside(w.paneBoxes(splits)[splits-1]).size()
+// startShell opens a terminal in dir, sized as the last of a tab of that many
+// terminals split as s says.
+func (w *workspace) startShell(dir string, splits int, s Split) *terminal {
+	width, height := inside(w.splitBoxes(splits, s)[splits-1]).size()
 	return &terminal{dir: dir, pane: w.start(w.shell, dir, width, height, w.changed)}
 }
 
@@ -501,7 +505,7 @@ func (w *workspace) newProject() {
 
 // newTab opens a tab with a terminal in dir and goes into it.
 func (w *workspace) newTab(p *project, dir string) {
-	p.tabs = append(p.tabs, &tab{terms: []*terminal{w.startShell(dir, 1)}})
+	p.tabs = append(p.tabs, &tab{terms: []*terminal{w.startShell(dir, 1, Split{})}})
 	p.active, w.typing = len(p.tabs)-1, true
 }
 
@@ -513,7 +517,7 @@ func (w *workspace) split(p *project) {
 		return
 	}
 	t.zoom = false // the new one is to be seen beside the others
-	t.terms = append(t.terms, w.startShell(t.current().dir, len(t.terms)+1))
+	t.terms = append(t.terms, w.startShell(t.current().dir, len(t.terms)+1, t.split))
 	t.focus, w.typing = len(t.terms)-1, true
 	w.resizeTab(t)
 }
@@ -1030,7 +1034,7 @@ func (w *workspace) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		cmd := w.mouse(msg)
 		return w, tea.Batch(cmd, w.pointer(msg.Mouse()))
 	case tea.KeyPressMsg:
-		w.held, w.selecting, w.passing, w.note = nil, nil, nil, ""
+		w.held, w.sizing, w.selecting, w.passing, w.note = nil, nil, nil, nil, ""
 		if w.inboxOpen && ouijaKey(msg) {
 			w.inboxOpen = false // the key is for ouija, and goes on to do its part
 		}
@@ -1229,6 +1233,16 @@ func (w *workspace) menuKey(key string) tea.Cmd {
 		w.split(p)
 	case "z":
 		w.zoom(p)
+	case "<":
+		w.nudge(t, -1, 0)
+	case ">":
+		w.nudge(t, 1, 0)
+	case "-":
+		w.nudge(t, 0, -1)
+	case "+":
+		w.nudge(t, 0, 1)
+	case "=":
+		w.evenOut(t)
 	case "shift+up", "K":
 		w.moveProject(p, w.cursor-2)
 	case "shift+down", "J":
@@ -1264,6 +1278,9 @@ func (w *workspace) mouse(msg tea.MouseMsg) tea.Cmd {
 	w.mouseAt = Rect{m.X, m.Y, 1, 1}
 	if cmd, taken := w.dragMouse(msg); taken {
 		return cmd
+	}
+	if w.sizeMouse(msg) {
+		return nil
 	}
 	if cmd, taken := w.selectMouse(msg); taken {
 		return cmd
@@ -1338,6 +1355,7 @@ func (w *workspace) mouse(msg tea.MouseMsg) tea.Cmd {
 		if left || right {
 			return w.barClick(p, m.X, m.Button)
 		}
+	case left && w.grabDivider(p.current(), m.X, m.Y):
 	default:
 		w.paneMouse(p, msg)
 	}

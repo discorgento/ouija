@@ -200,10 +200,15 @@ func (w *workspace) layout() areas {
 	}
 }
 
-// paneBoxes are the places, border included, of the n terminals of a tab.
-func (w *workspace) paneBoxes(n int) []Rect {
+// paneBoxes are the places, border included, of the n terminals of a tab split
+// in halves.
+func (w *workspace) paneBoxes(n int) []Rect { return w.splitBoxes(n, Split{}) }
+
+// splitBoxes are the places, border included, of the n terminals of a tab with
+// its dividers where s puts them.
+func (w *workspace) splitBoxes(n int, s Split) []Rect {
 	panes := w.layout().panes
-	boxes := Layout(panes.W, panes.H, n)
+	boxes := SplitLayout(panes.W, panes.H, n, s)
 	for i := range boxes {
 		if boxes[i].X+boxes[i].W < panes.W {
 			boxes[i].W = max(boxes[i].W-1, 0) // a gap between columns
@@ -218,7 +223,7 @@ func (w *workspace) paneBoxes(n int) []Rect {
 // them all, and the others have none.
 func (w *workspace) boxes(t *tab) []Rect {
 	if !t.zoomed() {
-		return w.paneBoxes(len(t.terms))
+		return w.splitBoxes(len(t.terms), t.split)
 	}
 	boxes := make([]Rect, len(t.terms))
 	boxes[t.focus] = w.paneBoxes(1)[0]
@@ -880,9 +885,19 @@ func (w *workspace) paneBox(t *tab, i int, box Rect) []string {
 		edge = paint(theme.Muted)
 	}
 	inner := box.W - 2
-	side := edge.Render("│")
-	across := func(left, right string) string {
-		return edge.Render(left + strings.Repeat("─", inner) + right)
+	left, right, top, bottom := edge, edge, edge, edge
+	lit := paint(theme.Violet)
+	l, r, tp, bt := w.lit(t, box)
+	for _, side := range []struct {
+		on    bool
+		style *lipgloss.Style
+	}{{l, &left}, {r, &right}, {tp, &top}, {bt, &bottom}} {
+		if side.on {
+			*side.style = lit
+		}
+	}
+	across := func(s lipgloss.Style, l, r string) string {
+		return s.Render(l + strings.Repeat("─", inner) + r)
 	}
 
 	glyph, style := w.marker(term.command, term.shown())
@@ -908,9 +923,9 @@ func (w *workspace) paneBox(t *tab, i int, box Rect) []string {
 	}
 	head = line(head, inner-closeWidth-ansi.StringWidth(above), nil) + above
 	lines := []string{
-		across("╭", "╮"),
-		side + line(head, inner-closeWidth, nil) + w.cross(headerButton(box), nil) + side,
-		across("├", "┤"),
+		across(top, "╭", "╮"),
+		left.Render("│") + line(head, inner-closeWidth, nil) + w.cross(headerButton(box), nil) + right.Render("│"),
+		left.Render("├") + edge.Render(strings.Repeat("─", inner)) + right.Render("┤"),
 	}
 	screen := inside(box)
 	var output []string
@@ -922,9 +937,9 @@ func (w *workspace) paneBox(t *tab, i int, box Rect) []string {
 		}
 	}
 	for y := range screen.H {
-		lines = append(lines, side+" "+output[y]+" "+side)
+		lines = append(lines, left.Render("│")+" "+output[y]+" "+right.Render("│"))
 	}
-	lines = append(lines, across("╰", "╯"))
+	lines = append(lines, across(bottom, "╰", "╯"))
 	// A box too short for the header and the border still takes its height.
 	if len(lines) > box.H {
 		lines = append(lines[:box.H-1], lines[len(lines)-1])
@@ -1338,6 +1353,7 @@ var shortcuts = [][2]string{
 	{"f", "find text in the output (ctrl+f, or alt+shift+s anywhere)"},
 	{"s", "split the tab"},
 	{"z", "zoom a terminal (also alt+shift+z)"},
+	{"< > - +", "resize the split (or drag a divider); = or double-click evens it"},
 	{"shift ↑↓", "move the project (K J, or drag)"},
 	{"shift ←→", "move the tab (H L, or drag)"},
 	{"p P", "pin the tab, or the project"},

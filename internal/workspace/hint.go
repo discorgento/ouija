@@ -26,7 +26,7 @@ import (
 // nothing to say.
 func (w *workspace) hint() (text string, at Rect) {
 	p := w.selected()
-	busy := w.held != nil || w.selecting != nil || w.passing != nil || w.dialog != nil || w.help || w.inboxOpen ||
+	busy := w.held != nil || w.sizing != nil || w.selecting != nil || w.passing != nil || w.dialog != nil || w.help || w.inboxOpen ||
 		w.limboOpen || w.tabMenu != nil
 	if w.mouseAt.W == 0 || p == nil || busy {
 		return "", Rect{}

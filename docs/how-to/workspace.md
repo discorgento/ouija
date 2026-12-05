@@ -43,6 +43,16 @@ checked out there. Nothing is guessed or scanned: a project is what you open.
 To give one terminal of a split tab the whole space, press `z` in the menu or
 `Alt+Shift+Z` anywhere, and again to see them all. Splitting ends the zoom.
 
+To give one terminal more room than the others, drag the divider between them:
+the gap between two columns, or the borders between two rows. With four
+terminals, each row has its own divider between its columns, so the top two and
+the bottom two are sized apart. Where two dividers meet, you move both at once.
+The borders of a divider light up under the mouse. From the menu, `<` and `>`
+move the divider between the columns of the row you are in, `-` and `+` the one
+between the rows, and `=` splits the tab evenly again, as does a double click on
+a divider. A terminal keeps at least a few columns and rows. Each tab keeps its
+own sizes, also after a restart, and they follow the window when it is resized.
+
 A tab holds up to four terminals. A new one starts in the folder of the terminal
 it was opened from. Unless you give it a name, the tab is named after what its
 focused terminal runs.
