@@ -96,9 +96,10 @@ same release. Every archive also carries a **build provenance attestation**,
 signed (through Sigstore) by this repository's release workflow on GitHub
 Actions: it proves the archive was built from this repository's source by
 `.github/workflows/release.yml` running on `main` (releases are cut only by
-pushes to `main`), so an archive swapped on the release page, one built by any
-other workflow, or one built by a copy of the release workflow on another
-branch fails it. When the
+pushes to `main`, or, when one was left as a draft, by running that workflow by
+hand on `main`), so an archive swapped on the release page, one built by any
+other workflow, or one built by the release workflow run from another branch
+fails it. When the
 [GitHub CLI](https://cli.github.com) is installed and logged in, both
 installers verify it and refuse to install on a failure. Without `gh` they
 install on the checksum alone, print a warning that the provenance was
