@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <strong>An agent workspace for the terminal: run Claude Code, Codex or any agent side by side, and see which one needs you.</strong>
+  <strong>The agent summoning board for your terminal: run Claude Code, Codex or any agent side by side, and see which one needs you.</strong>
 </p>
 
 <p align="center">
