@@ -41,16 +41,21 @@ $results = @($tests | ForEach-Object -ThrottleLimit ([Environment]::ProcessorCou
     $secs = $clock.Elapsed.TotalSeconds
 
     # Top-level tests only: subtests are indented, and named Parent/child.
-    $ran = @{}
+    # With -test.v a test's log lines, its t.Skip reason among them, come
+    # before its --- SKIP line, under the last === RUN/CONT/NAME header: the
+    # reason is the last log line of that test.
+    $ran = @{}; $lastLog = @{}; $current = $null
     $passed = 0; $failedTests = 0; $skips = @()
-    for ($i = 0; $i -lt $lines.Count; $i++) {
-      $l = $lines[$i]
-      if ($l -match '^=== RUN\s+([^/\s]+)$') { $ran[$Matches[1]] = $true }
+    foreach ($l in $lines) {
+      if ($l -match '^=== (RUN|CONT|NAME|PAUSE)\s+(\S+)$') {
+        $current = $Matches[2]
+        if ($Matches[1] -eq 'RUN' -and $current -notmatch '/') { $ran[$current] = $true }
+      }
+      elseif ($current -and $l -match '^\s+\S+\.go:\d+: (.*)$') { $lastLog[$current] = $Matches[1] }
       elseif ($l -match '^--- PASS: ') { $passed++ }
       elseif ($l -match '^--- FAIL: ') { $failedTests++ }
       elseif ($l -match '^--- SKIP: (\S+)') {
-        $reason = if ($i + 1 -lt $lines.Count) { $lines[$i + 1].Trim() } else { '' }
-        $skips += [pscustomobject]@{ Name = $Matches[1]; Reason = $reason }
+        $skips += [pscustomobject]@{ Name = $Matches[1]; Reason = [string]$lastLog[$Matches[1]] }
       }
     }
     $missing = @($listed | Where-Object { -not $ran.ContainsKey($_) })
