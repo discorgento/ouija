@@ -63,7 +63,9 @@ eight minutes, and CI caches it until the version, the config or virtme-ng
 changes (the release builds it every time, with no cache).
 `scripts/ci/linux-vm-tests.sh` boots it and runs the tests there as the
 runner's user, and checks that the guest ran the expected kernel and got to
-the end. To try a newer kernel, change the `kernel` and `kernel-sha256`
+the end. The VM has no network: the modules are downloaded before it boots,
+and checked against `go.sum` then, and the action turns off the checksum
+database (`GOSUMDB=off`) for the guest, which could not reach it. To try a newer kernel, change the `kernel` and `kernel-sha256`
 defaults in the action (the sum is in kernel.org's `sha256sums.asc`), and the
 version in the name of `ci.yml`'s job, `test (linux 7.3, race)`: it is a check
 `main` requires, so the ruleset must name the new one too.
@@ -341,9 +343,11 @@ A release happens in five steps:
    no cache, the release builds that kernel, about ten minutes.
    It then smoke-tests the archives (their checksums, and the binary's
    `version` against the tag), attests their provenance, attaches them to the
-   draft and publishes it as the latest release. The jobs are named by stage
-   (1 tag, 2 gate, 3 publish, 4 verify), and the first one's summary says what
-   each does. If any job fails, the release stays a draft and the run says so.
+   draft and publishes it as the latest release. The run's graph reads as
+   CI's: the quick checks, then the tests on the three systems, with CI's own
+   job names, then `publish` and `installers`; the first job's summary says
+   what each does. If any job fails, the release stays a draft and the run
+   says so.
    For a flaky test, re-run the failed jobs. For a cause fixed in the workflow
    since, re-running would run the workflow as it was at the tag: run it by
    hand instead, **Actions → release → Run workflow** with the tag, which runs
