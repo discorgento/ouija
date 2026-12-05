@@ -233,6 +233,27 @@ func TestMovingAwayFromAMarkerStopsTheScroll(t *testing.T) {
 	}
 }
 
+// The markers take room from the tabs: on a narrow bar, with the moon and the
+// split beside them, there are fewer markers, then none, before the active tab
+// leaves the bar.
+func TestActiveTabStaysOnANarrowBar(t *testing.T) {
+	names := []string{"alpha", "bravo", "charlie", "delta", "echo", "foxtrot", "golf", "hotel"}
+	for width := 50; width <= 220; width++ {
+		for n := 2; n <= len(names); n++ {
+			w, opened := testWorkspace()
+			w.Update(tea.WindowSizeMsg{Width: width, Height: 30})
+			p := withTabs(w, opened, names[:n]...)
+			for active := range n {
+				p.active, p.scrolled = active, nil
+				w.keepScroll()
+				if seen := inSight(w, p); !slices.Contains(seen, active) {
+					t.Fatalf("width %d, %d tabs: tab %d active, %v in sight:\n%s", width, n, active, seen, text(w))
+				}
+			}
+		}
+	}
+}
+
 func TestHintSaysWhatAMarkerDoes(t *testing.T) {
 	w, p := crowded(t)
 	seen := inSight(w, p)

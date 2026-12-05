@@ -995,13 +995,23 @@ func (w *workspace) tabLabels(p *project) []tabLabel {
 		return n - 1
 	}
 	cut(room)
-	// Each marker's room: as wide as the most it may count, and a space.
-	reserve := 0
+	// Each marker's room: as wide as the most it may count, and a space. A
+	// narrow bar has room for fewer markers, then none, before the tab it has
+	// to show, the active one or the one scrolled to, no longer fits with a
+	// letter of its name.
+	reserve, markers := 0, 0
 	if len(texts) > 0 && span(0, len(texts)-1) > room {
-		reserve = ansi.StringWidth(fmt.Sprintf(" ‹%d ", len(texts))) + 1
-		cut(room - 2*reserve)
+		reserve, markers = ansi.StringWidth(fmt.Sprintf(" ‹%d ", len(texts)))+1, 2
+		shown := p.active
+		if p.byHand() {
+			shown = min(p.top, len(texts)-1)
+		}
+		for markers > 0 && room-markers*reserve < ansi.StringWidth(heads[shown])+1+pairWidth {
+			markers--
+		}
+		cut(room - markers*reserve)
 	}
-	inner := room - 2*reserve // what the tabs have, with both markers
+	inner := room - markers*reserve // what the tabs have, with the markers
 	first := min(p.top, p.active)
 	if p.byHand() {
 		first = min(p.top, len(texts)-1)
@@ -1014,11 +1024,13 @@ func (w *workspace) tabLabels(p *project) []tabLabel {
 		first--
 	}
 	var labels []tabLabel
-	limit := x + room - reserve
-	if first > 0 {
+	start := x
+	if first > 0 && markers > 0 {
 		labels = append(labels, tabLabel{x: x, text: fmt.Sprintf(" ‹%d ", first), tab: moreLeft})
 		x += reserve
+		markers--
 	}
+	limit := start + room - min(markers, 1)*reserve // the room of the marker after the tabs
 	last := first - 1
 	for i := first; i < len(texts); i++ {
 		size := ansi.StringWidth(texts[i])
@@ -1029,7 +1041,7 @@ func (w *workspace) tabLabels(p *project) []tabLabel {
 		x += size + 1
 		last = i
 	}
-	if after := len(texts) - 1 - last; after > 0 {
+	if after := len(texts) - 1 - last; after > 0 && markers > 0 {
 		more := fmt.Sprintf(" %d› ", after)
 		labels = append(labels, tabLabel{x: x, text: more, tab: moreRight})
 		x += ansi.StringWidth(more) + 1
