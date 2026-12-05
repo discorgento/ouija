@@ -84,40 +84,12 @@ jobs:
       - name: build
         run: make build
 
-  test-race:
-    name: test (race)
+  # Separate job: a vulnerability should be visible on its own, not hidden
+  # inside the lint/test gate. vuln-weekly.yml runs it between pushes too.
+  vuln:
+    name: vuln
     runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
-        id: go
-        with:
-          go-version-file: go.mod
-          cache: false
-
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: |
-            ~/.cache/go-build
-            ~/go/pkg/mod
-          key: race-go${{ steps.go.outputs.go-version }}-${{ hashFiles('go.sum', '**/*.go') }}
-          restore-keys: |
-            race-go${{ steps.go.outputs.go-version }}-
-
-      - name: test (race)
-        run: make test-race
-
-  # The release ships darwin and windows binaries, and the sandbox, symlink,
-  # permission and bash code is OS-sensitive, so the tests run there too — as
-  # a gate: a failure there turns the run red like one on Linux.
-  test-macos:
-    name: test (macos-latest)
-    runs-on: macos-latest
-    timeout-minutes: 20
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -128,8 +100,8 @@ jobs:
           go-version-file: go.mod
           cache: true
 
-      - name: test
-        run: go test ./...
+      - name: govulncheck
+        run: make vuln
 
   # The Windows tests are compiled here, on Linux, and run on Windows by
   # test-windows. Compiling and linking them on the Windows runner took most of
@@ -168,12 +140,67 @@ jobs:
           if-no-files-found: error
           retention-days: 1
 
-  # Runs on every PR, as a required check. When build-tests fails this job
-  # still runs, and fails: a skipped required check would count as passed.
+  # The graph has three steps: the static checks (lint + vet + build, and vuln)
+  # with the Windows test build, then the tests on the three systems side by
+  # side, then check. The tests start only once the static checks passed: a
+  # slip there is found in seconds and does not spend the macOS and Windows
+  # runners.
+  test-race:
+    name: test (ubuntu-latest, race)
+    needs: [lint, vuln]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        id: go
+        with:
+          go-version-file: go.mod
+          cache: false
+
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cache/go-build
+            ~/go/pkg/mod
+          key: race-go${{ steps.go.outputs.go-version }}-${{ hashFiles('go.sum', '**/*.go') }}
+          restore-keys: |
+            race-go${{ steps.go.outputs.go-version }}-
+
+      - name: go test -race
+        run: make test-race
+
+  # The release ships darwin and windows binaries, and the sandbox, symlink,
+  # permission and bash code is OS-sensitive, so the tests run there too — as
+  # a gate: a failure there turns the run red like one on Linux.
+  test-macos:
+    name: test (macos-latest)
+    needs: [lint, vuln]
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: test
+        run: go test ./...
+
+  # Runs on every PR, as a required check, once the static checks passed.
+  # When build-tests fails this job still runs, and fails, so the failure shows
+  # on this check too.
   test-windows:
     name: test (windows-latest)
-    needs: build-tests
-    if: ${{ !cancelled() }}
+    needs: [lint, vuln, build-tests]
+    if: ${{ !cancelled() && needs.lint.result == 'success' && needs.vuln.result == 'success' }}
     runs-on: windows-latest
     timeout-minutes: 20
     steps:
@@ -210,55 +237,35 @@ jobs:
         shell: pwsh
         run: ./scripts/ci/run-windows-tests.ps1 -Bin "$env:RUNNER_TEMP\tests"
 
-  # Separate job: a vulnerability should be visible on its own, not hidden
-  # inside the lint/test gate. vuln-weekly.yml runs it between pushes too.
-  vuln:
-    name: vuln
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
-        with:
-          go-version-file: go.mod
-          cache: true
-
-      - name: govulncheck
-        run: make vuln
-
-  # The end of the graph: every job above leads here, and this passes only
-  # when all of them did, with a table of their results on the run's summary
-  # page. Its name is the one main's ruleset asks for. It runs even when a job
-  # fails, and fails: a skipped required check would count as passed.
+  # The end of the graph: the three tests lead here, and this passes only when
+  # all of them did, with a table of their results on the run's summary page.
+  # When a static check fails they are skipped, and so this fails too. Its
+  # name is the one main's ruleset asks for, and it always runs: a skipped
+  # required check would count as passed.
   check:
     name: check
-    needs: [lint, test-race, test-macos, test-windows, vuln]
+    needs: [test-race, test-macos, test-windows]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: every job passed
+      - name: the tests passed on every system
         env:
-          LINT: ${{ needs.lint.result }}
           RACE: ${{ needs.test-race.result }}
           MACOS: ${{ needs.test-macos.result }}
           WINDOWS: ${{ needs.test-windows.result }}
-          VULN: ${{ needs.vuln.result }}
         run: |
           {
             echo "### check"
             echo
             echo "| job | result |"
             echo "|---|---|"
-            echo "| lint + vet + build | $LINT |"
-            echo "| test (race) | $RACE |"
+            echo "| test (ubuntu-latest, race) | $RACE |"
             echo "| test (macos-latest) | $MACOS |"
             echo "| test (windows-latest) | $WINDOWS |"
-            echo "| vuln | $VULN |"
+            echo
+            echo "skipped: lint + vet + build or vuln failed, so the tests did not run."
           } | tee -a "$GITHUB_STEP_SUMMARY"
-          for r in "$LINT" "$RACE" "$MACOS" "$WINDOWS" "$VULN"; do
+          for r in "$RACE" "$MACOS" "$WINDOWS"; do
             [ "$r" = success ] || exit 1
           done
