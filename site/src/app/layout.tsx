@@ -34,7 +34,7 @@ export const metadata: Metadata = {
   metadataBase: new URL('https://discorgento.github.io'),
   title: 'ouija: the agent summoning board',
   description:
-    'An agent workspace for the terminal: run Claude Code, Codex or any coding agent side by side in projects, tabs and splits, and see which one needs you. One small binary, no account and no setup.',
+    'The agent summoning board for your terminal: run Claude Code, Codex or any coding agent side by side in projects, tabs and splits, and see which one needs you. One small binary, no account and no setup.',
   authors: [{ name: 'discorgento' }],
   keywords: [
     'Claude Code',
@@ -58,7 +58,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: 'ouija: the agent summoning board',
     description:
-      'An agent workspace for the terminal: run Claude Code, Codex or any coding agent side by side in projects, tabs and splits, and see which one needs you.',
+      'The agent summoning board for your terminal: run Claude Code, Codex or any coding agent side by side in projects, tabs and splits, and see which one needs you.',
     type: 'website',
     siteName: 'ouija',
     url: `${SITE_URL}/`,
@@ -76,7 +76,7 @@ export const metadata: Metadata = {
     card: 'summary_large_image',
     title: 'ouija: the agent summoning board',
     description:
-      'An agent workspace for the terminal: run Claude Code, Codex or any coding agent side by side in projects, tabs and splits, and see which one needs you.',
+      'The agent summoning board for your terminal: run Claude Code, Codex or any coding agent side by side in projects, tabs and splits, and see which one needs you.',
     images: [`${SITE_URL}/assets/social.png`],
   },
   robots: {
@@ -116,7 +116,7 @@ const APP_SCHEMA = {
       name: 'ouija',
       alternateName: 'ouija agent workspace',
       description:
-        'An agent workspace for the terminal: run Claude Code, Codex or any coding agent side by side in projects, tabs and splits, and see which one needs you. One small binary, no account and no setup.',
+        'The agent summoning board for your terminal: run Claude Code, Codex or any coding agent side by side in projects, tabs and splits, and see which one needs you. One small binary, no account and no setup.',
       applicationCategory: 'DeveloperApplication',
       applicationSubCategory: 'Terminal workspace for AI coding agents',
       operatingSystem: 'Linux, macOS, Windows',
