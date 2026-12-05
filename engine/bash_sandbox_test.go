@@ -134,11 +134,12 @@ func TestBashSandboxExtraPaths(t *testing.T) {
 }
 
 // Where the OS cannot confine the command, bash refuses instead of running
-// unconfined.
+// unconfined. Every system plays one that cannot: the real check passes on
+// Linux and macOS.
 func TestBashSandboxFailsClosed(t *testing.T) {
-	if sandboxAvailable() == nil {
-		t.Skip("sandbox available here; the fail-closed path is covered where the OS has none")
-	}
+	saved := checkSandbox
+	checkSandbox = func() error { return errSandboxUnsupported }
+	t.Cleanup(func() { checkSandbox = saved })
 	tools := NewTools(t.TempDir())
 	tools.sandbox = &SandboxConfig{Enabled: true}
 	res := tools.Run(context.Background(), ToolCall{Name: "bash", Input: map[string]any{"command": "echo hi"}})
