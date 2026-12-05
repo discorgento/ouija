@@ -219,8 +219,8 @@ jobs:
         shell: pwsh
         run: ./scripts/ci/run-windows-tests.ps1 -Bin "$env:RUNNER_TEMP\tests"
 
-  # Separate job: a vulnerability published today should be visible on its own,
-  # not hidden inside the lint/test gate.
+  # Separate job: a vulnerability should be visible on its own, not hidden
+  # inside the lint/test gate. vuln-weekly.yml runs it between pushes too.
   vuln:
     runs-on: ubuntu-latest
     timeout-minutes: 10
