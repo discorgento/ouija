@@ -17,6 +17,19 @@ updates:
       go-deps:
         patterns: ["*"]
 
+  # The landing page's packages: they ship on the site, not in the binaries,
+  # so "chore", which release-please hides and does not release.
+  - package-ecosystem: npm
+    directory: /site
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: chore
+      include: scope
+    groups:
+      site:
+        patterns: ["*"]
+
   - package-ecosystem: github-actions
     directory: /
     schedule:
