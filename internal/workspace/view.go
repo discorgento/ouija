@@ -694,7 +694,17 @@ func (w *workspace) card(n, y, width int) []string {
 	}
 	room := max(inner-pairWidth-3, 0) // beside a space, the dot and a space
 	text := ansi.Truncate(w.name(p), room, "…")
-	title := space(1) + dot + space(1) + paint(name).Bold(selected).Render(text)
+	shown := paint(name).Bold(selected).Render(text)
+	switch left := summoningIn(p.terms()); {
+	case left > 0: // just opened: the eye finds it
+		shown = glowText(text, summonFrames-left, nil)
+		if selected || hover {
+			edge = summonEdge(left)
+		}
+	case w.waitsIn(p.terms()):
+		shown = paint(w.breathing()).Bold(true).Render(text)
+	}
+	title := space(1) + dot + space(1) + shown
 	// How many tabs, where the name leaves room for it.
 	tabs := ""
 	if n := len(p.tabs); n > 1 {
@@ -833,6 +843,11 @@ func (w *workspace) content() []string {
 	if p == nil {
 		welcome, _, _ := w.welcome()
 		copy(rows, welcome)
+		used := len(welcome)
+		for used > 0 && welcome[used-1] == "" {
+			used--
+		}
+		w.drawFire(rows, used)
 		if w.collapsed && len(rows) > a.tabs.Y {
 			rows[a.tabs.Y] = w.expander()
 		}
@@ -883,6 +898,9 @@ func (w *workspace) paneBox(t *tab, i int, box Rect) []string {
 		edge = paint(kindColor(term.command))
 	case i == t.focus:
 		edge = paint(theme.Muted)
+	}
+	if term.summoned > 0 {
+		edge = summonEdge(term.summoned)
 	}
 	inner := box.W - 2
 	left, right, top, bottom := edge, edge, edge, edge
@@ -1108,12 +1126,20 @@ func (w *workspace) tabBar(p *project) string {
 		if active || over {
 			bg = highlight
 		}
+		terms := p.tabs[l.tab].terms
+		glow := summoningIn(terms)
+		if glow > summonFrames/2 { // just opened, it lights up as a button pressed
+			bg = theme.Purple
+		}
 		number, rest, _ := strings.Cut(strings.TrimPrefix(strings.TrimSuffix(l.text, " ⚑ × "), " "), " ")
 		name := ink(theme.Gray, bg)
 		if active {
 			name = ink(theme.Bright, bg).Bold(true)
 		} else if over {
 			name = ink(theme.Silver, bg)
+		}
+		if glow == 0 && w.waitsIn(terms) {
+			name = ink(w.breathing(), bg).Bold(true)
 		}
 		body := ink(kindColor(p.tabs[l.tab].current().command), bg).Bold(true).Render(number)
 		rest = " " + rest
@@ -1128,7 +1154,12 @@ func (w *workspace) tabBar(p *project) string {
 				rest = after
 			}
 		}
-		body += name.Render(rest) + w.pinMark(Rect{at - 4, bar.Y, 1, 1}, bg, p.tabs[l.tab].pinned) +
+		if glow > 0 { // just opened: the eye finds it
+			body += glowText(rest, summonFrames-glow, bg)
+		} else {
+			body += name.Render(rest)
+		}
+		body += w.pinMark(Rect{at - 4, bar.Y, 1, 1}, bg, p.tabs[l.tab].pinned) +
 			w.closeMark(Rect{at - 2, bar.Y, 1, 1}, bg)
 		switch {
 		case bg == nil:

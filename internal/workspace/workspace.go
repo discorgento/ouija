@@ -58,6 +58,8 @@ type terminal struct {
 	located bool   // dir is where its program is, not only where it started
 	command string // what it runs in the foreground
 	pane    paneView
+	// summoned is what is left of the flash of a terminal just opened.
+	summoned int
 
 	entered string // the line last given to the shell; never saved
 	// enteredArgs are the flags of entered when ouija typed it, which it knows
@@ -335,6 +337,14 @@ type workspace struct {
 	limboTop    int           // the first line in sight of the open list
 	moonFrame   int           // what is left of the flash of the moon, as a tab goes to rest
 	flashing    bool          // the clock of the flash runs
+	summoning   bool          // the clock of the flash of new terminals runs
+	flames      fire          // under the welcome
+	fireOn      bool          // its clock runs
+	glow        int           // turns of the fire's clock since the intro, for the logo's shine
+	fireTop     int           // the line the fire starts at, or -1 when it is not drawn
+	logoAt      Rect          // where the welcome's logo is, or empty when it is not in sight
+	spelling    *spelling     // what the planchette spells on the welcome, if anything
+	spellOn     bool          // its clock runs
 	banner      *note         // the news in the bar over the status line
 	bannerLeft  time.Duration // before the bar leaves
 	bannerFrame int           // of its slide in
@@ -462,7 +472,7 @@ func (w *workspace) focused() *terminal {
 // terminals split as s says.
 func (w *workspace) startShell(dir string, splits int, s Split) *terminal {
 	width, height := inside(w.splitBoxes(splits, s)[splits-1]).size()
-	return &terminal{dir: dir, pane: w.start(w.shell, dir, width, height, w.changed)}
+	return summon(&terminal{dir: dir, pane: w.start(w.shell, dir, width, height, w.changed)})
 }
 
 // resize gives each terminal the size of its place.
@@ -917,7 +927,7 @@ func (w *workspace) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		w.wake()
 	}
 	switch msg.(type) {
-	case animMsg, statusMsg, updateMsg, checkDueMsg, moonMsg, barEdgeMsg, tea.MouseMotionMsg: // nothing to remember
+	case animMsg, statusMsg, updateMsg, checkDueMsg, moonMsg, barEdgeMsg, summonMsg, fireMsg, spellMsg, tea.MouseMotionMsg: // nothing to remember
 	case redrawMsg:
 		if time.Since(w.savedAt) >= saveEvery {
 			w.savedAt = time.Now()
@@ -951,6 +961,15 @@ func (w *workspace) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	if w.moonFrame > 0 && !w.flashing { // a tab went to rest, however it went
 		w.flashing = true
 		cmd = tea.Batch(cmd, moonTick())
+	}
+	if !w.summoning && w.summoningAny() {
+		w.summoning = true
+		cmd = tea.Batch(cmd, summonTick())
+	}
+	cmd = tea.Batch(cmd, w.kindle())
+	if s := w.spelling; s != nil && !w.spellOn {
+		w.spellOn = true
+		cmd = tea.Batch(cmd, s.tick())
 	}
 	return model, cmd
 }
@@ -997,6 +1016,16 @@ func (w *workspace) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return w, w.stepNote()
 	case moonMsg:
 		return w, w.stepMoon()
+	case summonMsg:
+		return w, w.stepSummon()
+	case fireMsg:
+		return w, w.stepFire(msg)
+	case spellMsg:
+		cmd := w.stepSpell(msg.s)
+		if cmd == nil {
+			w.spellOn = false
+		}
+		return w, cmd
 	case barEdgeMsg:
 		return w, w.stepEnd(msg.held)
 	case statusMsg:
@@ -1288,6 +1317,9 @@ func (w *workspace) mouse(msg tea.MouseMsg) tea.Cmd {
 	if w.passMouse(msg) {
 		return nil
 	}
+	if w.selected() == nil && w.dialog == nil && !w.help {
+		w.stir(m.X, m.Y, left)
+	}
 	// The mouse moving on its own only lights what it is over.
 	if _, motion := msg.(tea.MouseMotionMsg); motion && m.Button == tea.MouseNone {
 		return nil
@@ -1340,10 +1372,15 @@ func (w *workspace) mouse(msg tea.MouseMsg) tea.Cmd {
 		case !left:
 		case button.has(m.X, m.Y):
 			w.newProject()
+		case w.logoAt.has(m.X, m.Y):
+			w.answerClick() // the board answers
 		default:
 			for _, a := range agents {
 				if a.place.has(m.X, m.Y) {
-					w.startAgent(a.name)
+					name := a.name
+					if !w.spell(strings.ToUpper(name), 0, func() { w.startAgent(name) }) {
+						w.startAgent(name)
+					}
 					break
 				}
 			}

@@ -56,7 +56,7 @@ func TestWorkspaceComesBack(t *testing.T) {
 		t.Fatalf("%d terminals started, cursor %d", len(*opened), w.cursor)
 	}
 	w.cursor = 0
-	shows(t, w, "○ shop", "○ site", "the board is listening", "none running")
+	shows(t, w, "○ shop", "○ site", slogan, "none running")
 	// Looking at a project starts nothing.
 	press(w, keyDown)
 	if len(*opened) != 0 {

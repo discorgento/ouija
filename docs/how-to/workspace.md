@@ -24,8 +24,10 @@ screen). A terminal opens with your shell, in the directory ouija started in.
 `cd` into the project's folder and run what you want there.
 
 The welcome screen also has a button for each agent ouija finds on your `PATH`
-(up to four: `claude`, `codex`, `opencode`…). Clicking one opens a project in
-the same directory and starts the agent in it, as if you had typed its name.
+(up to four: `claude`, `codex`, `opencode`…). Clicking one has the planchette
+spell its name under the logo, then opens a project in the same directory and
+starts the agent in it, as if you had typed its name. Click the logo itself and
+the board answers.
 The ones your projects already run come first, and ouija looks at the `PATH`
 again every few seconds, so an agent you install while it runs shows up.
 
@@ -263,6 +265,11 @@ the tab, which takes the most pressing one inside it, on the terminal's header
 and on the project's card, one for each agent. A card shows four at most, the
 most pressing first, and how many more there are. With motion turned off, a
 working agent shows a still `⠿`.
+
+While an agent waits for you, or is done and you have not been back, the names
+of its tab and project change color slowly, as if breathing, until you go to
+it. A tab or project you just opened lights up for a moment, so your eye finds
+it.
 
 When an agent is done, fails or starts waiting, ouija rings the terminal's bell
 and plays a soft tone that ouija makes itself, through the audio of the system, so
