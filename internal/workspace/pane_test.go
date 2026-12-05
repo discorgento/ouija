@@ -35,6 +35,20 @@ func startPane(t *testing.T, argv ...string) *Pane {
 	return p
 }
 
+// startSizesPane starts, in a pane, this test binary as a program that says
+// each size it hears of (sizesEnv), the way its system tells it: SIGWINCH, or
+// a console input event on Windows. A shell is no use there: Git's bash hears
+// a resize under ConPTY only now and then.
+func startSizesPane(t *testing.T) *Pane {
+	t.Helper()
+	self, err := os.Executable()
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv(sizesEnv, "1")
+	return startPane(t, self)
+}
+
 func waitExit(t *testing.T, p *Pane) {
 	t.Helper()
 	select {
@@ -102,10 +116,10 @@ func TestPaneAnswersTerminalQueries(t *testing.T) {
 }
 
 func TestPaneResizeReachesTheProgram(t *testing.T) {
-	p := startPane(t, "bash", "-c", `trap 'stty size; exit' WINCH; echo ready; while :; do sleep 0.05; done`)
+	p := startSizesPane(t)
 	waitScreen(t, p, contains("ready"))
 	p.Resize(100, 30)
-	waitScreen(t, p, contains("30 100"))
+	waitScreen(t, p, contains("size 30 100"))
 }
 
 func TestPaneCtrlCInterruptsTheProgram(t *testing.T) {
@@ -487,14 +501,7 @@ func TestStartPaneMissingCommand(t *testing.T) {
 // A window dragged to a size takes many in a row: the program hears only the one
 // that holds still, and not at all a size it already had.
 func TestPaneResizeTellsTheProgramOnce(t *testing.T) {
-	// The program is this test binary (sizesEnv): one that hears a size the
-	// way its system tells it, SIGWINCH or a console input event.
-	self, err := os.Executable()
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Setenv(sizesEnv, "1")
-	p := startPane(t, self)
+	p := startSizesPane(t)
 	waitScreen(t, p, contains("ready"))
 	for w := 60; w <= 100; w += 10 {
 		p.Resize(w, 30)
