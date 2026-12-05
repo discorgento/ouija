@@ -111,14 +111,17 @@ pick() {
 }
 
 # stable prints the tags of a release listing (on stdin) that are not
-# pre-releases, newest first; with --prerelease, every tag. The API puts a
-# release's "tag_name" before its "prerelease"; quotes inside the notes are
-# escaped, so the notes cannot fake either field.
+# pre-releases, newest first; with --prerelease, every tag. Drafts never: a
+# release is a draft while CI attaches its files, and a token that can see
+# drafts would otherwise find one. The API puts a release's "tag_name" before
+# its "draft" and its "prerelease"; quotes inside the notes are escaped, so the
+# notes cannot fake any of them.
 stable() {
-    grep -oE '"(tag_name|prerelease)": *("[^"]*"|true|false)' |
+    grep -oE '"(tag_name|draft|prerelease)": *("[^"]*"|true|false)' |
         awk -v all="$prerelease" '
-            /"tag_name"/ { t = $0; sub(/^"tag_name": *"/, "", t); sub(/"$/, "", t); next }
-            t != "" && (all == "yes" || /false$/) { print t }
+            /"tag_name"/ { t = $0; sub(/^"tag_name": *"/, "", t); sub(/"$/, "", t); d = 0; next }
+            /"draft"/ { if (/true$/) d = 1; next }
+            t != "" && !d && (all == "yes" || /false$/) { print t }
             { t = "" }'
 }
 
