@@ -425,6 +425,11 @@ func TestOnlyKnownCommandsAreTyped(t *testing.T) {
 		{savedAgent{Name: "rm", Alias: "rm2"}, ""},
 		{savedAgent{Name: "gemini"}, "gemini --resume latest"},
 		{savedAgent{Name: "amp"}, "amp"},
+		{savedAgent{Name: "agy"}, "agy --continue"},
+		{savedAgent{Name: "goose"}, "goose session --resume"},
+		{savedAgent{Name: "qwen"}, "qwen --continue"},
+		{savedAgent{Name: "kimi"}, "kimi --continue"},
+		{savedAgent{Name: "kimi", Alias: "kimi2"}, "kimi2 --continue"},
 	} {
 		if got := c.agent.command(); got != c.want {
 			t.Errorf("%+v: %q, want %q", c.agent, got, c.want)

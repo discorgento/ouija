@@ -5,12 +5,12 @@
 # ouija docs
 
 Documentation for [ouija](https://github.com/discorgento/ouija), an agent
-workspace for the terminal: projects with tabs and splits, where you run Claude
-Code, Codex, OpenCode or any other agent side by side.
+workspace for the terminal: run Claude Code, Codex, OpenCode or any other agent
+side by side in projects, tabs and splits, and see which one needs you.
 
-ouija also ships an **optional** harness of its own: a chat, and agents written
-in Go (*totems*) that work with several LLM providers. The workspace needs none
-of it.
+ouija also ships an agent of its own (a *harness*): a chat, and agents written
+in Go (*totems*) that work with several LLM providers. You can run it in the
+workspace like any other agent.
 
 New to ouija? Read the [README](../README.md) for an overview, or go straight
 to [Getting started](tutorial/getting-started.md).
@@ -24,7 +24,7 @@ Every page follows
 
 | Doc | What it covers |
 |---|---|
-| [Getting started](tutorial/getting-started.md) | Install → open a project → run your agents; then the optional harness |
+| [Getting started](tutorial/getting-started.md) | Install → open a project → run your agents; then ouija's own agent |
 
 ## How-to — "how do I do X"
 
@@ -33,7 +33,7 @@ Every page follows
 | [Use the workspace](how-to/workspace.md) | Projects, tabs, splits, pins, closed tabs, the agent list, what comes back |
 | [Install](how-to/install.md) | The install script, release archives and their provenance, building from source, `PATH` |
 
-For the optional harness:
+For ouija's own agent:
 
 | Doc | What it covers |
 |---|---|

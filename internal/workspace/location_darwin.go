@@ -4,7 +4,6 @@
 package workspace
 
 import (
-	"slices"
 	"unsafe"
 
 	"github.com/charmbracelet/x/xpty"
@@ -42,7 +41,7 @@ func (p *Pane) Location() (dir, command string) {
 	}
 	args, _ := unix.SysctlRaw("kern.procargs2", group) // without them, the name serves
 	command = commandName(unix.ByteSliceToString(info.Proc.P_comm[:]), procArgs(args))
-	if slices.Contains(agentNames, command) {
+	if isAgentName(command) {
 		return folderOf(group), command
 	}
 	return folderOf(shell), command

@@ -7,17 +7,17 @@ const AGENT_CHIPS = ['claude', 'codex', 'opencode', 'gemini', 'aider', 'copilot'
 
 const TILES = [
   { icon: '#i-split', title: 'Splits', text: 'Up to four terminals in a tab. One writes, another reviews.' },
-  { icon: '#i-folder', title: 'Projects', text: 'Each with its own tabs and git branch. Nothing is scanned.' },
-  { icon: '#i-bell', title: 'Alerts', text: 'A sound when an agent finishes, fails or calls for you.' },
+  { icon: '#i-folder', title: 'Projects', text: 'Each with its own tabs and git branch. You add them; ouija never scans your disk.' },
+  { icon: '#i-bell', title: 'Alerts', text: 'A sound when an agent finishes, fails or needs you.' },
   {
     icon: '#i-restore',
-    title: 'Return',
-    text: 'Reopen ouija and every agent comes back from the other side, mid-conversation.',
+    title: 'Restore',
+    text: 'Reopen ouija and your projects, tabs and agents are back, mid-conversation.',
   },
   { icon: '#i-pin', title: 'Pins', text: 'Pinned tabs and projects stay first and ask before closing.' },
   { icon: '#i-search', title: 'Go to', text: <>Press <code>/</code> and type the name of a project or tab.</> },
   { icon: '#i-mouse', title: 'Mouse too', text: 'Click, drag to reorder, drag over text to copy.' },
-  { icon: '#i-download', title: 'Self-updating', text: 'Fetches new releases and rises into them when you say so.' },
+  { icon: '#i-download', title: 'Self-updating', text: 'Downloads new versions in the background. Press u to switch to the new one.' },
 ];
 
 export function AgentsStrip() {
@@ -288,9 +288,12 @@ export function HarnessSection() {
     <section id="harness">
       <div className="wrap">
         <div className="head-c">
-          <p className="eyebrow">Optional</p>
-          <h2>Its own spirit, if you want one.</h2>
-          <p className="sub">The workspace needs none of this.</p>
+          <p className="eyebrow">Also included</p>
+          <h2>ouija has an agent of its own.</h2>
+          <p className="sub">
+            Run <code>ouija setup</code> once, then <code>ouija chat</code> in any terminal of the workspace, like
+            you would <code>claude</code> or <code>codex</code>.
+          </p>
         </div>
         <div className="two">
           <div className="shot">
@@ -319,7 +322,7 @@ export function HarnessSection() {
               </svg>
               <div>
                 <b>Chat</b>
-                <span>Tools, diffs and approvals in the terminal.</span>
+                <span>Talk to your project in the terminal. Every edit waits for your OK.</span>
               </div>
             </div>
             <div className="pt">
@@ -328,7 +331,7 @@ export function HarnessSection() {
               </svg>
               <div>
                 <b>Sandboxed</b>
-                <span>No network and no reads outside the project.</span>
+                <span>On Linux and macOS, its commands have no network and cannot read outside the project.</span>
               </div>
             </div>
             <div className="pt">
@@ -337,7 +340,7 @@ export function HarnessSection() {
               </svg>
               <div>
                 <b>Any model</b>
-                <span>Anthropic, OpenAI, OpenRouter, OpenCode or Ollama.</span>
+                <span>Anthropic, OpenAI, OpenRouter, OpenCode, or free local models with Ollama.</span>
               </div>
             </div>
             <div className="pt">
@@ -346,7 +349,10 @@ export function HarnessSection() {
               </svg>
               <div>
                 <b>Totems</b>
-                <span>Agents written in Go, with steps the model cannot skip.</span>
+                <span>
+                  Ready-made commands, like <code>ouija review</code> and <code>ouija task</code>. Each step is
+                  code, so the model cannot skip it.
+                </span>
               </div>
             </div>
             <div className="pt">
@@ -354,8 +360,8 @@ export function HarnessSection() {
                 <use href="#i-plug" />
               </svg>
               <div>
-                <b>MCP</b>
-                <span>Use them from Claude Code, Cursor or OpenCode.</span>
+                <b>In your editor</b>
+                <span>Use the totems from Claude Code, Cursor or OpenCode (via MCP).</span>
               </div>
             </div>
           </div>

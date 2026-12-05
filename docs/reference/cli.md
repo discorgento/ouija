@@ -44,17 +44,21 @@ does.
   `Enter` saves, `Esc` cancels and every other key is typed.
 - **Agents.** The sidebar lists, by project, the terminals running `claude`,
   `opencode`, `codex`, `ouija`, `gemini`, `aider`, `copilot`, `cursor-agent`,
-  `crush` or `amp`; a click goes to one, or to the project. Each shows its tab
-  and the tab's name, or else its own (`#2 auth-fix`, `#1 claude`), and its
+  `crush`, `amp`, `agy` (Antigravity), `goose`, `qwen` or `kimi`, or any command you add to
+  [`agents`](config-schema.md) in the config; a click goes to one, or to the
+  project. Each shows its tab and the tab's name, or else its own (`#2 auth-fix`, `#1 claude`), and its
   place in the tab when it shares one (`#3[2] api`). The last
   line you sent an agent, read from your keys and from its message box on the
   screen, shows under it, and is not saved; `/` commands, numbers
   and answers like `y` or `yes` do not replace it. With the sidebar hidden,
   its button counts the agents that wait.
 - **Agent states.** Each is shown as `idle` (`●`), `working` (spinner), `done`
-  (`✓`), `error` (`✗`) or `waiting` (`!`), read from its screen the same way for
-  every agent: after you send something, a screen that keeps changing means working, and common phrases
-  tell approvals, questions and errors. It can be wrong. Done, error and waiting
+  (`✓`), `error` (`✗`) or `waiting` (`!`), read the same way for every agent:
+  from what it says with [`ouija status`](#ouija-status-workingwaitingdoneidle)
+  in its hooks, if it does; else from its terminal's title and progress, its
+  bell and notifications, and its screen, where after you send something a
+  screen that keeps changing means working, and common phrases tell approvals,
+  questions and errors. Read from the screen, it can be wrong. Done, error and waiting
   ring the terminal's bell and play a soft tone of ouija's own, a different one
   for each (three notes rising, two falling, a double knock), except for the
   terminal you are typing into while its window has the focus.
@@ -210,6 +214,23 @@ limits those keys with a warning, and any change to the file needs
 Files written by `ouija init` and by the chat are trusted automatically. See
 [Project trust](../explanation/security.md#project-trust).
 
+### `ouija agents [list | add <name>… | remove <name>…]`
+
+The commands the [workspace](../how-to/workspace.md#come-back-later) lists as
+agents besides the ones it knows (`claude`, `codex`, `gemini`…). `add` and
+`remove` change `agents` in the global config; `list`, the default, prints them.
+A name is the command's plain name: letters, digits, `.`, `_` and `-`, at most
+32. They start again by that name, with no conversation to resume, from the next
+start of the workspace. No project's config can set them.
+
+### `ouija status <working|waiting|done|idle>`
+
+For an agent's hooks: tells the [workspace](../how-to/workspace.md#let-the-agent-say-what-it-does)
+what the agent in this terminal does. While an agent says it, its screen is not
+read. Anything after the word is ignored (Codex adds JSON to its `notify`
+command), and out of a terminal of the workspace it does nothing, so a hook set
+for every run never fails the agent.
+
 ### `ouija config`
 
 Alias for `ouija setup`.
@@ -255,6 +276,8 @@ Checks the local setup and prints one line per check:
 | `bash jobs` | Linux, sandbox on: whether each command gets a PID namespace of its own, so nothing it starts outlives it; a warning where user namespaces are forbidden |
 | `totems` | The registered totems |
 | one line per harness | Whether `ouija mcp` is registered with OpenCode, Claude Code and Cursor |
+| `agent <name>` | Each command added with [`ouija agents`](#ouija-agents-list--add-name--remove-name), and whether it is on `PATH` (an alias of your shell is not) |
+| `ouija status` | Run in a terminal of the workspace: whether what an agent's hooks say reaches it. It writes a file of its own, so no agent's state changes |
 
 ```sh
 ouija doctor

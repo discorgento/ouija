@@ -14,12 +14,14 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 	"sync"
 	"sync/atomic"
 	"syscall"
 	"time"
+	"unicode/utf8"
 
 	tea "charm.land/bubbletea/v2"
 	uv "github.com/charmbracelet/ultraviolet"
@@ -60,6 +62,7 @@ var mouseModes = []ansi.Mode{ansi.ModeMouseX10, ansi.ModeMouseNormal, ansi.ModeM
 // emulator that keeps its screen.
 type Pane struct {
 	Title string
+	id    string // names it to `ouija status`, in paneEnv
 	cmd   *exec.Cmd
 	pty   xpty.Pty
 	emu   *vt.SafeEmulator
@@ -71,6 +74,9 @@ type Pane struct {
 	closeOnce  sync.Once
 
 	lastOut atomic.Int64  // when the program last wrote, as UnixNano
+	title   atomic.Value  // the title the program gave the terminal (a string)
+	working atomic.Bool   // the program says, with OSC 9;4, that it is in progress
+	calls   atomic.Uint64 // how many times it has called for the user: a bell or a notification
 	mouse   atomic.Uint32 // a bit for each of mouseModes that is on
 	// back is how many lines up the screen is scrolled, when the scrollback
 	// had length lines and dropped had gone off the top of it. All three belong
@@ -106,7 +112,8 @@ func StartPane(argv []string, dir string, w, h int, changed chan<- struct{}) (*P
 	}
 	cmd := exec.Command(argv[0], argv[1:]...)
 	cmd.Dir = dir
-	cmd.Env = append(os.Environ(), "TERM=xterm-256color", "COLORTERM=truecolor")
+	id := newPaneID()
+	cmd.Env = append(os.Environ(), "TERM=xterm-256color", "COLORTERM=truecolor", paneEnv+"="+id)
 	setControllingTerminal(cmd)
 	if err := p.Start(cmd); err != nil {
 		p.Close()
@@ -117,7 +124,7 @@ func StartPane(argv []string, dir string, w, h int, changed chan<- struct{}) (*P
 	if u, ok := p.(*xpty.UnixPty); ok {
 		_ = u.Slave().Close()
 	}
-	pane := &Pane{Title: strings.Join(argv, " "), cmd: cmd, pty: p,
+	pane := &Pane{Title: strings.Join(argv, " "), id: id, cmd: cmd, pty: p,
 		emu: vt.NewSafeEmulator(w, h), done: make(chan struct{}),
 		outputDone: make(chan struct{}), inputDone: make(chan struct{}), sizeW: w, sizeH: h,
 		keep: historyKeep, slack: historySlack}
@@ -147,7 +154,11 @@ func StartPane(argv []string, dir string, w, h int, changed chan<- struct{}) (*P
 	// 1) program output → emulator
 	go func() {
 		defer close(pane.outputDone)
-		var strs stringFilter
+		strs := stringFilter{
+			onTitle:    func(s string) { pane.title.Store(s) },
+			onProgress: func(on bool) { pane.working.Store(on) },
+			onCall:     func() { pane.calls.Add(1) },
+		}
 		buf := make([]byte, 32*1024)
 		for {
 			n, err := p.Read(buf)
@@ -357,14 +368,24 @@ func (p *Pane) trim() {
 	}
 }
 
-// programName is what a process is called: its name, or for one run by node the
-// script's. args are the arguments, each ended by a zero byte.
+// interpreters are the programs that run a script: an agent written in one is
+// called by its script, not by them. MainThread is how node names its threads,
+// and macOS calls Python by a capital.
+var interpreters = regexp.MustCompile(`(?i)^(node|MainThread|bun|deno|py|python[0-9.]*)$`)
+
+// programName is what a process is called: its name, or for one run by an
+// interpreter (see interpreters) the script's. args are the arguments, each
+// ended by a zero byte.
 func programName(name, args string) string {
-	if name != "node" && name != "MainThread" {
+	if !interpreters.MatchString(name) {
 		return name
 	}
 	for i, a := range strings.Split(args, "\x00") {
-		if i > 0 && a != "" && !strings.HasPrefix(a, "-") {
+		switch {
+		case i == 0 || a == "" || a == "run":
+		case a == "-c": // code on the command line has no script to name
+			return name
+		case !strings.HasPrefix(a, "-"):
 			base := filepath.Base(a)
 			return strings.TrimSuffix(base, filepath.Ext(base))
 		}
@@ -414,6 +435,37 @@ func (p *Pane) Cursor() (x, y int, visible bool) {
 	return pos.X, pos.Y, !p.emu.CursorHidden() && !p.Exited() && p.Scrolled() == 0
 }
 
+// ProgramTitle is the title the program has given the terminal, with OSC 0 or
+// 2. Many agents animate it while they work. (Title is the command line.)
+func (p *Pane) ProgramTitle() string {
+	s, _ := p.title.Load().(string)
+	return s
+}
+
+// InProgress reports whether the program says it is at work, with the progress
+// sequence OSC 9;4 (a state other than "hidden"). Agents such as OpenCode set it
+// while they work and clear it when they stop.
+func (p *Pane) InProgress() bool { return p.working.Load() }
+
+// Calls counts the times the program has called for the user: a bell, or a
+// desktop notification (OSC 9, 777 or 99). Agents do it when they finish or
+// need an answer, whatever the system and the terminal around ouija.
+func (p *Pane) Calls() uint64 { return p.calls.Load() }
+
+// Said is what the agent in it has said it does, with `ouija status`.
+func (p *Pane) Said() (state, bool) { return readSignal(p.id) }
+
+// ForgetSaid forgets what the agent in it has said it does.
+func (p *Pane) ForgetSaid() { dropSignal(p.id) }
+
+// ResetSignals forgets the title, the progress and the state the program had
+// set: they belong to a program that is gone.
+func (p *Pane) ResetSignals() {
+	p.title.Store("")
+	p.working.Store(false)
+	dropSignal(p.id)
+}
+
 // Exited reports whether the process has ended.
 func (p *Pane) Exited() bool {
 	select {
@@ -449,6 +501,7 @@ func (p *Pane) Close() {
 			_ = c.Close()
 		}
 		_ = p.pty.Close()
+		dropSignal(p.id)
 		if wait(p.outputDone, closeTimeout) && wait(p.inputDone, closeTimeout) {
 			_ = p.emu.Close()
 		}
@@ -458,9 +511,113 @@ func (p *Pane) Close() {
 // stringFilter drops the non-ASCII bytes inside string sequences (titles,
 // hyperlinks, notifications…) before they reach the emulator. Its parser ends
 // such a string at the byte 0x9C even in the middle of a UTF-8 character, and
-// prints the rest on the screen. Nothing here uses what those strings say. The
-// zero value is ready; it keeps its place from one chunk of output to the next.
-type stringFilter struct{ state filterState }
+// prints the rest on the screen. Before it drops them, the filter reads the
+// title (OSC 0 and 2) from them: what the program calls its terminal, which
+// many agents animate while they work; and the progress and the notifications
+// (OSC 9, 777, 99), with the bell, by which they say they work or call for the
+// user. The zero value is ready; it keeps its
+// place from one chunk of output to the next.
+type stringFilter struct {
+	state   filterState
+	onTitle func(string) // called with each title the program sets; may be nil
+	// onProgress is called with each progress state (OSC 9;4) the program sets:
+	// true while it is in progress, false once cleared; may be nil.
+	onProgress func(bool)
+	// onCall is called each time the program calls for the user: a bell, or a
+	// notification (OSC 9 text, OSC 777;notify, OSC 99); may be nil.
+	onCall func()
+
+	osc      []byte // the bytes of the OSC string being read, up to maxProgramTitle+2
+	fromOSC  bool   // the ESC just read may end that string (ESC \)
+	overflow bool   // the string is longer than a title can be
+}
+
+// progress takes the text of an OSC 9: "4;state;value" is the progress of the
+// ConEmu extension, which Windows Terminal, Ghostty and others show, and any
+// other text is a notification, which says nothing about the work.
+func (f *stringFilter) progress(text string) {
+	rest, ok := strings.CutPrefix(text, "4;")
+	if !ok {
+		// "n;…" is another ConEmu command (a directory, a sleep…); the rest
+		// is a notification.
+		if !conEmuCommand.MatchString(text) {
+			f.call()
+		}
+		return
+	}
+	if f.onProgress == nil {
+		return
+	}
+	state, _, _ := strings.Cut(rest, ";")
+	switch state {
+	case "0": // hidden: cleared
+		f.onProgress(false)
+	case "1", "3": // normal with a value, or indeterminate: at work
+		f.onProgress(true)
+	}
+	// 2 (error) and 4 (warning, which agents use for "waiting") say nothing sure
+	// about whether the work goes on: they change nothing.
+}
+
+// maxProgramTitle is the longest title that is kept, in bytes.
+const maxProgramTitle = 256
+
+// conEmuCommand is the start of an OSC 9 that is a ConEmu command, not a
+// notification.
+var conEmuCommand = regexp.MustCompile(`^[0-9]{1,2}(;|$)`)
+
+func (f *stringFilter) call() {
+	if f.onCall != nil {
+		f.onCall()
+	}
+}
+
+// endOSC takes the string that has just ended: a title, a progress or a
+// notification is told. Only a title needs the whole string; the others are
+// known by how they start, however long.
+func (f *stringFilter) endOSC() {
+	s, over := f.osc, f.overflow
+	f.osc, f.overflow = f.osc[:0], false
+	code, rest, ok := strings.Cut(string(s), ";")
+	if !ok {
+		return
+	}
+	switch code {
+	case "9":
+		if !over || !strings.HasPrefix(rest, "4;") {
+			f.progress(rest)
+		}
+		return
+	case "777":
+		if strings.HasPrefix(rest, "notify;") {
+			f.call()
+		}
+		return
+	case "99":
+		// kitty: a notification may come in chunks, d=0 on all but the last.
+		meta, _, _ := strings.Cut(rest, ";")
+		if !slices.Contains(strings.Split(meta, ":"), "d=0") {
+			f.call()
+		}
+		return
+	case "0", "2":
+	default:
+		return
+	}
+	if over || f.onTitle == nil {
+		return
+	}
+	title := rest
+	if !utf8.ValidString(title) {
+		return
+	}
+	f.onTitle(strings.Map(func(r rune) rune {
+		if r < 0x20 || r == 0x7f {
+			return -1
+		}
+		return r
+	}, title))
+}
 
 type filterState int
 
@@ -476,18 +633,32 @@ func (f *stringFilter) filter(b []byte) []byte {
 	out := b[:0]
 	for _, c := range b {
 		inside := f.state == inOSC || f.state == inString
+		if f.state == inOSC && c != 0x1b && c != 0x18 && c != 0x1a && c != 0x07 {
+			if len(f.osc) < maxProgramTitle+2 {
+				f.osc = append(f.osc, c)
+			} else {
+				f.overflow = true
+			}
+		}
 		if inside && c >= 0x80 {
 			continue
 		}
 		switch {
 		case c == 0x1b: // also the start of the string terminator, ESC \
+			f.fromOSC = f.state == inOSC
 			f.state = inEscape
 		case c == 0x18 || c == 0x1a: // CAN and SUB cancel any sequence
-			f.state = inText
+			f.state, f.osc, f.overflow = inText, f.osc[:0], false
+		case c == 0x07 && f.state == inText: // the bell
+			f.call()
 		case c == 0x07 && f.state == inOSC:
 			f.state = inText
+			f.endOSC()
+		case f.state == inEscape && c == '\\' && f.fromOSC:
+			f.state = inText
+			f.endOSC()
 		case f.state == inEscape && c == ']':
-			f.state = inOSC
+			f.state, f.osc, f.overflow = inOSC, f.osc[:0], false
 		case f.state == inEscape && (c == 'P' || c == 'X' || c == '^' || c == '_'):
 			f.state = inString
 		case f.state == inEscape && c >= 0x20:

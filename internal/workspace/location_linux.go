@@ -6,7 +6,6 @@ package workspace
 import (
 	"bytes"
 	"os"
-	"slices"
 	"strconv"
 	"strings"
 )
@@ -31,7 +30,7 @@ func (p *Pane) Location() (dir, command string) {
 	}
 	args, _ := os.ReadFile(proc + "/cmdline")
 	command = programName(strings.TrimSpace(string(name)), string(args))
-	if slices.Contains(agentNames, command) {
+	if isAgentName(command) {
 		return folderOf(front), command
 	}
 	return folderOf(shell), command
