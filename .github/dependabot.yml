@@ -37,6 +37,14 @@ updates:
     groups:
       site:
         patterns: ["*"]
+    # TypeScript 7 ships without the JavaScript API that typescript-eslint
+    # (inside eslint-config-next) calls, and its peer range stops below 6.1, so
+    # npm ci fails. Lift this once typescript-eslint accepts TypeScript 7:
+    # https://github.com/typescript-eslint/typescript-eslint/issues/12518
+    # Only the major is ignored: 6.x releases and security updates still come.
+    ignore:
+      - dependency-name: typescript
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: github-actions
     directory: /
