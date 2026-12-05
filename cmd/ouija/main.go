@@ -45,7 +45,7 @@ func main() {
 // the list of registered totems (which the registry renders generically).
 func help() string {
 	var b strings.Builder
-	b.WriteString("🔮  ouija — your coding agents, side by side in one terminal\n")
+	b.WriteString("🔮  ouija — the agent summoning board\n")
 	b.WriteString(registry.Help())
 
 	b.WriteString("\n  ◆ Setup\n")

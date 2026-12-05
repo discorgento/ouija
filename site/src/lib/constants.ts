@@ -17,7 +17,7 @@ export const FAQ_ITEMS = [
   {
     q: 'What is ouija?',
     aText:
-      'An agent workspace for the terminal. Run Claude Code, Codex, OpenCode, Gemini CLI, aider or any other coding agent side by side in projects, tabs and splits, and see which one needs you. It also has an agent of its own, ouija chat.',
+      'The agent summoning board for your terminal. Run Claude Code, Codex, OpenCode, Gemini CLI, aider or any other coding agent side by side in projects, tabs and splits, and see which one needs you. It also has an agent of its own, ouija chat.',
   },
   {
     q: 'Does it replace Claude Code or Codex?',

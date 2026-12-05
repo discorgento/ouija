@@ -1,0 +1,9 @@
+# Copyright (c) 2026 discorgento (https://discorgento.com/)
+# SPDX-License-Identifier: MIT
+
+# Text files are checked out with LF on every system, Windows included. Files
+# embedded with go:embed end up in the binaries the way the checkout has them,
+# and the releases are built on Linux: with LF everywhere, tests that compare
+# embedded content with files in testdata see what users get, wherever the
+# tests are built and run.
+* text=auto eol=lf

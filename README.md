@@ -1,9 +1,9 @@
 <p align="center">
-  <img src="assets/banner.svg" alt="ouija: your coding agents, side by side" width="460">
+  <img src="assets/banner.svg" alt="ouija: the agent summoning board" width="460">
 </p>
 
 <p align="center">
-  <strong>An agent workspace for the terminal: run Claude Code, Codex or any agent side by side, and see which one needs you.</strong>
+  <strong>The agent summoning board for your terminal: run Claude Code, Codex or any agent side by side, and see which one needs you.</strong>
 </p>
 
 <p align="center">
@@ -249,7 +249,7 @@ Full documentation in [`docs/`](docs/index.md):
 ## Contributing
 
 `make check` runs gofmt, vet and the tests; CI adds staticcheck, actionlint,
-the race detector, three OSes and govulncheck. Releases are automated from
+zizmor, the race detector, three OSes and govulncheck. Releases are automated from
 Conventional Commits. [CONTRIBUTING.md](CONTRIBUTING.md) ·
 [Contribute guide](docs/how-to/contribute.md) · [Changelog](CHANGELOG.md)
 

@@ -1,0 +1,74 @@
+# Copyright (c) 2026 discorgento (https://discorgento.com/)
+# SPDX-License-Identifier: MIT
+
+name: installers
+
+# The installers end to end, against the latest published release: download,
+# checksum, install, `ouija version`, and the pin the updater reads. They test
+# the scripts and the release, not a PR's Go code, so they run when the scripts
+# change, after each release (release.yml calls this workflow once the release
+# is published), weekly (a moved GitHub API), and on demand. Not a required
+# check: they need the network and a published release, which a PR does not
+# control.
+on:
+  pull_request:
+    paths:
+      - "scripts/install.sh"
+      - "scripts/install.ps1"
+      - "scripts/ci/test-install.*"
+      - ".github/workflows/installers.yml"
+  push:
+    branches: [main]
+    paths:
+      - "scripts/install.sh"
+      - "scripts/install.ps1"
+      - "scripts/ci/test-install.*"
+      - ".github/workflows/installers.yml"
+  schedule:
+    - cron: "0 9 * * 1" # Mondays 09:00 UTC
+  workflow_dispatch:
+  workflow_call:
+
+concurrency:
+  group: installers-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  # One job per system, each testing its own installer end to end, against
+  # the latest release: install.sh on Linux (x86-64 and ARM) and macOS (Apple
+  # silicon), install.ps1 on Windows. The tests are scripts in scripts/ci, which run by
+  # hand the same way.
+  install:
+    name: install (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            installer: install.sh
+          - os: ubuntu-24.04-arm
+            installer: install.sh
+          - os: macos-latest
+            installer: install.sh
+          - os: windows-latest
+            installer: install.ps1
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: ${{ matrix.installer }} end to end
+        shell: bash
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          INSTALLER: ${{ matrix.installer }}
+        run: |
+          case "$INSTALLER" in
+            install.sh) sh scripts/ci/test-install.sh ;;
+            install.ps1) pwsh -NoProfile -File scripts/ci/test-install.ps1 ;;
+          esac

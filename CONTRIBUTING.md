@@ -19,9 +19,11 @@ CI runs these checks and more on every push and pull request, and a PR with a
 failing check cannot merge. `.github/workflows/ci.yml` runs gofmt, checks that
 `go.mod` is tidy, generated code is current and every source file has its
 license header, runs vet for
-linux/darwin/windows, staticcheck, actionlint, `go test -race ./...`, the build
-and govulncheck. You can run each extra check locally as a `make` target:
+linux/darwin/windows, staticcheck, actionlint, zizmor (workflow security),
+`go test -race ./...`, the build, the tests on macOS and Windows, and
+govulncheck. You can run each extra check locally as a `make` target:
 `make tidy-check gen-check license-check cross-vet lint actionlint vuln`.
+The [contribute guide](docs/how-to/contribute.md#ci) lists every workflow.
 
 While iterating:
 
@@ -43,6 +45,11 @@ make test-race          # before touching concurrency (chat, engine)
   (`fix(engine): …`), without ticket numbers. The commit types also drive the
   automated release: a `feat` or `fix` commit bumps the version and adds a
   changelog entry.
+- **The PR title is a Conventional Commit too**, and one PR holds one kind of
+  change. PRs are squash-merged, so the title becomes the commit on `main`
+  that the release reads; the `pr-title` check fails until it fits. Everything
+  after the merge (the site, the release PR, the release itself) is
+  automatic.
 - Docs changes must keep every relative link and anchor working;
   `go test ./...` checks them (`internal/doccheck`), and fails too when a
   config key, a command or an `OUIJA_*` variable is missing from
