@@ -226,7 +226,9 @@ jobs:
           # Nothing from a shared cache in the release path.
           cache: false
 
-      - uses: ./.release-ci/.github/actions/linux-vm-tests
+      # From the checkout above, the workflow's commit. actionlint (1.7.12) does
+      # not know the $/ self-repository syntax zizmor prefers yet.
+      - uses: ./.release-ci/.github/actions/linux-vm-tests # zizmor: ignore[self-repository]
         with:
           cache: "false"
 

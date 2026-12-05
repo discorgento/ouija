@@ -174,7 +174,9 @@ jobs:
           restore-keys: |
             race-go${{ steps.go.outputs.go-version }}-
 
-      - uses: ./.github/actions/linux-vm-tests
+      # The $/ self-repository syntax zizmor prefers is not known to actionlint
+      # yet (1.7.12): ./ is the form both accept.
+      - uses: ./.github/actions/linux-vm-tests # zizmor: ignore[self-repository]
 
   # The release ships darwin and windows binaries, and the sandbox, symlink,
   # permission and bash code is OS-sensitive, so the tests run there too — as
