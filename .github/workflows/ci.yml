@@ -19,20 +19,38 @@ permissions:
 
 # Actions are pinned to a commit SHA (the tag in the comment); Dependabot
 # keeps them current (.github/dependabot.yml).
+#
+# The Go jobs on Linux keep their build cache with actions/cache, under a key
+# that follows the code: setup-go's own cache is keyed on go.sum alone, so it
+# is saved once and never renewed. Each change saves a warmer cache, and a run
+# with no exact match starts from the closest one.
 jobs:
-  check:
+  lint:
+    name: lint + vet + build
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        id: go
         with:
           go-version-file: go.mod
-          cache: true
+          cache: false
 
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cache/go-build
+            ~/.cache/staticcheck
+            ~/go/pkg/mod
+          key: lint-go${{ steps.go.outputs.go-version }}-${{ hashFiles('go.sum', '**/*.go') }}
+          restore-keys: |
+            lint-go${{ steps.go.outputs.go-version }}-
+
+      # The quick checks first: a formatting slip fails in seconds.
       - name: gofmt
         run: make fmt-check
 
@@ -45,20 +63,62 @@ jobs:
       - name: license headers
         run: make license-check
 
+      - name: actionlint (workflows)
+        run: make actionlint
+
       - name: go vet (linux, darwin, windows)
         run: make cross-vet
 
       - name: staticcheck
         run: make lint
 
-      - name: actionlint (workflows)
-        run: make actionlint
+      - name: build
+        run: make build
+
+  test-race:
+    name: test (race)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        id: go
+        with:
+          go-version-file: go.mod
+          cache: false
+
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cache/go-build
+            ~/go/pkg/mod
+          key: race-go${{ steps.go.outputs.go-version }}-${{ hashFiles('go.sum', '**/*.go') }}
+          restore-keys: |
+            race-go${{ steps.go.outputs.go-version }}-
 
       - name: test (race)
         run: make test-race
 
-      - name: build
-        run: make build
+  # The required check on Linux, under the name main's ruleset asks for: lint
+  # and the race tests run side by side, and this passes only when both did.
+  # It runs even when they fail, and fails: a skipped required check would
+  # count as passed.
+  check:
+    needs: [lint, test-race]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: lint and test (race) passed
+        env:
+          LINT: ${{ needs.lint.result }}
+          RACE: ${{ needs.test-race.result }}
+        run: |
+          echo "lint: $LINT, test (race): $RACE"
+          [ "$LINT" = success ] && [ "$RACE" = success ]
 
   # The release ships darwin and windows binaries, and the sandbox, symlink,
   # permission and bash code is OS-sensitive, so the tests run there too — as
@@ -98,9 +158,6 @@ jobs:
           go-version-file: go.mod
           cache: false
 
-      # setup-go keys its cache on go.sum alone, so it is saved once and never
-      # renewed. This key follows the code: each change saves a warmer cache,
-      # and a run with no exact match starts from the closest one.
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
