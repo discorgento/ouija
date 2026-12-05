@@ -24,6 +24,7 @@ concurrency:
 
 jobs:
   build:
+    name: build
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -68,12 +69,13 @@ jobs:
           path: _site
 
   deploy:
+    name: deploy
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
-      pages: write
-      id-token: write
+      pages: write    # publish the site
+      id-token: write # prove to Pages that this run is the one deploying
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}

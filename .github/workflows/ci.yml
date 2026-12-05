@@ -107,6 +107,7 @@ jobs:
   # It runs even when they fail, and fails: a skipped required check would
   # count as passed.
   check:
+    name: check
     needs: [lint, test-race]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
@@ -222,6 +223,7 @@ jobs:
   # Separate job: a vulnerability should be visible on its own, not hidden
   # inside the lint/test gate. vuln-weekly.yml runs it between pushes too.
   vuln:
+    name: vuln
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:

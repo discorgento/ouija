@@ -41,8 +41,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
-      contents: write
-      pull-requests: write
+      contents: write      # the tag, the GitHub Release and the release PR's branch
+      pull-requests: write # open and update the release PR
       issues: write # release-please labels its PR
       actions: write # approve CI on the release PR (below)
     outputs:
