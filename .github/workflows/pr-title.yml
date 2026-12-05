@@ -1,0 +1,41 @@
+# Copyright (c) 2026 discorgento (https://discorgento.com/)
+# SPDX-License-Identifier: MIT
+
+name: pr-title
+
+# A squash merge makes the PR title the commit on main, and release-please reads
+# that commit to decide the next version and the changelog: a title that is
+# not a Conventional Commit leaves the change out of both. This checks the
+# title when the PR opens and whenever it is edited, and says how to fix it.
+on:
+  pull_request:
+    types: [opened, edited, reopened, synchronize]
+
+concurrency:
+  group: pr-title-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions: {}
+
+jobs:
+  title:
+    name: PR title (conventional commit)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: The title is a Conventional Commit
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          types='feat|fix|perf|docs|refactor|test|build|ci|chore|style|revert'
+          if printf '%s\n' "$TITLE" | grep -Eq "^($types)(\([a-z0-9._/-]+\))?!?: [^ ].*"; then
+            echo "ok: $TITLE"
+            exit 0
+          fi
+          msg="the PR title becomes the commit on main and drives the release: write it as type(scope): description, with type one of ${types//|/, } (docs/how-to/contribute.md#commit-messages)"
+          echo "::error title=PR title is not a Conventional Commit::'$TITLE': $msg"
+          {
+            echo "> [!WARNING]"
+            echo "> \`$TITLE\` is not a Conventional Commit: $msg"
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit 1

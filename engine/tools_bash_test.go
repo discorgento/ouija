@@ -125,6 +125,17 @@ func TestBashNoOutput(t *testing.T) {
 	}
 }
 
+// envKey is the name in a KEY=value entry, upper-cased on Windows, where
+// variable names are case-insensitive and PATH is usually spelled Path: there
+// t.Setenv("PATH", ...) changes Path and keeps that spelling.
+func envKey(kv string) string {
+	key := strings.SplitN(kv, "=", 2)[0]
+	if runtime.GOOS == "windows" {
+		key = strings.ToUpper(key)
+	}
+	return key
+}
+
 func TestSanitizeEnvFiltersCredentials(t *testing.T) {
 	t.Setenv("OUIJA_API_KEY", "sk-secret")
 	t.Setenv("AWS_ACCESS_KEY_ID", "AKIA123")
@@ -150,7 +161,7 @@ func TestSanitizeEnvFiltersCredentials(t *testing.T) {
 	hasHome := false
 	hasEditor := false
 	for _, kv := range clean {
-		key := strings.SplitN(kv, "=", 2)[0]
+		key := envKey(kv)
 		switch key {
 		case "PATH":
 			hasPath = true
@@ -783,7 +794,7 @@ func TestSanitizeEnvFiltersMoreCredentials(t *testing.T) {
 
 	got := map[string]bool{}
 	for _, kv := range sanitizeEnv() {
-		got[strings.SplitN(kv, "=", 2)[0]] = true
+		got[envKey(kv)] = true
 	}
 	for k := range blocked {
 		if got[k] {
@@ -820,7 +831,7 @@ func TestSanitizeEnvFiltersSecretValues(t *testing.T) {
 	}
 	got := map[string]bool{}
 	for _, kv := range sanitizeEnv() {
-		got[strings.SplitN(kv, "=", 2)[0]] = true
+		got[envKey(kv)] = true
 	}
 	for k := range blocked {
 		if got[k] {
@@ -863,7 +874,7 @@ func TestSanitizeEnvFindsSecretsInsideValues(t *testing.T) {
 	}
 	got := map[string]bool{}
 	for _, kv := range sanitizeEnv() {
-		got[strings.SplitN(kv, "=", 2)[0]] = true
+		got[envKey(kv)] = true
 	}
 	for k := range blocked {
 		if got[k] {

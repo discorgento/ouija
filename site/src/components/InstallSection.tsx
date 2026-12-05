@@ -26,7 +26,7 @@ export function InstallSection() {
             <b>Click an agent</b>
             <span>
               Use any agent you like: click <i>claude</i>, <i>codex</i>, <i>opencode</i> or any
-              other one ouija finds on your machine. It starts inside your project. That's it.
+              other one ouija finds on your machine. It starts inside your project. That&apos;s it.
             </span>
           </li>
         </ol>

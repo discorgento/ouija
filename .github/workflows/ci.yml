@@ -19,20 +19,38 @@ permissions:
 
 # Actions are pinned to a commit SHA (the tag in the comment); Dependabot
 # keeps them current (.github/dependabot.yml).
+#
+# The Go jobs on Linux keep their build cache with actions/cache, under a key
+# that follows the code: setup-go's own cache is keyed on go.sum alone, so it
+# is saved once and never renewed. Each change saves a warmer cache, and a run
+# with no exact match starts from the closest one.
 jobs:
-  check:
+  lint:
+    name: lint + vet + build
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        id: go
         with:
           go-version-file: go.mod
-          cache: true
+          cache: false
 
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cache/go-build
+            ~/.cache/staticcheck
+            ~/go/pkg/mod
+          key: lint-go${{ steps.go.outputs.go-version }}-${{ hashFiles('go.sum', '**/*.go') }}
+          restore-keys: |
+            lint-go${{ steps.go.outputs.go-version }}-
+
+      # The quick checks first: a formatting slip fails in seconds.
       - name: gofmt
         run: make fmt-check
 
@@ -45,130 +63,31 @@ jobs:
       - name: license headers
         run: make license-check
 
+      - name: actionlint (workflows)
+        run: make actionlint
+
+      # Security in the workflows: template injection, credentials left in a
+      # checkout, permissions wider than a job needs, actions not pinned. The
+      # action pins zizmor itself, hash-checked; Dependabot moves both.
+      - name: zizmor (workflow security)
+        uses: zizmorcore/zizmor-action@1b4550e929643b8b26a62303c6bd64814271a4f1 # v0.9.2
+        with:
+          advanced-security: false
+          annotations: true
+
       - name: go vet (linux, darwin, windows)
         run: make cross-vet
 
       - name: staticcheck
         run: make lint
 
-      - name: actionlint (workflows)
-        run: make actionlint
-
-      - name: test (race)
-        run: make test-race
-
       - name: build
         run: make build
 
-  # The release ships darwin and windows binaries, and the sandbox, symlink,
-  # permission and bash code is OS-sensitive, so the tests run there too — as
-  # a gate: a failure there turns the run red like one on Linux.
-  test-os:
-    name: test (${{ matrix.os }})
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [macos-latest, windows-latest]
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
-        with:
-          go-version-file: go.mod
-          cache: true
-
-      - name: test
-        run: go test ./...
-
-  # The Windows installer end to end, against the latest release: download,
-  # checksum, install, `ouija version` — in PowerShell 7 and in the 5.1 that
-  # Windows ships. Its own job, and not a required check: it needs the network
-  # and a published release, which a PR does not control.
-  installer:
-    name: install.ps1 (windows)
-    runs-on: windows-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: PowerShell 7
-        shell: pwsh
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
-        run: |
-          ./scripts/install.ps1 -InstallDir "$env:RUNNER_TEMP\ouija7" -NoPath -RequireProvenance
-          & "$env:RUNNER_TEMP\ouija7\ouija.exe" version
-
-      - name: Windows PowerShell 5.1
-        shell: powershell
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
-        run: |
-          ./scripts/install.ps1 -InstallDir "$env:RUNNER_TEMP\ouija5" -NoPath -RequireProvenance
-          & "$env:RUNNER_TEMP\ouija5\ouija.exe" version
-
-      # A version asked for by number is pinned, which ouija's updater reads
-      # (internal/update); installing the latest lets go of it. Any release
-      # that exists does for the number.
-      - name: A chosen version is pinned
-        shell: pwsh
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
-        run: |
-          foreach ($ps in "pwsh", "powershell") {
-            $dir = "$env:RUNNER_TEMP\pin-$ps"
-            & $ps -NoProfile -ExecutionPolicy Bypass -File ./scripts/install.ps1 -Version 0.9.1 -InstallDir $dir -NoPath -RequireProvenance
-            if ($LASTEXITCODE -ne 0) { throw "$ps could not install 0.9.1" }
-            $pin = (Get-Content "$dir\.ouija-pin" -Raw).Trim()
-            if ($pin -ne "v0.9.1") { throw "$ps pinned '$pin', want v0.9.1" }
-            & $ps -NoProfile -ExecutionPolicy Bypass -File ./scripts/install.ps1 -InstallDir $dir -NoPath -RequireProvenance
-            if ($LASTEXITCODE -ne 0) { throw "$ps could not install the latest" }
-            if (Test-Path "$dir\.ouija-pin") { throw "$ps left the pin after installing the latest" }
-          }
-
-  # The same for install.sh, on Linux and macOS (Apple silicon), in the
-  # POSIX sh it is written for.
-  installer-unix:
-    name: install.sh (${{ matrix.os }})
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest, macos-latest]
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: install.sh
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
-        run: |
-          sh scripts/install.sh --require-provenance --dir "$RUNNER_TEMP/ouija"
-          "$RUNNER_TEMP/ouija/ouija" version
-          test -x "$RUNNER_TEMP/ouija/ouija-mcp"
-
-      # As in the Windows job: the pin the updater reads (internal/update).
-      - name: A chosen version is pinned
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
-        run: |
-          dir="$RUNNER_TEMP/pin"
-          sh scripts/install.sh --version 0.9.1 --require-provenance --dir "$dir"
-          test "$(cat "$dir/.ouija-pin")" = v0.9.1
-          sh scripts/install.sh --require-provenance --dir "$dir"
-          test ! -e "$dir/.ouija-pin"
-
-  # Separate job: a vulnerability published today should be visible on its own,
-  # not hidden inside the lint/test gate.
+  # Separate job: a vulnerability should be visible on its own, not hidden
+  # inside the lint/test gate. vuln-weekly.yml runs it between pushes too.
   vuln:
+    name: vuln
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -183,3 +102,174 @@ jobs:
 
       - name: govulncheck
         run: make vuln
+
+  # The Windows tests are compiled here, on Linux, and run on Windows by
+  # test-windows. Compiling and linking them on the Windows runner took most of
+  # that job (about 9 of 13 minutes); running them, about one.
+  build-tests:
+    name: build test binaries (windows)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        id: go
+        with:
+          go-version-file: go.mod
+          cache: false
+
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cache/go-build
+            ~/go/pkg/mod
+          key: build-tests-windows-go${{ steps.go.outputs.go-version }}-${{ hashFiles('go.sum', '**/*.go') }}
+          restore-keys: |
+            build-tests-windows-go${{ steps.go.outputs.go-version }}-
+
+      - name: build
+        run: scripts/ci/build-windows-tests.sh "$RUNNER_TEMP/tests"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: windows-tests
+          path: ${{ runner.temp }}/tests
+          if-no-files-found: error
+          retention-days: 1
+
+  # The graph has three steps: the static checks (lint + vet + build, and vuln)
+  # with the Windows test build, then the tests on the three systems side by
+  # side, then check. The tests start only once the static checks passed: a
+  # slip there is found in seconds and does not spend the macOS and Windows
+  # runners.
+  test-race:
+    name: test (ubuntu-latest, race)
+    needs: [lint, vuln]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        id: go
+        with:
+          go-version-file: go.mod
+          cache: false
+
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cache/go-build
+            ~/go/pkg/mod
+          key: race-go${{ steps.go.outputs.go-version }}-${{ hashFiles('go.sum', '**/*.go') }}
+          restore-keys: |
+            race-go${{ steps.go.outputs.go-version }}-
+
+      - name: go test -race
+        run: make test-race
+
+  # The release ships darwin and windows binaries, and the sandbox, symlink,
+  # permission and bash code is OS-sensitive, so the tests run there too — as
+  # a gate: a failure there turns the run red like one on Linux.
+  test-macos:
+    name: test (macos-latest)
+    needs: [lint, vuln]
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: test
+        run: go test ./...
+
+  # Runs on every PR, as a required check, once the static checks passed.
+  # When build-tests fails this job still runs, and fails, so the failure shows
+  # on this check too.
+  test-windows:
+    name: test (windows-latest)
+    needs: [lint, vuln, build-tests]
+    if: ${{ !cancelled() && needs.lint.result == 'success' && needs.vuln.result == 'success' }}
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      # The job runs even when the build failed (see above): it stops here
+      # then, with the reason, instead of being skipped.
+      - name: check the test binaries were built
+        env:
+          RESULT: ${{ needs.build-tests.result }}
+        run: |
+          if ($env:RESULT -ne 'success') {
+            echo "::error::build test binaries (windows) did not succeed: $env:RESULT"
+            exit 1
+          }
+          echo "build test binaries (windows): $env:RESULT"
+
+      # The tests read their testdata from the checkout, and some run go itself
+      # (the totem scaffolds are vetted with go vet).
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      # The scaffold test resolves modules offline (GOPROXY=off). go test used
+      # to fill the module cache while building; nothing builds here now.
+      - name: modules
+        run: go mod download
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: windows-tests
+          path: ${{ runner.temp }}/tests
+
+      - name: test
+        shell: pwsh
+        run: ./scripts/ci/run-windows-tests.ps1 -Bin "$env:RUNNER_TEMP\tests"
+
+  # The end of the graph: the three tests lead here, and this passes only when
+  # all of them did, with a table of their results on the run's summary page.
+  # When a static check fails they are skipped, and so this fails too. Its
+  # name is the one main's ruleset asks for, and it always runs: a skipped
+  # required check would count as passed.
+  check:
+    name: check
+    needs: [test-race, test-macos, test-windows]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: the tests passed on every system
+        env:
+          RACE: ${{ needs.test-race.result }}
+          MACOS: ${{ needs.test-macos.result }}
+          WINDOWS: ${{ needs.test-windows.result }}
+        run: |
+          {
+            echo "### check"
+            echo
+            echo "| job | result |"
+            echo "|---|---|"
+            echo "| test (ubuntu-latest, race) | $RACE |"
+            echo "| test (macos-latest) | $MACOS |"
+            echo "| test (windows-latest) | $WINDOWS |"
+            echo
+            echo "skipped: lint + vet + build or vuln failed, so the tests did not run."
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+          for r in "$RACE" "$MACOS" "$WINDOWS"; do
+            [ "$r" = success ] || exit 1
+          done

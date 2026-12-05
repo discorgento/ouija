@@ -24,14 +24,14 @@ export function Hero() {
           <h1>
             <WordmarkDust />
             <span className="tag">
-              Your coding agents, <em>side by side.</em>
+              The agent <em>summoning board.</em>
             </span>
           </h1>
           <p className="pun">
             oui + ja <s>=</s> yes, yes. Summon your agents.
           </p>
           <p className="lede">
-            An agent workspace for the terminal. Run Claude Code, Codex or any agent side by side in projects, tabs
+            Run Claude Code, Codex or any agent side by side in projects, tabs
             and splits, and see which one needs you.
           </p>
         </div>

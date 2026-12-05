@@ -4,8 +4,8 @@
 
 # ouija docs
 
-Documentation for [ouija](https://github.com/discorgento/ouija), an agent
-workspace for the terminal: run Claude Code, Codex, OpenCode or any other agent
+Documentation for [ouija](https://github.com/discorgento/ouija), the agent
+summoning board for your terminal: run Claude Code, Codex, OpenCode or any other agent
 side by side in projects, tabs and splits, and see which one needs you.
 
 ouija also ships an agent of its own (a *harness*): a chat, and agents written

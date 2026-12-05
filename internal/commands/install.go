@@ -120,9 +120,9 @@ func runInstall(out *colorprofile.Writer, p installPlan) error {
 	}
 	if p.interactive && !p.noBanner {
 		if theme.NoMotion {
-			art.Print("your agents, side by side")
+			art.Print("the agent summoning board")
 		} else {
-			art.Seance("your agents, side by side")
+			art.Seance("the agent summoning board")
 		}
 	}
 	fmt.Fprintln(out)

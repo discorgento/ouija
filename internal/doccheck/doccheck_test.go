@@ -14,22 +14,23 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
-	"runtime"
 	"strings"
 	"testing"
 	"unicode"
 )
 
-// repoRoot walks up from this test file (internal/doccheck) to the module root.
+// repoRoot is the module root, two folders above this package's. It is found
+// from the working directory, which go test sets to the package folder, and
+// not from the path the binary was built at: CI builds the Windows test
+// binaries on Linux and runs them on Windows, where that path does not exist.
 func repoRoot(t *testing.T) string {
 	t.Helper()
-	_, file, _, ok := runtime.Caller(0)
-	if !ok {
-		t.Fatal("cannot locate test file")
+	root, err := filepath.Abs(filepath.Join("..", ".."))
+	if err != nil {
+		t.Fatal(err)
 	}
-	root := filepath.Dir(filepath.Dir(filepath.Dir(file)))
 	if _, err := os.Stat(filepath.Join(root, "go.mod")); err != nil {
-		t.Fatalf("repo root not found above %s: %v", file, err)
+		t.Fatalf("repo root not found at %s: %v", root, err)
 	}
 	return root
 }

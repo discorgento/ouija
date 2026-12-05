@@ -15,6 +15,10 @@ on:
       - "docs/**"
       - "**/*.md"
 
+concurrency:
+  group: docs-links-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 

@@ -26,12 +26,55 @@ test -z "$(gofmt -l .)" && go vet ./... && go test ./...
 CI runs that gate and more on every push and pull request. Its workflow,
 `.github/workflows/ci.yml`, checks gofmt, `go.mod` tidiness and stale
 generated code, runs vet for linux/darwin/windows, staticcheck, actionlint,
-`go test -race ./...`, the build and govulncheck. A pull request with a failing
-check cannot merge. Each extra check is a `make` target you can run locally:
+zizmor (workflow security), `go test -race ./...`, the build, the tests on
+macOS and Windows, and govulncheck. A pull request with a failing check cannot
+merge. Each extra check is a `make` target you can run locally:
 
 ```sh
 make tidy-check gen-check license-check cross-vet lint actionlint vuln
 ```
+
+### CI
+
+The checks a pull request must pass are `check`, `test (macos-latest)`,
+`test (windows-latest)` and `vuln`. The workflow runs in three steps: the
+static checks (`lint + vet + build` and `vuln`), with the Windows test build
+beside them; then the tests on the three systems side by side
+(`test (ubuntu-latest, race)`, `test (macos-latest)`, `test (windows-latest)`),
+which start only once the static checks passed; then `check`, which passes
+only when the three tests did and lists their results on the run's summary
+page. The Windows
+tests are compiled on Linux (`build test binaries (windows)`, with
+`scripts/ci/build-windows-tests.sh`) and only run on Windows
+(`scripts/ci/run-windows-tests.ps1`), each in its package's folder: compiling
+on the Windows runner took most of that job. A test must therefore find its
+files from its working directory, as `go test` sets it, and not from the path
+it was built at, and must not depend on how the environment spells a
+variable's name (Windows calls `PATH` `Path`).
+
+The Windows job proves every test ran: it asks each binary which tests it
+holds, runs it verbose, and fails when a listed test did not run. Its summary
+page shows, per package, how many tests ran, passed and were skipped, and
+each skipped test with the reason its code gives. Tests of code that exists
+only on some systems live in files named for them (`_unix_test.go`,
+`_linux_test.go`, `_windows_test.go`). A test of shared code that cannot run
+on one system skips there with the reason (`t.Skip`), so the summary shows it;
+it is not moved out of that system's build to make it pass.
+
+| Workflow | Runs | What it does |
+|---|---|---|
+| `ci.yml` | every push and pull request | the checks above |
+| `site.yml` | pull requests that touch `site/` or `assets/` | the landing page's lint, types and build |
+| `installers.yml` | changes to `scripts/install.*`, after each release, weekly | each system's installer end to end (Linux x86-64 and ARM, macOS, Windows), against the latest release: `sh scripts/ci/test-install.sh` (Linux, macOS) and `pwsh -File scripts/ci/test-install.ps1` (Windows), which also run by hand |
+| `pr-title.yml` | pull requests, when opened or edited | the PR title is a Conventional Commit (see [Commit messages](#commit-messages)) |
+| `docs-links.yml` | pull requests that touch Markdown, weekly | the external links in the docs |
+| `vuln-weekly.yml` | weekly | govulncheck between pushes |
+| `pages.yml` | pushes to `main` that touch `site/` or `assets/` | builds and publishes the landing page |
+| `release.yml` | pushes to `main` | see [Releases](#releases) |
+
+Actions are pinned to a commit SHA with the tag in a comment. Dependabot
+updates them, the Go modules and the site's npm packages weekly, each new
+version a week after it is out.
 
 While iterating, run a single package or a single test:
 
@@ -240,10 +283,16 @@ Conventional Commits are more than style: they drive the release. `feat`,
 `fix` and breaking changes go into the changelog and bump the version;
 `chore`, `ci` and `test` do not.
 
+Pull requests are squash-merged: the PR title becomes the one commit on
+`main`, the one the release reads. So the title follows the same rules, and
+the `pr-title` check fails until it does. Keep a PR to one kind of change: a
+PR that mixes a feature with a CI change can only reach the changelog as one
+of them.
+
 ## Releases
 
 There is **no version to edit anywhere**: the git tag is the version.
-A release happens in four steps:
+A release happens in five steps:
 
 1. Push to `main` with Conventional Commits.
 2. [`release-please`](https://github.com/googleapis/release-please) opens a
@@ -252,12 +301,18 @@ A release happens in four steps:
    Because a bot pushed that PR, GitHub holds its CI runs for approval, and
    `main` merges only after CI's checks pass. The release workflow approves
    the runs; if one still waits, its page has an **Approve and run** button.
-3. Merging that PR creates the tag `vX.Y.Z` and the GitHub Release.
+3. Merging that PR creates the tag `vX.Y.Z` and the GitHub Release, as a
+   draft that no installer or updater sees.
 4. The same workflow runs the gate again on the tag (gofmt, vet and tests on
    Linux, tests on macOS and Windows), in jobs of their own with a read-only
-   token, and only once all pass cross-compiles with `make dist`. It then smoke-tests the archives (their checksums, and the
-   binary's `version` against the tag), attests their provenance and attaches
-   them to the release.
+   token and no cache, and only once all pass cross-compiles with `make dist`.
+   It then smoke-tests the archives (their checksums, and the binary's
+   `version` against the tag), attests their provenance, attaches them to the
+   draft and publishes it as the latest release. If any job fails, the release
+   stays a draft and the run says so: fix the cause, or re-run the failed jobs
+   for a flaky test.
+5. Once it is public, the installers install it on every system, as a user
+   would (`installers.yml`, called by the release workflow).
 
 Installed ouijas [update themselves](install.md#updates) from the latest stable
 release, so a published one reaches users within hours. `internal/update` depends
