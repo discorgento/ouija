@@ -249,7 +249,7 @@ Full documentation in [`docs/`](docs/index.md):
 ## Contributing
 
 `make check` runs gofmt, vet and the tests; CI adds staticcheck, actionlint,
-the race detector, three OSes and govulncheck. Releases are automated from
+zizmor, the race detector, three OSes and govulncheck. Releases are automated from
 Conventional Commits. [CONTRIBUTING.md](CONTRIBUTING.md) ·
 [Contribute guide](docs/how-to/contribute.md) · [Changelog](CHANGELOG.md)
 

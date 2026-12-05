@@ -19,9 +19,11 @@ CI runs these checks and more on every push and pull request, and a PR with a
 failing check cannot merge. `.github/workflows/ci.yml` runs gofmt, checks that
 `go.mod` is tidy, generated code is current and every source file has its
 license header, runs vet for
-linux/darwin/windows, staticcheck, actionlint, `go test -race ./...`, the build
-and govulncheck. You can run each extra check locally as a `make` target:
+linux/darwin/windows, staticcheck, actionlint, zizmor (workflow security),
+`go test -race ./...`, the build, the tests on macOS and Windows, and
+govulncheck. You can run each extra check locally as a `make` target:
 `make tidy-check gen-check license-check cross-vet lint actionlint vuln`.
+The [contribute guide](docs/how-to/contribute.md#ci) lists every workflow.
 
 While iterating:
 

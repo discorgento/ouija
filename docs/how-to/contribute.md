@@ -26,12 +26,40 @@ test -z "$(gofmt -l .)" && go vet ./... && go test ./...
 CI runs that gate and more on every push and pull request. Its workflow,
 `.github/workflows/ci.yml`, checks gofmt, `go.mod` tidiness and stale
 generated code, runs vet for linux/darwin/windows, staticcheck, actionlint,
-`go test -race ./...`, the build and govulncheck. A pull request with a failing
-check cannot merge. Each extra check is a `make` target you can run locally:
+zizmor (workflow security), `go test -race ./...`, the build, the tests on
+macOS and Windows, and govulncheck. A pull request with a failing check cannot
+merge. Each extra check is a `make` target you can run locally:
 
 ```sh
 make tidy-check gen-check license-check cross-vet lint actionlint vuln
 ```
+
+### CI
+
+The checks a pull request must pass are `check`, `test (macos-latest)`,
+`test (windows-latest)` and `vuln`. `check` passes when its two parts do,
+`lint + vet + build` and `test (race)`, which run side by side. The Windows
+tests are compiled on Linux (`build test binaries (windows)`, with
+`scripts/ci/build-windows-tests.sh`) and only run on Windows
+(`scripts/ci/run-windows-tests.ps1`), each in its package's folder: compiling
+on the Windows runner took most of that job. A test must therefore find its
+files from its working directory, as `go test` sets it, and not from the path
+it was built at. Each run's summary page shows the results, and the Windows
+tests per package with their time.
+
+| Workflow | Runs | What it does |
+|---|---|---|
+| `ci.yml` | every push and pull request | the checks above |
+| `site.yml` | pull requests that touch `site/` or `assets/` | the landing page's lint, types and build |
+| `installers.yml` | changes to `scripts/install.*`, weekly | `install.sh` and `install.ps1` end to end, against the latest release |
+| `docs-links.yml` | pull requests that touch Markdown, weekly | the external links in the docs |
+| `vuln-weekly.yml` | weekly | govulncheck between pushes |
+| `pages.yml` | pushes to `main` that touch `site/` or `assets/` | builds and publishes the landing page |
+| `release.yml` | pushes to `main` | see [Releases](#releases) |
+
+Actions are pinned to a commit SHA with the tag in a comment. Dependabot
+updates them, the Go modules and the site's npm packages weekly, each new
+version a week after it is out.
 
 While iterating, run a single package or a single test:
 
@@ -252,12 +280,16 @@ A release happens in four steps:
    Because a bot pushed that PR, GitHub holds its CI runs for approval, and
    `main` merges only after CI's checks pass. The release workflow approves
    the runs; if one still waits, its page has an **Approve and run** button.
-3. Merging that PR creates the tag `vX.Y.Z` and the GitHub Release.
+3. Merging that PR creates the tag `vX.Y.Z` and the GitHub Release, as a
+   draft that no installer or updater sees.
 4. The same workflow runs the gate again on the tag (gofmt, vet and tests on
    Linux, tests on macOS and Windows), in jobs of their own with a read-only
-   token, and only once all pass cross-compiles with `make dist`. It then smoke-tests the archives (their checksums, and the
-   binary's `version` against the tag), attests their provenance and attaches
-   them to the release.
+   token and no cache, and only once all pass cross-compiles with `make dist`.
+   It then smoke-tests the archives (their checksums, and the binary's
+   `version` against the tag), attests their provenance, attaches them to the
+   draft and publishes it as the latest release. If any job fails, the release
+   stays a draft and the run says so: fix the cause, or re-run the failed jobs
+   for a flaky test.
 
 Installed ouijas [update themselves](install.md#updates) from the latest stable
 release, so a published one reaches users within hours. `internal/update` depends
