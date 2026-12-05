@@ -120,9 +120,19 @@ type project struct {
 	top    int       // the first tab in sight, while the active one allows
 	// pinned projects come first and stay among themselves; deleting one asks to unpin it.
 	pinned bool
+	// scrolled is the active tab when the user scrolled the bar by hand, and
+	// scrolledAt its place then: while both hold, the bar stays where they left
+	// it, even with the active tab out of sight.
+	scrolled   *tab
+	scrolledAt int
 }
 
 func (p *project) current() *tab { return p.tabs[p.active] }
+
+// byHand reports whether the bar stays where the user scrolled it.
+func (p *project) byHand() bool {
+	return p.scrolled != nil && p.scrolled == p.current() && p.scrolledAt == p.active
+}
 
 // namesake is the terminal whose folder names the project: the first one, or,
 // after the tabs were reordered, the one that was, while it is there.
@@ -903,7 +913,7 @@ func (w *workspace) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		w.wake()
 	}
 	switch msg.(type) {
-	case animMsg, statusMsg, updateMsg, checkDueMsg, moonMsg, tea.MouseMotionMsg: // nothing to remember
+	case animMsg, statusMsg, updateMsg, checkDueMsg, moonMsg, barEdgeMsg, tea.MouseMotionMsg: // nothing to remember
 	case redrawMsg:
 		if time.Since(w.savedAt) >= saveEvery {
 			w.savedAt = time.Now()
@@ -946,8 +956,11 @@ func (w *workspace) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 func (w *workspace) keepScroll() {
 	w.top = w.sidebarRows().first
 	if p := w.selected(); p != nil {
-		if labels := w.tabLabels(p); len(labels) > 0 && labels[0].tab >= 0 {
-			p.top = labels[0].tab
+		if !p.byHand() { // the user went to another tab: the bar follows it again
+			p.scrolled = nil
+		}
+		if first, _, ok := w.tabsInSight(p); ok {
+			p.top = first
 		}
 	}
 }
@@ -980,6 +993,8 @@ func (w *workspace) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return w, w.stepNote()
 	case moonMsg:
 		return w, w.stepMoon()
+	case barEdgeMsg:
+		return w, w.stepEnd(msg.held)
 	case statusMsg:
 		news, from := w.readNews(msg.at)
 		w.dropStaleNotes()
@@ -1247,8 +1262,8 @@ func (w *workspace) mouse(msg tea.MouseMsg) tea.Cmd {
 	left := click && m.Button == tea.MouseLeft
 	right := click && m.Button == tea.MouseRight
 	w.mouseAt = Rect{m.X, m.Y, 1, 1}
-	if w.dragMouse(msg) {
-		return nil
+	if cmd, taken := w.dragMouse(msg); taken {
+		return cmd
 	}
 	if cmd, taken := w.selectMouse(msg); taken {
 		return cmd
@@ -1317,6 +1332,9 @@ func (w *workspace) mouse(msg tea.MouseMsg) tea.Cmd {
 			}
 		}
 	case a.tabs.has(m.X, m.Y):
+		if _, wheel := msg.(tea.MouseWheelMsg); wheel {
+			w.wheelBar(p, m.Button)
+		}
 		if left || right {
 			return w.barClick(p, m.X, m.Button)
 		}
@@ -1403,6 +1421,10 @@ func (w *workspace) barClick(p *project, x int, button tea.MouseButton) tea.Cmd 
 			w.split(p)
 		case l.tab == reopenTab:
 			return w.clickReopen()
+		case l.tab == moreLeft:
+			w.scrollBar(p, -1)
+		case l.tab == moreRight:
+			w.scrollBar(p, 1)
 		case x == end-2:
 			w.askCloseTab(p, l.tab)
 		case x == end-4:

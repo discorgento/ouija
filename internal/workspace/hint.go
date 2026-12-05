@@ -57,6 +57,8 @@ func (w *workspace) hint() (text string, at Rect) {
 			text, from = "Split"+w.key("s", ""), l.x
 		case l.tab == reopenTab:
 			text, from = w.reopenHint(), l.x
+		case l.tab == moreLeft || l.tab == moreRight:
+			text, from = w.moreHint(p, l.tab), l.x
 		case l.tab >= 0 && x == end-4:
 			text, from = w.pinHint(p, l.tab), x-1
 		case l.tab >= 0 && x == end-2:

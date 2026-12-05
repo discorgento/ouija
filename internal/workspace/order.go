@@ -19,6 +19,8 @@ type drag struct {
 	tab     *tab // nil when it is the project that moves
 	from    int  // the place of the tab when it was taken, where the moon puts it back
 	moved   bool // the mouse moved with it: it is a drag, not a click
+	edge    int  // the end of the bar a tab waits at to go on, -1 or 1, or 0
+	waiting bool // the clock of that wait runs
 }
 
 // carried is what is being dragged, to be shown as such; its fields are nil
@@ -81,36 +83,38 @@ func (w *workspace) moveTab(p *project, t *tab, to int) {
 // of that, and so for nothing else. Any message but the wheel and the mouse
 // moving with the button down lets go. A tab let go over the moon is laid to
 // rest, if it can be.
-func (w *workspace) dragMouse(msg tea.MouseMsg) bool {
+func (w *workspace) dragMouse(msg tea.MouseMsg) (tea.Cmd, bool) {
 	if w.held == nil {
-		return false
+		return nil, false
 	}
 	m := msg.Mouse()
 	switch msg.(type) {
 	case tea.MouseWheelMsg: // the lists hold still under what is held
-		return true
+		return nil, true
 	case tea.MouseReleaseMsg:
 		if p, i, _, ok := w.carriedTab(); ok && w.hovered(w.limboRect()) {
 			w.askRest(p, i)
 		}
 		w.held = nil
-		return true
+		return nil, true
 	case tea.MouseMotionMsg:
 		if m.Button == tea.MouseLeft {
 			w.held.moved = true
 			w.dragTo(m.X, m.Y)
-			return true
+			return w.waitAtEnd(), true
 		}
 	}
 	w.held = nil // the release did not reach ouija
-	return false
+	return nil, false
 }
 
-// dragTo takes what is held to where the cell at x, y asks. Over the moon a tab
-// goes back to where it was taken from, to rest from there, and the bar holds
-// still: past the last tab as it is, it would scroll.
+// dragTo takes what is held to where the cell at x, y asks. A tab goes no
+// further than the tabs in sight, and waits at an end of the bar to go on past
+// them. Over the moon it goes back to where it was taken from, to rest from
+// there.
 func (w *workspace) dragTo(x, y int) {
 	p, t := w.held.project, w.held.tab
+	w.held.edge = 0
 	switch {
 	case !slices.Contains(w.projects, p): // gone since it was taken
 	case w.limboRect().has(x, y):
@@ -121,6 +125,7 @@ func (w *workspace) dragTo(x, y int) {
 		w.moveProject(p, w.projectPlace(y))
 	case slices.Contains(p.tabs, t):
 		w.moveTab(p, t, w.tabPlace(p, slices.Index(p.tabs, t), x))
+		w.held.edge = w.barEnd(p, x, y)
 	}
 }
 
@@ -150,21 +155,14 @@ func (w *workspace) projectPlace(y int) int {
 }
 
 // tabPlace is the place among p's tabs that dragging the one at from to the
-// column x asks for. Past the tabs in sight it is the next one out of it, so that
-// the bar scrolls. Tabs differ in width, so one moves only once the mouse is
+// column x asks for. Past the tabs in sight it is the last one in sight: the bar
+// scrolls only for a tab held at its end, see stepEnd. Tabs differ in width, so one moves only once the mouse is
 // where it will then be: or else two of them would keep trading places.
 func (w *workspace) tabPlace(p *project, from, x int) int {
 	labels := slices.DeleteFunc(w.tabLabels(p), func(l tabLabel) bool { return l.tab < 0 })
 	held := slices.IndexFunc(labels, func(l tabLabel) bool { return l.tab == from })
 	if held < 0 {
 		return from
-	}
-	first, last := labels[0], labels[len(labels)-1]
-	switch {
-	case x < first.x && first.tab > 0:
-		return first.tab - 1
-	case x >= last.x+last.width() && last.tab < len(p.tabs)-1:
-		return last.tab + 1
 	}
 	size, to := labels[held].width(), from
 	for _, l := range labels {

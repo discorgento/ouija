@@ -51,6 +51,12 @@ To learn what a button of the tab bar does, rest the mouse on it: a line under
 it says what it does and its key, as `Split · s` in the menu, or
 `Split · ctrl+q s` while you type in a terminal.
 
+When the tabs do not all fit on the bar, a marker at each end counts the ones
+out of sight on that side: `‹2` before the tabs and `3›` after them. Click a
+marker, or turn the wheel over the bar, to scroll to the next tab on that side.
+You stay in the tab you are in, even if it scrolls out of sight; going to
+another tab brings the bar back to it.
+
 <p align="center">
   <img src="../../assets/screens/workspace-split.png" alt="Two projects in the sidebar, claude and codex side by side in the first, and the three running agents listed by project, with what each is doing" width="800">
 </p>
@@ -79,8 +85,10 @@ A name has at most 40 characters.
 ## Order your projects and tabs
 
 Drag a project's card up or down the list, or a tab along the tab bar. What you
-are dragging lights up until you release it. Drag past the last one in sight to
-scroll to the others.
+are dragging lights up until you release it. To take a tab to a place out of
+sight, hold it over the marker at that end of the bar, `‹2` or `3›`: it moves
+one place at a time and the bar scrolls with it. A tab that only crosses the end
+of the bar, on its way to **☾ limbo**, stays among the tabs in sight.
 
 From the keys, in the menu:
 
