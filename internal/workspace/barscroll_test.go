@@ -218,6 +218,22 @@ func TestHoldingATabOverAMarkerScrollsTheBar(t *testing.T) {
 	}
 }
 
+// The left end of the bar starts where the bar does: a tab carried over the
+// sidebar, on the bar's row, is not held at the marker before the tabs.
+func TestTabOverTheSidebarDoesNotScrollTheBar(t *testing.T) {
+	w, p := crowded(t)
+	press(w, keyLeft) // round to the last: tabs out of sight on the left
+	if _, ok := more(w, p, moreLeft); !ok {
+		t.Fatalf("no left marker:\n%s", text(w))
+	}
+	bar := w.layout().tabs
+	click(w, labelAt(t, w, p.active).x+2, tabRow)
+	w.Update(tea.MouseMotionMsg{X: bar.X - 2, Y: tabRow, Button: tea.MouseLeft})
+	if w.held.edge != 0 {
+		t.Errorf("held at the end %d over the sidebar, at column %d (the bar starts at %d)", w.held.edge, bar.X-2, bar.X)
+	}
+}
+
 func TestMovingAwayFromAMarkerStopsTheScroll(t *testing.T) {
 	w, p := crowded(t)
 	held := p.tabs[0]
