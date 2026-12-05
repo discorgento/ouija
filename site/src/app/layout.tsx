@@ -32,7 +32,7 @@ const geistMono = localFont({
 
 export const metadata: Metadata = {
   metadataBase: new URL('https://discorgento.github.io'),
-  title: 'ouija: your coding agents, side by side',
+  title: 'ouija: the agent summoning board',
   description:
     'An agent workspace for the terminal: run Claude Code, Codex or any coding agent side by side in projects, tabs and splits, and see which one needs you. One small binary, no account and no setup.',
   authors: [{ name: 'discorgento' }],
@@ -56,7 +56,7 @@ export const metadata: Metadata = {
     icon: [{ url: `${ASSET_BASE}/logo.svg`, type: 'image/svg+xml' }],
   },
   openGraph: {
-    title: 'ouija: your coding agents, side by side',
+    title: 'ouija: the agent summoning board',
     description:
       'An agent workspace for the terminal: run Claude Code, Codex or any coding agent side by side in projects, tabs and splits, and see which one needs you.',
     type: 'website',
@@ -68,13 +68,13 @@ export const metadata: Metadata = {
         url: `${SITE_URL}/assets/social.png`,
         width: 1200,
         height: 630,
-        alt: 'The ouija shield logo and the line: your coding agents, side by side in one terminal, with claude, codex and opencode in one window.',
+        alt: 'The ouija shield logo and the line: the agent summoning board, with claude, codex and opencode in one terminal window.',
       },
     ],
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'ouija: your coding agents, side by side',
+    title: 'ouija: the agent summoning board',
     description:
       'An agent workspace for the terminal: run Claude Code, Codex or any coding agent side by side in projects, tabs and splits, and see which one needs you.',
     images: [`${SITE_URL}/assets/social.png`],
