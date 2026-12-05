@@ -61,6 +61,9 @@ const (
 	addTab    = -1
 	addSplit  = -2
 	reopenTab = -3
+	// The markers of the tabs out of sight, before and after those on the bar.
+	moreLeft  = -4
+	moreRight = -5
 	// reopenLabel brings a closed tab back; it shows only while there is one.
 	reopenLabel = " ↶ "
 )
@@ -941,8 +944,11 @@ type tabLabel struct {
 func (l tabLabel) width() int { return ansi.StringWidth(l.text) }
 
 // tabLabels places p's tabs on the tab bar, scrolled no further than it takes
-// for the active one to be in sight, with the button that opens another after them and
-// the one that splits the tab at the end, before the moon and the bell.
+// for the active one to be in sight, or where the user scrolled it by hand, with
+// the button that opens another after them and the one that splits the tab at
+// the end, before the moon and the bell. Tabs that do not all fit leave room at
+// each end for a marker that counts those out of sight on its side: ‹2 before
+// them and 3› after.
 func (w *workspace) tabLabels(p *project) []tabLabel {
 	bar := w.layout().tabs
 	x, end := bar.X+1, bar.X+bar.W-1
@@ -960,20 +966,26 @@ func (w *workspace) tabLabels(p *project) []tabLabel {
 		}
 	}
 	room := end - x - len(newTabLabel) - 1
-	texts := make([]string, len(p.tabs))
 	agents := make([]*terminal, len(p.tabs))
+	heads := make([]string, len(p.tabs))
 	for i, t := range p.tabs {
-		head := fmt.Sprintf(" %d ", i+1)
+		heads[i] = fmt.Sprintf(" %d ", i+1)
 		agents[i] = foremost(t.terms)
 		switch {
 		case running(t.terms) == 0:
-			head += "○ "
+			heads[i] += "○ "
 		case agents[i] != nil:
 			glyph, _ := w.marker(agents[i].command, agents[i].shown())
-			head += glyph + " "
+			heads[i] += glyph + " "
 		}
-		name := ansi.Truncate(w.tabName(t), max(min(room-ansi.StringWidth(head)-pairWidth, maxTabName), 0), "…")
-		texts[i] = head + name + " ⚑ × "
+	}
+	// texts are the labels of the tabs, each cut to fit in room.
+	texts := make([]string, len(p.tabs))
+	cut := func(room int) {
+		for i, t := range p.tabs {
+			name := ansi.Truncate(w.tabName(t), max(min(room-ansi.StringWidth(heads[i])-pairWidth, maxTabName), 0), "…")
+			texts[i] = heads[i] + name + " ⚑ × "
+		}
 	}
 	// span is the width of the tabs from one to another, a space between each.
 	span := func(from, to int) (n int) {
@@ -982,16 +994,44 @@ func (w *workspace) tabLabels(p *project) []tabLabel {
 		}
 		return n - 1
 	}
+	cut(room)
+	// Each marker's room: as wide as the most it may count, and a space. A
+	// narrow bar has room for fewer markers, then none, before the tab it has
+	// to show, the active one or the one scrolled to, no longer fits with a
+	// letter of its name.
+	reserve, markers := 0, 0
+	if len(texts) > 0 && span(0, len(texts)-1) > room {
+		reserve, markers = ansi.StringWidth(fmt.Sprintf(" ‹%d ", len(texts)))+1, 2
+		shown := p.active
+		if p.byHand() {
+			shown = min(p.top, len(texts)-1)
+		}
+		for markers > 0 && room-markers*reserve < ansi.StringWidth(heads[shown])+1+pairWidth {
+			markers--
+		}
+		cut(room - markers*reserve)
+	}
+	inner := room - markers*reserve // what the tabs have, with the markers
 	first := min(p.top, p.active)
-	for first < p.active && span(first, p.active) > room {
+	if p.byHand() {
+		first = min(p.top, len(texts)-1)
+	}
+	for !p.byHand() && first < p.active && span(first, p.active) > inner {
 		first++
 	}
 	// With room to spare after the last tab, those before it come back.
-	for first > 0 && span(first-1, len(texts)-1) <= room {
+	for first > 0 && span(first-1, len(texts)-1) <= inner {
 		first--
 	}
 	var labels []tabLabel
-	limit := x + room
+	start := x
+	if first > 0 && markers > 0 {
+		labels = append(labels, tabLabel{x: x, text: fmt.Sprintf(" ‹%d ", first), tab: moreLeft})
+		x += reserve
+		markers--
+	}
+	limit := start + room - min(markers, 1)*reserve // the room of the marker after the tabs
+	last := first - 1
 	for i := first; i < len(texts); i++ {
 		size := ansi.StringWidth(texts[i])
 		if x+size > limit {
@@ -999,6 +1039,12 @@ func (w *workspace) tabLabels(p *project) []tabLabel {
 		}
 		labels = append(labels, tabLabel{x, texts[i], i, agents[i]})
 		x += size + 1
+		last = i
+	}
+	if after := len(texts) - 1 - last; after > 0 && markers > 0 {
+		more := fmt.Sprintf(" %d› ", after)
+		labels = append(labels, tabLabel{x: x, text: more, tab: moreRight})
+		x += ansi.StringWidth(more) + 1
 	}
 	if x+len(newTabLabel) <= end {
 		labels = append(labels, tabLabel{x: x, text: newTabLabel, tab: addTab})

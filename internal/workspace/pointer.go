@@ -54,7 +54,7 @@ func (w *workspace) onIcon(x, y int) bool {
 		for _, l := range w.tabLabels(p) {
 			end := l.x + l.width()
 			onPair := l.tab >= 0 && y == a.tabs.Y && (x == end-4 || x == end-2)
-			button := l.tab == addTab || l.tab == addSplit || l.tab == reopenTab
+			button := l.tab == addTab || l.tab == addSplit || l.tab == reopenTab || l.tab == moreLeft || l.tab == moreRight
 			onButton := button && (Rect{l.x, a.tabs.Y, l.width(), 1}).has(x, y)
 			if onPair || onButton {
 				return true
