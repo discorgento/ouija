@@ -55,14 +55,18 @@ variable's name (Windows calls `PATH` `Path`).
 The Linux tests run on a kernel of their own, booted under
 [virtme-ng](https://github.com/arighi/virtme-ng) with KVM on the runner: the
 bash sandbox needs Landlock ABI 9 (Linux 7.1), and the runner's kernel is
-older. `scripts/ci/build-test-kernel.sh` builds the version `ci.yml` names
-from kernel.org's tarball, checked against its SHA-256, with the options in
-`scripts/ci/kernel.config`; the build takes about eight minutes and is cached
-until the version, the config or virtme-ng changes. `scripts/ci/linux-vm-tests.sh`
-boots it and runs the tests there as the runner's user, and checks that the
-guest ran the expected kernel and got to the end. To try a newer kernel,
-change `KERNEL` and `KERNEL_SHA256` in `ci.yml` (the sum is in kernel.org's
-`sha256sums.asc`).
+older. The steps live in one action, `.github/actions/linux-vm-tests`, which
+CI and the release both use. `scripts/ci/build-test-kernel.sh` builds the
+version the action names from kernel.org's tarball, checked against its
+SHA-256, with the options in `scripts/ci/kernel.config`; the build takes about
+eight minutes, and CI caches it until the version, the config or virtme-ng
+changes (the release builds it every time, with no cache).
+`scripts/ci/linux-vm-tests.sh` boots it and runs the tests there as the
+runner's user, and checks that the guest ran the expected kernel and got to
+the end. To try a newer kernel, change the `kernel` and `kernel-sha256`
+defaults in the action (the sum is in kernel.org's `sha256sums.asc`), and the
+version in the name of `ci.yml`'s job, `test (linux 7.3, race)`: it is a check
+`main` requires, so the ruleset must name the new one too.
 
 No test is skipped, on any system: a skipped test proves nothing. On each
 system the job reads the results (`internal/tools/testreport` on Linux and
@@ -94,7 +98,7 @@ So a test does not call `t.Skip`:
 | `docs-links.yml` | pull requests that touch Markdown, weekly | the external links in the docs |
 | `vuln-weekly.yml` | weekly | govulncheck between pushes |
 | `pages.yml` | pushes to `main` that touch `site/` or `assets/` | builds and publishes the landing page |
-| `release.yml` | pushes to `main` | see [Releases](#releases) |
+| `release.yml` | pushes to `main`, and by hand to resume a release left as a draft | see [Releases](#releases) |
 
 Actions are pinned to a commit SHA with the tag in a comment. Dependabot
 updates them, the Go modules and the site's npm packages weekly, each new
