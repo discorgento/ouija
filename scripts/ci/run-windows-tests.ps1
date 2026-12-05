@@ -11,9 +11,12 @@ param(
 $ErrorActionPreference = 'Stop'
 
 $root = $PWD.Path
-# go test puts GOROOT/bin first on PATH for the tests it runs; some of them
-# run go itself.
-$env:PATH = "$(go env GOROOT)\bin;$env:PATH"
+# go test puts GOROOT/bin first on PATH for the tests it runs (some of them
+# run go itself), and names the variable PATH: Windows calls it Path, and tests
+# read it by that exact name. Removed and set again, it takes the new name.
+$path = "$(go env GOROOT)\bin;$env:PATH"
+[Environment]::SetEnvironmentVariable('Path', $null, 'Process')
+[Environment]::SetEnvironmentVariable('PATH', $path, 'Process')
 
 $tests = @(Import-Csv (Join-Path $Bin 'tests.tsv') -Delimiter "`t" -Header Exe, Dir)
 if ($tests.Count -eq 0) { throw "no test binaries in $Bin" }
