@@ -7,11 +7,16 @@
 #   1. Push to main with Conventional Commits (feat/fix/perf/docs).
 #   2. release-please opens/updates a "release" PR with the version bump,
 #      the CHANGELOG.md section and the fallback in internal/version/version.go.
-#   3. Merging that PR creates the tag vX.Y.Z + the GitHub Release.
+#   3. Merging that PR creates the tag vX.Y.Z and the GitHub Release, as a
+#      draft: nobody sees it yet (release-please-config.json: "draft", and
+#      "force-tag-creation", since GitHub tags a draft only when it is
+#      published).
 #   4. This same workflow (same run, same token) then re-runs the gate on the
 #      tag, on Linux, macOS and Windows, in jobs with a read-only token, and
 #      only once all pass cross-compiles the archives with `make dist`, attests
-#      their build provenance and attaches them to the release.
+#      their build provenance, attaches them to the draft and publishes it.
+#      A release is never public without its files; with immutable releases
+#      on, once public its files and tag can no longer change.
 #
 # Artifacts run in the SAME workflow on purpose: releases created with the
 # default GITHUB_TOKEN do not trigger other workflows (`on: release` would
@@ -116,8 +121,8 @@ jobs:
   # The release ships macOS and Windows binaries, which installed ouijas fetch
   # on their own: the tests pass there too before any is attached. CI runs them
   # on main as well, but beside this workflow, which cannot wait for it. A
-  # release that fails here has no files, so installers and updaters pass over
-  # it; for a flaky test, re-run the failed jobs.
+  # release that fails here stays a draft, which installers and updaters never
+  # see; for a flaky test, re-run the failed jobs.
   gate-macos:
     name: gate (tests on macos-latest) on the tag
     needs: release-please
@@ -284,3 +289,10 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: gh release upload "$TAG" dist/*.tar.gz dist/*.zip dist/SHA256SUMS --clobber --repo "$GITHUB_REPOSITORY"
+
+      # Last, once every file is on it: the draft becomes the latest release.
+      # With immutable releases on, its files and tag are fixed from here.
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release edit "$TAG" --draft=false --latest --repo "$GITHUB_REPOSITORY"
