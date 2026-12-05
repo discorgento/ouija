@@ -7,7 +7,6 @@ import (
 	"bytes"
 	"encoding/binary"
 	"path/filepath"
-	"slices"
 	"strings"
 )
 
@@ -19,11 +18,11 @@ import (
 // can be named after its version.
 func commandName(name string, args []string) string {
 	command := programName(name, strings.Join(args, "\x00")+"\x00")
-	if slices.Contains(agentNames, command) || len(args) == 0 {
+	if isAgentName(command) || len(args) == 0 {
 		return command
 	}
 	started := strings.TrimPrefix(filepath.Base(args[0]), "-")
-	if slices.Contains(agentNames, started) {
+	if isAgentName(started) {
 		return started
 	}
 	return command
@@ -66,7 +65,7 @@ func underShell(all []process, shell uint32, args func(process) []string) (pid u
 			seen[p.pid] = true
 			next = append(next, p.pid)
 			name := commandName(p.name, args(p))
-			if slices.Contains(agentNames, name) {
+			if isAgentName(name) {
 				return p.pid, name
 			}
 			if command == "" {

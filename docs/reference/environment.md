@@ -16,6 +16,8 @@ below only tune behaviour.
 | `OUIJA_NO_ANIMATION` | chat, CLI | Any value turns off the animations (the intro, the flowing colors, the shimmer) for a still screen |
 | `OUIJA_THEME` | chat, CLI | Color theme for this run (`ouija`, `catppuccin`, `dracula`, `mono`); overrides the config's `theme` |
 | `OUIJA_UPDATE` | workspace, chat, totems, `ouija doctor` | `auto`, `notify` or `off`: what to do about a new release in this run; overrides the config's `update` |
+| `OUIJA_PANE` | workspace | Set by the workspace in each of its terminals: it names the terminal to [`ouija status`](cli.md#ouija-status-workingwaitingdoneidle). Do not set it |
+| `OUIJA_DEBUG_STATE` | workspace | Any value logs, for each read of an agent's screen, which rows changed and what state ouija decided, to `state-debug.log` next to `workspace.json` (mode `0600`). It holds row numbers, never the text. To find out why an agent shows as working when it is not |
 | `CI` | workspace, chat, totems | Any value: ouija does not look for new releases on its own |
 | `GH_TOKEN` / `GITHUB_TOKEN` | updates | With the GitHub CLI installed, a token it can verify a release's build provenance with |
 | `OUIJA_SANDBOX_POLICY` | bash sandbox | Internal: ouija sets it for the sandboxed child process it starts, which removes it before the shell starts. Do not set it |

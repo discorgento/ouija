@@ -13,6 +13,7 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
+	"regexp"
 	"runtime"
 
 	"github.com/discorgento/ouija/engine"
@@ -38,6 +39,11 @@ type Config struct {
 	// the contents the user trusted (`ouija trust`); see internal/app/trust.go.
 	TrustedProjects map[string]string `json:"trustedProjects,omitempty"`
 
+	// Agents are commands the workspace lists as agents besides the ones it
+	// knows (internal/workspace). Only the user's config says it, never a
+	// project's: the names are typed into a terminal when the workspace comes back.
+	Agents []string `json:"agents,omitempty"`
+
 	// Theme is the UI's color theme (internal/theme; "" is ouija's own).
 	Theme string `json:"theme,omitempty"`
 
@@ -55,6 +61,13 @@ type Config struct {
 	Provider string `json:"provider,omitempty"`
 	Model    string `json:"model,omitempty"`
 }
+
+// agentName is what the name of an agent the user adds may look like: it is
+// typed into a terminal when the workspace comes back.
+var agentName = regexp.MustCompile(`^[0-9A-Za-z][0-9A-Za-z._-]{0,31}$`)
+
+// ValidAgentName reports whether name may be listed in Config.Agents.
+func ValidAgentName(name string) bool { return agentName.MatchString(name) }
 
 // Defaults selects a provider and model as the active choice.
 type Defaults struct {

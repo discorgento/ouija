@@ -5,7 +5,6 @@ package workspace
 
 import (
 	"path/filepath"
-	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -56,7 +55,7 @@ func (p *Pane) Foreground() int {
 func (p *Pane) under() (pid uint32, command string) {
 	shell := uint32(p.cmd.Process.Pid)
 	found, command := underShell(listProcesses(), shell, arguments)
-	if slices.Contains(agentNames, command) {
+	if isAgentName(command) {
 		return found, command
 	}
 	return shell, command

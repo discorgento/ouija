@@ -190,6 +190,8 @@ ouija task "describe X"    # one-shot: a verified plan from several independent 
 | `ouija` | The workspace |
 | `ouija update` | Install the latest release (`--check` only looks, `--rollback` goes back) |
 | `ouija version` | Print the version |
+| `ouija agents add <name>` | List another command as an agent in the workspace |
+| `ouija status <state>` | For an agent's hooks: tell the workspace what it does |
 | `ouija chat` | The terminal chat: tools, streaming, approvals |
 | `ouija task "..."` | Verified implementation plan: scout → N passes → reconcile → checklist |
 | `ouija review` | Review the branch's changes: find problems → a skeptic verifies each → what holds |

@@ -13,6 +13,7 @@ import (
 	"github.com/atotto/clipboard"
 	"github.com/charmbracelet/x/ansi"
 
+	"github.com/discorgento/ouija/internal/ouijaconfig"
 	"github.com/discorgento/ouija/internal/update"
 )
 
@@ -39,6 +40,9 @@ func run(u *update.Updater) (again bool, err error) {
 	dir, err := os.Getwd()
 	if err != nil {
 		return false, err
+	}
+	if cfg, _ := ouijaconfig.Load(); cfg != nil {
+		addAgents(cfg.Agents)
 	}
 	w := newWorkspace(userShell(), dir, startTerminal)
 	w.rounded = roundTerminal()

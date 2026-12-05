@@ -28,6 +28,7 @@ import (
 	"github.com/discorgento/ouija/internal/theme"
 	"github.com/discorgento/ouija/internal/update"
 	"github.com/discorgento/ouija/internal/version"
+	"github.com/discorgento/ouija/internal/workspace"
 	"github.com/discorgento/ouija/registry"
 )
 
@@ -59,6 +60,8 @@ func Doctor(w io.Writer) error {
 	r.totems()
 	r.section("harnesses")
 	r.harnesses()
+	r.section("workspace")
+	r.workspace()
 
 	return r.finish()
 }
@@ -341,6 +344,28 @@ func (r *report) harnesses() {
 		default:
 			r.warn(st.Name, "not connected — run `ouija mcp install`")
 		}
+	}
+}
+
+// workspace checks what the workspace takes from the user and from the agents'
+// hooks: the agents added with `ouija agents`, and `ouija status`.
+func (r *report) workspace() {
+	if cfg, _ := ouijaconfig.Load(); cfg != nil {
+		for _, name := range cfg.Agents {
+			if _, err := exec.LookPath(name); err != nil {
+				r.info("agent "+name, "not in PATH: fine for an alias of your shell, else check the name")
+			} else {
+				r.ok("agent "+name, "added")
+			}
+		}
+	}
+	switch in, err := workspace.SignalReady(); {
+	case !in:
+		r.info("ouija status", "run `ouija doctor` in a terminal of the workspace to check it")
+	case err != nil:
+		r.warn("ouija status", "cannot write the state: "+err.Error())
+	default:
+		r.ok("ouija status", "this terminal hears what its agent's hooks say")
 	}
 }
 

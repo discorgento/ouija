@@ -5,6 +5,7 @@ package workspace
 
 import (
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -98,4 +99,33 @@ func TestWelcomePutsTheAgentsInUseFirst(t *testing.T) {
 	if got := names(); !slices.Equal(got, []string{"codex", "opencode", "claude"}) {
 		t.Errorf("in use: %q", got)
 	}
+}
+
+func TestUserAgentsAreListedAndStartedByName(t *testing.T) {
+	withUserAgents(t, "my-agent", "claude", "bad name", "rm -rf", "$(x)", "-flag", "", "a.b_c", strings.Repeat("x", 40))
+	for _, name := range []string{"my-agent", "a.b_c"} {
+		if !isAgentName(name) || (savedAgent{Name: name}).command() != name {
+			t.Errorf("%q is not an agent that starts by its name", name)
+		}
+	}
+	for _, name := range []string{"bad name", "rm -rf", "$(x)", "-flag", "", strings.Repeat("x", 40)} {
+		if isAgentName(name) {
+			t.Errorf("%q was taken for an agent", name)
+		}
+	}
+	if n := len(slices.DeleteFunc(allAgents(), func(s string) bool { return s != "claude" })); n != 1 {
+		t.Errorf("claude is listed %d times", n)
+	}
+	if got := (savedAgent{Name: "claude", Alias: "my-agent"}).command(); got == "my-agent" {
+		t.Errorf("a known agent starts again as %q", got)
+	}
+}
+
+// withUserAgents adds the user's agents for one test.
+func withUserAgents(t *testing.T, names ...string) {
+	t.Helper()
+	old := userAgents
+	t.Cleanup(func() { userAgents = old })
+	userAgents = nil
+	addAgents(names)
 }
