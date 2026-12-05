@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/banner.svg" alt="ouija: your coding agents, side by side" width="460">
+  <img src="assets/banner.svg" alt="ouija: the agent summoning board" width="460">
 </p>
 
 <p align="center">
