@@ -486,7 +486,7 @@ func TestStartPaneMissingCommand(t *testing.T) {
 // A window dragged to a size takes many in a row: the program hears only the one
 // that holds still, and not at all a size it already had.
 func TestPaneResizeTellsTheProgramOnce(t *testing.T) {
-	p := startPane(t, "bash", "-c", `trap 'echo size $(stty size)' WINCH; echo ready; while :; do read -r -t 0.05 _; done`)
+	p := startPane(t, "bash", "-c", `trap 'echo size $(stty size)' WINCH; echo ready; while :; do read -r -t 1 _; done`)
 	waitScreen(t, p, contains("ready"))
 	for w := 60; w <= 100; w += 10 {
 		p.Resize(w, 30)
