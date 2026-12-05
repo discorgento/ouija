@@ -82,7 +82,7 @@ func (w *workspace) wheelBar(p *project, b tea.MouseButton) {
 // of sight past it: -1 from the start of the bar to the first tab in sight, 1
 // from the last one to the end of its marker; or 0.
 func (w *workspace) barEnd(p *project, x, y int) int {
-	if y != w.layout().tabs.Y {
+	if bar := w.layout().tabs; y != bar.Y || x < bar.X {
 		return 0
 	}
 	labels := w.tabLabels(p)
