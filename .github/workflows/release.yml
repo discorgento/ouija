@@ -295,4 +295,29 @@ jobs:
       - name: Publish the release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: gh release edit "$TAG" --draft=false --latest --repo "$GITHUB_REPOSITORY"
+        run: |
+          gh release edit "$TAG" --draft=false --latest --repo "$GITHUB_REPOSITORY"
+          echo "Published [$TAG]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/tag/$TAG) with $(find dist -maxdepth 1 -type f \( -name '*.tar.gz' -o -name '*.zip' -o -name SHA256SUMS \) | wc -l) files." >> "$GITHUB_STEP_SUMMARY"
+
+  # Shows up only when something above failed after the release was cut: says
+  # in the run's summary that the release is still a draft, nobody can install
+  # it, and what to do.
+  left-as-draft:
+    name: release left as a draft
+    needs: [release-please, gate, gate-macos, build-tests-windows, gate-windows, artifacts]
+    if: failure() && needs.release-please.outputs.created == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: Say so
+        env:
+          TAG: ${{ needs.release-please.outputs.tag }}
+        run: |
+          msg="$TAG was not published: a job above failed, so the release is still a draft and no installer or updater sees it. Fix the cause, or for a flaky test re-run the failed jobs; publishing happens at the end of a successful run."
+          echo "::error title=Release left as a draft::$msg"
+          {
+            echo "> [!WARNING]"
+            echo "> $msg"
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit 1
