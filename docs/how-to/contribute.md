@@ -65,7 +65,7 @@ it is not moved out of that system's build to make it pass.
 |---|---|---|
 | `ci.yml` | every push and pull request | the checks above |
 | `site.yml` | pull requests that touch `site/` or `assets/` | the landing page's lint, types and build |
-| `installers.yml` | changes to `scripts/install.*`, weekly | each system's installer end to end, against the latest release: `sh scripts/ci/test-install.sh` (Linux, macOS) and `pwsh -File scripts/ci/test-install.ps1` (Windows), which also run by hand |
+| `installers.yml` | changes to `scripts/install.*`, after each release, weekly | each system's installer end to end (Linux x86-64 and ARM, macOS, Windows), against the latest release: `sh scripts/ci/test-install.sh` (Linux, macOS) and `pwsh -File scripts/ci/test-install.ps1` (Windows), which also run by hand |
 | `docs-links.yml` | pull requests that touch Markdown, weekly | the external links in the docs |
 | `vuln-weekly.yml` | weekly | govulncheck between pushes |
 | `pages.yml` | pushes to `main` that touch `site/` or `assets/` | builds and publishes the landing page |
@@ -285,7 +285,7 @@ Conventional Commits are more than style: they drive the release. `feat`,
 ## Releases
 
 There is **no version to edit anywhere**: the git tag is the version.
-A release happens in four steps:
+A release happens in five steps:
 
 1. Push to `main` with Conventional Commits.
 2. [`release-please`](https://github.com/googleapis/release-please) opens a
@@ -304,6 +304,8 @@ A release happens in four steps:
    draft and publishes it as the latest release. If any job fails, the release
    stays a draft and the run says so: fix the cause, or re-run the failed jobs
    for a flaky test.
+5. Once it is public, the installers install it on every system, as a user
+   would (`installers.yml`, called by the release workflow).
 
 Installed ouijas [update themselves](install.md#updates) from the latest stable
 release, so a published one reaches users within hours. `internal/update` depends

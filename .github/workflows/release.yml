@@ -299,6 +299,20 @@ jobs:
           gh release edit "$TAG" --draft=false --latest --repo "$GITHUB_REPOSITORY"
           echo "Published [$TAG]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/tag/$TAG) with $(find dist -maxdepth 1 -type f \( -name '*.tar.gz' -o -name '*.zip' -o -name SHA256SUMS \) | wc -l) files." >> "$GITHUB_STEP_SUMMARY"
 
+  # Once the release is public: the installers on every system install it, as
+  # a user would, and check its version and the pin. A failure here means the
+  # published release does not install; it is already out, so fix it with a
+  # new release.
+  installers:
+    name: installers on the published release
+    needs: [release-please, artifacts]
+    if: needs.release-please.outputs.created == 'true'
+    permissions:
+      contents: read
+    # The $/ self-repository syntax zizmor prefers is not known to actionlint
+    # yet (1.7.12): ./ is the form both accept.
+    uses: ./.github/workflows/installers.yml # zizmor: ignore[self-repository]
+
   # Shows up only when something above failed after the release was cut: says
   # in the run's summary that the release is still a draft, nobody can install
   # it, and what to do.

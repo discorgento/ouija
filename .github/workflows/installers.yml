@@ -6,9 +6,10 @@ name: installers
 # The installers end to end, against the latest published release: download,
 # checksum, install, `ouija version`, and the pin the updater reads. They test
 # the scripts and the release, not a PR's Go code, so they run when the scripts
-# change, weekly (a new release, a moved GitHub API), and on demand. Not a
-# required check: they need the network and a published release, which a PR
-# does not control.
+# change, after each release (release.yml calls this workflow once the release
+# is published), weekly (a moved GitHub API), and on demand. Not a required
+# check: they need the network and a published release, which a PR does not
+# control.
 on:
   pull_request:
     paths:
@@ -26,6 +27,7 @@ on:
   schedule:
     - cron: "0 9 * * 1" # Mondays 09:00 UTC
   workflow_dispatch:
+  workflow_call:
 
 concurrency:
   group: installers-${{ github.ref }}
@@ -36,8 +38,8 @@ permissions:
 
 jobs:
   # One job per system, each testing its own installer end to end, against
-  # the latest release: install.sh on Linux and macOS (Apple silicon),
-  # install.ps1 on Windows. The tests are scripts in scripts/ci, which run by
+  # the latest release: install.sh on Linux (x86-64 and ARM) and macOS (Apple
+  # silicon), install.ps1 on Windows. The tests are scripts in scripts/ci, which run by
   # hand the same way.
   install:
     name: install (${{ matrix.os }})
@@ -46,6 +48,8 @@ jobs:
       matrix:
         include:
           - os: ubuntu-latest
+            installer: install.sh
+          - os: ubuntu-24.04-arm
             installer: install.sh
           - os: macos-latest
             installer: install.sh
