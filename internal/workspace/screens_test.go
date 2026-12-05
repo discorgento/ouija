@@ -26,6 +26,17 @@ var screens = flag.String("screens", "", "write the screenshot scenes as .ans fi
 // The scenes' size, the same as the chat's.
 const screenCols, screenRows = 100, 30
 
+// scenesDir is where the scenes go: the -screens directory, or, without it, a
+// temporary one, so that every test run draws every scene and a scene that no
+// longer draws fails the tests, not the next screenshot run.
+func scenesDir(t *testing.T) string {
+	t.Helper()
+	if *screens != "" {
+		return *screens
+	}
+	return t.TempDir()
+}
+
 // SGR colors for the staged output.
 const (
 	orange, green, blue, violet, faint, reset = "\x1b[38;5;209m", "\x1b[38;5;149m", "\x1b[38;5;111m",
@@ -144,11 +155,9 @@ func writeScene(t *testing.T, path, content string) {
 // TestScreenshots writes the stills: the welcome, agents side by side, and the
 // question asked before deleting.
 func TestScreenshots(t *testing.T) {
-	if *screens == "" {
-		t.Skip("set -screens=<dir> to write the screenshot scenes")
-	}
+	dir := scenesDir(t)
 	save := func(s *stage, name string) {
-		writeScene(t, filepath.Join(*screens, name+".ans"), s.w.View().Content)
+		writeScene(t, filepath.Join(dir, name+".ans"), s.w.View().Content)
 	}
 	save(newStage(t), "workspace-welcome")
 	s := busy(t)
@@ -160,14 +169,12 @@ func TestScreenshots(t *testing.T) {
 // TestDemo writes assets/workspace.gif's frames: the welcome, a project opened,
 // an agent started in it, a second one beside it, another project, and back.
 func TestDemo(t *testing.T) {
-	if *screens == "" {
-		t.Skip("set -screens=<dir> to write the screenshot scenes")
-	}
+	dir := scenesDir(t)
 	s := newStage(t)
 	w := s.w
 	frames := 0
 	shoot := func(ms int) {
-		writeScene(t, filepath.Join(*screens, "workspace", fmt.Sprintf("%04d_%d.ans", frames, ms)), w.View().Content)
+		writeScene(t, filepath.Join(dir, "workspace", fmt.Sprintf("%04d_%d.ans", frames, ms)), w.View().Content)
 		frames++
 	}
 	// typing shows text being typed after the lines already there.
