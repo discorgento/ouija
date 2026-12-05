@@ -20,7 +20,7 @@ permissions:
 
 jobs:
   vuln:
-    name: vuln (weekly)
+    name: govulncheck
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:

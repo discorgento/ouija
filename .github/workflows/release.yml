@@ -213,7 +213,7 @@ jobs:
         run: ./scripts/ci/run-windows-tests.ps1 -Bin "$env:RUNNER_TEMP\tests"
 
   artifacts:
-    name: cross-compile + attest + attach binaries
+    name: cross-compile + attest + attach + publish
     needs: [release-please, gate, gate-macos, gate-windows]
     if: needs.release-please.outputs.created == 'true'
     runs-on: ubuntu-latest
