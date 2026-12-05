@@ -22,7 +22,10 @@ $results = @($tests | ForEach-Object -ThrottleLimit ([Environment]::ProcessorCou
     $test = $_
     Set-Location (Join-Path $using:root $test.Dir)
     $clock = [Diagnostics.Stopwatch]::StartNew()
-    $out = & (Join-Path $using:Bin $test.Exe) -test.paniconexit0 -test.timeout=10m 2>&1 |
+    # Quoted: PowerShell splits a bare -test.timeout=10m at the dot and
+    # passes the binary only -test.
+    $flags = @('-test.paniconexit0', '-test.timeout=10m')
+    $out = & (Join-Path $using:Bin $test.Exe) @flags 2>&1 |
       ForEach-Object { "$_" } | Out-String
     [pscustomobject]@{ Dir = $test.Dir; Code = $LASTEXITCODE; Out = $out; Secs = $clock.Elapsed.TotalSeconds }
   })
