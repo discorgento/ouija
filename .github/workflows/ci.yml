@@ -66,6 +66,15 @@ jobs:
       - name: actionlint (workflows)
         run: make actionlint
 
+      # Security in the workflows: template injection, credentials left in a
+      # checkout, permissions wider than a job needs, actions not pinned. The
+      # action pins zizmor itself, hash-checked; Dependabot moves both.
+      - name: zizmor (workflow security)
+        uses: zizmorcore/zizmor-action@1b4550e929643b8b26a62303c6bd64814271a4f1 # v0.9.2
+        with:
+          advanced-security: false
+          annotations: true
+
       - name: go vet (linux, darwin, windows)
         run: make cross-vet
 
