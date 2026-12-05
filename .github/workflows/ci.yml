@@ -204,13 +204,17 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 20
     steps:
-      - name: test binaries built
-        if: needs.build-tests.result != 'success'
+      # The job runs even when the build failed (see above): it stops here
+      # then, with the reason, instead of being skipped.
+      - name: check the test binaries were built
         env:
           RESULT: ${{ needs.build-tests.result }}
         run: |
-          echo "::error::build test binaries (windows) did not succeed: $env:RESULT"
-          exit 1
+          if ($env:RESULT -ne 'success') {
+            echo "::error::build test binaries (windows) did not succeed: $env:RESULT"
+            exit 1
+          }
+          echo "build test binaries (windows): $env:RESULT"
 
       # The tests read their testdata from the checkout, and some run go itself
       # (the totem scaffolds are vetted with go vet).
