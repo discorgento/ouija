@@ -45,6 +45,11 @@ make test-race          # before touching concurrency (chat, engine)
   (`fix(engine): …`), without ticket numbers. The commit types also drive the
   automated release: a `feat` or `fix` commit bumps the version and adds a
   changelog entry.
+- **The PR title is a Conventional Commit too**, and one PR holds one kind of
+  change. PRs are squash-merged, so the title becomes the commit on `main`
+  that the release reads; the `pr-title` check fails until it fits. Everything
+  after the merge (the site, the release PR, the release itself) is
+  automatic.
 - Docs changes must keep every relative link and anchor working;
   `go test ./...` checks them (`internal/doccheck`), and fails too when a
   config key, a command or an `OUIJA_*` variable is missing from

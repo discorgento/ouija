@@ -66,6 +66,7 @@ it is not moved out of that system's build to make it pass.
 | `ci.yml` | every push and pull request | the checks above |
 | `site.yml` | pull requests that touch `site/` or `assets/` | the landing page's lint, types and build |
 | `installers.yml` | changes to `scripts/install.*`, after each release, weekly | each system's installer end to end (Linux x86-64 and ARM, macOS, Windows), against the latest release: `sh scripts/ci/test-install.sh` (Linux, macOS) and `pwsh -File scripts/ci/test-install.ps1` (Windows), which also run by hand |
+| `pr-title.yml` | pull requests, when opened or edited | the PR title is a Conventional Commit (see [Commit messages](#commit-messages)) |
 | `docs-links.yml` | pull requests that touch Markdown, weekly | the external links in the docs |
 | `vuln-weekly.yml` | weekly | govulncheck between pushes |
 | `pages.yml` | pushes to `main` that touch `site/` or `assets/` | builds and publishes the landing page |
@@ -281,6 +282,12 @@ project.
 Conventional Commits are more than style: they drive the release. `feat`,
 `fix` and breaking changes go into the changelog and bump the version;
 `chore`, `ci` and `test` do not.
+
+Pull requests are squash-merged: the PR title becomes the one commit on
+`main`, the one the release reads. So the title follows the same rules, and
+the `pr-title` check fails until it does. Keep a PR to one kind of change: a
+PR that mixes a feature with a CI change can only reach the changelog as one
+of them.
 
 ## Releases
 
