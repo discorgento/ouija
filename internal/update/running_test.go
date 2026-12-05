@@ -22,12 +22,9 @@ import (
 // stayEnv makes this test binary one that stays running.
 const stayEnv = "OUIJA_TEST_STAY"
 
-// TestHelperStaysRunning is the program the test below replaces: it says that
-// it runs, and does so until its input ends.
-func TestHelperStaysRunning(t *testing.T) {
-	if os.Getenv(stayEnv) == "" {
-		t.Skip("run by TestUpdatesBinariesThatAreRunning")
-	}
+// stayRunning is the program the test below replaces (TestMain runs it with
+// stayEnv): it says that it runs, and does so until its input ends.
+func stayRunning() {
 	fmt.Println("running")
 	_, _ = io.Copy(io.Discard, os.Stdin)
 }
@@ -42,7 +39,7 @@ func start(t *testing.T, path string) (stop func()) {
 	var err error
 	// See askVersion for why a file just written can be busy.
 	for range 20 {
-		cmd = exec.Command(path, "-test.run=^TestHelperStaysRunning$")
+		cmd = exec.Command(path)
 		cmd.Env = append(os.Environ(), stayEnv+"=1")
 		if in, err = cmd.StdinPipe(); err != nil {
 			t.Fatal(err)

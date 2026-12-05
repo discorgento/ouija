@@ -8,16 +8,26 @@ import (
 	"testing"
 )
 
-// sizesEnv makes this test binary, started in a pane, the program there that
-// tells each size it hears of (tellSizes), instead of running the tests: the
-// same program on every system, which hears a size the way that system tells
-// it.
+// TestMain runs the tests, or, with one of these in its environment, makes
+// this test binary a program other tests start, instead of a test that would
+// be skipped everywhere else: an agent (standInEnv), one that sends what agents
+// send their terminal (signalsEnv), or one that tells each size it hears of
+// (sizesEnv).
+//
+// sizesEnv's program is the same on every system and hears a size the way that
+// system tells it.
 const sizesEnv = "OUIJA_TEST_SIZES"
 
 func TestMain(m *testing.M) {
-	if os.Getenv(sizesEnv) != "" {
+	switch {
+	case os.Getenv(sizesEnv) != "":
 		tellSizes()
-		os.Exit(0)
+	case os.Getenv(standInEnv) != "":
+		standInAgent()
+	case os.Getenv(signalsEnv) == "1":
+		signalsStandIn()
+	default:
+		os.Exit(m.Run())
 	}
-	os.Exit(m.Run())
+	os.Exit(0)
 }

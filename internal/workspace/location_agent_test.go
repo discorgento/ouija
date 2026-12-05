@@ -15,11 +15,9 @@ import (
 // standInEnv tells a copy of this test binary, named after an agent, to be one.
 const standInEnv = "OUIJA_TEST_STAND_IN"
 
-// TestStandIn is no test: it is what the copy runs, for long enough to be seen.
-func TestStandIn(t *testing.T) {
-	if os.Getenv(standInEnv) == "" {
-		t.Skip("what other tests start as an agent")
-	}
+// standInAgent is what the copy runs (TestMain, with standInEnv): nothing,
+// for long enough to be seen.
+func standInAgent() {
 	time.Sleep(20 * time.Second)
 }
 
@@ -65,10 +63,9 @@ func TestPaneFollowsTheAgentsFolder(t *testing.T) {
 	codex := standIn(t, "codex")
 	shellDir, agentDir := t.TempDir(), t.TempDir()
 	t.Setenv(standInEnv, "1")
-	const only = "-test.run=TestStandIn"
 	argv := []string{"bash", "--norc", "--noprofile", "-i"}
 	if runtime.GOOS == "windows" {
-		argv = []string{"cmd.exe", "/c", "start", "/b", "/wait", "/d", agentDir, codex, only}
+		argv = []string{"cmd.exe", "/c", "start", "/b", "/wait", "/d", agentDir, codex}
 	}
 	p, err := StartPane(argv, shellDir, 80, 24, make(chan struct{}, 1))
 	if err != nil {
@@ -85,7 +82,7 @@ func TestPaneFollowsTheAgentsFolder(t *testing.T) {
 		}
 	})
 	if runtime.GOOS != "windows" {
-		enter(p, "(cd '"+agentDir+"' && exec '"+codex+"' "+only+")")
+		enter(p, "(cd '"+agentDir+"' && exec '"+codex+"')")
 	}
 
 	var at, command string
