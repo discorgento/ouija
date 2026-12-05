@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.16.1](https://github.com/discorgento/ouija/compare/v0.16.0...v0.16.1) (2026-12-05)
+
+
+### Bug Fixes
+
+* **workspace:** stop the tab bar from scrolling under a tab held over the sidebar ([#91](https://github.com/discorgento/ouija/issues/91)) ([c24cf32](https://github.com/discorgento/ouija/commit/c24cf32136e8f19c1b21aeca94bd786a57386c6a))
+
 ## [0.16.0](https://github.com/discorgento/ouija/compare/v0.15.3...v0.16.0) (2026-12-05)
 
 
