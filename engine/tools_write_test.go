@@ -10,6 +10,8 @@ import (
 	"runtime"
 	"strings"
 	"testing"
+
+	"github.com/discorgento/ouija/internal/testenv"
 )
 
 func TestWriteFileCreatesFile(t *testing.T) {
@@ -350,9 +352,7 @@ func TestDeleteFilePreviewNotExist(t *testing.T) {
 // A project root reached through a symlink (macOS /tmp → /private/tmp) still
 // allows deleting its files, and still refuses deleting the root itself.
 func TestDeleteFileUnderSymlinkedRoot(t *testing.T) {
-	if runtime.GOOS == "windows" {
-		t.Skip("symlinks need privileges on Windows")
-	}
+	testenv.Symlinks(t)
 	real := t.TempDir()
 	link := filepath.Join(t.TempDir(), "proj")
 	if err := os.Symlink(real, link); err != nil {

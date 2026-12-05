@@ -7,9 +7,10 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
-	"runtime"
 	"strings"
 	"testing"
+
+	"github.com/discorgento/ouija/internal/testenv"
 )
 
 func TestLoad_MissingFileReturnsEmpty(t *testing.T) {
@@ -82,9 +83,7 @@ func TestFileName_IsUnderDocs(t *testing.T) {
 // A knowledge.md symlink planted in a repo must not pull a file from outside
 // the project (e.g. an SSH key) into every prompt, nor redirect `ouija learn`.
 func TestKnowledgeRefusesSymlinkEscape(t *testing.T) {
-	if runtime.GOOS == "windows" {
-		t.Skip("symlinks need privileges on Windows")
-	}
+	testenv.Symlinks(t)
 	root, outside := t.TempDir(), t.TempDir()
 	secret := filepath.Join(outside, "id_rsa")
 	if err := os.WriteFile(secret, []byte("PRIVATE KEY"), 0o600); err != nil {

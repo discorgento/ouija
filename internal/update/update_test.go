@@ -538,14 +538,12 @@ func TestWatchDoesNothingInCIOrOnceStopped(t *testing.T) {
 }
 
 func TestAskVersion(t *testing.T) {
-	if runtime.GOOS == "windows" {
-		t.Skip("uses a shell script")
-	}
-	file := filepath.Join(t.TempDir(), "ouija")
-	if err := os.WriteFile(file, []byte("#!/bin/sh\n[ \"$1\" = version ] && echo 'ouija 1.2.3'\n"), 0o755); err != nil {
+	self, err := os.Executable()
+	if err != nil {
 		t.Fatal(err)
 	}
-	if v, err := askVersion(t.Context(), file); err != nil || v != "1.2.3" {
+	t.Setenv(asOuijaEnv, "1.2.3")
+	if v, err := askVersion(t.Context(), self); err != nil || v != "1.2.3" {
 		t.Fatalf("askVersion = %q, %v", v, err)
 	}
 }

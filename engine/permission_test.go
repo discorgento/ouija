@@ -51,7 +51,6 @@ func TestParseLevel(t *testing.T) {
 }
 
 func TestPermissionConfigCheck(t *testing.T) {
-	skipOnWindows(t, "POSIX paths")
 	cfg := NewPermissionConfig(Ask)
 	cfg.Tools["read_file"] = Allow
 	cfg.Tools["delete_all"] = Deny
@@ -84,7 +83,6 @@ func TestIsProtectedPath(t *testing.T) {
 	// directory: the table's home is /home/u.
 	t.Setenv("HOME", "/home/u")
 	t.Setenv("USERPROFILE", "/home/u")
-	skipOnWindows(t, "POSIX paths")
 	tests := []struct {
 		path string
 		want bool
@@ -416,7 +414,6 @@ func TestSaveConfigAtKeepsTheProjectsOwnSandbox(t *testing.T) {
 // With XDG_CONFIG_HOME a symlink, the real path of ouija's own config is
 // protected too: a project symlink reaches it by that path (#26).
 func TestOuijaConfigBehindASymlinkedConfigDir(t *testing.T) {
-	skipOnWindows(t, "XDG_CONFIG_HOME")
 	if runtime.GOOS != "linux" {
 		t.Skip("os.UserConfigDir reads XDG_CONFIG_HOME on Linux")
 	}

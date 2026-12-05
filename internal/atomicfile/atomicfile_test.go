@@ -8,6 +8,8 @@ import (
 	"path/filepath"
 	"runtime"
 	"testing"
+
+	"github.com/discorgento/ouija/internal/testenv"
 )
 
 func TestWriteNewFileGetsPerm(t *testing.T) {
@@ -67,9 +69,7 @@ func TestWriteKeepsModeOfAForeignFile(t *testing.T) {
 
 // A symlinked config (dotfiles) keeps its link; the target is replaced.
 func TestWriteThroughSymlinkKeepsTheLink(t *testing.T) {
-	if runtime.GOOS == "windows" {
-		t.Skip("symlinks need privileges on Windows")
-	}
+	testenv.Symlinks(t)
 	dir := t.TempDir()
 	real := filepath.Join(dir, "dotfiles", "config.json")
 	if err := os.MkdirAll(filepath.Dir(real), 0o755); err != nil {

@@ -5,6 +5,7 @@ package workspace
 
 import (
 	"fmt"
+	"os/exec"
 	"path/filepath"
 	"runtime"
 	"slices"
@@ -15,12 +16,15 @@ import (
 	tea "charm.land/bubbletea/v2"
 	uv "github.com/charmbracelet/ultraviolet"
 	"github.com/charmbracelet/x/ansi"
+
+	"github.com/discorgento/ouija/internal/testenv"
 )
 
 func startPane(t *testing.T, argv ...string) *Pane {
 	t.Helper()
-	if runtime.GOOS == "windows" {
-		t.Skip("needs a Unix pseudo-terminal and shell")
+	// On Windows the programs come from Git for Windows, as for the bash tool.
+	if _, err := exec.LookPath(argv[0]); err != nil {
+		testenv.Unavailable(t, "no %s to run in the pane: %v", argv[0], err)
 	}
 	p, err := StartPane(argv, t.TempDir(), 80, 24, make(chan struct{}, 1))
 	if err != nil {
