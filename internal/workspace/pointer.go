@@ -4,12 +4,14 @@
 package workspace
 
 import (
+	"slices"
+
 	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/x/ansi"
 )
 
 // The mouse pointer turns into a hand over what is clicked on its own: the flag
-// and the × of a card or a tab, the button of a new project, the one that hides
+// and the × of a card or a tab, the button of a new project, the ones that start an agent, the one that hides
 // the sidebar or shows it again, and the ones that add a tab, split it or bring
 // back one that was closed, the × of a terminal, the buttons of a dialog and the
 // items of a tab's menu. A terminal that does not know the sequence ignores it.
@@ -48,8 +50,8 @@ func (w *workspace) onIcon(x, y int) bool {
 	case w.collapsed && y == a.tabs.Y && x >= a.tabs.X && x <= a.tabs.X+w.expanderWidth():
 		return true
 	case p == nil:
-		_, button, _ := w.welcome()
-		return button.has(x, y)
+		_, button, agents := w.welcome()
+		return button.has(x, y) || slices.ContainsFunc(agents, func(a agentButton) bool { return a.place.has(x, y) })
 	case a.tabs.has(x, y):
 		for _, l := range w.tabLabels(p) {
 			end := l.x + l.width()

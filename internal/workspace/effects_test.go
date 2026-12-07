@@ -131,7 +131,7 @@ func TestTheFireFitsAShortWindow(t *testing.T) {
 		if !strings.Contains(text(w), "and run claude") {
 			t.Errorf("%d lines: the fire covers the welcome:\n%s", height, text(w))
 		}
-		if bar := strings.Join(rows[:tabRow+1], "\n"); strings.Contains(bar, "__") || !strings.Contains(bar, "limbo") {
+		if bar := strings.Join(rows[:tabRow+1], "\n"); strings.Contains(bar, "__") || !strings.Contains(bar, plainIcons.inbox) {
 			t.Errorf("%d lines: the welcome covers the tab bar:\n%s", height, bar)
 		}
 	}

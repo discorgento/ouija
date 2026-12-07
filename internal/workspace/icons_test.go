@@ -4,8 +4,11 @@
 package workspace
 
 import (
+	"reflect"
 	"strings"
 	"testing"
+
+	"github.com/charmbracelet/x/ansi"
 )
 
 func TestOuijaIconsChooses(t *testing.T) {
@@ -33,7 +36,8 @@ func TestOuijaIconsChooses(t *testing.T) {
 // With the Nerd Font icons, no screen keeps one of the plain ones.
 func TestNerdIconsEverywhere(t *testing.T) {
 	plain := []string{plainIcons.inbox, plainIcons.pin, plainIcons.limbo, plainIcons.find,
-		plainIcons.branch, plainIcons.sound, plainIcons.split, plainIcons.reopen}
+		plainIcons.branch, plainIcons.sound, plainIcons.split, plainIcons.reopen,
+		plainIcons.close, plainIcons.hide, plainIcons.folder}
 	seen := ""
 	look := func(w *workspace, screen string) {
 		t.Helper()
@@ -65,9 +69,57 @@ func TestNerdIconsEverywhere(t *testing.T) {
 	closed.icons = nerdIcons
 	look(closed, "a closed tab to bring back")
 	for _, icon := range []string{nerdIcons.inbox, nerdIcons.pin, nerdIcons.limbo, nerdIcons.find,
-		nerdIcons.branch, nerdIcons.sound, nerdIcons.split, nerdIcons.reopen} {
+		nerdIcons.branch, nerdIcons.sound, nerdIcons.split, nerdIcons.reopen,
+		nerdIcons.close, nerdIcons.add, nerdIcons.hide, nerdIcons.folder} {
 		if !strings.Contains(seen, icon) {
 			t.Errorf("no screen shows %q", icon)
 		}
+	}
+}
+
+// A font that only happens to use the same codes does not count.
+func TestOnlyFontsMadeForTheSymbolsCount(t *testing.T) {
+	for families, want := range map[string]bool{
+		"":                                    false,
+		"Some Math Font\nDejaVu Sans\n":       false,
+		"Some Math Font\nSymbols Nerd Font\n": true,
+		"JetBrainsMono Nerd Font,JetBrainsMono NF": true,
+		"PowerlineSymbols":                         true,
+	} {
+		if got := drawsThem(families); got != want {
+			t.Errorf("%q: %v", families, got)
+		}
+	}
+}
+
+// Every icon has its Nerd Font one and its plain one, as wide as each other, so
+// that nothing moves between the two. The gaps differ on purpose.
+func TestIconSetsMatch(t *testing.T) {
+	plain, nerd := reflect.ValueOf(plainIcons), reflect.ValueOf(nerdIcons)
+	for i := range plain.NumField() {
+		name := plain.Type().Field(i).Name
+		if strings.HasSuffix(name, "Gap") {
+			continue
+		}
+		p, n := plain.Field(i).String(), nerd.Field(i).String()
+		if p == "" || n == "" || ansi.StringWidth(p) != ansi.StringWidth(n) {
+			t.Errorf("%s: plain %q, Nerd Font %q", name, p, n)
+		}
+	}
+}
+
+// How an agent ended, and a copy, are said with the icons of the set.
+func TestNerdIconsOfWhatEnded(t *testing.T) {
+	w, _ := testWorkspace()
+	w.icons = nerdIcons
+	for s, want := range map[state]string{stateDone: nerdIcons.done, stateFailed: nerdIcons.failed} {
+		if got, _ := w.marker("claude", s); got != want {
+			t.Errorf("marker %q, not %q", got, want)
+		}
+	}
+	press(w, keyEnter)
+	w.note = "copied 1 line"
+	if got := ansi.Strip(w.status()); !strings.Contains(got, nerdIcons.done+" copied") {
+		t.Errorf("status %q", got)
 	}
 }

@@ -140,7 +140,7 @@ their conversations. Its screen and scrollback do not come back.
 |---|---|
 | The active tab | Press `o` in the menu |
 | Any tab | Right click it and choose **Rest in Limbo** |
-| Any tab | Drag it onto **☾ limbo**, between **split** and the envelope on the tab bar |
+| Any tab | Drag it onto **☾ limbo**, which shows before **split** on the tab bar while you drag |
 | A tab ouija asks about | Click **Rest** on its notification ([below](#rest-the-tabs-ouija-asks-about)) |
 
 While you drag a tab that can rest, **☾ limbo** stands out. Over it, the tab
@@ -168,7 +168,7 @@ the tab in its place, and the status line says why.
 
 ### Invoke a tab back
 
-**☾ limbo** counts the tabs at rest (`☾ limbo 3`). Click it, press `O` (`Shift+O`) in the
+While tabs rest, **☾ limbo** shows on the tab bar and counts them (`☾ limbo 3`). Click it, press `O` (`Shift+O`) in the
 menu, or press `Alt+Shift+O` anywhere to open the Limbo list under it. It shows
 the tabs at rest under their projects, the most recent first, with their agents
 and how long they have rested. Empty, it says how to rest one.

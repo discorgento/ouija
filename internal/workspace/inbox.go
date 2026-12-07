@@ -258,9 +258,9 @@ func (w *workspace) glyph(n *note) string {
 	case n.idle != nil:
 		return paint(theme.Lavender).Bold(true).Render(w.icons.limbo)
 	case n.news == stateDone:
-		return paint(softGreen).Bold(true).Render("✓")
+		return paint(softGreen).Bold(true).Render(w.icons.done)
 	case n.news == stateFailed:
-		return paint(theme.Red).Bold(true).Render("✗")
+		return paint(theme.Red).Bold(true).Render(w.icons.failed)
 	}
 	return paint(theme.Amber).Bold(true).Render("!")
 }
@@ -314,7 +314,7 @@ func (w *workspace) bellLabel() string {
 	if n := len(w.inbox); n > 0 {
 		return fmt.Sprintf(" %s%s%d ", w.icons.inbox, w.icons.envelopeGap, n)
 	}
-	return w.icons.inbox + w.icons.envelopeGap[:1]
+	return "  " + w.icons.inbox + "  " // centered, with round ends or square
 }
 
 // bellRect is where the bell is: at the end of the tab bar, always. It is empty
@@ -333,8 +333,8 @@ func (w *workspace) overlayBell(rows []string) {
 	if b.W == 0 {
 		return
 	}
-	style := paint(theme.Muted)
-	var fill color.Color // with news it is a pill, rounded as the tabs are
+	var fill color.Color // with news, or in use, it is a pill, as the split's
+	ink := color.Color(theme.Surface)
 	switch {
 	case len(w.inbox) > 0 && w.bannerFrame < bannerFrames && w.banner != nil && w.banner.idle == nil && w.bannerFrame%2 == 1:
 		fill = theme.Pink // it rings, for news only
@@ -343,13 +343,13 @@ func (w *workspace) overlayBell(rows []string) {
 	case len(w.inbox) > 0:
 		fill = theme.Amber
 	case w.hovered(b) || w.inboxOpen:
-		style = paint(theme.Pink).Bold(true)
+		fill, ink = theme.Purple, theme.Bright
 	}
 	if fill != nil {
-		w.put(rows, b.Y, b.X, w.pill(w.bellLabel(), theme.Surface, fill))
+		w.put(rows, b.Y, b.X, w.pill(w.bellLabel(), ink, fill))
 		return
 	}
-	w.put(rows, b.Y, b.X, style.Render(w.bellLabel()))
+	w.put(rows, b.Y, b.X, paint(theme.Muted).Render(w.bellLabel()))
 }
 
 // ── the balloon ──────────────────────────────────────────────────────
@@ -409,7 +409,7 @@ func (w *workspace) overlayBanner(rows []string) {
 	if w.hovered(b.cross) {
 		cross = paint(theme.Red).Bold(true)
 	}
-	w.put(rows, b.cross.Y, b.cross.X, cross.Render(" × "))
+	w.put(rows, b.cross.Y, b.cross.X, cross.Render(w.icons.closeLabel()))
 	if b.more.W > 0 {
 		more := paint(theme.Muted)
 		if w.hovered(b.more) {
@@ -544,7 +544,7 @@ func (w *workspace) overlayInbox(rows []string) {
 	if len(w.inbox) > 0 {
 		w.put(rows, wipe.Y, wipe.X, label.Render(" clear all "))
 	}
-	w.put(rows, shut.Y, shut.X, cross.Render(" × "))
+	w.put(rows, shut.Y, shut.X, cross.Render(w.icons.closeLabel()))
 	for i, n := range list {
 		x := entryCross(places[i])
 		c := paint(theme.Muted)
@@ -553,7 +553,7 @@ func (w *workspace) overlayInbox(rows []string) {
 		}
 		age := paint(theme.Muted).Render(ago(time.Since(n.at)))
 		w.put(rows, x.Y, x.X-ansi.StringWidth(age)-1, age)
-		w.put(rows, x.Y, x.X, c.Render(" × "))
+		w.put(rows, x.Y, x.X, c.Render(w.icons.closeLabel()))
 		if n.idle != nil {
 			rest, keep := suggestButtons(places[i])
 			w.overlayButtons(rows, rest, keep)

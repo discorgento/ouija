@@ -50,10 +50,8 @@ const (
 	// maxTabName keeps one long name from taking the tab bar.
 	maxTabName = 24
 	// maxTitle bounds a name the user gives.
-	maxTitle        = 40
-	newTabLabel     = " + "
-	newProjectLabel = "+ New project"
-	dialogWidth     = 50
+	maxTitle    = 40
+	dialogWidth = 50
 	// The round ends of a pill, from the Powerline symbols.
 	leftCap, rightCap = "", ""
 	// What a label of the tab bar does when it is not a tab.
@@ -110,9 +108,9 @@ func (w *workspace) marker(command string, s state) (string, lipgloss.Style) {
 		}
 		return spinner[w.spin%len(spinner)], style
 	case stateFailed:
-		return "✗", paint(theme.Red).Bold(true)
+		return w.icons.failed, paint(theme.Red).Bold(true)
 	case stateDone:
-		return "✓", style.Bold(true)
+		return w.icons.done, style.Bold(true)
 	}
 	return "●", style
 }
@@ -260,7 +258,7 @@ func (w *workspace) boxes(t *tab) []Rect {
 // expander is the button that shows a hidden sidebar, with how many agents wait,
 // which the sidebar would have told.
 func (w *workspace) expander() string {
-	s := paint(theme.Silver).Render(" » ")
+	s := paint(theme.Silver).Render(" " + w.icons.show + " ")
 	if w.newer.Version != "" {
 		s += paint(softGreen).Bold(true).Render("↑ ")
 	}
@@ -349,17 +347,17 @@ func pinButton(width, y int) Rect { return Rect{width - 6, y + 1, 1, 1} }
 // mouse.
 func (w *workspace) closeMark(r Rect, bg color.Color) string {
 	if w.hovered(r) {
-		return ink(theme.Red, bg).Bold(true).Render(" × ")
+		return ink(theme.Red, bg).Bold(true).Render(w.icons.closeLabel())
 	}
-	return ink(theme.Gray, bg).Render(" × ")
+	return ink(theme.Gray, bg).Render(w.icons.closeLabel())
 }
 
 // cross draws the × at r, red under the mouse.
 func (w *workspace) cross(r Rect, bg color.Color) string {
 	if w.hovered(r) {
-		return ink(theme.Red, bg).Bold(true).Render(" × ")
+		return ink(theme.Red, bg).Bold(true).Render(w.icons.closeLabel())
 	}
-	return ink(theme.Gray, bg).Render(" × ")
+	return ink(theme.Gray, bg).Render(w.icons.closeLabel())
 }
 
 // line pads or cuts s to width cells, painting the padding with bg.
@@ -512,13 +510,13 @@ func (w *workspace) sidebar(width, height int) []string {
 	if w.hovered(Rect{width - closeWidth - 1, logoRow, closeWidth + 1, 1}) {
 		hide = paint(theme.Pink).Bold(true)
 	}
-	set(logoRow, line(ansi.Truncate(title, room, "…"), room, nil)+hide.Render(" « "))
+	set(logoRow, line(ansi.Truncate(title, room, "…"), room, nil)+hide.Render(" "+w.icons.hide+" "))
 
 	fg, bg := theme.Lavender, color.Color(highlight)
 	if w.cursor == 0 || w.hovered(Rect{0, buttonRow, width, 1}) {
 		fg, bg = theme.Bright, theme.Purple
 	}
-	label := ansi.Truncate(newProjectLabel, max(inner-2, 0), "")
+	label := ansi.Truncate(w.icons.newProjectLabel(), max(inner-2, 0), "")
 	pad := max(inner-ansi.StringWidth(label), 0)
 	set(buttonRow, " "+w.pill(strings.Repeat(" ", pad/2)+label+strings.Repeat(" ", pad-pad/2), fg, bg))
 
@@ -628,9 +626,9 @@ func (w *workspace) updateCard(place Rect) []string {
 	var action string
 	switch {
 	case w.canApply():
-		label := "↻ Restart  u"
+		label := w.icons.restart + " Restart  u"
 		if w.typing {
-			label = "↻ Restart  ctrl+q u" // in a terminal the keys are its own
+			label = w.icons.restart + " Restart  ctrl+q u" // in a terminal the keys are its own
 		}
 		label = ansi.Truncate(label, max(room-2, 0), "…")
 		pad := max(room-ansi.StringWidth(label), 0)
@@ -680,7 +678,7 @@ func (w *workspace) carriedCard(p *project, width int) []string {
 	across := strings.Repeat("─", inner)
 	return []string{
 		" " + edge.Render("╭"+across+"╮"),
-		row(" ↕ "+w.name(p), edge),
+		row(" "+w.icons.along+" "+w.name(p), edge),
 		row("   "+detail, paint(theme.Bright)),
 		" " + edge.Render("╰"+across+"╯"),
 	}
@@ -817,7 +815,7 @@ func (w *workspace) folderRow(p *project, place Rect, width int) string {
 		name = paint(theme.Bright).Bold(true)
 	}
 	// The arrow of an open folder, over the branches of its agents.
-	arrow := paint(theme.Lavender).Render("  ▾ ")
+	arrow := paint(theme.Lavender).Render("  " + w.icons.folder + " ")
 	return line(arrow+name.Render(ansi.Truncate(w.name(p), max(width-5, 0), "…")), width, nil)
 }
 
@@ -1032,8 +1030,8 @@ func (l tabLabel) width() int { return ansi.StringWidth(l.text) }
 func (w *workspace) tabLabels(p *project) []tabLabel {
 	bar := w.layout().tabs
 	x, end := bar.X+1, bar.X+bar.W-1
-	if moon := w.limboRect(); moon.W > 0 { // the split sits next to the moon, whatever they count
-		end = moon.X
+	if bell := w.bellRect(); bell.W > 0 {
+		end = bell.X
 	}
 	if w.collapsed {
 		x = bar.X + w.expanderWidth() + 1
@@ -1042,10 +1040,16 @@ func (w *workspace) tabLabels(p *project) []tabLabel {
 	if len(p.current().terms) < maxPanes {
 		if at := end - ansi.StringWidth(w.icons.splitLabel()); at > x+16 {
 			split = []tabLabel{{x: at, text: w.icons.splitLabel(), tab: addSplit}}
-			end = at - 1
+			end = at
 		}
 	}
-	room := end - x - len(newTabLabel) - 1
+	if moon := w.limboPlace(); moon.W > 0 { // the tabs stop before the moon, shown or not
+		end = min(end, moon.X)
+	}
+	if len(split) > 0 {
+		end--
+	}
+	room := end - x - ansi.StringWidth(w.icons.newTabLabel()) - 1
 	agents := make([]*terminal, len(p.tabs))
 	heads := make([]string, len(p.tabs))
 	for i, t := range p.tabs {
@@ -1064,7 +1068,7 @@ func (w *workspace) tabLabels(p *project) []tabLabel {
 	cut := func(room int) {
 		for i, t := range p.tabs {
 			name := ansi.Truncate(w.tabName(t), max(min(room-ansi.StringWidth(heads[i])-pairWidth, maxTabName), 0), "…")
-			texts[i] = heads[i] + name + " " + w.icons.pin + " × "
+			texts[i] = heads[i] + name + w.icons.pairLabel()
 		}
 	}
 	// span is the width of the tabs from one to another, a space between each.
@@ -1126,11 +1130,11 @@ func (w *workspace) tabLabels(p *project) []tabLabel {
 		labels = append(labels, tabLabel{x: x, text: more, tab: moreRight})
 		x += ansi.StringWidth(more) + 1
 	}
-	if x+len(newTabLabel) <= end {
-		labels = append(labels, tabLabel{x: x, text: newTabLabel, tab: addTab})
-		x += len(newTabLabel) + 1
+	if x+ansi.StringWidth(w.icons.newTabLabel()) <= end {
+		labels = append(labels, tabLabel{x: x, text: w.icons.newTabLabel(), tab: addTab})
+		x += ansi.StringWidth(w.icons.newTabLabel()) + 1
 	}
-	if len(w.closed) > 0 && x+len(w.icons.reopenLabel()) <= end {
+	if len(w.closed) > 0 && x+ansi.StringWidth(w.icons.reopenLabel()) <= end {
 		labels = append(labels, tabLabel{x: x, text: w.icons.reopenLabel(), tab: reopenTab})
 	}
 	return append(labels, split...)
@@ -1161,11 +1165,11 @@ func (w *workspace) tabBar(p *project) string {
 		if p.tabs[l.tab] == w.carried().tab {
 			// The one being dragged is filled, with the ways it can go, or over
 			// the moon that takes it the moon, as it goes to rest there.
-			mark := " ↔   "
+			mark := " " + w.icons.across + "   "
 			if _, _, refused, ok := w.carriedTab(); ok && refused == "" && w.hovered(w.limboRect()) {
 				mark = " " + w.icons.limbo + "   "
 			}
-			s.WriteString(w.pill(strings.TrimSuffix(l.text, " "+w.icons.pin+" × ")+mark, theme.Bright, theme.Purple))
+			s.WriteString(w.pill(strings.TrimSuffix(l.text, w.icons.pairLabel())+mark, theme.Bright, theme.Purple))
 			continue
 		}
 		active := l.tab == p.active
@@ -1178,7 +1182,7 @@ func (w *workspace) tabBar(p *project) string {
 		if glow > summonFrames/2 { // just opened, it lights up as a button pressed
 			bg = theme.Purple
 		}
-		number, rest, _ := strings.Cut(strings.TrimPrefix(strings.TrimSuffix(l.text, " "+w.icons.pin+" × "), " "), " ")
+		number, rest, _ := strings.Cut(strings.TrimPrefix(strings.TrimSuffix(l.text, w.icons.pairLabel()), " "), " ")
 		name := ink(theme.Gray, bg)
 		if active {
 			name = ink(theme.Bright, bg).Bold(true)
@@ -1238,7 +1242,7 @@ func (w *workspace) overlayLimboDrop(rows []string) {
 	case !w.hovered(b):
 		s = w.pill(label, theme.Lavender, highlight)
 	case refused != "":
-		s = paint(theme.Red).Bold(true).Render(strings.Replace(label, w.icons.limbo, "✗", 1))
+		s = paint(theme.Red).Bold(true).Render(strings.Replace(label, w.icons.limbo, w.icons.failed, 1))
 	default:
 		s = w.pill(label, theme.Bright, theme.Purple)
 	}
@@ -1277,9 +1281,9 @@ func (w *workspace) status() string {
 	copied := "" // said in a pill of its own: among the keys it went unseen
 	if w.note != "" && w.saveErr == nil && !w.help && w.dialog == nil {
 		if strings.HasPrefix(w.note, "copied ") {
-			copied = " ✓ " + w.note + " "
+			copied = " " + w.icons.done + " " + w.note + " "
 		} else {
-			keys = append([][2]string{{"✓", w.note}}, keys...)
+			keys = append([][2]string{{w.icons.done, w.note}}, keys...)
 		}
 	}
 	// A hidden sidebar cannot tell about a new version.
@@ -1415,9 +1419,9 @@ func (w *workspace) pickLines(d *dialog, box Rect, room int) (lines []string) {
 			lines = append(lines, text)
 		case at == p.at || w.hovered(row):
 			c := p.shown[at]
-			bar := ansi.Truncate(" "+c.label(), room+2, "…")
-			lines = append(lines, " "+ink(theme.Bright, highlight).Bold(true).Render(
-				bar+strings.Repeat(" ", max(room+2-ansi.StringWidth(bar), 0))))
+			bar := ansi.Truncate(" "+c.label(), room+1, "…")
+			bar += strings.Repeat(" ", max(room+1-ansi.StringWidth(bar), 0)) + " "
+			lines = append(lines, " "+w.pill(bar, theme.Bright, highlight))
 		default:
 			c := p.shown[at]
 			text := paint(theme.Silver).Render(c.group) + paint(theme.Muted).Render(" › ") + paint(theme.Gray).Render(c.name)

@@ -12,8 +12,6 @@ import (
 	tea "charm.land/bubbletea/v2"
 	uv "github.com/charmbracelet/ultraviolet"
 	"github.com/charmbracelet/x/ansi"
-
-	"github.com/discorgento/ouija/internal/theme"
 )
 
 var (
@@ -48,12 +46,11 @@ func limboEntry(t *testing.T, w *workspace, k int) Rect {
 func TestLimboButtonCountsAndOpensTheList(t *testing.T) {
 	w, _, p := agentTabs(t, "claude", "codex")
 	p.title = "api"
-	moon := w.limboRect()
-	if got := textIn(w, moon); moon.W == 0 || got != " ☾ limbo " {
-		t.Fatalf("the moon at rest reads %q at %v", got, moon)
+	if moon := w.limboRect(); moon.W != 0 || strings.Contains(text(w), "limbo") {
+		t.Fatalf("with nothing at rest the moon shows at %v", moon)
 	}
 	press(w, keyCtrlQ, keyO)
-	moon = w.limboRect()
+	moon := w.limboRect()
 	if got := textIn(w, moon); got != " ☾ limbo 1 " {
 		t.Fatalf("the moon reads %q", got)
 	}
@@ -212,18 +209,6 @@ func TestLimboListFitsWhatRests(t *testing.T) {
 	}
 }
 
-func TestLimboButtonLooksLikeSplit(t *testing.T) {
-	w, _, _ := agentTabs(t, "claude")
-	if lavender := paint(theme.Lavender).Bold(true).Render(" ☾ limbo "); !strings.Contains(w.View().Content, lavender) {
-		t.Errorf("the moon is not lavender as the split is: %q", textIn(w, w.limboRect()))
-	}
-	moon := w.limboRect()
-	hover(w, moon.X+1, moon.Y)
-	if lit := w.pill(" ☾ limbo ", theme.Bright, theme.Purple); !strings.Contains(w.View().Content, lit) {
-		t.Errorf("the moon is not lit under the mouse: %q", textIn(w, moon))
-	}
-}
-
 func TestLimboListWhenEmpty(t *testing.T) {
 	w, _, _ := agentTabs(t, "claude")
 	press(w, keyCtrlQ, keyShiftO)
@@ -295,7 +280,8 @@ func TestLimboListLetsOuijaKeysThrough(t *testing.T) {
 }
 
 func TestHintOverTheLimboButton(t *testing.T) {
-	w, _, _ := agentTabs(t, "claude")
+	w, _, _ := agentTabs(t, "claude", "codex")
+	press(w, keyCtrlQ, keyO)
 	w.typing = false
 	moon := w.limboRect()
 	hover(w, moon.X, moon.Y)
@@ -447,5 +433,29 @@ func TestNoBalloonOverLimbo(t *testing.T) {
 	reveal(w)
 	if b := w.bannerAt().whole; b.W > 0 {
 		t.Errorf("a balloon at %v", b)
+	}
+}
+
+// The moon, the split and the bell sit side by side at the end of the tab bar,
+// and the split stays where it is when the moon shows.
+func TestMoonShowsBeforeTheSplitMovingNothing(t *testing.T) {
+	w, _, p := agentTabs(t, "claude", "codex")
+	split := func() tabLabel {
+		for _, l := range w.tabLabels(p) {
+			if l.tab == addSplit {
+				return l
+			}
+		}
+		t.Fatal("no split")
+		return tabLabel{}
+	}
+	before := split()
+	press(w, keyCtrlQ, keyO)
+	moon, after, bell := w.limboRect(), split(), w.bellRect()
+	if after.x != before.x {
+		t.Errorf("the split moved from %d to %d", before.x, after.x)
+	}
+	if moon.X+moon.W != after.x || after.x+after.width() != bell.X {
+		t.Errorf("moon %v, split at %d, %d wide, bell %v", moon, after.x, after.width(), bell)
 	}
 }
