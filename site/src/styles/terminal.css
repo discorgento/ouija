@@ -1642,3 +1642,236 @@
 .term .tbody > .side > .projs > .proj {
   flex-shrink: 0;
 }
+
+/* the screens further down: the same terminal, scaled to its column */
+.shot .term.live {
+  position: relative;
+  width: 880px;
+  zoom: var(--k, 0.68);
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  pointer-events: none;
+  user-select: none;
+}
+
+.term.live .tbody {
+  height: 580px;
+}
+
+.term.live .side .newp {
+  margin-bottom: 26px;
+  padding: 1px 0;
+}
+
+.term.live .marks .hot,
+.term.live .tab .tx.hot {
+  color: var(--t-err);
+}
+
+.term.live .sbar .mode.confirm {
+  background: var(--t-warn);
+  color: #1a1330;
+}
+
+.term.live .ask {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  translate: -50% -50%;
+  width: 450px;
+  padding: 22px 26px;
+  background: var(--t-bg);
+  border: 1px solid var(--t-lav);
+  border-radius: 8px;
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.5);
+  animation: in 0.2s ease both;
+}
+
+.term.live .ask p {
+  margin: 18px 0;
+  color: #bcbcbc;
+}
+
+.term.live .ask .no,
+.term.live .ask .yes {
+  display: inline-block;
+  margin-right: 16px;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: #2c2648;
+  color: #ff0000;
+}
+
+.term.live .ask .yes {
+  background: #8700ff;
+  color: #eeeeee;
+}
+
+.term.live .ask .yes.press {
+  filter: brightness(1.45);
+}
+
+/* ouija's chat */
+.term .chat {
+  display: flex;
+  flex-direction: column;
+  height: 620px;
+  padding: 14px 24px 10px;
+  font-size: 14px;
+}
+
+.term .chat .c-violet { color: #875fff; }
+.term .chat .c-purple { color: #8700ff; }
+.term .chat .c-pink { color: #d787ff; }
+.term .chat .t-ok { color: #9ece6a; }
+.term .chat .t-err { color: #ff5f5f; }
+
+.term .chead {
+  display: flex;
+  gap: 9px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--t-line);
+  white-space: nowrap;
+}
+
+.term .chead i {
+  font-style: normal;
+  color: var(--t-line);
+}
+
+.term .chead .model {
+  margin-left: auto;
+}
+
+.term .chead .model b {
+  color: var(--t-lav);
+}
+
+/* the newest stays in sight, as in a terminal */
+.term .clog {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 10px 0;
+}
+
+.term .clog > * {
+  flex-shrink: 0;
+  animation: in 0.25s ease both;
+}
+
+.term .you {
+  align-self: flex-end;
+  text-align: right;
+}
+
+.term .you .bubble {
+  display: inline-block;
+  padding: 0 0 0 10px;
+  border-right: 5px solid #d787ff;
+  padding-right: 10px;
+}
+
+.term .reply {
+  border-left: 3px solid #8700ff;
+  padding-left: 14px;
+}
+
+.term .reply .fail {
+  margin: 0 0 0 24px;
+  padding-left: 12px;
+  border-left: 1px solid var(--t-line);
+  font: inherit;
+  color: #a8414f;
+}
+
+.term .reply .say {
+  margin-top: 10px;
+}
+
+.term .reply code {
+  padding: 0 7px;
+  background: #35323d;
+  color: #d787ff;
+  font: inherit;
+}
+
+.term .diff {
+  border: 1px solid var(--t-line);
+  border-radius: 8px;
+  padding: 4px 0 6px;
+}
+
+.term .diff .dh {
+  display: flex;
+  justify-content: space-between;
+  padding: 0 14px 4px;
+}
+
+.term .diff .dh b {
+  color: var(--t-lav);
+}
+
+.term .diff .dl {
+  display: grid;
+  grid-template-columns: 32px 18px 1fr;
+  padding: 0 14px;
+  white-space: pre;
+  line-height: 1.45;
+}
+
+.term .diff .dl.add { background: #173323; }
+.term .diff .dl.del { background: #3d1626; }
+.term .diff .dl.add b { color: #9ece6a; }
+.term .diff .dl.del b { color: #ff5f5f; }
+
+.term .cin {
+  border: 1px solid #875fff;
+  border-radius: 8px;
+  padding: 6px 14px;
+}
+
+.term .cin .ph {
+  color: #875fff;
+}
+
+.term .cfoot {
+  display: flex;
+  justify-content: space-between;
+  padding-top: 8px;
+  white-space: pre;
+}
+
+/* nothing may push past the 880px of these screens */
+.term.live .tbody {
+  grid-template-columns: 270px minmax(0, 1fr);
+}
+
+.term.live .main {
+  min-width: 0;
+}
+
+.term.live .tabrow {
+  gap: 4px;
+  padding-inline: 12px;
+}
+
+.term.live .tabrow .right {
+  gap: 2px;
+}
+
+.term.live .tabrow .right button,
+.term.live .tabrow button.bell {
+  padding-inline: 8px;
+}
+
+.term.live .pane header .cwd {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
