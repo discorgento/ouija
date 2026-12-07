@@ -376,7 +376,9 @@ The status line says where your keys go:
   goes to the agent that needs you, and `Alt+Shift+Z`, which zooms.
 - **MENU** — to ouija. Move with the arrows, and press `?` for every key.
 
-The mouse works in both. The wheel scrolls back through a terminal's output;
+The mouse works in both. In a small window the sidebar cannot show every project
+or agent: `↑2 ↓3` beside a heading counts those above and below, and the wheel
+over the list scrolls to them. The wheel scrolls back through a terminal's output;
 programs that ask for the mouse receive it instead.
 
 ## Copy text

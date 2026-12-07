@@ -459,6 +459,9 @@ func (w *workspace) sidebarRows() sidebarPlan {
 			current++ // its task is in sight with it
 		}
 		s.agentFirst = min(max(current-rows+1, 0), total-s.agents)
+		if w.byWheel(w.agentHand) {
+			s.agentFirst = min(w.agentFrom, total-s.agents)
+		}
 		end = s.agentTop - 3
 	}
 	// One more row is for the bottom of the last border.
@@ -466,6 +469,9 @@ func (w *workspace) sidebarRows() sidebarPlan {
 	if s.count > 0 {
 		selected := max(w.cursor-1, 0)
 		s.first = min(max(w.top, selected-s.count+1), selected, len(w.projects)-s.count)
+		if w.byWheel(w.listHand) {
+			s.first = min(w.top, len(w.projects)-s.count)
+		}
 	}
 	return s
 }
@@ -474,6 +480,19 @@ func (w *workspace) sidebarRows() sidebarPlan {
 func (w *workspace) isFocused(a agent) bool {
 	p := w.selected()
 	return p == a.project && p.active == a.tab && p.current().focus == a.term
+}
+
+// outOfSight tells, beside a heading of the sidebar, how much of its list is
+// above and below what shows.
+func outOfSight(above, below int) string {
+	s := ""
+	if above > 0 {
+		s += fmt.Sprintf(" ↑%d", above)
+	}
+	if below > 0 {
+		s += fmt.Sprintf(" ↓%d", below)
+	}
+	return paint(theme.Lavender).Render(s)
 }
 
 // sidebar returns the sidebar's lines.
@@ -507,8 +526,9 @@ func (w *workspace) sidebar(width, height int) []string {
 	if b := w.searchButton(width); w.hovered(b) {
 		look = paint(theme.Pink).Bold(true)
 	}
-	set(listRow-1, line(" "+heading.Render("PROJECTS"), w.searchButton(width).X, nil)+look.Render(w.icons.searchLabel()))
 	s := w.sidebarRows()
+	projects := heading.Render("PROJECTS") + outOfSight(s.first, len(w.projects)-s.first-s.count)
+	set(listRow-1, line(" "+projects, w.searchButton(width).X, nil)+look.Render(w.icons.searchLabel()))
 	if len(w.projects) == 0 {
 		set(listRow+1, "   "+paint(theme.Muted).Render("none yet"))
 	}
@@ -533,7 +553,7 @@ func (w *workspace) sidebar(width, height int) []string {
 
 	if s.showAgents {
 		set(s.agentTop-3, " "+paint(border).Render(strings.Repeat("─", inner)))
-		title := heading.Render("AGENTS")
+		title := heading.Render("AGENTS") + outOfSight(s.agentFirst, len(w.agentLines())-s.agentFirst-s.agents)
 		if n := w.waiting(); n > 0 {
 			title += paint(theme.Amber).Bold(true).Render(fmt.Sprintf(" · %d waiting", n))
 		}

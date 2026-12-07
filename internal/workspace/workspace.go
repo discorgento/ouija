@@ -298,14 +298,19 @@ type workspace struct {
 	branches  map[string]branch // by folder
 
 	width, height int
-	cursor        int     // 0 is the button, then the projects
-	top           int     // the first project in sight, while the cursor allows
-	held          *drag   // what the left button is dragging, if anything
-	sizing        *sizing // the divider the left button is dragging, if any
-	grabbed       grab    // the last divider taken, to tell a double click
-	selecting     *selection
-	passing       *passing // a drag that a program has, until the button is let go
-	note          string   // what was just done, on the status line until the next key or click
+	cursor        int // 0 is the button, then the projects
+	top           int // the first project in sight, while the cursor allows
+	// The lists of the sidebar, where the wheel left them: they stay there while
+	// the selection and the focus are the ones they were then.
+	listHand  *handScroll
+	agentHand *handScroll
+	agentFrom int     // the first line of the agents the wheel asked for
+	held      *drag   // what the left button is dragging, if anything
+	sizing    *sizing // the divider the left button is dragging, if any
+	grabbed   grab    // the last divider taken, to tell a double click
+	selecting *selection
+	passing   *passing // a drag that a program has, until the button is let go
+	note      string   // what was just done, on the status line until the next key or click
 	// clipboard writes to the system's clipboard; nil leaves it to the terminal.
 	clipboard   func(string) error
 	copies      bool          // the terminal is known to take what is copied through it
@@ -1402,16 +1407,52 @@ func (w *workspace) mouse(msg tea.MouseMsg) tea.Cmd {
 	return nil
 }
 
+// handScroll is what was selected when the wheel scrolled a list of the sidebar:
+// moving to another one makes the list follow the selection again.
+type handScroll struct {
+	cursor  int
+	focused *terminal
+}
+
+func (w *workspace) byWheel(h *handScroll) bool {
+	return h != nil && h.cursor == w.cursor && h.focused == w.focused()
+}
+
+// wheelSidebar scrolls the list under the mouse by one, whether typing or not,
+// and reports whether it had anything out of sight.
+func (w *workspace) wheelSidebar(y, by int) bool {
+	s := w.sidebarRows()
+	hand := &handScroll{w.cursor, w.focused()}
+	if s.showAgents && y >= s.agentTop-3 {
+		last := len(w.agentLines()) - s.agents
+		if last <= 0 {
+			return false
+		}
+		w.agentFrom, w.agentHand = min(max(s.agentFirst+by, 0), last), hand
+		return true
+	}
+	last := len(w.projects) - s.count
+	if s.count == 0 || last <= 0 {
+		return false
+	}
+	w.top, w.listHand = min(max(s.first+by, 0), last), hand
+	return true
+}
+
 // sidebarMouse acts on the sidebar. The right button only renames projects.
 func (w *workspace) sidebarMouse(msg tea.MouseMsg) tea.Cmd {
 	m := msg.Mouse()
 	if _, wheel := msg.(tea.MouseWheelMsg); wheel {
-		switch {
-		case w.typing:
-		case m.Button == tea.MouseWheelUp:
-			w.cursor = max(w.cursor-1, 0)
-		case m.Button == tea.MouseWheelDown:
-			w.cursor = min(w.cursor+1, len(w.projects))
+		by := 0
+		switch m.Button {
+		case tea.MouseWheelUp:
+			by = -1
+		case tea.MouseWheelDown:
+			by = 1
+		}
+		// With everything in sight, the wheel moves the selection in the menu.
+		if by != 0 && !w.wheelSidebar(m.Y, by) && !w.typing {
+			w.cursor = min(max(w.cursor+by, 0), len(w.projects))
 		}
 		return nil
 	}

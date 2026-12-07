@@ -76,7 +76,7 @@ followed and no agent is listed.
 
 | Where | Key | Mouse | Action |
 |---|---|---|---|
-| Menu | `↑` / `↓` | wheel | Move over the button and the projects |
+| Menu | `↑` / `↓` | wheel | Move over the button and the projects; over a list of the sidebar that does not fit, the wheel scrolls it instead, also while typing |
 | Menu | `←` / `→` | click a tab | Change the project's tab |
 | Menu | `Tab` / `Shift+Tab` | click a terminal | Change the focused terminal of a split tab |
 | Menu | `Enter` | click | On the button: new project. On a project: type into its terminal |
