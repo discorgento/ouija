@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.18.0](https://github.com/discorgento/ouija/compare/v0.17.0...v0.18.0) (2026-12-07)
+
+
+### Features
+
+* **workspace:** a look alike in more terminals, copy with nothing to install, and small windows that scroll ([#95](https://github.com/discorgento/ouija/issues/95)) ([d4a8f8b](https://github.com/discorgento/ouija/commit/d4a8f8b8ace01465713f74bf9e7918af210facec))
+
 ## [0.17.0](https://github.com/discorgento/ouija/compare/v0.16.1...v0.17.0) (2026-12-05)
 
 
