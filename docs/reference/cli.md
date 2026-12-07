@@ -134,8 +134,12 @@ The screen keeps your terminal's background, unless
 ends on Ghostty, kitty, WezTerm, VS Code and Windows Terminal, which draw them
 with any font; on iTerm2 when the profile has `Draw Powerline Glyphs` on; and on
 other local Linux terminals when an installed font has the Powerline symbols (a
-Nerd Font, for one). `OUIJA_ROUND=1` or `OUIJA_ROUND=0`
-turns them on or off.
+Nerd Font, for one). `OUIJA_ROUND=1` or `OUIJA_ROUND=0` turns them on or off.
+
+The icons of the buttons are the Nerd Font ones where the terminal can draw
+them, and Unicode symbols any terminal shows elsewhere:
+[Sharper icons](../how-to/install.md#sharper-icons-optional) tells how to get
+them, and [`OUIJA_ICONS`](environment.md) chooses.
 
 ### `ouija help`
 
@@ -286,6 +290,7 @@ Checks the local setup and prints one line per check:
 | `totems` | The registered totems |
 | one line per harness | Whether `ouija mcp` is registered with OpenCode, Claude Code and Cursor |
 | `agent <name>` | Each command added with [`ouija agents`](#ouija-agents-list--add-name--remove-name), and whether it is on `PATH` (an alias of your shell is not) |
+| `look` | How the workspace looks in this terminal: the Nerd Font icons or the plain ones, round ends or not, and whose background, with the variables that change each |
 | `ouija status` | Run in a terminal of the workspace: whether what an agent's hooks say reaches it. It writes a file of its own, so no agent's state changes |
 
 ```sh
