@@ -1,0 +1,73 @@
+// Copyright (c) 2026 discorgento (https://discorgento.com/)
+// SPDX-License-Identifier: MIT
+
+package workspace
+
+import (
+	"strings"
+	"testing"
+)
+
+func TestOuijaIconsChooses(t *testing.T) {
+	for value, want := range map[string]bool{"nerd": true, "plain": false} {
+		t.Setenv("OUIJA_ICONS", value)
+		if got := nerdTerminal(); got != want {
+			t.Errorf("OUIJA_ICONS=%s: Nerd Font icons %v", value, got)
+		}
+	}
+	// Unset, a terminal that brings them gets them, and the Linux console not.
+	t.Setenv("OUIJA_ICONS", "")
+	t.Setenv("KITTY_WINDOW_ID", "1")
+	if !nerdTerminal() {
+		t.Error("kitty brings the icons")
+	}
+	t.Setenv("KITTY_WINDOW_ID", "")
+	t.Setenv("GHOSTTY_RESOURCES_DIR", "")
+	t.Setenv("WEZTERM_PANE", "")
+	t.Setenv("TERM", "linux")
+	if nerdTerminal() {
+		t.Error("the Linux console has no Nerd Font")
+	}
+}
+
+// With the Nerd Font icons, no screen keeps one of the plain ones.
+func TestNerdIconsEverywhere(t *testing.T) {
+	plain := []string{plainIcons.inbox, plainIcons.pin, plainIcons.limbo, plainIcons.find,
+		plainIcons.branch, plainIcons.sound, plainIcons.split, plainIcons.reopen}
+	seen := ""
+	look := func(w *workspace, screen string) {
+		t.Helper()
+		shown := text(w)
+		seen += shown
+		for _, icon := range plain {
+			if strings.Contains(shown, icon) {
+				t.Errorf("%s keeps %q:\n%s", screen, icon, shown)
+			}
+		}
+	}
+	s := busy(t)
+	w := s.w
+	w.icons = nerdIcons
+	look(w, "the agents side by side")
+	press(w, keyCtrlQ, keyP)
+	look(w, "a pinned tab")
+	w.openInbox()
+	look(w, "the inbox")
+	press(w, keyEsc)
+	w.askSwitch()
+	look(w, "the search")
+	press(w, keyEsc, keyCtrlQ, keyP)
+	press(w, keyO)
+	look(w, "a tab at rest")
+	w.openLimbo()
+	look(w, "Limbo")
+	closed, _, _ := withClosed(t)
+	closed.icons = nerdIcons
+	look(closed, "a closed tab to bring back")
+	for _, icon := range []string{nerdIcons.inbox, nerdIcons.pin, nerdIcons.limbo, nerdIcons.find,
+		nerdIcons.branch, nerdIcons.sound, nerdIcons.split, nerdIcons.reopen} {
+		if !strings.Contains(seen, icon) {
+			t.Errorf("no screen shows %q", icon)
+		}
+	}
+}
