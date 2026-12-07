@@ -167,6 +167,19 @@ func roundEnds() bool {
 	return err == nil && len(fonts) > 0
 }
 
+// ownBackground is the background ouija paints in place of the terminal's, or
+// nil to keep that one: OUIJA_BACKGROUND=1 for ouija's, or a color as #rrggbb.
+func ownBackground() color.Color {
+	value := os.Getenv("OUIJA_BACKGROUND")
+	if value == "1" {
+		value = "#1b1626"
+	}
+	if hex, ok := strings.CutPrefix(value, "#"); !ok || len(hex) != 6 || strings.Trim(hex, "0123456789abcdefABCDEF") != "" {
+		return nil
+	}
+	return lipgloss.Color(value)
+}
+
 // dialog is a question over the screen: a yes or no one, or one answered in a
 // field.
 type dialog struct {
@@ -417,6 +430,9 @@ func (w *workspace) View() tea.View {
 	}
 	v := tea.NewView(strings.Join(rows, "\n"))
 	v.AltScreen = true
+	if w.background != nil { // the terminal has its colors back on leaving
+		v.BackgroundColor, v.ForegroundColor = w.background, theme.Bright
+	}
 	v.ReportFocus = true // to ring only for what the user is not watching
 	v.MouseMode = tea.MouseModeAllMotion
 	if w.typing && w.dialog == nil && !w.help && w.tabMenu == nil && (w.selecting == nil || !w.selecting.moved) {

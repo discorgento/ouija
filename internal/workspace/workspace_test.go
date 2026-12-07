@@ -737,6 +737,21 @@ func TestRoundEnds(t *testing.T) {
 	}
 }
 
+// The terminal's background is kept unless another is asked for.
+func TestOwnBackground(t *testing.T) {
+	for value, want := range map[string]bool{
+		"": false, "0": false, "purple": false, "#12345": false, "#zzzzzz": false,
+		"1": true, "#241b2f": true, "#241B2F": true,
+	} {
+		t.Setenv("OUIJA_BACKGROUND", value)
+		w, _ := testWorkspace()
+		w.background = ownBackground()
+		if got := w.View().BackgroundColor != nil; got != want {
+			t.Errorf("OUIJA_BACKGROUND=%q paints a background: %v", value, got)
+		}
+	}
+}
+
 // Round ends take the place of the spaces: nothing moves.
 func TestWorkspaceRoundPills(t *testing.T) {
 	w, _ := testWorkspace()

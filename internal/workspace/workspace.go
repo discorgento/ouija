@@ -6,6 +6,7 @@ package workspace
 import (
 	"cmp"
 	"fmt"
+	"image/color"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -317,6 +318,7 @@ type workspace struct {
 	help        bool          // the list of keys is shown
 	mouseAt     Rect          // the cell the mouse is over; empty until it moves
 	rounded     bool          // the terminal draws the round ends of the pills
+	background  color.Color   // painted in place of the terminal's, if not nil
 	shape       string        // the shape of the mouse pointer asked of the terminal; "" is its own
 	moving      bool          // the welcome is animating
 	tick        int           // how far the animation went

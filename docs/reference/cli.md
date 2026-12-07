@@ -129,7 +129,8 @@ Keys held with `Shift`, `Alt` or `Ctrl` reach the program as xterm sends them;
 `Shift+Enter` arrives as `Alt+Enter`, which agents and shells take as a new line.
 Your terminal has to report them: some keep a few for themselves.
 
-The screen keeps your terminal's background. Buttons and tabs get round
+The screen keeps your terminal's background, unless
+[`OUIJA_BACKGROUND`](environment.md) asks for another. Buttons and tabs get round
 ends on Ghostty, kitty, WezTerm, VS Code and Windows Terminal, which draw them
 with any font; on iTerm2 when the profile has `Draw Powerline Glyphs` on; and on
 other local Linux terminals when an installed font has the Powerline symbols (a

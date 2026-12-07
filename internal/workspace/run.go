@@ -46,6 +46,7 @@ func run(u *update.Updater) (again bool, err error) {
 	}
 	w := newWorkspace(userShell(), dir, startTerminal)
 	w.rounded = roundEnds()
+	w.background = ownBackground()
 	w.copies = roundTerminal() // the terminals that draw those also copy
 	w.clipboard = clipboard.WriteAll
 	w.statePath = statePath()
