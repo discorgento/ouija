@@ -147,10 +147,16 @@ config file, never from the environment.
 
 ### 6. Register the provider and its models
 
-The setup wizard and the `/model` picker read their lists from
-`internal/models/store.go`. To make the provider appear in `ouija setup` and
-the model picker, add an entry to `defaultModels()` with its label and its
-models' context windows.
+A registered provider already appears, under its bare name, in `ouija setup`
+and in the pickers. To describe it:
+
+- in `internal/models/store.go`, add an entry to `defaultModels()` with its
+  label and a few models with their context windows (the offline fallback);
+- in `internal/commands/setup.go`, add it to `providerInfos` with the line the
+  wizard shows and the page to get a key.
+
+To list the models from the provider's own API, also implement
+`engine.ModelLister`.
 
 ## Existing providers as reference
 

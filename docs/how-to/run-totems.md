@@ -78,7 +78,10 @@ cd my-project && ouija doc "configuration manual"
 the project root, which is the current directory by default. It produces the
 PDF only when it finds Chrome, Chromium or Edge, on `PATH` or where macOS and
 Windows install them; otherwise it writes the HTML and tells you how to print
-it. The render runs offline: only the template's Google Fonts are fetched (see
+it. A run replaces the files an earlier `doc` run wrote under the same name,
+but never another file: it adds `-2`, `-3`… to the name instead.
+
+The render runs offline: only the template's Google Fonts are fetched (see
 [egress controls](../explanation/security.md#cost-and-egress-controls)).
 
 ## `ouija sticker` — project sticker

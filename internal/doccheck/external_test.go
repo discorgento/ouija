@@ -101,14 +101,15 @@ func TestExternalLinksReachable(t *testing.T) {
 	t.Logf("checked %d unique external links in %d documents", len(urls), len(docFiles(t, root)))
 }
 
-// probe fetches url, retrying once on transport errors and 5xx. 401/403/429
+// probe fetches url, retrying twice on transport errors, 408 and 5xx (a badge
+// service times out now and then while it asks its own upstream). 401/403/429
 // count as reachable: they depend on the caller (bot protection, rate limit),
 // not on the documentation being wrong.
 func probe(client *http.Client, url string) error {
 	var last error
-	for attempt := 0; attempt < 2; attempt++ {
+	for attempt := 0; attempt < 3; attempt++ {
 		if attempt > 0 {
-			time.Sleep(2 * time.Second)
+			time.Sleep(time.Duration(attempt) * 2 * time.Second)
 		}
 		req, err := http.NewRequest(http.MethodGet, url, nil)
 		if err != nil {
@@ -130,7 +131,7 @@ func probe(client *http.Client, url string) error {
 			code == http.StatusForbidden,
 			code == http.StatusTooManyRequests:
 			return nil
-		case code >= 500:
+		case code == http.StatusRequestTimeout, code >= 500:
 			last = fmt.Errorf("HTTP %d", code)
 		default:
 			return fmt.Errorf("HTTP %d", code)

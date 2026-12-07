@@ -74,8 +74,7 @@ Writing an agent in Go asks three things of you:
   this to seconds.
 - **You own the binary.** A totem in your repo is a normal Go package. It
   versions with your `go.mod`, tests with your CI, and ships however you ship
-  code. You cannot yet install it from a marketplace; a registry is on the
-  roadmap.
+  code. There is no marketplace or registry to install totems from.
 - **Go is the only language.** The engine is a Go library, so a totem in Python
   or TypeScript cannot link against it. The escape hatch is MCP: serve your own
   tools over stdio and let a harness call them.

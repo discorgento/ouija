@@ -25,7 +25,11 @@ var validName = regexp.MustCompile(`^[a-z][a-z0-9-_]{1,31}$`)
 var reservedNames = map[string]bool{
 	"help": true, "version": true, "setup": true, "init": true, "trust": true, "config": true,
 	"learn": true, "agents": true, "status": true, "generate": true, "chat": true, "mcp": true, "doctor": true,
+	"update": true, "install": true,
 }
+
+// IsReserved reports whether `ouija <name>` is taken by the CLI itself.
+func IsReserved(name string) bool { return reservedNames[name] }
 
 // buildSuffixes are GOOS/GOARCH values: a file named x_<one of these>.go is
 // compiled only on that platform (the totem file is <name>.go).

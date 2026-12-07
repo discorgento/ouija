@@ -66,7 +66,7 @@ does.
 - **Closing.** Projects, tabs and terminals each have a `×`. Closing one that
   still runs, or quitting while any does, asks first: `y` confirms, `Esc`
   cancels, and `←` / `→` then `Enter` choose a button (Cancel is the selected
-  one). Deleting a project does not touch your files.
+  one). Removing a project does not touch your files.
 
 Folders, commands, and so agents, are followed on Linux, macOS and Windows,
 untried with real agents on the last two. A terminal's folder is that of the
@@ -76,8 +76,8 @@ followed and no agent is listed.
 
 | Where | Key | Mouse | Action |
 |---|---|---|---|
-| Menu | `↑` / `↓` | wheel | Move over the button and the projects; over a list of the sidebar that does not fit, the wheel scrolls it instead, also while typing |
-| Menu | `←` / `→` | click a tab | Change the project's tab |
+| Menu | `↑` / `↓`, `k` / `j` | wheel | Move over the button and the projects; over a list of the sidebar that does not fit, the wheel scrolls it instead, also while typing |
+| Menu | `←` / `→`, `h` / `l` | click a tab | Change the project's tab |
 | Menu | `Tab` / `Shift+Tab` | click a terminal | Change the focused terminal of a split tab |
 | Menu | `Enter` | click | On the button: new project. On a project: type into its terminal |
 | Menu | `t` | click `+` | New tab |
@@ -99,16 +99,19 @@ followed and no agent is listed.
 | Both | | right click a tab | Open that tab's menu, without switching to it: **Rename** `r`, **Pin** or **Unpin** `p`, **Rest in Limbo** `o`, **Close** `x` |
 | Both | | right click a project | Rename that project, without selecting it |
 | Menu | `p` / `P` | click the `⚑` of a tab / a project | Pin the active tab / the selected project: it moves to the front, and closing it asks to unpin it first. Kept between runs |
-| Menu | `d` / `Delete` | click a project's `×` | Delete the project |
+| Menu | `d` / `Delete` | click a project's `×` | Remove the project from ouija |
 | Menu | `a` | | Go to the agent that needs you: waiting, then error, then done |
+| Both | `i` (menu) or `Alt+Shift+I` | click the `✉` | Open or close the list of what the agents told you ([its keys](../how-to/workspace.md#see-what-each-one-is-doing)) |
 | Menu | `b` | click `«` / `»` | Hide or show the sidebar |
 | Menu | `z` | | Show the focused terminal of a split tab alone, or all again |
+| Menu | `<` / `>`, `-` / `+` | drag a divider | Resize a split: the divider between columns, between rows |
+| Menu | `=` | double click a divider | Split the tab evenly again |
 | Menu | `Shift+↑` / `↓`, `K` / `J` | drag a project | Move the selected project up or down |
 | Menu | `Shift+←` / `→`, `H` / `L` | drag a tab | Move the active tab left or right |
 | Menu | `u` | click the update card | Restart into a new version, once [installed](../how-to/install.md#updates) (not on Windows), or see why it was not |
 | Both | | drag over a terminal | Copy its text |
 | Menu | `?` | | Show the keys |
-| Menu | `q` | | Quit |
+| Menu | `q`, `Ctrl+Q` or `Ctrl+C` | | Quit |
 | Both | `Alt+Shift+←` / `→` | click a tab | Previous or next tab |
 | Both | `Alt+Shift+↑` / `↓` | click a project | Previous or next project |
 | Both | `Alt+Shift+A` | click an agent | Same as `a` |

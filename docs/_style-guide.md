@@ -11,7 +11,7 @@
 
 - **Title**: `# Title Case`, no period.
 - **Tagline**: `>` blockquote, one line describing the page + `Audience:`
-  label — one of `user`, `developer`, `reference`.
+  label — one of `user`, `developer`, `reference`, `explanation`.
 - **Sections**: `## Sentence case`.
 - **Subsections**: `### Sentence case`.
 - **Code**: always a language tag — `go`, `sh`, `json`, `diff`, `console`.
@@ -46,7 +46,7 @@ field) is documented in exactly one reference page; everything else links to it.
 # Title Case
 
 > Brief description — one line explaining what this document covers.
-> Audience: [user | developer | reference]
+> Audience: [user | developer | reference | explanation]
 
 ## Section
 

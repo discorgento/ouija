@@ -37,7 +37,7 @@ export const FAQ_ITEMS = [
   {
     q: 'How do I know when an agent needs me?',
     aText:
-      'ouija tells you in three ways: a soft tone, a balloon that slides in under an envelope in the tab bar (covering no terminal), and an inbox that lists what you have not opened. Click any of them to go to the agent. The states are read from the screen, so they can be wrong. The tones can be muted with m.',
+      'ouija tells you in three ways: a soft tone, a balloon that slides in under an envelope in the tab bar (covering no terminal), and an inbox that lists what you have not opened. Click any of them to go to the agent. Unless the agent reports them itself (ouija status), the states are read from its terminal, so they can be wrong. The tones can be muted with m.',
   },
   {
     q: 'Is it safe to run agents in it?',

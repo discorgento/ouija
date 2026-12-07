@@ -65,6 +65,8 @@ sliding window of at most 60 messages, so the context stops growing.
   returns the output.
 - **`Chat(ctx, RunRequest)`**: conversational mode, used by the TUI. It keeps
   history across turns within the sliding window and expects no final result.
+  After a turn that used tools, the history keeps your message and the final
+  reply, and drops the tool calls and their results.
 
 Both call `runAgent`, the single point every turn passes through. It gives the
 run a fresh doom-loop detector scoped to that run, then hands off to the loop
@@ -209,7 +211,7 @@ Three independent ceilings stop a run gracefully:
 | Field | What it bounds |
 |---|---|
 | `budget.maxTokens` | Total tokens across all turns |
-| `budget.maxSteps` | Number of tool-call cycles |
+| `budget.maxSteps` | Number of model calls, across every run of the engine |
 | `budget.maxUSD` | Estimated cost (requires `costPer1MInput`/`costPer1MOutput`) |
 
 The tracker also rejects negative token counts from buggy providers before it
@@ -264,7 +266,7 @@ logging with a handler that writes to `io.Discard`.
 | `clear()` | Emptying a map in place: the session approvals, the OpenAI tool-call accumulator |
 | `log/slog` | Structured logging everywhere |
 | `errors.Join` | Config validation collects every error |
-| `slices` package | `slices.Contains` in totem reconcile |
+| `slices` package | `slices.Clone` and `slices.Contains` instead of hand-written loops |
 | `sync.Mutex` / `sync.RWMutex` | Thread safety for allowlist, doom detector, budget |
 | `context.AfterFunc` | Closes the response body when a streaming call is cancelled (no race window) |
 | `time.AfterFunc` + `context.WithCancel` | Streaming idle timeout (default 120s), reset by every chunk |
@@ -304,11 +306,11 @@ steps.
 ## Known limitations (honest debts)
 
 - The **sliding window** drops old messages entirely; it does not summarize
-  them. That is fine for chat. If a very long conversation needs all its
-  context, raise `compactMaxMsgs`, or run `/clear` and paste the essential
-  context back.
-- **maxUSD** is enforced only when `costPer1MInput/Output` are set. The values
-  in the presets are only examples; set them to your real prices.
+  them. That is fine for chat. Its size (`compactMaxMsgs`) is fixed in the
+  code: if a very long conversation lost context you need, run `/clear` and
+  paste the essential part back.
+- **maxUSD** is enforced only when `costPer1MInput/Output` are set. ouija ships
+  no prices: set them to your model's real ones.
 - **Doom-loop detection** matches the exact input fingerprint, so two calls
   with the same meaning but different text do not trigger it.
 - **MCP resources** give read-only file access through the sandbox: no

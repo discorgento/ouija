@@ -101,6 +101,7 @@ func TestValidateTotemName(t *testing.T) {
 		"go": false, "type": false, "main": false, "testdata": false,
 		"foo_test": false, "bot_windows": false, "app_js": false, "x_arm64": false,
 		"doctor": false, "chat": false, "mcp": false, "x": false, "Bad": false,
+		"update": false, "install": false,
 	} {
 		if err := validateTotemName(name); (err == nil) != ok {
 			t.Errorf("validateTotemName(%q) = %v, want ok=%v", name, err, ok)

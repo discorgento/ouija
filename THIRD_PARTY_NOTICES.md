@@ -24,9 +24,13 @@ Linked into the `ouija` and `ouija-mcp` binaries. The full license text of each 
 ### BSD-3-Clause
 
 - github.com/atotto/clipboard
+- github.com/bits-and-blooms/bitset
 - github.com/gorilla/css
 - github.com/jezek/xgb
 - github.com/microcosm-cc/bluemonday
+- github.com/srwiley/oksvg
+- github.com/srwiley/rasterx
+- golang.org/x/image
 - golang.org/x/net
 - golang.org/x/sync
 - golang.org/x/sys
