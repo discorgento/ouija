@@ -5,17 +5,13 @@ package workspace
 
 import (
 	"cmp"
-	"context"
 	"fmt"
 	"hash/fnv"
 	"image/color"
 	"os"
-	"os/exec"
 	"path/filepath"
-	"runtime"
 	"slices"
 	"strings"
-	"time"
 
 	"charm.land/bubbles/v2/textinput"
 	tea "charm.land/bubbletea/v2"
@@ -56,7 +52,6 @@ const (
 	// maxTitle bounds a name the user gives.
 	maxTitle        = 40
 	newTabLabel     = " + "
-	splitLabel      = " ◫ split "
 	newProjectLabel = "+ New project"
 	dialogWidth     = 50
 	// The round ends of a pill, from the Powerline symbols.
@@ -68,8 +63,6 @@ const (
 	// The markers of the tabs out of sight, before and after those on the bar.
 	moreLeft  = -4
 	moreRight = -5
-	// reopenLabel brings a closed tab back; it shows only while there is one.
-	reopenLabel = " ↶ "
 )
 
 // The screen keeps the terminal's own background; these go over it.
@@ -156,15 +149,7 @@ func roundEnds() bool {
 	if roundTerminal() || os.Getenv("TERM_PROGRAM") == "vscode" || os.Getenv("WT_SESSION") != "" || itermDraws() {
 		return true
 	}
-	// Over SSH the fonts here are not the ones on screen, and the Linux console
-	// takes no font but its own.
-	if runtime.GOOS != "linux" || os.Getenv("SSH_CONNECTION") != "" || os.Getenv("TERM") == "linux" {
-		return false
-	}
-	ctx, cancel := context.WithTimeout(context.Background(), time.Second)
-	defer cancel()
-	fonts, err := exec.CommandContext(ctx, "fc-list", ":charset=e0b4 e0b6", "family").Output()
-	return err == nil && len(fonts) > 0
+	return fontHas("e0b4 e0b6")
 }
 
 // ownBackground is the background ouija paints in place of the terminal's, or
@@ -325,29 +310,26 @@ func (w *workspace) pill(s string, fg, bg color.Color) string {
 func (w *workspace) pinMark(r Rect, bg color.Color, pinned bool) string {
 	switch {
 	case w.hovered(r): // the color of the flag alone says where the mouse is
-		return ink(theme.Bright, bg).Bold(true).Render(" ⚑")
+		return ink(theme.Bright, bg).Bold(true).Render(" " + w.icons.pin)
 	case pinned:
-		return ink(theme.Pink, bg).Bold(true).Render(" ⚑")
+		return ink(theme.Pink, bg).Bold(true).Render(" " + w.icons.pin)
 	}
-	return ink(theme.Muted, bg).Render(" ⚑")
+	return ink(theme.Muted, bg).Render(" " + w.icons.pin)
 }
 
 // searchButton is where the heading of the projects goes to a tab by name. Its
 // glyph is in the column of the × of the cards below.
-func searchButton(width int) Rect {
-	n := ansi.StringWidth(searchLabel)
+func (w *workspace) searchButton(width int) Rect {
+	n := ansi.StringWidth(w.icons.searchLabel())
 	return Rect{width - 1 - n, listRow - 1, n, 1}
 }
-
-// searchLabel is the sign of the button.
-const searchLabel = " ⌕ find "
 
 // muteLabel says whether the bell and the sound are on.
 func (w *workspace) muteLabel() string {
 	if w.muted {
-		return " ♪ off "
+		return " " + w.icons.muted + w.icons.soundGap + "off "
 	}
-	return " ♪ on "
+	return " " + w.icons.sound + w.icons.soundGap + "on "
 }
 
 // muteButton is where the heading of the agents silences the bell and the sound
@@ -522,10 +504,10 @@ func (w *workspace) sidebar(width, height int) []string {
 	set(buttonRow, " "+w.pill(strings.Repeat(" ", pad/2)+label+strings.Repeat(" ", pad-pad/2), fg, bg))
 
 	look := paint(theme.Gray)
-	if b := searchButton(width); w.hovered(b) {
+	if b := w.searchButton(width); w.hovered(b) {
 		look = paint(theme.Pink).Bold(true)
 	}
-	set(listRow-1, line(" "+heading.Render("PROJECTS"), searchButton(width).X, nil)+look.Render(searchLabel))
+	set(listRow-1, line(" "+heading.Render("PROJECTS"), w.searchButton(width).X, nil)+look.Render(w.icons.searchLabel()))
 	s := w.sidebarRows()
 	if len(w.projects) == 0 {
 		set(listRow+1, "   "+paint(theme.Muted).Render("none yet"))
@@ -673,7 +655,7 @@ func (w *workspace) carriedCard(p *project, width int) []string {
 	}
 	detail := w.path(p.dir())
 	if b := termsafe.Clean(w.branch(p.dir())); b != "" {
-		detail = "⎇ " + b
+		detail = w.icons.branch + " " + b
 	}
 	across := strings.Repeat("─", inner)
 	return []string{
@@ -777,7 +759,7 @@ func (w *workspace) card(n, y, width int) []string {
 	}
 	detail := paint(theme.Muted).Render(tail(path, room))
 	if b := termsafe.Clean(w.branch(p.dir())); b != "" {
-		detail = paint(theme.Muted).Render("⎇ ") + paint(theme.Mauve).Render(ansi.Truncate(b, max(room-2, 0), "…"))
+		detail = paint(theme.Muted).Render(w.icons.branch+" ") + paint(theme.Mauve).Render(ansi.Truncate(b, max(room-2, 0), "…"))
 	}
 	return []string{
 		across(top),
@@ -1038,8 +1020,8 @@ func (w *workspace) tabLabels(p *project) []tabLabel {
 	}
 	var split []tabLabel
 	if len(p.current().terms) < maxPanes {
-		if at := end - ansi.StringWidth(splitLabel); at > x+16 {
-			split = []tabLabel{{x: at, text: splitLabel, tab: addSplit}}
+		if at := end - ansi.StringWidth(w.icons.splitLabel()); at > x+16 {
+			split = []tabLabel{{x: at, text: w.icons.splitLabel(), tab: addSplit}}
 			end = at - 1
 		}
 	}
@@ -1062,7 +1044,7 @@ func (w *workspace) tabLabels(p *project) []tabLabel {
 	cut := func(room int) {
 		for i, t := range p.tabs {
 			name := ansi.Truncate(w.tabName(t), max(min(room-ansi.StringWidth(heads[i])-pairWidth, maxTabName), 0), "…")
-			texts[i] = heads[i] + name + " ⚑ × "
+			texts[i] = heads[i] + name + " " + w.icons.pin + " × "
 		}
 	}
 	// span is the width of the tabs from one to another, a space between each.
@@ -1128,8 +1110,8 @@ func (w *workspace) tabLabels(p *project) []tabLabel {
 		labels = append(labels, tabLabel{x: x, text: newTabLabel, tab: addTab})
 		x += len(newTabLabel) + 1
 	}
-	if len(w.closed) > 0 && x+len(reopenLabel) <= end {
-		labels = append(labels, tabLabel{x: x, text: reopenLabel, tab: reopenTab})
+	if len(w.closed) > 0 && x+len(w.icons.reopenLabel()) <= end {
+		labels = append(labels, tabLabel{x: x, text: w.icons.reopenLabel(), tab: reopenTab})
 	}
 	return append(labels, split...)
 }
@@ -1161,9 +1143,9 @@ func (w *workspace) tabBar(p *project) string {
 			// the moon that takes it the moon, as it goes to rest there.
 			mark := " ↔   "
 			if _, _, refused, ok := w.carriedTab(); ok && refused == "" && w.hovered(w.limboRect()) {
-				mark = " ☾   "
+				mark = " " + w.icons.limbo + "   "
 			}
-			s.WriteString(w.pill(strings.TrimSuffix(l.text, " ⚑ × ")+mark, theme.Bright, theme.Purple))
+			s.WriteString(w.pill(strings.TrimSuffix(l.text, " "+w.icons.pin+" × ")+mark, theme.Bright, theme.Purple))
 			continue
 		}
 		active := l.tab == p.active
@@ -1176,7 +1158,7 @@ func (w *workspace) tabBar(p *project) string {
 		if glow > summonFrames/2 { // just opened, it lights up as a button pressed
 			bg = theme.Purple
 		}
-		number, rest, _ := strings.Cut(strings.TrimPrefix(strings.TrimSuffix(l.text, " ⚑ × "), " "), " ")
+		number, rest, _ := strings.Cut(strings.TrimPrefix(strings.TrimSuffix(l.text, " "+w.icons.pin+" × "), " "), " ")
 		name := ink(theme.Gray, bg)
 		if active {
 			name = ink(theme.Bright, bg).Bold(true)
@@ -1236,7 +1218,7 @@ func (w *workspace) overlayLimboDrop(rows []string) {
 	case !w.hovered(b):
 		s = w.pill(label, theme.Lavender, highlight)
 	case refused != "":
-		s = paint(theme.Red).Bold(true).Render(strings.Replace(label, "☾", "✗", 1))
+		s = paint(theme.Red).Bold(true).Render(strings.Replace(label, w.icons.limbo, "✗", 1))
 	default:
 		s = w.pill(label, theme.Bright, theme.Purple)
 	}
@@ -1439,7 +1421,7 @@ var shortcuts = [][2]string{
 	{"R", "rename the project (or right-click)"},
 	{"b", "hide or show the sidebar"},
 	{"i", "open what the agents told you (Alt+Shift+I anywhere)"},
-	{"m", "mute or unmute the bell and sound (or click ♪ on/off)"},
+	{"m", "mute or unmute the bell and sound (or click on/off)"},
 	{"u", "restart into an update, or see why not"},
 	{"q", "quit"},
 	{"wheel", "scroll back through the output"},

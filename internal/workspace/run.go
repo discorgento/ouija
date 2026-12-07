@@ -55,6 +55,7 @@ func run(u *update.Updater) (again bool, err error) {
 		return false, err
 	}
 	defer release() // after close, which saves and ends the agents
+	w.icons = iconsFor()
 	w.restore()
 	w.restartable = canRestart
 	var stop func()

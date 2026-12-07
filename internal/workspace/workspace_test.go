@@ -246,7 +246,7 @@ func TestWorkspaceSplitsATab(t *testing.T) {
 	}
 	// Four fit; a fifth is not opened and the button goes away.
 	press(w, keyCtrlQ, keyS, keyCtrlQ, keyS, keyCtrlQ, keyS)
-	if len(*opened) != maxPanes || strings.Contains(text(w), "split ") && strings.Contains(text(w), splitLabel) {
+	if len(*opened) != maxPanes || strings.Contains(text(w), "split ") && strings.Contains(text(w), plainIcons.splitLabel()) {
 		t.Errorf("%d terminals:\n%s", len(*opened), text(w))
 	}
 	// Closing one gives its room back.
@@ -259,7 +259,7 @@ func TestWorkspaceSplitsATab(t *testing.T) {
 func TestWorkspaceSplitsAndFocusesWithTheMouse(t *testing.T) {
 	w, opened := testWorkspace()
 	press(w, keyEnter)
-	clickOn(t, w, splitLabel, 2)
+	clickOn(t, w, plainIcons.splitLabel(), 2)
 	if len(*opened) != 2 {
 		t.Fatalf("%d terminals", len(*opened))
 	}
@@ -752,6 +752,23 @@ func TestOwnBackground(t *testing.T) {
 	}
 }
 
+// The Nerd Font icons take the place of the others: nothing moves.
+func TestNerdIconsKeepTheLayout(t *testing.T) {
+	w, _ := testWorkspace()
+	press(w, keyEnter, keyCtrlQ, keyT, keyCtrlQ)
+	before := strings.Split(text(w), "\n")
+	w.icons = nerdIcons
+	after := text(w)
+	if !strings.Contains(after, nerdIcons.pin) || strings.Contains(after, plainIcons.pin) {
+		t.Fatalf("the icons did not change:\n%s", after)
+	}
+	for i, line := range strings.Split(after, "\n") {
+		if got, want := ansi.StringWidth(line), ansi.StringWidth(before[i]); got != want {
+			t.Errorf("line %d is %d wide, not %d:\n%s", i, got, want, line)
+		}
+	}
+}
+
 // Round ends take the place of the spaces: nothing moves.
 func TestWorkspaceRoundPills(t *testing.T) {
 	w, _ := testWorkspace()
@@ -1057,7 +1074,7 @@ func TestWorkspaceRenamesATabWithTheMouse(t *testing.T) {
 		shows(t, w, "2 two ⚑ ×", "TERMINAL")
 		// The buttons of the bar take only the left click.
 		rightClickOn(t, w, newTabLabel, 1)
-		rightClickOn(t, w, splitLabel, 2)
+		rightClickOn(t, w, plainIcons.splitLabel(), 2)
 		if w.dialog != nil || w.tabMenu != nil || len(*opened) != 2 {
 			t.Errorf("dialog %v, menu %v, %d terminals", w.dialog, w.tabMenu, len(*opened))
 		}

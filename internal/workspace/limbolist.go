@@ -50,9 +50,9 @@ func (w *workspace) stepMoon() tea.Cmd {
 // how many tabs rest.
 func (w *workspace) limboLabel() string {
 	if n := len(w.limbo); n > 0 {
-		return fmt.Sprintf(" ☾ limbo %d ", n)
+		return fmt.Sprintf(" %s limbo %d ", w.icons.limbo, n)
 	}
-	return " ☾ limbo "
+	return " " + w.icons.limbo + " limbo "
 }
 
 // limboRect is where the moon is: a space before the bell, and only where the
@@ -265,7 +265,7 @@ func (w *workspace) openLimbo() {
 // restLine is what the list says of a tab at rest, in room columns: a moon, its
 // name in the style given and its agents, each in its color. The name gives way
 // first, down to half the room.
-func restLine(r resting, style lipgloss.Style, room int) string {
+func (w *workspace) restLine(r resting, style lipgloss.Style, room int) string {
 	var names, agents []string
 	for _, a := range r.tab.Agents {
 		if name := cleanTitle(a.Name); name != "" && !slices.Contains(names, name) {
@@ -274,7 +274,7 @@ func restLine(r resting, style lipgloss.Style, room int) string {
 		}
 	}
 	name := ansi.Truncate(restName(r), max(room-4-ansi.StringWidth(strings.Join(names, " ")), room/2), "…")
-	return ansi.Truncate(paint(theme.Lavender).Render("☾ ")+style.Render(name)+"  "+strings.Join(agents, " "), room, "…")
+	return ansi.Truncate(paint(theme.Lavender).Render(w.icons.limbo+" ")+style.Render(name)+"  "+strings.Join(agents, " "), room, "…")
 }
 
 func (w *workspace) overlayLimbo(rows []string) {
@@ -282,7 +282,7 @@ func (w *workspace) overlayLimbo(rows []string) {
 	if !w.limboOpen || r.W == 0 {
 		return
 	}
-	title := " ☾ " + paint(theme.Bright).Bold(true).Render("Limbo")
+	title := " " + w.icons.limbo + " " + paint(theme.Bright).Bold(true).Render("Limbo")
 	if n := len(w.limbo); n > 0 {
 		title += " " + ink(theme.Surface, theme.Lavender).Bold(true).Render(fmt.Sprintf(" %d ", n))
 	}
@@ -303,7 +303,7 @@ func (w *workspace) overlayLimbo(rows []string) {
 		if w.limboPicked(row, places[i]) {
 			name = paint(theme.Pink).Bold(true)
 		}
-		content = append(content, "   "+restLine(w.limbo[order[row.at]], name, room))
+		content = append(content, "   "+w.restLine(w.limbo[order[row.at]], name, room))
 	}
 	if len(w.limbo) == 0 {
 		content = append(content, "", " "+paint(theme.Muted).Render("Nothing rests here."),

@@ -253,10 +253,10 @@ func (w *workspace) noteText(n *note, style lipgloss.Style, room, wide int) (hea
 
 // glyph is the mark of a note, in the color that says what it wants: the moon of
 // Limbo on a suggestion.
-func glyph(n *note) string {
+func (w *workspace) glyph(n *note) string {
 	switch {
 	case n.idle != nil:
-		return paint(theme.Lavender).Bold(true).Render("☾")
+		return paint(theme.Lavender).Bold(true).Render(w.icons.limbo)
 	case n.news == stateDone:
 		return paint(softGreen).Bold(true).Render("✓")
 	case n.news == stateFailed:
@@ -309,16 +309,12 @@ func (w *workspace) overlayButtons(rows []string, rest, keep Rect) {
 
 // ── the bell ─────────────────────────────────────────────────────────
 
-// envelopeGap is what follows the envelope: many fonts draw it two cells wide
-// while the terminal counts one, and it needs the cell after it to spill over.
-const envelopeGap = "  "
-
 // bellLabel is the bell of the tab bar with what is in the inbox.
 func (w *workspace) bellLabel() string {
 	if n := len(w.inbox); n > 0 {
-		return fmt.Sprintf(" ✉%s%d ", envelopeGap, n)
+		return fmt.Sprintf(" %s%s%d ", w.icons.inbox, w.icons.envelopeGap, n)
 	}
-	return "✉" + envelopeGap[:1]
+	return w.icons.inbox + w.icons.envelopeGap[:1]
 }
 
 // bellRect is where the bell is: at the end of the tab bar, always. It is empty
@@ -403,7 +399,7 @@ func (w *workspace) overlayBanner(rows []string) {
 	}
 	head, detail := w.noteText(n, paint(theme.Bright).Bold(true), room, wide)
 	w.overlay(rows, r, []string{
-		" " + side + " " + glyph(n) + " " + head,
+		" " + side + " " + w.glyph(n) + " " + head,
 		" " + side + "   " + paint(theme.Gray).Render(ansi.Truncate(detail, wide, "…")),
 	})
 	if n.idle != nil {
@@ -501,7 +497,7 @@ func (w *workspace) overlayInbox(rows []string) {
 	if !w.inboxOpen || r.W == 0 {
 		return
 	}
-	title := " ✉" + envelopeGap + paint(theme.Bright).Bold(true).Render("Notifications")
+	title := " " + w.icons.inbox + w.icons.envelopeGap + paint(theme.Bright).Bold(true).Render("Notifications")
 	if n := len(w.inbox); n > 0 {
 		title += " " + w.pill(fmt.Sprintf(" %d ", n), theme.Surface, theme.Amber)
 	}
@@ -521,7 +517,7 @@ func (w *workspace) overlayInbox(rows []string) {
 		}
 		headline, detail := w.noteText(n, head, room, wide)
 		rows := []string{
-			" " + side + " " + glyph(n) + " " + headline,
+			" " + side + " " + w.glyph(n) + " " + headline,
 			" " + side + "   " + paint(theme.Gray).Render(ansi.Truncate(detail, wide, "…")),
 		}
 		content = append(content, append(rows, "")...)

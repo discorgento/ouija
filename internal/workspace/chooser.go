@@ -70,7 +70,7 @@ func isKey(msg tea.KeyPressMsg, name string) bool {
 func (w *workspace) choose(title, action, none string, all []choice) tea.Cmd {
 	input := textinput.New()
 	input.CharLimit = maxTitle
-	input.Prompt = "⌕ "
+	input.Prompt = w.icons.find + " "
 	input.Placeholder = "type to filter"
 	styles := input.Styles()
 	styles.Focused.Prompt = paint(theme.Lavender)

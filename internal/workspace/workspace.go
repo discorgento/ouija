@@ -319,6 +319,7 @@ type workspace struct {
 	mouseAt     Rect          // the cell the mouse is over; empty until it moves
 	rounded     bool          // the terminal draws the round ends of the pills
 	background  color.Color   // painted in place of the terminal's, if not nil
+	icons       icons         // the symbols of the buttons, for what the terminal can draw
 	shape       string        // the shape of the mouse pointer asked of the terminal; "" is its own
 	moving      bool          // the welcome is animating
 	tick        int           // how far the animation went
@@ -372,7 +373,7 @@ func newWorkspace(shell []string, dir string, start startFunc) *workspace {
 	home, _ := os.UserHomeDir()
 	return &workspace{shell: shell, dir: dir, home: home, claude: claudeDir(), start: start,
 		changed: make(chan struct{}, 1), branches: map[string]branch{}, installed: installedAgents(),
-		find: installedAgents, foundAt: time.Now(), restAfter: restDefault}
+		find: installedAgents, foundAt: time.Now(), restAfter: restDefault, icons: plainIcons}
 }
 
 // lookEvery is how long the agents found stand before the PATH is looked at
@@ -1430,7 +1431,7 @@ func (w *workspace) sidebarMouse(msg tea.MouseMsg) tea.Cmd {
 	switch {
 	case w.muteButton(side.W).has(m.X, m.Y):
 		w.toggleMute()
-	case searchButton(side.W).has(m.X, m.Y):
+	case w.searchButton(side.W).has(m.X, m.Y):
 		return w.askSwitch()
 	case m.Y == logoRow && m.X >= side.W-closeWidth-1:
 		w.toggleSidebar()
