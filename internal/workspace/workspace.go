@@ -314,6 +314,8 @@ type workspace struct {
 	// clipboard writes to the system's clipboard; nil leaves it to the terminal.
 	clipboard   func(string) error
 	copies      bool          // the terminal is known to take what is copied through it
+	copiedFor   time.Duration // how long "copied" shows; zero leaves it to the next key
+	copyCount   int           // tells the last copy from the ones before
 	typing      bool          // keys go to the focused terminal of the selected project
 	collapsed   bool          // the sidebar is hidden
 	muted       bool          // no bell or sound when an agent has news
@@ -1006,9 +1008,13 @@ func (w *workspace) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return w, w.noteUpdate(msg)
 	case checkDueMsg:
 		return w, w.checkIfDue(msg.seq)
+	case uncopiedMsg:
+		if msg.n == w.copyCount && strings.HasPrefix(w.note, "copied ") {
+			w.note = ""
+		}
 	case copiedMsg:
 		if msg.err != nil && !w.copies {
-			w.note = "to paste, you may need wl-clipboard or xclip"
+			w.note = "not pasting? Shift+drag selects"
 		}
 	case tea.FocusMsg:
 		w.blurred = false

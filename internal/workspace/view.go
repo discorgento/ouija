@@ -1274,15 +1274,24 @@ func (w *workspace) status() string {
 			keys = append([][2]string{{"○", "this terminal has ended"}}, keys...)
 		}
 	}
+	copied := "" // said in a pill of its own: among the keys it went unseen
 	if w.note != "" && w.saveErr == nil && !w.help && w.dialog == nil {
-		keys = append([][2]string{{"✓", w.note}}, keys...)
+		if strings.HasPrefix(w.note, "copied ") {
+			copied = " ✓ " + w.note + " "
+		} else {
+			keys = append([][2]string{{"✓", w.note}}, keys...)
+		}
 	}
 	// A hidden sidebar cannot tell about a new version.
 	if note := w.updateNote(); note != "" && w.collapsed && w.saveErr == nil && !w.help && w.dialog == nil {
 		keys = append([][2]string{{"↑", note}}, keys...)
 	}
 	// Dark letters read on every one of these colors.
-	s := " " + w.pill(mode, theme.Surface, fill)
+	head := " " + w.pill(mode, theme.Surface, fill)
+	if copied != "" {
+		head += " " + w.pill(copied, theme.Surface, softGreen)
+	}
+	s := head
 	for i, k := range keys {
 		sep := paint(theme.Muted).Render("  ·  ")
 		if i == 0 {

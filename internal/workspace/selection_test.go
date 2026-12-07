@@ -8,8 +8,10 @@ import (
 	"fmt"
 	"strings"
 	"testing"
+	"time"
 
 	tea "charm.land/bubbletea/v2"
+	"github.com/discorgento/ouija/internal/theme"
 )
 
 // textFake is a terminal that says whether its program asked for the mouse.
@@ -204,7 +206,7 @@ func TestDragInClaudeEnds(t *testing.T) {
 	}
 }
 
-// With no clipboard tool, a terminal that may not copy gets a hint; one that
+// With no clipboard to reach, a terminal that may not copy gets a hint; one that
 // does is left to it.
 func TestCopySaysWhenItMayNotPaste(t *testing.T) {
 	for _, copies := range []bool{false, true} {
@@ -213,9 +215,12 @@ func TestCopySaysWhenItMayNotPaste(t *testing.T) {
 		dragOver(w, screen, cell{0, 0}, cell{3, 0})
 		w.Update(copiedMsg{errors.New("no tool")})
 		if copies {
-			shows(t, w, "copied 1 line")
+			shows(t, w, "✓ copied 1 line")
+			if !strings.Contains(w.status(), w.pill(" ✓ copied 1 line ", theme.Surface, softGreen)) {
+				t.Error("the copy is not said in a pill of its own")
+			}
 		} else {
-			shows(t, w, "wl-clipboard")
+			shows(t, w, "not pasting? Shift+drag selects")
 		}
 	}
 }
@@ -336,5 +341,20 @@ func TestSelectionHoldsWhenTheHistoryOverflows(t *testing.T) {
 	}
 	if got := s.text(); got != want {
 		t.Errorf("the selection changed:\n%q\nwas\n%q", got, want)
+	}
+}
+
+// "copied" goes after a while, unless something was copied again meanwhile.
+func TestCopiedGoesByItself(t *testing.T) {
+	w, _, screen := selecting(t, "", "text", false)
+	w.copiedFor = time.Millisecond
+	dragOver(w, screen, cell{0, 0}, cell{3, 0})
+	first := w.copyCount
+	dragOver(w, screen, cell{0, 0}, cell{3, 0})
+	w.Update(uncopiedMsg{first})
+	shows(t, w, "copied 1 line")
+	w.Update(uncopiedMsg{w.copyCount})
+	if strings.Contains(text(w), "copied 1 line") {
+		t.Error("the pill stays")
 	}
 }

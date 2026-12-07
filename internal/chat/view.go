@@ -15,8 +15,8 @@ import (
 	"charm.land/glamour/v2"
 	"charm.land/lipgloss/v2"
 
-	"github.com/atotto/clipboard"
 	"github.com/charmbracelet/x/ansi"
+	"github.com/discorgento/ouija/internal/clipboard"
 	"github.com/discorgento/ouija/internal/theme"
 
 	"github.com/discorgento/ouija/engine"
