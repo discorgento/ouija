@@ -65,6 +65,10 @@ func TestTheFireBurnsUnderTheWelcome(t *testing.T) {
 			t.Fatalf("the fire reaches the welcome: %q", r)
 		}
 	}
+	// Its flames end before the top of its place, not cut there.
+	if top := rows[len(rows)-2-fireRows]; strings.Count(top, "▀")+strings.Count(top, "▄") > 10 {
+		t.Errorf("the fire is cut at the top: %q", top)
+	}
 	// In a project it goes out.
 	press(w, keyEnter)
 	if w.Update(fireMsg{w.flames.run}); w.fireOn {
@@ -90,12 +94,46 @@ func TestTheLogoShinesAfterTheIntro(t *testing.T) {
 	}
 }
 
-func TestTheFireStopsWhenTheWindowIsAway(t *testing.T) {
+func TestTheFireDiesDownWhenTheWindowIsAway(t *testing.T) {
 	w, _ := testWorkspace()
-	w.Update(fireMsg{w.flames.run})
-	w.blurred = true
-	if cmd := w.stepFire(fireMsg{w.flames.run}); cmd != nil || w.fireOn {
-		t.Error("the fire burns in a window out of focus")
+	w.Update(tea.FocusMsg{})
+	for range 20 {
+		w.Update(fireMsg{w.flames.run})
+	}
+	w.Update(tea.BlurMsg{})
+	if w.Update(fireMsg{w.flames.run}); !w.fireOn || !w.flames.lit() {
+		t.Fatal("the fire goes out at once")
+	}
+	for range 200 {
+		w.Update(fireMsg{w.flames.run})
+	}
+	if w.fireOn || w.flames.lit() {
+		t.Fatal("the fire still burns in a window out of focus")
+	}
+	w.Update(tea.FocusMsg{})
+	if w.Update(fireMsg{w.flames.run}); !w.fireOn || !w.flames.lit() {
+		t.Error("the fire does not light again with the focus")
+	}
+}
+
+// A window with too few lines for all of the fire shows its bottom.
+func TestTheFireFitsAShortWindow(t *testing.T) {
+	for _, height := range []int{18, 20, 22, 23, 24, 30} {
+		w, _ := testWorkspace()
+		w.Update(tea.WindowSizeMsg{Width: 100, Height: height})
+		for range 20 {
+			w.Update(fireMsg{w.flames.run})
+		}
+		rows := strings.Split(text(w), "\n")
+		if !strings.ContainsAny(rows[len(rows)-3], "▀▄") {
+			t.Fatalf("%d lines: no fire over the status line:\n%s", height, text(w))
+		}
+		if !strings.Contains(text(w), "and run claude") {
+			t.Errorf("%d lines: the fire covers the welcome:\n%s", height, text(w))
+		}
+		if bar := strings.Join(rows[:tabRow+1], "\n"); strings.Contains(bar, "__") || !strings.Contains(bar, "limbo") {
+			t.Errorf("%d lines: the welcome covers the tab bar:\n%s", height, bar)
+		}
 	}
 }
 

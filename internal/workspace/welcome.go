@@ -32,6 +32,10 @@ const (
 	shineEvery    = 75
 )
 
+// bigHeight is the shortest screen for the big logo: the tab bar, the welcome,
+// a line of fire and the two of the status.
+const bigHeight = 23
+
 var sparkles = []string{"◆", "◇", "✦", "✧", "❖", "◈", "✧", "✦", "◇"}
 
 // animMsg moves the welcome one step. A step of an earlier run is ignored, so
@@ -127,7 +131,7 @@ func (w *workspace) welcome() ([]string, Rect, []agentButton) {
 	// The logo, then two lines: the planchette and the letters it passed during
 	// the intro, the slogan between sparkles after it.
 	var texts []string
-	big := a.status.W >= art.LogoWidth()+4 && w.height >= 20
+	big := a.status.W >= art.LogoWidth()+4 && w.height >= bigHeight
 	// The rows move as one block, so that the letters stay aligned.
 	indent := strings.Repeat(" ", max((a.status.W-art.LogoWidth()-2)/2, 0))
 	if big {
@@ -169,7 +173,10 @@ func (w *workspace) welcome() ([]string, Rect, []agentButton) {
 	if len(names) > 0 {
 		height += 4
 	}
-	top := max((w.height-height)/2, 0)
+	// Centered, but higher in a short window, to leave the fire a few lines;
+	// never over the tab bar, as long as the window holds the rest under it.
+	under := max(min(tabRow+1, w.height-height-2), 0)
+	top := max(min((w.height-height)/2, w.height-height-fireLeast-3), under)
 	w.logoAt = Rect{}
 	if big && reveal < 0 {
 		w.logoAt = Rect{a.status.X + len(indent) + 2, top, art.LogoWidth(), len(art.OuijaArt)}

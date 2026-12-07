@@ -6,6 +6,7 @@ package workspace
 import (
 	"image/color"
 	"math/rand/v2"
+	"slices"
 	"strings"
 	"time"
 
@@ -18,8 +19,8 @@ import (
 // Two effects draw the eye. A terminal just summoned, in a new project, tab or
 // split, has its border run through the colors of the theme for a moment. And
 // under the welcome a violet fire burns, hottest in the middle, for as long as
-// the welcome is in sight and the window has the focus. Neither runs with
-// motion turned off.
+// the welcome is in sight and the window has the focus; without it, the fire
+// dies down until it is out. Neither runs with motion turned off.
 
 // ── the summoning ────────────────────────────────────────────────────
 
@@ -134,7 +135,11 @@ func summonEdge(left int) lipgloss.Style {
 
 // ── the fire ─────────────────────────────────────────────────────────
 
-const fireRows = 6 // lines of the screen; each holds two rows of the fire
+const (
+	fireRows  = 6 // lines of the screen; each holds two rows of the fire
+	fireLeast = 3 // lines the welcome moves up to leave it
+	fireFade  = 3 // degrees the topmost row shown cools, one less each row down
+)
 
 type fireMsg struct{ run int }
 
@@ -163,16 +168,30 @@ func (f *fire) grow(width, height int) {
 	f.w, f.h, f.heat = width, height, make([]int, width*height)
 }
 
-// spread moves the fire one step on.
-func (f *fire) spread() {
+// lit reports whether there is heat left anywhere.
+func (f *fire) lit() bool {
+	return slices.ContainsFunc(f.heat, func(h int) bool { return h > 0 })
+}
+
+// spread moves the fire one step on. Fed, its bottom row heats up a degree at a
+// time, so that the flames rise; not fed, it cools down more slowly still.
+func (f *fire) spread(fed bool) {
 	if f.w == 0 || f.h == 0 {
 		return
 	}
 	hottest := len(fireColors()) - 1
 	// The bottom row burns, hottest in the middle, fading towards the sides.
 	for x := range f.w {
+		at := (f.h-1)*f.w + x
+		if !fed {
+			if rand.IntN(3) == 0 {
+				f.heat[at] = max(f.heat[at]-1, 0)
+			}
+			continue
+		}
 		d := float64(x-f.w/2) / float64(max(f.w/2, 1))
-		f.heat[(f.h-1)*f.w+x] = max(int(float64(hottest)*(1-d*d*1.2)+0.5), 0)
+		full := max(int(float64(hottest)*(1-d*d*1.2)+0.5), 0)
+		f.heat[at] = min(f.heat[at]+rand.IntN(2), full)
 	}
 	for y := 1; y < f.h; y++ {
 		for x := range f.w {
@@ -183,9 +202,19 @@ func (f *fire) spread() {
 	}
 }
 
-// lines draws the fire, two of its rows to a line with half blocks; what is
-// cold shows the terminal's own background.
-func (f *fire) lines() []string {
+// shade is the heat drawn at x, y: evened out with the cells around it, so that
+// the flames shade into one another instead of scattering into dots.
+func (f *fire) shade(x, y int) int {
+	at := func(x, y int) int {
+		return f.heat[min(max(y, 0), f.h-1)*f.w+min(max(x, 0), f.w-1)]
+	}
+	return (2*at(x, y) + at(x-1, y) + at(x+1, y) + at(x, y-1) + at(x, y+1) + 3) / 6
+}
+
+// lines draws the lowest shown lines of the fire, two of its rows to a line with
+// half blocks; what is cold shows the terminal's own background. The flames cool
+// towards the top of what is shown, to end in tongues and not in a straight cut.
+func (f *fire) lines(shown int) []string {
 	colors := fireColors()
 	cells := map[[2]int]string{}
 	cell := func(top, bottom int) string {
@@ -206,21 +235,26 @@ func (f *fire) lines() []string {
 		cells[[2]int{top, bottom}] = s
 		return s
 	}
-	out := make([]string, f.h/2)
+	first := f.h/2 - shown
+	heat := func(x, y int) int {
+		return max(f.shade(x, y)-max(fireFade-(y-2*first), 0), 0)
+	}
+	out := make([]string, shown)
 	for i := range out {
 		var b strings.Builder
 		for x := range f.w {
-			b.WriteString(cell(f.heat[2*i*f.w+x], f.heat[(2*i+1)*f.w+x]))
+			b.WriteString(cell(heat(x, 2*(first+i)), heat(x, 2*(first+i)+1)))
 		}
 		out[i] = b.String()
 	}
 	return out
 }
 
-// burning reports whether the fire is to move: the welcome is in sight, the
-// window has the focus and motion is on.
+// burning reports whether the fire is to move: the welcome is in sight, motion
+// is on, and the window has the focus or the fire is still dying down.
 func (w *workspace) burning() bool {
-	return !theme.NoMotion && !w.blurred && w.selected() == nil && w.height >= 20
+	return !theme.NoMotion && w.selected() == nil &&
+		(!w.blurred || w.flames.lit())
 }
 
 // kindle starts the fire's clock, if it is not running and it is to burn.
@@ -244,7 +278,7 @@ func (w *workspace) stepFire(msg fireMsg) tea.Cmd {
 		return nil
 	}
 	w.flames.grow(w.layout().status.W, 2*fireRows)
-	w.flames.spread()
+	w.flames.spread(!w.blurred)
 	if !w.moving {
 		w.glow++ // the logo's own clock starts once the intro is over
 	}
@@ -252,20 +286,21 @@ func (w *workspace) stepFire(msg fireMsg) tea.Cmd {
 }
 
 // drawFire lays the fire over the bottom lines of rows, the welcome's, above the
-// rules and the status line, where nothing else is.
+// rules and the status line, where nothing else is. A short window shows only
+// the bottom of it.
 func (w *workspace) drawFire(rows []string, used int) {
 	if theme.NoMotion || w.flames.w != w.layout().status.W {
 		return
 	}
-	lines := w.flames.lines()
 	bottom := len(rows) - 2 // the rule and the status line
-	first := bottom - len(lines)
+	free := bottom - used
+	room := min(max(free-1, min(free, 1)), fireRows) // a blank line first, if it fits
 	w.fireTop = -1
-	if first < used+1 {
+	if room < 1 {
 		return // no room under the welcome
 	}
-	w.fireTop = first
-	copy(rows[first:bottom], lines)
+	w.fireTop = bottom - fireRows // where all of it would start
+	copy(rows[bottom-room:bottom], w.flames.lines(room))
 }
 
 // stir feeds the fire under the mouse at x, y: moving over it raises the flames

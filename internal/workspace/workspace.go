@@ -341,7 +341,7 @@ type workspace struct {
 	flames      fire          // under the welcome
 	fireOn      bool          // its clock runs
 	glow        int           // turns of the fire's clock since the intro, for the logo's shine
-	fireTop     int           // the line the fire starts at, or -1 when it is not drawn
+	fireTop     int           // the line the whole fire would start at, or -1 when it is not drawn
 	logoAt      Rect          // where the welcome's logo is, or empty when it is not in sight
 	spelling    *spelling     // what the planchette spells on the welcome, if anything
 	spellOn     bool          // its clock runs
