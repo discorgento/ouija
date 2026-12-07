@@ -183,6 +183,10 @@ footer .love b {
   font-weight: 700;
 }
 
+footer {
+  overflow: clip;
+}
+
 footer .wordmark {
   pointer-events: none;
   user-select: none;
@@ -195,8 +199,25 @@ footer .wordmark {
   overflow-x: clip;
 }
 
-footer .wordmark::after {
-  content: "discorgento_";
+/* the dust of the hero takes the finger the same way */
+.hero .ghost,
+.hero .wm {
+  touch-action: pan-y;
+  -webkit-tap-highlight-color: transparent;
+}
+
+footer .word {
+  /* a finger across it scatters the dust; up and down still scrolls */
+  touch-action: pan-y;
+  -webkit-tap-highlight-color: transparent;
+  position: relative;
+  display: inline-block;
+  pointer-events: auto;
+}
+
+/* hidden once FooterWordmark has drawn the word in dust over it */
+footer .word .ink {
+  opacity: var(--solid, 1);
 }
 
 footer .legal {

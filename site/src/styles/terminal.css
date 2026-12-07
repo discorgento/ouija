@@ -10,18 +10,20 @@
 
 .term {
   --acc: #ee9a6c;
-  --t-bg: #231a38;
-  --t-line: #4d3f7c;
-  --t-text: #ece7f8;
-  --t-dim: #8a82a8;
+  /* the colors of ouija's theme over a dark violet Ghostty */
+  --t-bg: #241b2f;
+  --t-line: #43385f;
+  --t-text: #eeeeee;
+  --t-dim: #7a739c;
+  --t-muted: #5f5f87;
   --t-claude: #ee9a6c;
   --t-open: #7c9cff;
-  --t-lav: #a98bf5;
+  --t-lav: #af87ff;
   --t-ok: #8fd694;
-  --t-warn: #ffb347;
+  --t-warn: #ffd700;
   --t-err: #ff7a9a;
-  --t-pill: #322c66;
-  --t-sel: #322a5c;
+  --t-pill: #2f2750;
+  --t-sel: #33295a;
   --amber: #ffcc33;
   --pk: #d98cf0;
   --soft: #8fd694;
@@ -43,7 +45,7 @@
 .tbody {
   display: grid;
   grid-template-columns: 296px 1fr;
-  height: 580px;
+  height: 620px;
 }
 
 .side {
@@ -993,4 +995,907 @@
   70%, 100% {
     box-shadow: 0 10px 34px rgba(0, 0, 0, 0.4), 0 0 0 14px rgba(139, 92, 246, 0);
   }
+}
+
+/* ---- as the real one looks in Ghostty ---- */
+.tic {
+  width: 1em;
+  height: 1em;
+  display: inline-block;
+  vertical-align: -0.12em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.gbar {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  height: 46px;
+  padding: 0 12px;
+  background: #2e2d32;
+  border-bottom: 1px solid #1b1a1f;
+  color: #fff;
+  font: 700 14px var(--geist);
+}
+
+.gbar .gl,
+.gbar .gr {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.gbar .gr {
+  justify-content: flex-end;
+}
+
+.gbar .gl i {
+  width: 1px;
+  height: 20px;
+  margin: 0 -6px;
+  background: #48474d;
+}
+
+.gbar em {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #434248;
+  font-style: normal;
+}
+
+.term button {
+  font: inherit;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+
+.term .muted {
+  color: var(--t-muted);
+}
+
+.side .logo,
+.proj,
+.tab {
+  cursor: pointer;
+}
+
+.side button.newp {
+  width: 100%;
+  background: var(--t-pill);
+  color: var(--t-lav);
+  font-weight: 700;
+}
+
+.side button.newp.hot {
+  background: #8700ff;
+  color: #eeeeee;
+}
+
+.side .none {
+  padding: 0 20px;
+  color: var(--t-muted);
+}
+
+.side .proj {
+  margin-bottom: 6px;
+}
+
+.tabrow {
+  gap: 6px;
+  border-bottom: 1px solid var(--t-line);
+  margin: 0 18px;
+  padding: 14px 0 12px;
+}
+
+.tab {
+  padding: 1px 10px;
+}
+
+.tabrow .right {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.tabrow .plus,
+.tabrow .undo,
+.tabrow .split {
+  margin: 0;
+}
+
+.tabrow button.split {
+  color: var(--t-lav);
+  font-weight: 700;
+  border-radius: 999px;
+  padding: 0 8px;
+}
+
+.tabrow button.split[aria-pressed="true"] {
+  background: #8700ff;
+  color: #eeeeee;
+}
+
+.tabrow button.limbo {
+  background: var(--t-lav);
+  color: #1a1330;
+  font-weight: 700;
+  border-radius: 999px;
+  padding: 0 10px;
+}
+
+.tabrow button.limbo.open,
+.tabrow button.limbo:hover {
+  background: #d787ff;
+}
+
+.panes {
+  flex: 1;
+  display: flex;
+  gap: 14px;
+  min-height: 0;
+  margin: 16px 18px 14px;
+}
+
+.panes .pane {
+  margin: 0;
+  min-width: 0;
+  border-color: var(--t-line);
+}
+
+.panes .pane header {
+  border-color: var(--t-line);
+}
+
+.panes .pane.on,
+.panes .pane.on header {
+  border-color: var(--acc);
+}
+
+.main {
+  position: relative;
+}
+
+.limbobox {
+  position: absolute;
+  top: 52px;
+  right: 24px;
+  z-index: 2;
+  width: min(48ch, calc(100% - 40px));
+  padding: 8px 14px;
+  background: var(--t-bg);
+  border: 1px solid var(--t-lav);
+  border-radius: 8px;
+  box-shadow: 0 24px 50px -16px rgba(0, 0, 0, 0.8);
+}
+
+.limbobox .lh {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-bottom: 6px;
+  margin-bottom: 8px;
+  border-bottom: 1px solid var(--t-line);
+}
+
+.limbobox .lh em {
+  font-style: normal;
+  font-weight: 700;
+  background: var(--t-lav);
+  color: #1a1330;
+  border-radius: 999px;
+  padding: 0 9px;
+}
+
+.limbobox .lh button {
+  margin-left: auto;
+}
+
+.limbobox .le {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-left: 18px;
+}
+
+.limbobox .le .age {
+  margin-left: auto;
+}
+
+.limbobox .lf {
+  margin-top: 8px;
+  padding-top: 6px;
+  border-top: 1px solid var(--t-line);
+}
+
+/* no project: the welcome and its fire */
+.welcome {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-height: 0;
+  overflow: hidden;
+  text-align: center;
+}
+
+.figlet {
+  white-space: pre;
+  text-align: left;
+  line-height: 1.2;
+  font-weight: 700;
+  color: var(--t-lav);
+}
+
+.figlet .planchette {
+  position: relative;
+  height: 1.2em;
+}
+
+.figlet .planchette span {
+  position: absolute;
+  color: #d787ff;
+  transition: left 0.12s;
+}
+
+.welcome .slogan {
+  color: var(--t-lav);
+}
+
+.welcome .pitch {
+  color: #bcbcbc;
+  padding: 0 12px;
+}
+
+.term .welcome button.wbtn {
+  background: var(--t-pill);
+  color: #eeeeee;
+  font-weight: 700;
+  border-radius: 999px;
+  padding: 0 20px;
+}
+
+.term .welcome button.wbtn.primary {
+  background: #8700ff;
+  padding: 0 52px;
+}
+
+.term .welcome button.wbtn:hover {
+  background: #8700ff;
+}
+
+.welcome .agentbtns {
+  display: flex;
+  gap: 18px;
+}
+
+.fire {
+  display: block;
+  width: 100%;
+  height: 120px;
+  flex: none;
+  margin-top: auto;
+  image-rendering: pixelated;
+  touch-action: pan-y;
+}
+
+.welcome .mid {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 0;
+}
+
+/* nothing moves until it is clicked: the button says where */
+.term .welcome button.wbtn.primary {
+  animation: invite 2.2s ease-out infinite;
+}
+
+@keyframes invite {
+  0% { box-shadow: 0 0 0 0 rgba(135, 0, 255, 0.7); }
+  70%, 100% { box-shadow: 0 0 0 12px rgba(135, 0, 255, 0); }
+}
+
+.tabrow button.plus,
+.tabrow button.undo {
+  color: var(--t-lav);
+  padding: 0 4px;
+}
+
+.pane.poke,
+.ar,
+.limbobox .rest,
+.tab .flag,
+.tab .tx {
+  cursor: pointer;
+}
+
+.limbobox .rest:hover .le {
+  background: var(--t-sel);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .term .welcome button.wbtn.primary {
+    animation: none;
+  }
+}
+
+.term .projs {
+  display: flex;
+  flex-direction: column;
+}
+
+.term .proj[hidden] {
+  display: none;
+}
+
+.term .marks {
+  display: inline-flex;
+  gap: 2px;
+}
+
+.term .marks button,
+.term .pane header button.x,
+.term .limbobox button.forget,
+.term .side h5 button,
+.term .side button.fold {
+  padding: 0 2px;
+  line-height: inherit;
+}
+
+.term .side button.fold {
+  margin-left: auto;
+  color: var(--t-dim);
+}
+
+.term .side h5 button {
+  font-weight: 400;
+}
+
+.term .pane header button.x {
+  color: var(--t-dim);
+}
+
+.term .marks button:hover,
+.term .pane header button.x:hover,
+.term .limbobox button.forget:hover {
+  color: var(--t-err);
+}
+
+.term .marks button.pinned {
+  color: var(--t-err);
+}
+
+/* « leaves only the marks of the sidebar */
+.tbody.folded {
+  grid-template-columns: 56px 1fr;
+}
+
+.tbody.folded .side {
+  padding-inline: 8px;
+}
+
+.tbody.folded .side > :not(.logo),
+.tbody.folded .side .logo > :not(.fold) {
+  display: none;
+}
+
+.tbody.folded .side button.fold {
+  margin: 0 auto;
+  transform: scaleX(-1);
+}
+
+/* ---- the bell, its hint, the balloon and the inbox, as ouija draws them ---- */
+.term .tabrow {
+  overflow: visible;
+}
+
+.term .tabrow button.bell {
+  position: relative;
+  margin-left: 4px;
+  min-height: 0;
+  padding: 0 11px;
+  line-height: 1.55;
+  border-radius: 999px;
+  color: var(--t-muted);
+}
+
+.term .tabrow button.bell:hover,
+.term .tabrow button.bell[aria-expanded="true"] {
+  background: #8700ff;
+  color: #eeeeee;
+}
+
+.term .tabrow button.bell.has {
+  background: #ffd700;
+  color: #12101e;
+}
+
+.term .tabrow button.bell.has:hover,
+.term .tabrow button.bell.has[aria-expanded="true"],
+.term .tabrow button.bell.ring {
+  background: #d787ff;
+  color: #12101e;
+}
+
+.term .bell .env-ic {
+  width: 15px;
+  height: 15px;
+  fill: currentColor;
+}
+
+.tabrow button {
+  position: relative;
+}
+
+.term .hint {
+  display: none;
+  position: absolute;
+  top: calc(100% + 3px);
+  right: -6px;
+  z-index: 4;
+  padding: 0 10px;
+  border-radius: 999px;
+  background: #2c2648;
+  color: #eeeeee;
+  font-weight: 400;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.term .hint i {
+  font-style: normal;
+  color: var(--t-lav);
+}
+
+.tabrow button:hover > .hint {
+  display: block;
+}
+
+.tabrow button[aria-expanded="true"] > .hint,
+.term:has(.balloon:not([hidden])) .hint {
+  display: none;
+}
+
+.term .balloon,
+.term .inbox {
+  top: 98px;
+  right: 18px;
+  background: var(--t-bg);
+}
+
+.term .balloon {
+  width: min(44ch, calc(100% - 36px));
+  padding: 7px 0 9px;
+}
+
+.term .balloon .tail {
+  top: -10px;
+  right: 14px;
+  font-size: 11px;
+}
+
+.term .balloon .bar {
+  width: 3px;
+  margin: 0 4px 0 0;
+  border-radius: 0;
+}
+
+.term .bh,
+.term .ent .hd {
+  color: #eeeeee;
+  font-weight: 400;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+
+.term .bh b,
+.term .ent .hd b {
+  font-weight: 700;
+}
+
+.term .tg {
+  color: var(--t-muted);
+}
+
+.term .b2 .d,
+.term .ent .ed {
+  color: #767676;
+}
+
+.term .b2 .d {
+  padding-left: 18px;
+}
+
+/* the time left is the bottom edge of the box */
+.term .balloon .life {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: -1px;
+  margin: 0;
+  height: 2px;
+  background: var(--t-muted);
+}
+
+.term .inbox {
+  width: min(48ch, calc(100% - 36px));
+  height: calc(100% - 98px - 46px);
+}
+
+.term .inbox .badge {
+  background: #ffd700;
+  border-radius: 999px;
+  padding: 0 4px;
+}
+
+.term .inbox .ico .env-ic {
+  color: #eeeeee;
+  fill: currentColor;
+}
+
+.term .ent .bar {
+  width: 3px;
+  border-radius: 0;
+}
+
+.term .ent:hover .hd {
+  color: #d787ff;
+}
+
+/* a breath from the tab bar and from the terminal's border, which the web draws
+   thinner than a cell apart */
+.term .balloon,
+.term .inbox,
+.term .limbobox {
+  right: 30px;
+}
+
+.term .balloon,
+.term .inbox {
+  top: 110px;
+}
+
+.term .balloon {
+  padding: 11px 6px 13px 4px;
+}
+
+.term .balloon .tail {
+  right: 12px;
+}
+
+.term .limbobox {
+  top: 64px;
+}
+
+.term .inbox {
+  height: calc(100% - 110px - 58px);
+}
+
+/* the bell is as tall as the pills beside it */
+.term .tabrow button.bell {
+  height: 1.55em;
+}
+
+.term .tabrow button.bell b {
+  font-size: inherit;
+}
+
+/* one size for every button of the tab bar, and a pill under the mouse */
+.term .tabrow button.plus,
+.term .tabrow button.undo,
+.term .tabrow button.limbo,
+.term .tabrow button.split,
+.term .tabrow button.bell {
+  height: 1.55em;
+  line-height: 1.55;
+  padding: 0 11px;
+  border-radius: 999px;
+}
+
+.term .tabrow button.plus:hover,
+.term .tabrow button.undo:hover,
+.term .tabrow button.split:hover {
+  background: #8700ff;
+  color: #eeeeee;
+}
+
+/* with nothing at rest, Limbo is drawn as the split: filled only under the mouse */
+.term .tabrow button.limbo.none {
+  background: none;
+  color: var(--t-lav);
+}
+
+.term .tabrow button.limbo.none:hover,
+.term .tabrow button.limbo.none.open {
+  background: #8700ff;
+  color: #eeeeee;
+}
+
+/* many projects scroll in their list instead of stretching the window */
+.term .tbody > .side {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.term .tbody > .side > .projs {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+.term .tbody > .side > .projs > .proj {
+  flex-shrink: 0;
+}
+
+/* the screens further down: the same terminal, scaled to its column */
+.shot .term.live {
+  position: relative;
+  width: 880px;
+  zoom: var(--k, 0.68);
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  pointer-events: none;
+  user-select: none;
+}
+
+.term.live .tbody {
+  height: 580px;
+}
+
+.term.live .side .newp {
+  margin-bottom: 26px;
+  padding: 1px 0;
+}
+
+.term.live .marks .hot,
+.term.live .tab .tx.hot {
+  color: var(--t-err);
+}
+
+.term.live .sbar .mode.confirm {
+  background: var(--t-warn);
+  color: #1a1330;
+}
+
+.term.live .ask {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  translate: -50% -50%;
+  width: 450px;
+  padding: 22px 26px;
+  background: var(--t-bg);
+  border: 1px solid var(--t-lav);
+  border-radius: 8px;
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.5);
+  animation: in 0.2s ease both;
+}
+
+.term.live .ask p {
+  margin: 18px 0;
+  color: #bcbcbc;
+}
+
+.term.live .ask .no,
+.term.live .ask .yes {
+  display: inline-block;
+  margin-right: 16px;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: #2c2648;
+  color: #ff0000;
+}
+
+.term.live .ask .yes {
+  background: #8700ff;
+  color: #eeeeee;
+}
+
+.term.live .ask .yes.press {
+  filter: brightness(1.45);
+}
+
+/* ouija's chat */
+.term .chat {
+  display: flex;
+  flex-direction: column;
+  height: 620px;
+  padding: 14px 24px 10px;
+  font-size: 14px;
+}
+
+.term .chat .c-violet { color: #875fff; }
+.term .chat .c-purple { color: #8700ff; }
+.term .chat .c-pink { color: #d787ff; }
+.term .chat .t-ok { color: #9ece6a; }
+.term .chat .t-err { color: #ff5f5f; }
+
+.term .chead {
+  display: flex;
+  gap: 9px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--t-line);
+  white-space: nowrap;
+}
+
+.term .chead i {
+  font-style: normal;
+  color: var(--t-line);
+}
+
+.term .chead .model {
+  margin-left: auto;
+}
+
+.term .chead .model b {
+  color: var(--t-lav);
+}
+
+/* the newest stays in sight, as in a terminal */
+.term .clog {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 10px 0;
+}
+
+.term .clog > * {
+  flex-shrink: 0;
+  animation: in 0.25s ease both;
+}
+
+.term .you {
+  align-self: flex-end;
+  text-align: right;
+}
+
+.term .you .bubble {
+  display: inline-block;
+  padding: 0 0 0 10px;
+  border-right: 5px solid #d787ff;
+  padding-right: 10px;
+}
+
+.term .reply {
+  border-left: 3px solid #8700ff;
+  padding-left: 14px;
+}
+
+.term .reply .fail {
+  margin: 0 0 0 24px;
+  padding-left: 12px;
+  border-left: 1px solid var(--t-line);
+  font: inherit;
+  color: #a8414f;
+}
+
+.term .reply .say {
+  margin-top: 10px;
+}
+
+.term .reply code {
+  padding: 0 7px;
+  background: #35323d;
+  color: #d787ff;
+  font: inherit;
+}
+
+.term .diff {
+  border: 1px solid var(--t-line);
+  border-radius: 8px;
+  padding: 4px 0 6px;
+}
+
+.term .diff .dh {
+  display: flex;
+  justify-content: space-between;
+  padding: 0 14px 4px;
+}
+
+.term .diff .dh b {
+  color: var(--t-lav);
+}
+
+.term .diff .dl {
+  display: grid;
+  grid-template-columns: 32px 18px 1fr;
+  padding: 0 14px;
+  white-space: pre;
+  line-height: 1.45;
+}
+
+.term .diff .dl.add { background: #173323; }
+.term .diff .dl.del { background: #3d1626; }
+.term .diff .dl.add b { color: #9ece6a; }
+.term .diff .dl.del b { color: #ff5f5f; }
+
+.term .cin {
+  border: 1px solid #875fff;
+  border-radius: 8px;
+  padding: 6px 14px;
+}
+
+.term .cin .ph {
+  color: #875fff;
+}
+
+.term .cfoot {
+  display: flex;
+  justify-content: space-between;
+  padding-top: 8px;
+  white-space: pre;
+}
+
+/* nothing may push past the 880px of these screens */
+.term.live .tbody {
+  grid-template-columns: 270px minmax(0, 1fr);
+}
+
+.term.live .main {
+  min-width: 0;
+}
+
+.term.live .tabrow {
+  gap: 4px;
+  padding-inline: 12px;
+}
+
+.term.live .tabrow .right {
+  gap: 2px;
+}
+
+.term.live .tabrow .right button,
+.term.live .tabrow button.bell {
+  padding-inline: 8px;
+}
+
+.term.live .pane header .cwd {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* scaled down on a narrow screen, the demo keeps its height and fits its buttons */
+.term#demo[data-fit] .tbody {
+  height: 620px;
+  grid-template-columns: 270px minmax(0, 1fr);
+}
+
+.term#demo[data-fit] .main {
+  min-width: 0;
+}
+
+.term#demo[data-fit] .tabrow {
+  gap: 4px;
+  padding-inline: 12px;
+}
+
+.term#demo[data-fit] .tabrow .right {
+  gap: 2px;
+}
+
+.term#demo[data-fit] .tabrow .right button,
+.term#demo[data-fit] .tabrow button.bell {
+  padding-inline: 8px;
 }

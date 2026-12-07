@@ -3,21 +3,24 @@
 
 'use client';
 
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
-import { ASSET_BASE } from '@/lib/constants';
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type MouseEvent } from 'react';
 import { useGitHubMeta } from '@/lib/github-meta';
+import { GhosttyBar, Icon } from './Icons';
 import { EnvelopeIcon, NotifierOverlay } from './NotifierOverlay';
-import { AGENT_COLORS, AgentDot, StatusWord, TerminalPaneBody } from './TerminalScreens';
+import { LIMBO, OTHER_PROJECTS, type ProjectKey } from './projects';
+import { AGENT_COLORS, AgentDot, renderLines, StatusWord, TerminalPaneBody } from './TerminalScreens';
 import type { AgentStatus, DemoMode, DemoTab, NotificationItem, NotifyKind, SceneKey, TabKind, TermLine } from './types';
 import { useNotifier } from './useNotifier';
+import { Welcome } from './Welcome';
 
 const PRIO: Record<AgentStatus, number> = { waiting: 4, working: 3, done: 2, idle: 1, error: 1 };
 
-const SEED_NOTES: readonly [NotifyKind, string, string, string, number][] = [
-  ['failed', 'codex', 'api', 'fix the login test', 9],
-  ['waiting', 'gemini', 'web', 'approve the edit?', 4],
-  ['done', 'aider', 'docs', 'update the changelog', 2],
-  ['done', 'copilot', 'site', 'rename the helpers', 0],
+// what the other projects' agents say, one at a time, once the projects show:
+// [after ms, kind, agent, project, task]. The tour's own alert comes last.
+const LATER_NOTES: readonly [number, NotifyKind, string, ProjectKey, string][] = [
+  [3000, 'waiting', 'claude', 'shop-api', 'add a test for the checkout'],
+  [9000, 'done', 'codex', 'landing-page', 'redo the hero section'],
+  [13000, 'done', 'opencode', 'shop-api', 'speed up the product search'],
 ];
 
 const ANSWERS: Record<string, (q: string) => [number, TermLine[], AgentStatus?][]> = {
@@ -74,6 +77,24 @@ const ANSWERS: Record<string, (q: string) => [number, TermLine[], AgentStatus?][
   ],
 };
 
+const TASKS: Record<string, string> = {
+  claude: 'add free shipping over $50',
+  codex: 'fix the flaky test',
+  opencode: 'What is the tech stack of this project?',
+};
+
+const REST = ['ask after 2h', 'ask after 8h', 'ask after 1d', 'off'];
+
+type View = 'welcome' | 'ouija' | ProjectKey | `new-${number}`;
+
+/** A project the visitor opened: its own tabs, starting with one shell. */
+interface Fresh {
+  id: number;
+  tabs: DemoTab[];
+  act: number;
+  split: boolean;
+}
+
 let nextTabId = 1;
 function makeTab(kind: TabKind, lines: TermLine[] = [], st: AgentStatus = 'idle'): DemoTab {
   return { id: nextTabId++, kind, name: kind, lines, input: '', st, pin: false };
@@ -101,6 +122,20 @@ const INITIAL_SIM: SimState = {
   flashMsg: '',
 };
 
+/** shop-api once its opencode has finished: no spinner left turning. */
+function finishSearch(p: (typeof OTHER_PROJECTS)[number]): (typeof OTHER_PROJECTS)[number] {
+  if (p.key !== 'shop-api' || !p.second) return p;
+  const done = <T extends { name: string; st: AgentStatus }>(a: T): T =>
+    a.name === 'opencode' ? { ...a, st: 'done' } : a;
+  const answer: TermLine = [{ text: '✓', cls: 'c-ok' }, { text: ' Search is 3x faster, 12 tests passed' }];
+  return {
+    ...p,
+    agents: p.agents.map(done),
+    tabs: p.tabs.map(done),
+    second: { ...p.second, st: 'done', lines: [...p.second.lines, answer] },
+  };
+}
+
 function syncAgentsFromTabs(tabs: DemoTab[]): Record<string, AgentStatus> {
   const next: Record<string, AgentStatus> = {};
   tabs.forEach((t) => {
@@ -116,6 +151,19 @@ export function TerminalDemo() {
   const [sim, setSim] = useState<SimState>(INITIAL_SIM);
   const [frame, setFrame] = useState(0);
   const [busyScene, setBusyScene] = useState<SceneKey | null>(null);
+  const [view, setView] = useState<View>('welcome');
+  const [fresh, setFresh] = useState<Fresh[]>([]);
+  const [searched, setSearched] = useState(false);
+  const freshIdRef = useRef(1);
+  const [limboOpen, setLimboOpen] = useState(false);
+  const [split, setSplit] = useState(false);
+  const [hasClosed, setHasClosed] = useState(false);
+  const [gone, setGone] = useState<string[]>([]); // out of Limbo, invoked or forgotten
+  const [restAfter, setRestAfter] = useState(0);
+  const [removed, setRemoved] = useState<string[]>([]); // projects and panes closed
+  const [pins, setPins] = useState<string[]>([]);
+  const [folded, setFolded] = useState(false);
+  const [otherTab, setOtherTab] = useState(0);
 
   const demoRef = useRef<HTMLDivElement>(null);
   const balloonRef = useRef<HTMLDivElement>(null);
@@ -126,12 +174,11 @@ export function TerminalDemo() {
   const sceneTimersRef = useRef<ReturnType<typeof setTimeout>[]>([]);
   const flashTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const closedTabsRef = useRef<DemoTab[]>([]);
-  const runningRef = useRef(false);
-  const manualRef = useRef(false);
   const sceneSeqRef = useRef(0);
+  const seededRef = useRef(false);
+  const noteTimersRef = useRef<ReturnType<typeof setTimeout>[]>([]);
   const seenStRef = useRef<Record<string, AgentStatus>>({});
   const onGoRef = useRef<(n: NotificationItem) => void>(() => {});
-  const playAutoDemoRef = useRef<() => void>(() => {});
 
   const notifier = useNotifier(demoRef, lifeBarRef, balloonRef, onGoRef);
   const notifierRef = useRef(notifier);
@@ -143,6 +190,17 @@ export function TerminalDemo() {
   useEffect(() => {
     notifierRef.current = notifier;
   }, [notifier]);
+
+  useEffect(() => {
+    if (view === 'welcome' || seededRef.current) return;
+    seededRef.current = true;
+    noteTimersRef.current = LATER_NOTES.map(([ms, kind, name, project, task]) =>
+      setTimeout(() => {
+        if (project === 'shop-api' && name === 'opencode') setSearched(true);
+        notifierRef.current.tell(kind, { key: `${project}:${name}`, name, project, task });
+      }, ms),
+    );
+  }, [view]);
 
   const clearAutoTimers = useCallback(() => {
     autoTimersRef.current.forEach(clearTimeout);
@@ -190,21 +248,6 @@ export function TerminalDemo() {
     seenStRef.current = cur;
   }, [sim]);
 
-  const setStaticStillState = useCallback(() => {
-    clearAutoTimers();
-    seenStRef.current = {};
-    setSim({
-      tabs: [makeTab('claude'), makeTab('opencode')],
-      act: 1,
-      ag: { claude: 'idle', opencode: 'idle' },
-      lastp: {},
-      inter: false,
-      mode: 'term',
-      gotoQ: '',
-      flashMsg: '',
-    });
-  }, [clearAutoTimers]);
-
   const playAutoDemo = useCallback(() => {
     clearAutoTimers();
     seenStRef.current = {};
@@ -242,7 +285,13 @@ export function TerminalDemo() {
       step();
     };
 
-    typeTabInput(0, 'claude', 50, () => {
+    setView('ouija');
+    setLimboOpen(false);
+    setSplit(false);
+    setHasClosed(false);
+    closedTabsRef.current = [];
+    at(0, () => {
+      typeTabInput(0, 'claude', 50, () => {
       at(350, () => {
         setSim((s) => ({
           ...s,
@@ -424,9 +473,9 @@ export function TerminalDemo() {
                           });
                           at(5600, () => {
                             setSim((s) => ({ ...s, ag: { ...s.ag, opencode: 'idle' } }));
-                          });
-                          at(13000, () => {
-                            if (!manualRef.current && runningRef.current) playAutoDemoRef.current();
+                            // the tour ends on the list of everything that happened
+                            at(3500, () => notifierRef.current.setOpen(true));
+                            at(10500, () => notifierRef.current.setOpen(false));
                           });
                         });
                       });
@@ -438,17 +487,27 @@ export function TerminalDemo() {
           });
         });
       });
+      });
     });
   }, [clearAutoTimers]);
 
   const ensureInteractive = useCallback(() => {
     if (simRef.current.inter) return;
-    manualRef.current = true;
-    runningRef.current = false;
     clearAutoTimers();
     seenStRef.current = {};
-    closedTabsRef.current = [];
     setFrame(0);
+
+    const now = simRef.current;
+    if (Object.keys(now.ag).length > 1) {
+      const tabs = now.tabs.map((t) => {
+        const st = now.ag[t.name];
+        return { ...t, input: '', st: !st || st === 'working' ? ('idle' as AgentStatus) : st };
+      });
+      const kept: SimState = { ...now, tabs, ag: syncAgentsFromTabs(tabs), inter: true };
+      simRef.current = kept;
+      setSim(kept);
+      return;
+    }
 
     const a = makeTab(
       'claude',
@@ -500,13 +559,172 @@ export function TerminalDemo() {
     setSim(nextState);
   }, [clearAutoTimers]);
 
-  useEffect(() => {
-    playAutoDemoRef.current = playAutoDemo;
-  }, [playAutoDemo]);
+  const show = (next: View) => {
+    if (next !== 'welcome') ensureInteractive();
+    setLimboOpen(false);
+    setOtherTab(0);
+    setView(next);
+  };
+
+  /** One handler for the whole agents list: the row says which agent it is. */
+  const openAgent = (e: MouseEvent<HTMLDivElement>) => {
+    const row = (e.target as Element).closest<HTMLElement>('[data-agent]');
+    if (!row) return;
+    const { project, agent } = row.dataset;
+    show(project as 'ouija' | ProjectKey);
+    if (project !== 'ouija') return;
+    setSim((s) => ({ ...s, act: Math.max(0, s.tabs.findIndex((t) => t.name === agent)) }));
+  };
+
+  const flip = (list: string[], key: string) => (list.includes(key) ? list.filter((k) => k !== key) : [...list, key]);
+
+  const removeProject = (key: string) => {
+    ensureInteractive();
+    setRemoved((r) => [...r, key]);
+    setFresh((all) => all.filter((f) => `new-${f.id}` !== key));
+    if (view !== key) return;
+    const open: View[] = ['ouija', 'shop-api', 'landing-page', ...fresh.map((f) => `new-${f.id}` as const)];
+    const next = open.find((k) => k !== key && !removed.includes(k));
+    setView(next ?? 'welcome');
+  };
+
+  const startOver = () => {
+    clearAutoTimers();
+    clearSceneTimers();
+    sceneSeqRef.current++;
+    seenStRef.current = {};
+    closedTabsRef.current = [];
+    simRef.current = INITIAL_SIM;
+    setSim(INITIAL_SIM);
+    setBusyScene(null);
+    setLimboOpen(false);
+    setSplit(false);
+    setHasClosed(false);
+    setGone([]);
+    setRemoved([]);
+    setPins([]);
+    setFolded(false);
+    setFresh([]);
+    setSearched(false);
+    notifierRef.current.clearAll();
+    noteTimersRef.current.forEach(clearTimeout);
+    seededRef.current = false;
+    setView('welcome');
+  };
+
+  /** The first project plays the tour on a clean board. */
+  const startTour = () => {
+    startOver();
+    playAutoDemo();
+  };
+
+  /** As in ouija: a new project with one terminal, and you are in it. */
+  const newProject = () => {
+    ensureInteractive();
+    const id = freshIdRef.current++;
+    setFresh((all) => [...all, { id, tabs: [makeTab('zsh')], act: 0, split: false }]);
+    setLimboOpen(false);
+    setView(`new-${id}`);
+  };
+
+  const changeFresh = (id: number, change: (f: Fresh) => Fresh) =>
+    setFresh((all) => all.map((f) => (f.id === id ? change(f) : f)));
+
+  const closeFreshTab = (f: Fresh, i: number) => {
+    if (f.tabs.length === 1) {
+      removeProject(`new-${f.id}`);
+      return;
+    }
+    changeFresh(f.id, (x) => ({ ...x, tabs: x.tabs.filter((_, k) => k !== i), act: Math.max(0, Math.min(i, x.tabs.length - 2)) }));
+  };
+
+  const setTabs = (change: (tabs: DemoTab[]) => [DemoTab[], number]) => {
+    ensureInteractive();
+    setView('ouija');
+    setSim((s) => {
+      const [tabs, act] = change(s.tabs);
+      return { ...s, tabs, act, ag: syncAgentsFromTabs(tabs), mode: 'term' };
+    });
+  };
+
+  const openTab = (kind: TabKind) => {
+    const here = fresh.find((f) => `new-${f.id}` === view);
+    if (here) {
+      changeFresh(here.id, (f) => ({ ...f, tabs: [...f.tabs, makeTab(kind)], act: f.tabs.length }));
+      return;
+    }
+    setTabs((tabs) => [[...tabs, makeTab(kind)], tabs.length]);
+  };
+
+  const closeAt = (i: number) =>
+    setTabs((tabs) => {
+      if (tabs[i]?.pin) {
+        flash('pinned: unpin it first');
+        return [tabs, i];
+      }
+      closedTabsRef.current = [...closedTabsRef.current.filter((t) => t !== tabs[i]), tabs[i]];
+      setHasClosed(true);
+      const rest = tabs.filter((_, k) => k !== i);
+      const next = rest.length ? rest : [makeTab('zsh')];
+      return [next, Math.max(0, Math.min(i, next.length - 1))];
+    });
+
+  const reopen = () => {
+    const back = closedTabsRef.current.pop();
+    if (!back) return;
+    setHasClosed(closedTabsRef.current.length > 0);
+    setTabs((tabs) => [[...tabs.filter((t) => t.id !== back.id), back], tabs.filter((t) => t.id !== back.id).length]);
+  };
+
+  const pinAt = (i: number) =>
+    setTabs((tabs) => [tabs.map((t, k) => (k === i ? { ...t, pin: !t.pin } : t)), i]);
+
+  /** A click in an agent's terminal gives it a task, or answers its question. */
+  const poke = () => {
+    if (!simRef.current.inter) {
+      ensureInteractive();
+      return;
+    }
+    const t = simRef.current.tabs[simRef.current.act];
+    if (!t || t.kind === 'zsh' || t.st === 'working') return;
+    const update = (st: AgentStatus, lines: TermLine[]) =>
+      setSim((s) => {
+        const tabs = s.tabs.map((x) => (x.id === t.id ? { ...x, st, lines: [...x.lines, ...lines] } : x));
+        return { ...s, tabs, ag: syncAgentsFromTabs(tabs) };
+      });
+    if (t.st === 'waiting') {
+      update('idle', [[{ text: '✓ applied', cls: 'c-ok' }]]);
+      return;
+    }
+    const q = TASKS[t.kind] ?? 'fix the flaky test';
+    update('working', [[{ text: `❯ ${q}`, cls: 'c-dim' }]]);
+    setSim((s) => ({ ...s, lastp: { ...s.lastp, [t.kind]: q } }));
+    ANSWERS[t.kind]?.(q).forEach(([delay, lines, st]) => {
+      sceneTimersRef.current.push(setTimeout(() => update(st ?? 'working', lines), delay));
+    });
+  };
+
+  const summon = (kind: TabKind) => {
+    startOver();
+    ensureInteractive();
+    const tab = makeTab(kind);
+    const next: SimState = { ...INITIAL_SIM, tabs: [tab], ag: syncAgentsFromTabs([tab]), inter: true };
+    clearAutoTimers();
+    simRef.current = next;
+    setSim(next);
+    setView('ouija');
+  };
 
   useEffect(() => {
     onGoRef.current = (n: NotificationItem) => {
       ensureInteractive();
+      const there = OTHER_PROJECTS.find((p) => p.key === n.project);
+      if (there) {
+        setOtherTab(0);
+        setView(there.key);
+        return;
+      }
+      setView('ouija');
       const curTabs = simRef.current.tabs;
       const idx = curTabs.findIndex((t) => t.name === n.key);
       if (idx >= 0) {
@@ -536,38 +754,6 @@ export function TerminalDemo() {
 
   // Seed initial 4 notifications once on mount + setup IntersectionObserver & desktop scale-down
   useEffect(() => {
-    SEED_NOTES.forEach(([kind, key, project, task, mins]) => {
-      notifierRef.current.tell(
-        kind,
-        { key, name: key, project, task },
-        { quiet: true, at: Date.now() - mins * 60000 },
-      );
-    });
-
-    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    let io: IntersectionObserver | null = null;
-    if (still) {
-      autoTimersRef.current.push(setTimeout(setStaticStillState, 0));
-    } else if ('IntersectionObserver' in window && demoRef.current) {
-      io = new IntersectionObserver(
-        (es) => {
-          if (manualRef.current) return;
-          if (es[0].isIntersecting && !runningRef.current) {
-            runningRef.current = true;
-            playAutoDemo();
-          } else if (!es[0].isIntersecting && runningRef.current) {
-            runningRef.current = false;
-            clearAutoTimers();
-          }
-        },
-        { threshold: 0.25 },
-      );
-      io.observe(demoRef.current);
-    } else {
-      runningRef.current = true;
-      playAutoDemo();
-    }
-
     // responsive 880px scale-down on narrow screens
     const d = demoRef.current;
     const W = 880;
@@ -597,47 +783,28 @@ export function TerminalDemo() {
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
 
     return () => {
-      io?.disconnect();
+      noteTimersRef.current.forEach(clearTimeout);
       clearAutoTimers();
       clearSceneTimers();
       if (flashTimerRef.current) clearTimeout(flashTimerRef.current);
       window.removeEventListener('resize', fit);
     };
-  }, [clearAutoTimers, clearSceneTimers, playAutoDemo, setStaticStillState]);
-
-  const anyWorking = useMemo(
-    () => Object.values(sim.ag).some((st) => st === 'working'),
-    [sim.ag],
-  );
+  }, [clearAutoTimers, clearSceneTimers]);
 
   useEffect(() => {
-    if (!anyWorking) return;
+    if (view === 'welcome') return;
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const id = setInterval(() => {
       setFrame((f) => (f + 1) % 10);
     }, 90);
     return () => clearInterval(id);
-  }, [anyWorking]);
+  }, [view]);
 
   const runScene = useCallback(
     (name: SceneKey) => {
-      if (name === 'replay') {
-        if (!simRef.current.inter) return;
-        clearSceneTimers();
-        sceneSeqRef.current++;
-        manualRef.current = false;
-        setBusyScene(null);
-        const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        if (still) {
-          setStaticStillState();
-        } else {
-          runningRef.current = true;
-          playAutoDemo();
-        }
-        return;
-      }
-
       ensureInteractive();
+      setView('ouija');
+      setLimboOpen(false);
       clearSceneTimers();
       sceneSeqRef.current++;
       const mySeq = sceneSeqRef.current;
@@ -695,6 +862,7 @@ export function TerminalDemo() {
           return;
         }
         closedTabsRef.current.push(t);
+        setHasClosed(true);
         if (closedTabsRef.current.length > 10) closedTabsRef.current.shift();
         setSim((s) => {
           const nextTabs = s.tabs.filter((_, idx) => idx !== i);
@@ -715,6 +883,7 @@ export function TerminalDemo() {
           flash('no closed tab to bring back');
           return;
         }
+        setHasClosed(closedTabsRef.current.length > 0);
         setSim((s) => {
           const tabs = [...s.tabs, t];
           return {
@@ -893,14 +1062,34 @@ export function TerminalDemo() {
         });
       }
     },
-    [clearSceneTimers, ensureInteractive, flash, playAutoDemo, setStaticStillState],
+    [clearSceneTimers, ensureInteractive, flash],
   );
 
   const activeTab = sim.tabs[sim.act] || sim.tabs[0];
   const activeName = activeTab ? activeTab.name : 'zsh';
+  const mine = fresh.find((f) => `new-${f.id}` === view) ?? null;
+  const mineTab = mine ? mine.tabs[mine.act] : null;
   const activeColor = AGENT_COLORS[activeName] || AGENT_COLORS.zsh;
   const agentNames = Object.keys(sim.ag);
-  const waitingCount = agentNames.filter((n) => sim.ag[n] === 'waiting').length;
+  const empty = view === 'welcome';
+  const resting = LIMBO.filter((r) => !gone.includes(r.name));
+  const projects = searched ? OTHER_PROJECTS.map(finishSearch) : OTHER_PROJECTS;
+  const other = projects.find((p) => p.key === view) ?? null;
+  const waitingCount =
+    agentNames.filter((n) => sim.ag[n] === 'waiting').length +
+    projects.flatMap((p) => p.agents).filter((a) => a.st === 'waiting').length;
+
+  // the sidebar lists the agents of ouija's own project and of shop-api
+  const groups = [
+    {
+      key: 'ouija',
+      agents: agentNames.map((n) => ({ name: n, st: sim.ag[n], task: sim.lastp[n] })),
+    },
+    ...projects.slice(0, 1).map((p) => ({
+      key: p.key,
+      agents: p.agents.map((a) => ({ ...a, task: undefined })),
+    })),
+  ].filter((g) => g.agents.length && !removed.includes(g.key));
 
   return (
     <div className="stage">
@@ -908,62 +1097,207 @@ export function TerminalDemo() {
         ref={demoRef}
         className="term"
         id="demo"
-        role="img"
-        aria-label="Demo of the ouija workspace: claude works in one tab, opencode in another, and the sidebar lists both with what each is doing. The buttons below run short examples: pin a tab, close and bring it back, go to the agent that needs you, go to a tab by name."
-        style={{ '--acc': activeColor } as CSSProperties}
+        role="group"
+        aria-label="Interactive demo of the ouija workspace in Ghostty: three projects with their tabs, the agents of each and what they are doing, Limbo, splits, and the welcome screen with its fire. The buttons below run short examples."
+        style={{ '--acc': other ? other.accent : mineTab ? AGENT_COLORS[mineTab.name] : empty ? AGENT_COLORS.zsh : activeColor } as CSSProperties}
       >
-        <div className="tbody">
+        <GhosttyBar />
+        <div className={`tbody${folded ? ' folded' : ''}`}>
           <aside className="side">
             <div className="logo">
-              <img src={`${ASSET_BASE}/logo.svg`} alt="" />
+              <span>🔮</span>
               <b>ouija</b>
-              <span className="dim" id="ver2">
-                {tag || 'v0.13.0'}
+              <span className="muted" id="ver2">
+                {tag || 'v0.19.0'}
               </span>
-              <span className="fold">«</span>
+              <button
+                type="button"
+                className="fold"
+                aria-label="Fold the sidebar"
+                aria-pressed={folded}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setFolded((v) => !v);
+                }}
+              >
+                <Icon name="hide" />
+              </button>
             </div>
-            <div className="newp">+ New project</div>
+            <button type="button" className={`newp${empty ? ' hot' : ''}`} onClick={empty ? startTour : newProject}>
+              <Icon name="plus" /> New project
+            </button>
             <h5>
-              PROJECTS <span>⌕ find</span>
+              PROJECTS{' '}
+              <button type="button" onClick={() => runScene('goto')}>
+                <Icon name="find" /> find
+              </button>
             </h5>
-            <div className="proj">
-              <div className="r">
-                <span className="dot">●</span>
-                <span>gearcrew</span>
-                <span className="ntabs flag">⚑</span>
-                <span className="x">×</span>
+            {empty ? (
+              <div className="none">none yet</div>
+            ) : (
+              <div className="projs">
+                <div
+                  className={`proj${view === 'ouija' ? ' on' : ''}`}
+                  id="pcard"
+                  hidden={removed.includes('ouija')}
+                  style={{ order: pins.includes('ouija') ? 0 : 1 }}
+                  onClick={() => show('ouija')}
+                >
+                  <div className="r">
+                    <span className="dot">●</span>
+                    <span>ouija</span>
+                    <span className="ntabs" id="ptabs">
+                      {sim.tabs.length} {sim.tabs.length === 1 ? 'tab' : 'tabs'}
+                    </span>
+                    <span className="muted marks">
+                      <button
+                        type="button"
+                        className={pins.includes('ouija') ? 'pinned' : undefined}
+                        aria-label="Pin the project"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setPins((v) => flip(v, 'ouija'));
+                        }}
+                      >
+                        <Icon name="pin" />
+                      </button>
+                      <button
+                        type="button"
+                        aria-label="Close the project"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          removeProject('ouija');
+                        }}
+                      >
+                        <Icon name="close" />
+                      </button>
+                    </span>
+                  </div>
+                  <div className="br">
+                    <span className="muted">
+                      <Icon name="branch" />
+                    </span>
+                    feat/workspace-ag…
+                    <span className="mk" id="pmk">
+                      {agentNames.map((n) => (
+                        <AgentDot key={n} name={n} st={sim.ag[n]} frame={frame} />
+                      ))}
+                    </span>
+                  </div>
+                </div>
+                {projects.map((p) => (
+                  <div
+                    className={`proj${view === p.key ? ' on' : ''}`}
+                    key={p.key}
+                    hidden={removed.includes(p.key)}
+                    style={{ order: pins.includes(p.key) ? 0 : 1 }}
+                    onClick={() => show(p.key)}
+                  >
+                    <div className="r">
+                      <span className="dot">●</span>
+                      <span>{p.key}</span>
+                      <span className="ntabs">
+                        {p.tabs.length} {p.tabs.length === 1 ? 'tab' : 'tabs'}
+                      </span>
+                      <span className="muted marks">
+                      <button
+                        type="button"
+                        className={pins.includes(p.key) ? 'pinned' : undefined}
+                        aria-label="Pin the project"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setPins((v) => flip(v, p.key));
+                        }}
+                      >
+                        <Icon name="pin" />
+                      </button>
+                      <button
+                        type="button"
+                        aria-label="Close the project"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          removeProject(p.key);
+                        }}
+                      >
+                        <Icon name="close" />
+                      </button>
+                    </span>
+                    </div>
+                    <div className="br">
+                      <span className="muted">
+                        <Icon name="branch" />
+                      </span>
+                      {p.branch}
+                      <span className="mk">
+                        {p.agents.map((a) => (
+                          <AgentDot key={a.name} name={a.name} st={a.st} frame={frame} />
+                        ))}
+                      </span>
+                    </div>
+                  </div>
+                ))}
+                {fresh.map((f) => {
+                  const key = `new-${f.id}` as const;
+                  return (
+                    <div
+                      className={`proj${view === key ? ' on' : ''}`}
+                      key={key}
+                      style={{ order: pins.includes(key) ? 0 : 1 }}
+                      onClick={() => show(key)}
+                    >
+                      <div className="r">
+                        <span className="dot">●</span>
+                        <span>ouija</span>
+                        <span className="ntabs">
+                          {f.tabs.length} {f.tabs.length === 1 ? 'tab' : 'tabs'}
+                        </span>
+                        <span className="muted marks">
+                          <button
+                            type="button"
+                            className={pins.includes(key) ? 'pinned' : undefined}
+                            aria-label="Pin the project"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setPins((v) => flip(v, key));
+                            }}
+                          >
+                            <Icon name="pin" />
+                          </button>
+                          <button
+                            type="button"
+                            aria-label="Close the project"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              removeProject(key);
+                            }}
+                          >
+                            <Icon name="close" />
+                          </button>
+                        </span>
+                      </div>
+                      <div className="br">
+                        <span className="muted">
+                          <Icon name="branch" />
+                        </span>
+                        feat/workspace-ag…
+                        <span className="mk">
+                          {f.tabs
+                            .filter((t) => t.kind !== 'zsh')
+                            .map((t) => (
+                              <AgentDot key={t.id} name={t.name} st={t.st} frame={frame} />
+                            ))}
+                        </span>
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
-              <div className="br">
-                <span className="dim">⎇</span>magento/magento-2…
-                <span className="mk">
-                  <span className="c-claude">●</span>
-                </span>
-              </div>
-            </div>
-            <div className="proj on" id="pcard">
-              <div className="r">
-                <span className="dot">●</span>
-                <span>ouija</span>
-                <span className="ntabs" id="ptabs">
-                  {sim.tabs.length} {sim.tabs.length === 1 ? 'tab' : 'tabs'}
-                </span>
-                <span className="flag">⚑</span>
-                <span className="x">×</span>
-              </div>
-              <div className="br">
-                <span className="dim">⎇</span>feat/workspace-ag…
-                <span className="mk" id="pmk">
-                  {agentNames.map((n) => (
-                    <AgentDot key={n} name={n} st={sim.ag[n]} frame={frame} />
-                  ))}
-                </span>
-              </div>
-            </div>
+            )}
             <div className="agents">
               <h5 id="aghead">
                 <em>
                   AGENTS
-                  {waitingCount ? (
+                  {waitingCount && !empty ? (
                     <>
                       {' '}
                       <span className="c-dim">·</span>{' '}
@@ -971,43 +1305,39 @@ export function TerminalDemo() {
                     </>
                   ) : null}
                 </em>
-                <span
-                  className={`mute${notifier.muted ? ' off' : ''}`}
-                  onClick={notifier.toggleMute}
-                >
-                  ♪ {notifier.muted ? 'off' : 'on'}
+                <span className={`mute${notifier.muted ? ' off' : ''}`} onClick={notifier.toggleMute}>
+                  <Icon name={notifier.muted ? 'mute' : 'sound'} /> {notifier.muted ? 'off' : 'on'}
                 </span>
               </h5>
-              <div id="aglist">
-                {agentNames.length ? (
-                  <>
-                    <div className="grp">
-                      <span className="c-lav">▾</span> ouija
-                    </div>
-                    {agentNames.map((n, i) => {
-                      const st = sim.ag[n];
-                      const tree = i < agentNames.length - 1 ? '├─' : '└─';
-                      return (
-                        <div key={n}>
-                          <div className={`ar${activeName === n ? ' sel' : ''}`}>
-                            <span className="tree">{tree}</span>&nbsp;
-                            <span className="wd">
-                              <AgentDot name={n} st={st} frame={frame} />
-                            </span>
-                            <span className="nm">{n}</span>
-                            <StatusWord st={st} />
-                          </div>
-                          {st === 'working' && sim.lastp[n] ? (
-                            <div className="lastp">❯ {sim.lastp[n]}</div>
-                          ) : null}
-                        </div>
-                      );
-                    })}
-                  </>
+              <div id="aglist" onClick={openAgent}>
+                {empty ? (
+                  <div className="none">none running</div>
                 ) : (
-                  <div className="c-dim" style={{ padding: '0 4px' }}>
-                    none running
-                  </div>
+                  groups.map((g) => (
+                      <div key={g.key}>
+                        <div className="grp">
+                          <span className="c-lav">▾</span> <b>{g.key}</b>
+                        </div>
+                        {g.agents.map((a, i) => (
+                          <div key={a.name}>
+                            <div
+                              className={`ar${view === g.key && activeName === a.name ? ' sel' : ''}`}
+                              data-project={g.key}
+                              data-agent={a.name}
+                            >
+                              <span className="tree">{i < g.agents.length - 1 ? '├─' : '└─'}</span>&nbsp;
+                              <span className="wd">
+                                <AgentDot name={a.name} st={a.st} frame={frame} />
+                              </span>
+                              <span className="c-dim">#{i + 1}&nbsp;</span>
+                              <span className="nm">{a.name}</span>
+                              <StatusWord st={a.st} />
+                            </div>
+                            {a.st === 'working' && a.task ? <div className="lastp">❯ {a.task}</div> : null}
+                          </div>
+                        ))}
+                      </div>
+                    ))
                 )}
               </div>
             </div>
@@ -1015,53 +1345,359 @@ export function TerminalDemo() {
 
           <div className="main">
             <div className="tabrow" id="tabrow">
-              {sim.tabs.map((x, i) => {
-                const c = AGENT_COLORS[x.name] || AGENT_COLORS.zsh;
-                const stt = sim.inter ? (x.kind !== 'zsh' ? x.st : null) : sim.ag[x.name];
-                return (
-                  <span className={`tab${i === sim.act ? ' on' : ''}`} data-i={i} key={x.id}>
-                    <span className="n" style={{ color: c }}>
-                      {i + 1}
+              {mine
+                ? mine.tabs.map((x, i) => (
+                    <span
+                      className={`tab${i === mine.act ? ' on' : ''}`}
+                      key={x.id}
+                      onClick={() => changeFresh(mine.id, (f) => ({ ...f, act: i }))}
+                    >
+                      <span className="n" style={{ color: AGENT_COLORS[x.name] }}>
+                        {i + 1}
+                      </span>
+                      {x.kind === 'zsh' ? null : (
+                        <>
+                          <AgentDot name={x.name} st={x.st} frame={frame} />{' '}
+                        </>
+                      )}
+                      {x.name}
+                      {mine.split && i === mine.act ? ' +1' : ''}{' '}
+                      <span
+                        className="c-dim tx"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          closeFreshTab(mine, i);
+                        }}
+                      >
+                        <Icon name="close" />
+                      </span>
                     </span>
-                    {stt ? (
-                      <>
-                        <AgentDot name={x.name} st={stt} frame={frame} />{' '}
-                      </>
+                  ))
+                : other
+                ? other.tabs.map((x, i) => (
+                    <span className={`tab${i === otherTab ? ' on' : ''}`} key={x.name} onClick={() => setOtherTab(i)}>
+                      <span className="n" style={{ color: AGENT_COLORS[x.name] }}>
+                        {i + 1}
+                      </span>
+                      <AgentDot name={x.name} st={x.st} frame={frame} /> {x.name}
+                      {i === 0 && other.panes.length > 1 ? ` +${other.panes.length - 1}` : ''}{' '}
+                      <span className="flag">
+                        <Icon name="pin" />
+                      </span>{' '}
+                      <span className="c-dim tx">
+                        <Icon name="close" />
+                      </span>
+                    </span>
+                  ))
+                : empty
+                  ? null
+                  : sim.tabs.map((x, i) => {
+                      const c = AGENT_COLORS[x.name] || AGENT_COLORS.zsh;
+                      const stt = sim.inter ? (x.kind !== 'zsh' ? x.st : null) : sim.ag[x.name];
+                      return (
+                        <span
+                          className={`tab${i === sim.act ? ' on' : ''}`}
+                          data-i={i}
+                          key={x.id}
+                          onClick={() => {
+                            ensureInteractive();
+                            setSim((s) => ({ ...s, act: Math.min(i, s.tabs.length - 1) }));
+                          }}
+                        >
+                          <span className="n" style={{ color: c }}>
+                            {i + 1}
+                          </span>
+                          {stt ? (
+                            <>
+                              <AgentDot name={x.name} st={stt} frame={frame} />{' '}
+                            </>
+                          ) : null}
+                          {x.name}
+                          {split && i === sim.act ? ' +1' : ''}{' '}
+                          <span
+                            className={`flag${x.pin ? ' pin' : ''}`}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              pinAt(i);
+                            }}
+                          >
+                            <Icon name="pin" />
+                          </span>{' '}
+                          <span
+                            className="c-dim tx"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              closeAt(i);
+                            }}
+                          >
+                            <Icon name="close" />
+                          </span>
+                        </span>
+                      );
+                    })}
+              <span className="right">
+                {empty ? null : (
+                  <>
+                    <button type="button" className="plus" aria-label="New tab" onClick={() => openTab('zsh')}>
+                      <span className="hint">
+                        New tab <i>· ctrl+q t</i>
+                      </span>
+                      <Icon name="plus" />
+                    </button>
+                    {hasClosed && !mine ? (
+                      <button type="button" className="undo" aria-label="Bring the tab back" onClick={reopen}>
+                        <Icon name="reopen" />
+                      </button>
                     ) : null}
-                    {x.name} <span className={`flag${x.pin ? ' pin' : ''}`}>⚑</span>{' '}
-                    <span className="c-dim tx">×</span>
-                  </span>
-                );
-              })}
-              <span className="plus">+</span>
-              <span className="undo">↶</span>
-              <span className="split">◫ split</span>
+                    <button
+                      type="button"
+                      className={`limbo${limboOpen ? ' open' : ''}${resting.length ? '' : ' none'}`}
+                      aria-expanded={limboOpen}
+                      onClick={() => {
+                        ensureInteractive();
+                        setLimboOpen((v) => !v);
+                      }}
+                    >
+                      <span className="hint">
+                        Limbo: invoke resting tabs <i>· alt+shift+o</i>
+                      </span>
+                      <Icon name="moon" /> limbo {resting.length || null}
+                    </button>
+                    <button
+                      type="button"
+                      className="split"
+                      aria-pressed={mine ? mine.split : split}
+                      onClick={() => {
+                        ensureInteractive();
+                        if (mine) {
+                          changeFresh(mine.id, (f) => ({ ...f, split: !f.split }));
+                          return;
+                        }
+                        setView('ouija');
+                        setSplit((v) => !v);
+                      }}
+                    >
+                      <span className="hint">
+                        Split <i>· ctrl+q s</i>
+                      </span>
+                      <Icon name="split" /> split
+                    </button>
+                  </>
+                )}
+              </span>
               <button
-                className={`bell${notifier.list.length ? ' has' : ''}${notifier.ringing ? ' ring' : ''}`}
+                className={`bell${notifier.list.length && !empty ? ' has' : ''}${notifier.ringing ? ' ring' : ''}`}
                 type="button"
                 aria-label="Notifications"
                 aria-expanded={notifier.inboxOpen}
                 onClick={() => notifier.setOpen(!notifier.inboxOpen)}
               >
+                <span className="hint">
+                  Notifications <i>· alt+shift+i</i>
+                </span>
                 <EnvelopeIcon />
-                {notifier.list.length ? <b>{notifier.list.length}</b> : null}
+                {notifier.list.length && !empty ? <b>{notifier.list.length}</b> : null}
               </button>
             </div>
 
-            <div className="pane" id="pane">
-              <header>
-                <span className="wd" id="ph-m">
-                  {sim.ag[activeName] ? <AgentDot name={activeName} st={sim.ag[activeName]} frame={frame} /> : null}
-                </span>
-                <b id="ph-t">{activeName}</b>
-                <span className="cwd">~/projects/ouija</span>
-                <span className="x">×</span>
-              </header>
-              {activeTab ? <TerminalPaneBody tab={activeTab} showPromptCaret={sim.inter} /> : null}
-            </div>
+            {empty ? (
+              <Welcome onNew={startTour} onSummon={summon} />
+            ) : (
+              <div className="panes" id="pane">
+                {mine && mineTab ? (
+                  <>
+                    <div
+                      className="pane on poke"
+                      onClick={() => {
+                        if (mineTab.kind !== 'zsh') return;
+                        changeFresh(mine.id, (f) => ({
+                          ...f,
+                          tabs: f.tabs.map((t, i) => (i === f.act ? { ...t, kind: 'claude', name: 'claude' } : t)),
+                        }));
+                      }}
+                    >
+                      <header>
+                        <span className="c-lav">●</span>
+                        <b>{mineTab.name}</b>
+                        <span className="cwd">~/projects/ouija</span>
+                        <button
+                          type="button"
+                          className="x"
+                          aria-label="Close the terminal"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            closeFreshTab(mine, mine.act);
+                          }}
+                        >
+                          <Icon name="close" />
+                        </button>
+                      </header>
+                      <TerminalPaneBody tab={mineTab} showPromptCaret />
+                    </div>
+                    {mine.split ? (
+                      <div className="pane">
+                        <header>
+                          <span className="c-lav">●</span>
+                          <b>zsh</b>
+                          <span className="cwd">~/projects/ouija</span>
+                          <button
+                            type="button"
+                            className="x"
+                            aria-label="Close the split"
+                            onClick={() => changeFresh(mine.id, (f) => ({ ...f, split: false }))}
+                          >
+                            <Icon name="close" />
+                          </button>
+                        </header>
+                        <div className="pbody">
+                          <div className="out sh">
+                            <div className="l">
+                              <span className="pg">➜&nbsp;</span>
+                              <span className="caret" />
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    ) : null}
+                  </>
+                ) : other ? (
+                  (otherTab && other.second ? [other.second] : other.panes)
+                    .filter((pane) => !removed.includes(`${other.key}:${pane.name}`))
+                    .map((pane, i) => (
+                    <div className={`pane${i === 0 ? ' on' : ''}`} key={pane.name}>
+                      <header>
+                        <AgentDot name={pane.name} st={pane.st} frame={frame} />
+                        <b>{pane.name}</b>
+                        <span className="cwd">~/projects/{other.key}</span>
+                        <button
+                          type="button"
+                          className="x"
+                          aria-label="Close the terminal"
+                          onClick={() => setRemoved((r) => [...r, `${other.key}:${pane.name}`])}
+                        >
+                          <Icon name="close" />
+                        </button>
+                      </header>
+                      <div className="pbody">
+                        <div className="out">{renderLines(pane.lines)}</div>
+                      </div>
+                    </div>
+                  ))
+                ) : (
+                  <>
+                    <div className="pane on poke" onClick={poke}>
+                      <header>
+                        <span className="wd" id="ph-m">
+                          {sim.ag[activeName] ? (
+                            <AgentDot name={activeName} st={sim.ag[activeName]} frame={frame} />
+                          ) : (
+                            <span className="c-lav">●</span>
+                          )}
+                        </span>
+                        <b id="ph-t">{activeName}</b>
+                        <span className="cwd">~/projects/ouija</span>
+                        <button
+                          type="button"
+                          className="x"
+                          aria-label="Close the terminal"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            closeAt(sim.act);
+                          }}
+                        >
+                          <Icon name="close" />
+                        </button>
+                      </header>
+                      {activeTab ? <TerminalPaneBody tab={activeTab} showPromptCaret={sim.inter} /> : null}
+                    </div>
+                    {split ? (
+                      <div className="pane">
+                        <header>
+                          <span className="c-lav">●</span>
+                          <b>zsh</b>
+                          <span className="cwd">~/projects/ouija</span>
+                          <button type="button" className="x" aria-label="Close the split" onClick={() => setSplit(false)}>
+                            <Icon name="close" />
+                          </button>
+                        </header>
+                        <div className="pbody">
+                          <div className="out sh">
+                            <div className="l">
+                              <span className="pg">➜&nbsp;</span>
+                              <span className="caret" />
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    ) : null}
+                  </>
+                )}
+              </div>
+            )}
+
+            {limboOpen && !empty ? (
+              <div className="limbobox">
+                <div className="lh">
+                  <Icon name="moon" /> <b>Limbo</b> <em>{resting.length}</em>
+                  <button type="button" aria-label="Close Limbo" onClick={() => setLimboOpen(false)}>
+                    <Icon name="close" />
+                  </button>
+                </div>
+                {resting.map((r) => (
+                  <div
+                    key={r.name}
+                    className="rest"
+                    onClick={() => {
+                      setGone((g) => [...g, r.name]);
+                      setLimboOpen(false);
+                      openTab(r.agent as TabKind);
+                      flash(`invoked back: ${r.name}`);
+                    }}
+                  >
+                    <div className="muted">{r.project}</div>
+                    <div className="le">
+                      <span className="c-lav">
+                        <Icon name="moon" />
+                      </span>
+                      <span>{r.name}</span>
+                      <span style={{ color: AGENT_COLORS[r.agent] }}>{r.agent}</span>
+                      <span className="age muted">{r.age}</span>
+                      <button
+                        type="button"
+                        className="muted forget"
+                        aria-label={`Forget ${r.name}`}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setGone((g) => [...g, r.name]);
+                        }}
+                      >
+                        <Icon name="close" />
+                      </button>
+                    </div>
+                  </div>
+                ))}
+                {resting.length ? null : <div className="muted">nothing at rest</div>}
+                <div className="lf">
+                  <span className="muted">auto-rest:</span> {REST[restAfter]}{' '}
+                  <button type="button" className="c-lav" aria-label="Change auto-rest" onClick={() => setRestAfter((v) => (v + 1) % REST.length)}>
+                    ‹›
+                  </button>
+                  <div className="muted">enter invoke · x forget</div>
+                </div>
+              </div>
+            ) : null}
 
             <div className="sbar" id="sbar">
-              {!sim.inter ? (
+              {empty ? (
+                <>
+                  <span className="mode menu">MENU</span>
+                  <b>enter</b> type <span>·</span>
+                  <b>n</b> project <span>·</span>
+                  <b>t</b> tab <span>·</span>
+                  <b>s</b> split <span>·</span>
+                  <b>?</b> keys
+                </>
+              ) : !sim.inter || other || mine ? (
                 <>
                   <span className="mode">TERMINAL</span>
                   <b>ctrl+q</b> menu <span>·</span>
@@ -1172,8 +1808,8 @@ export function TerminalDemo() {
         >
           <kbd>♪</kbd> hear the alerts
         </button>
-        <button type="button" data-try="replay" className="rp" onClick={() => runScene('replay')}>
-          ↺ replay
+        <button type="button" data-try="replay" className="rp" onClick={startOver}>
+          ↺ start over
         </button>
       </div>
     </div>

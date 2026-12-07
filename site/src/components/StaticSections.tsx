@@ -1,7 +1,9 @@
 // Copyright (c) 2026 discorgento (https://discorgento.com/)
 // SPDX-License-Identifier: MIT
 
-import { ASSET_BASE, DOCS_URL, FAQ_ITEMS, REPO_URL } from '@/lib/constants';
+import { ChatShot, ClosingShot, WorkingShot } from './terminal/LiveShots';
+import { DOCS_URL, FAQ_ITEMS, REPO_URL } from '@/lib/constants';
+import { FooterWordmark } from './FooterWordmark';
 
 const AGENT_CHIPS = ['claude', 'codex', 'opencode', 'gemini', 'aider', 'copilot', 'cursor-agent', 'your shell'];
 
@@ -78,25 +80,7 @@ export function FeaturesSection() {
               </span>
             </div>
           </div>
-          <div className="shot">
-            <picture>
-              <source
-                type="image/avif"
-                srcSet={`${ASSET_BASE}/screens/workspace-split-800.avif 800w, ${ASSET_BASE}/screens/workspace-split.avif 1200w`}
-                sizes="(min-width: 1120px) 600px, calc(100vw - 40px)"
-              />
-              <img
-                src={`${ASSET_BASE}/screens/workspace-split.png`}
-                srcSet={`${ASSET_BASE}/screens/workspace-split-800.png 800w, ${ASSET_BASE}/screens/workspace-split.png 1600w`}
-                sizes="(min-width: 1120px) 600px, calc(100vw - 40px)"
-                width={1600}
-                height={1108}
-                alt="Two projects in the sidebar, claude and codex side by side in the first, and the three running agents listed by project, with what each is doing"
-                loading="lazy"
-                decoding="async"
-              />
-            </picture>
-          </div>
+          <WorkingShot />
         </div>
 
         <div className="row flip">
@@ -107,25 +91,7 @@ export function FeaturesSection() {
               <code>T</code> brings it back.
             </p>
           </div>
-          <div className="shot">
-            <picture>
-              <source
-                type="image/avif"
-                srcSet={`${ASSET_BASE}/screens/workspace-delete-800.avif 800w, ${ASSET_BASE}/screens/workspace-delete.avif 1200w`}
-                sizes="(min-width: 1120px) 600px, calc(100vw - 40px)"
-              />
-              <img
-                src={`${ASSET_BASE}/screens/workspace-delete.png`}
-                srcSet={`${ASSET_BASE}/screens/workspace-delete-800.png 800w, ${ASSET_BASE}/screens/workspace-delete.png 1600w`}
-                sizes="(min-width: 1120px) 600px, calc(100vw - 40px)"
-                width={1600}
-                height={1108}
-                alt="The question asked before deleting a project: how many terminals end, and that files are not touched"
-                loading="lazy"
-                decoding="async"
-              />
-            </picture>
-          </div>
+          <ClosingShot />
         </div>
       </div>
     </section>
@@ -296,25 +262,7 @@ export function HarnessSection() {
           </p>
         </div>
         <div className="two">
-          <div className="shot">
-            <picture>
-              <source
-                type="image/avif"
-                srcSet={`${ASSET_BASE}/screens/chat-conversation-800.avif 800w, ${ASSET_BASE}/screens/chat-conversation.avif 1200w`}
-                sizes="(min-width: 1120px) 600px, calc(100vw - 40px)"
-              />
-              <img
-                src={`${ASSET_BASE}/screens/chat-conversation.png`}
-                srcSet={`${ASSET_BASE}/screens/chat-conversation-800.png 800w, ${ASSET_BASE}/screens/chat-conversation.png 1600w`}
-                sizes="(min-width: 1120px) 600px, calc(100vw - 40px)"
-                width={1600}
-                height={1108}
-                alt="A reply of ouija's chat with its tools, a failed test's output and the diff it applied"
-                loading="lazy"
-                decoding="async"
-              />
-            </picture>
-          </div>
+          <ChatShot />
           <div className="pts">
             <div className="pt">
               <svg className="ic">
@@ -448,7 +396,7 @@ export function Footer() {
           <a href={`${REPO_URL}/blob/main/SECURITY.md`}>Security</a>
         </nav>
       </div>
-      <div className="wordmark" aria-hidden="true" />
+      <FooterWordmark />
     </footer>
   );
 }

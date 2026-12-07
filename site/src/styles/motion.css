@@ -212,12 +212,11 @@
 
   /* the replica of the terminal */
   .term .proj {
-    transition: background 0.2s, transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+    transition: background 0.2s;
   }
 
   .term .proj:hover {
     background: color-mix(in srgb, var(--t-lav) 14%, transparent);
-    transform: translateX(3px);
   }
 
   .term .tab {
@@ -229,12 +228,11 @@
   }
 
   .term .ar {
-    transition: background 0.2s, transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+    transition: background 0.2s;
   }
 
   .term .ar:hover {
     background: color-mix(in srgb, var(--t-lav) 16%, transparent);
-    transform: translateX(3px);
   }
 
   .term .newp {
