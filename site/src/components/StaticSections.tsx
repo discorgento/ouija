@@ -222,7 +222,7 @@ export function LimitsSection() {
   const limits = [
     { title: 'No sandbox', text: 'Agents run with your own permissions, as in any terminal.' },
     { title: 'Quit ends work', text: 'Agents restart on the next run, but not a task in progress.' },
-    { title: 'States are guesses', text: 'They are read from the screen, so they can be wrong.' },
+    { title: 'States are guesses', text: 'Unless the agent reports them, they are read from its terminal and can be wrong.' },
     { title: 'Tested on Linux', text: 'macOS and Windows are untried with real agents.' },
   ];
 
@@ -279,7 +279,7 @@ export function HarnessSection() {
               </svg>
               <div>
                 <b>Sandboxed</b>
-                <span>On Linux and macOS, its commands have no network and cannot read outside the project.</span>
+                <span>On Linux and macOS, by default its commands have no network and write only in the project.</span>
               </div>
             </div>
             <div className="pt">
@@ -340,8 +340,8 @@ export function FaqSection() {
                 <p>
                   ouija tells you in three ways: a soft tone, a balloon that slides in under an envelope in the tab bar
                   (covering no terminal), and an inbox that lists what you have not opened. Click any of them to go to
-                  the agent. The states are read from the screen, so they can be wrong. The tones can be muted with{' '}
-                  <code>m</code>.
+                  the agent. Unless the agent reports them itself (<code>ouija status</code>), the states are read from its
+                  terminal, so they can be wrong. The tones can be muted with <code>m</code>.
                 </p>
               ) : item.q === 'What happens when I close ouija?' ? (
                 <p>
