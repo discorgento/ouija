@@ -4,9 +4,11 @@
 package workspace
 
 import (
+	"strings"
 	"testing"
 
 	tea "charm.land/bubbletea/v2"
+	"github.com/charmbracelet/x/ansi"
 )
 
 // In a small window the sidebar says how many projects are out of sight, and the
@@ -40,6 +42,17 @@ func TestSidebarScrollsToWhatIsOutOfSight(t *testing.T) {
 	press(w, keyCtrlQ, keyUp) // another project is selected: the list follows it
 	if s := w.sidebarRows(); w.cursor-1 < s.first || w.cursor-1 >= s.first+s.count {
 		t.Errorf("the selection %d is out of sight: %+v", w.cursor, s)
+	}
+}
+
+// A narrow window drops whole hints from the bottom line, never "?".
+func TestStatusKeepsWholeHints(t *testing.T) {
+	w, _ := testWorkspace()
+	press(w, keyEnter, keyCtrlQ)
+	w.Update(tea.WindowSizeMsg{Width: 80, Height: 30})
+	got := ansi.Strip(w.status())
+	if strings.Contains(got, "…") || !strings.Contains(got, "enter type") || !strings.Contains(got, "? keys") || strings.Contains(got, "split") {
+		t.Errorf("the bottom line is %q", got)
 	}
 }
 

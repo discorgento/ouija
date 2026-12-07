@@ -1291,15 +1291,26 @@ func (w *workspace) status() string {
 	if copied != "" {
 		head += " " + w.pill(copied, theme.Surface, softGreen)
 	}
-	s := head
-	for i, k := range keys {
-		sep := paint(theme.Muted).Render("  ·  ")
-		if i == 0 {
-			sep = "  "
+	line := func() string {
+		s := head
+		for i, k := range keys {
+			sep := paint(theme.Muted).Render("  ·  ")
+			if i == 0 {
+				sep = "  "
+			}
+			s += sep + paint(theme.Lavender).Bold(true).Render(k[0]) + paint(theme.Gray).Render(" "+k[1])
 		}
-		s += sep + paint(theme.Lavender).Bold(true).Render(k[0]) + paint(theme.Gray).Render(" "+k[1])
+		return s
 	}
-	return ansi.Truncate(s, w.layout().status.W, "…")
+	// A narrow window gets fewer hints, never half of one: the last go first, but
+	// "?", which leads to all of them, stays.
+	width := w.layout().status.W
+	for i := len(keys) - 1; i > 0 && ansi.StringWidth(line()) > width; i-- {
+		if keys[i][0] != "?" {
+			keys = slices.Delete(keys, i, i+1)
+		}
+	}
+	return ansi.Truncate(line(), width, "…")
 }
 
 // dialogLayout returns the places of the dialog and of its two buttons.
