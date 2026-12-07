@@ -376,7 +376,9 @@ The status line says where your keys go:
   goes to the agent that needs you, and `Alt+Shift+Z`, which zooms.
 - **MENU** — to ouija. Move with the arrows, and press `?` for every key.
 
-The mouse works in both. The wheel scrolls back through a terminal's output;
+The mouse works in both. In a small window the sidebar cannot show every project
+or agent: `↑2 ↓3` beside a heading counts those above and below, and the wheel
+over the list scrolls to them. The wheel scrolls back through a terminal's output;
 programs that ask for the mouse receive it instead.
 
 ## Copy text
@@ -397,9 +399,12 @@ stays inside that terminal, and its screen holds still while you drag.
 - `Shift`+drag selects with your own terminal (in most terminals), across
   everything on the screen.
 
-ouija copies through the system's clipboard (on Linux, `wl-clipboard`, `xclip`
-or `xsel`) and through the terminal (OSC 52), which also works over SSH where the
-terminal allows it.
+ouija copies through the system's clipboard and through the terminal (OSC 52),
+which also works over SSH where the terminal allows it. Nothing needs installing:
+on Linux ouija uses `wl-clipboard`, `xclip` or `xsel` if there is one, and
+otherwise holds the text itself, through X11 or XWayland. Where it cannot, such
+as over SSH in a terminal without OSC 52, it says so: `Shift`+drag then selects
+with your terminal.
 
 The full list is in the [CLI reference](../reference/cli.md#ouija).
 

@@ -121,7 +121,7 @@ func (w *workspace) rest(p *project, i int) {
 		}
 	}
 	w.dropTab(p, i)
-	w.note = "☾ " + restName(r) + " rests in Limbo."
+	w.note = w.icons.limbo + " " + restName(r) + " rests in Limbo."
 	w.moonFrame = moonFrames
 }
 

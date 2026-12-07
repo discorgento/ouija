@@ -110,7 +110,7 @@ func TestSearchButtonOnTheSidebarOpensTheSwitcher(t *testing.T) {
 	w, opened := testWorkspace()
 	withProjects(w, opened, "alpha")
 	w.View()
-	b := searchButton(w.layout().side.W)
+	b := w.searchButton(w.layout().side.W)
 	if !w.onIcon(b.X+1, b.Y) {
 		t.Error("no hand over it")
 	}

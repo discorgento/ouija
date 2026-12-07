@@ -8,10 +8,11 @@ import (
 	"fmt"
 	"os"
 	"runtime"
+	"time"
 
 	tea "charm.land/bubbletea/v2"
-	"github.com/atotto/clipboard"
 	"github.com/charmbracelet/x/ansi"
+	"github.com/discorgento/ouija/internal/clipboard"
 
 	"github.com/discorgento/ouija/internal/ouijaconfig"
 	"github.com/discorgento/ouija/internal/update"
@@ -45,15 +46,18 @@ func run(u *update.Updater) (again bool, err error) {
 		addAgents(cfg.Agents)
 	}
 	w := newWorkspace(userShell(), dir, startTerminal)
-	w.rounded = roundTerminal()
-	w.copies = w.rounded // the terminals that draw those also copy
+	w.rounded = roundEnds()
+	w.background = ownBackground()
+	w.copies = roundTerminal() // the terminals that draw those also copy
 	w.clipboard = clipboard.WriteAll
+	w.copiedFor = 3 * time.Second
 	w.statePath = statePath()
 	release, err := lockState(w.statePath)
 	if err != nil {
 		return false, err
 	}
 	defer release() // after close, which saves and ends the agents
+	w.icons = iconsFor()
 	w.restore()
 	w.restartable = canRestart
 	var stop func()

@@ -25,6 +25,7 @@ Linked into the `ouija` and `ouija-mcp` binaries. The full license text of each 
 
 - github.com/atotto/clipboard
 - github.com/gorilla/css
+- github.com/jezek/xgb
 - github.com/microcosm-cc/bluemonday
 - golang.org/x/net
 - golang.org/x/sync

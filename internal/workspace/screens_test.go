@@ -26,6 +26,9 @@ var screens = flag.String("screens", "", "write the screenshot scenes as .ans fi
 // The scenes' size, the same as the chat's.
 const screenCols, screenRows = 100, 30
 
+// iconRows is the height of the stills that compare the icons.
+const iconRows = 16
+
 // scenesDir is where the scenes go: the -screens directory, or, without it, a
 // temporary one, so that every test run draws every scene and a scene that no
 // longer draws fails the tests, not the next screenshot run.
@@ -230,4 +233,17 @@ func TestDemo(t *testing.T) {
 	shoot(1500)
 	press(w, tea.KeyPressMsg{Code: tea.KeyUp, Mod: tea.ModAlt | tea.ModShift})
 	shoot(3000)
+}
+
+// TestIconScreens writes the stills that compare the icons: a short window with
+// the Nerd Font ones and with the plain ones.
+func TestIconScreens(t *testing.T) {
+	dir := scenesDir(t)
+	for name, set := range map[string]icons{"workspace-icons-nerd": nerdIcons, "workspace-icons-plain": plainIcons} {
+		s := busy(t)
+		s.w.icons = set
+		s.w.Update(tea.WindowSizeMsg{Width: screenCols, Height: iconRows})
+		press(s.w, keyCtrlQ, keyP) // a pinned tab shows its flag lit
+		writeScene(t, filepath.Join(dir, name+".ans"), s.w.View().Content)
+	}
 }

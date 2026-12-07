@@ -52,7 +52,6 @@ const (
 	// maxTitle bounds a name the user gives.
 	maxTitle        = 40
 	newTabLabel     = " + "
-	splitLabel      = " ◫ split "
 	newProjectLabel = "+ New project"
 	dialogWidth     = 50
 	// The round ends of a pill, from the Powerline symbols.
@@ -64,8 +63,6 @@ const (
 	// The markers of the tabs out of sight, before and after those on the bar.
 	moreLeft  = -4
 	moreRight = -5
-	// reopenLabel brings a closed tab back; it shows only while there is one.
-	reopenLabel = " ↶ "
 )
 
 // The screen keeps the terminal's own background; these go over it.
@@ -136,6 +133,36 @@ func foremost(terms []*terminal) (found *terminal) {
 func roundTerminal() bool {
 	return os.Getenv("GHOSTTY_RESOURCES_DIR") != "" || os.Getenv("KITTY_WINDOW_ID") != "" ||
 		os.Getenv("WEZTERM_PANE") != ""
+}
+
+// roundEnds reports whether the pills can have round ends: in a terminal that
+// draws them by itself, or in one on this machine that can take them from an
+// installed font. OUIJA_ROUND=1 or 0 decides it instead.
+func roundEnds() bool {
+	switch os.Getenv("OUIJA_ROUND") {
+	case "1":
+		return true
+	case "0":
+		return false
+	}
+	// VS Code and Windows Terminal draw these two themselves as well.
+	if roundTerminal() || os.Getenv("TERM_PROGRAM") == "vscode" || os.Getenv("WT_SESSION") != "" || itermDraws() {
+		return true
+	}
+	return fontHas("e0b4 e0b6")
+}
+
+// ownBackground is the background ouija paints in place of the terminal's, or
+// nil to keep that one: OUIJA_BACKGROUND=1 for ouija's, or a color as #rrggbb.
+func ownBackground() color.Color {
+	value := os.Getenv("OUIJA_BACKGROUND")
+	if value == "1" {
+		value = "#1b1626"
+	}
+	if hex, ok := strings.CutPrefix(value, "#"); !ok || len(hex) != 6 || strings.Trim(hex, "0123456789abcdefABCDEF") != "" {
+		return nil
+	}
+	return lipgloss.Color(value)
 }
 
 // dialog is a question over the screen: a yes or no one, or one answered in a
@@ -283,29 +310,26 @@ func (w *workspace) pill(s string, fg, bg color.Color) string {
 func (w *workspace) pinMark(r Rect, bg color.Color, pinned bool) string {
 	switch {
 	case w.hovered(r): // the color of the flag alone says where the mouse is
-		return ink(theme.Bright, bg).Bold(true).Render(" ⚑")
+		return ink(theme.Bright, bg).Bold(true).Render(" " + w.icons.pin)
 	case pinned:
-		return ink(theme.Pink, bg).Bold(true).Render(" ⚑")
+		return ink(theme.Pink, bg).Bold(true).Render(" " + w.icons.pin)
 	}
-	return ink(theme.Muted, bg).Render(" ⚑")
+	return ink(theme.Muted, bg).Render(" " + w.icons.pin)
 }
 
 // searchButton is where the heading of the projects goes to a tab by name. Its
 // glyph is in the column of the × of the cards below.
-func searchButton(width int) Rect {
-	n := ansi.StringWidth(searchLabel)
+func (w *workspace) searchButton(width int) Rect {
+	n := ansi.StringWidth(w.icons.searchLabel())
 	return Rect{width - 1 - n, listRow - 1, n, 1}
 }
-
-// searchLabel is the sign of the button.
-const searchLabel = " ⌕ find "
 
 // muteLabel says whether the bell and the sound are on.
 func (w *workspace) muteLabel() string {
 	if w.muted {
-		return " ♪ off "
+		return " " + w.icons.muted + w.icons.soundGap + "off "
 	}
-	return " ♪ on "
+	return " " + w.icons.sound + w.icons.soundGap + "on "
 }
 
 // muteButton is where the heading of the agents silences the bell and the sound
@@ -388,6 +412,9 @@ func (w *workspace) View() tea.View {
 	}
 	v := tea.NewView(strings.Join(rows, "\n"))
 	v.AltScreen = true
+	if w.background != nil { // the terminal has its colors back on leaving
+		v.BackgroundColor, v.ForegroundColor = w.background, theme.Bright
+	}
 	v.ReportFocus = true // to ring only for what the user is not watching
 	v.MouseMode = tea.MouseModeAllMotion
 	if w.typing && w.dialog == nil && !w.help && w.tabMenu == nil && (w.selecting == nil || !w.selecting.moved) {
@@ -432,6 +459,9 @@ func (w *workspace) sidebarRows() sidebarPlan {
 			current++ // its task is in sight with it
 		}
 		s.agentFirst = min(max(current-rows+1, 0), total-s.agents)
+		if w.byWheel(w.agentHand) {
+			s.agentFirst = min(w.agentFrom, total-s.agents)
+		}
 		end = s.agentTop - 3
 	}
 	// One more row is for the bottom of the last border.
@@ -439,6 +469,9 @@ func (w *workspace) sidebarRows() sidebarPlan {
 	if s.count > 0 {
 		selected := max(w.cursor-1, 0)
 		s.first = min(max(w.top, selected-s.count+1), selected, len(w.projects)-s.count)
+		if w.byWheel(w.listHand) {
+			s.first = min(w.top, len(w.projects)-s.count)
+		}
 	}
 	return s
 }
@@ -447,6 +480,19 @@ func (w *workspace) sidebarRows() sidebarPlan {
 func (w *workspace) isFocused(a agent) bool {
 	p := w.selected()
 	return p == a.project && p.active == a.tab && p.current().focus == a.term
+}
+
+// outOfSight tells, beside a heading of the sidebar, how much of its list is
+// above and below what shows.
+func outOfSight(above, below int) string {
+	s := ""
+	if above > 0 {
+		s += fmt.Sprintf(" ↑%d", above)
+	}
+	if below > 0 {
+		s += fmt.Sprintf(" ↓%d", below)
+	}
+	return paint(theme.Lavender).Render(s)
 }
 
 // sidebar returns the sidebar's lines.
@@ -477,11 +523,12 @@ func (w *workspace) sidebar(width, height int) []string {
 	set(buttonRow, " "+w.pill(strings.Repeat(" ", pad/2)+label+strings.Repeat(" ", pad-pad/2), fg, bg))
 
 	look := paint(theme.Gray)
-	if b := searchButton(width); w.hovered(b) {
+	if b := w.searchButton(width); w.hovered(b) {
 		look = paint(theme.Pink).Bold(true)
 	}
-	set(listRow-1, line(" "+heading.Render("PROJECTS"), searchButton(width).X, nil)+look.Render(searchLabel))
 	s := w.sidebarRows()
+	projects := heading.Render("PROJECTS") + outOfSight(s.first, len(w.projects)-s.first-s.count)
+	set(listRow-1, line(" "+projects, w.searchButton(width).X, nil)+look.Render(w.icons.searchLabel()))
 	if len(w.projects) == 0 {
 		set(listRow+1, "   "+paint(theme.Muted).Render("none yet"))
 	}
@@ -506,7 +553,7 @@ func (w *workspace) sidebar(width, height int) []string {
 
 	if s.showAgents {
 		set(s.agentTop-3, " "+paint(border).Render(strings.Repeat("─", inner)))
-		title := heading.Render("AGENTS")
+		title := heading.Render("AGENTS") + outOfSight(s.agentFirst, len(w.agentLines())-s.agentFirst-s.agents)
 		if n := w.waiting(); n > 0 {
 			title += paint(theme.Amber).Bold(true).Render(fmt.Sprintf(" · %d waiting", n))
 		}
@@ -628,7 +675,7 @@ func (w *workspace) carriedCard(p *project, width int) []string {
 	}
 	detail := w.path(p.dir())
 	if b := termsafe.Clean(w.branch(p.dir())); b != "" {
-		detail = "⎇ " + b
+		detail = w.icons.branch + " " + b
 	}
 	across := strings.Repeat("─", inner)
 	return []string{
@@ -732,7 +779,7 @@ func (w *workspace) card(n, y, width int) []string {
 	}
 	detail := paint(theme.Muted).Render(tail(path, room))
 	if b := termsafe.Clean(w.branch(p.dir())); b != "" {
-		detail = paint(theme.Muted).Render("⎇ ") + paint(theme.Mauve).Render(ansi.Truncate(b, max(room-2, 0), "…"))
+		detail = paint(theme.Muted).Render(w.icons.branch+" ") + paint(theme.Mauve).Render(ansi.Truncate(b, max(room-2, 0), "…"))
 	}
 	return []string{
 		across(top),
@@ -993,8 +1040,8 @@ func (w *workspace) tabLabels(p *project) []tabLabel {
 	}
 	var split []tabLabel
 	if len(p.current().terms) < maxPanes {
-		if at := end - ansi.StringWidth(splitLabel); at > x+16 {
-			split = []tabLabel{{x: at, text: splitLabel, tab: addSplit}}
+		if at := end - ansi.StringWidth(w.icons.splitLabel()); at > x+16 {
+			split = []tabLabel{{x: at, text: w.icons.splitLabel(), tab: addSplit}}
 			end = at - 1
 		}
 	}
@@ -1017,7 +1064,7 @@ func (w *workspace) tabLabels(p *project) []tabLabel {
 	cut := func(room int) {
 		for i, t := range p.tabs {
 			name := ansi.Truncate(w.tabName(t), max(min(room-ansi.StringWidth(heads[i])-pairWidth, maxTabName), 0), "…")
-			texts[i] = heads[i] + name + " ⚑ × "
+			texts[i] = heads[i] + name + " " + w.icons.pin + " × "
 		}
 	}
 	// span is the width of the tabs from one to another, a space between each.
@@ -1083,8 +1130,8 @@ func (w *workspace) tabLabels(p *project) []tabLabel {
 		labels = append(labels, tabLabel{x: x, text: newTabLabel, tab: addTab})
 		x += len(newTabLabel) + 1
 	}
-	if len(w.closed) > 0 && x+len(reopenLabel) <= end {
-		labels = append(labels, tabLabel{x: x, text: reopenLabel, tab: reopenTab})
+	if len(w.closed) > 0 && x+len(w.icons.reopenLabel()) <= end {
+		labels = append(labels, tabLabel{x: x, text: w.icons.reopenLabel(), tab: reopenTab})
 	}
 	return append(labels, split...)
 }
@@ -1116,9 +1163,9 @@ func (w *workspace) tabBar(p *project) string {
 			// the moon that takes it the moon, as it goes to rest there.
 			mark := " ↔   "
 			if _, _, refused, ok := w.carriedTab(); ok && refused == "" && w.hovered(w.limboRect()) {
-				mark = " ☾   "
+				mark = " " + w.icons.limbo + "   "
 			}
-			s.WriteString(w.pill(strings.TrimSuffix(l.text, " ⚑ × ")+mark, theme.Bright, theme.Purple))
+			s.WriteString(w.pill(strings.TrimSuffix(l.text, " "+w.icons.pin+" × ")+mark, theme.Bright, theme.Purple))
 			continue
 		}
 		active := l.tab == p.active
@@ -1131,7 +1178,7 @@ func (w *workspace) tabBar(p *project) string {
 		if glow > summonFrames/2 { // just opened, it lights up as a button pressed
 			bg = theme.Purple
 		}
-		number, rest, _ := strings.Cut(strings.TrimPrefix(strings.TrimSuffix(l.text, " ⚑ × "), " "), " ")
+		number, rest, _ := strings.Cut(strings.TrimPrefix(strings.TrimSuffix(l.text, " "+w.icons.pin+" × "), " "), " ")
 		name := ink(theme.Gray, bg)
 		if active {
 			name = ink(theme.Bright, bg).Bold(true)
@@ -1191,7 +1238,7 @@ func (w *workspace) overlayLimboDrop(rows []string) {
 	case !w.hovered(b):
 		s = w.pill(label, theme.Lavender, highlight)
 	case refused != "":
-		s = paint(theme.Red).Bold(true).Render(strings.Replace(label, "☾", "✗", 1))
+		s = paint(theme.Red).Bold(true).Render(strings.Replace(label, w.icons.limbo, "✗", 1))
 	default:
 		s = w.pill(label, theme.Bright, theme.Purple)
 	}
@@ -1227,23 +1274,43 @@ func (w *workspace) status() string {
 			keys = append([][2]string{{"○", "this terminal has ended"}}, keys...)
 		}
 	}
+	copied := "" // said in a pill of its own: among the keys it went unseen
 	if w.note != "" && w.saveErr == nil && !w.help && w.dialog == nil {
-		keys = append([][2]string{{"✓", w.note}}, keys...)
+		if strings.HasPrefix(w.note, "copied ") {
+			copied = " ✓ " + w.note + " "
+		} else {
+			keys = append([][2]string{{"✓", w.note}}, keys...)
+		}
 	}
 	// A hidden sidebar cannot tell about a new version.
 	if note := w.updateNote(); note != "" && w.collapsed && w.saveErr == nil && !w.help && w.dialog == nil {
 		keys = append([][2]string{{"↑", note}}, keys...)
 	}
 	// Dark letters read on every one of these colors.
-	s := " " + w.pill(mode, theme.Surface, fill)
-	for i, k := range keys {
-		sep := paint(theme.Muted).Render("  ·  ")
-		if i == 0 {
-			sep = "  "
-		}
-		s += sep + paint(theme.Lavender).Bold(true).Render(k[0]) + paint(theme.Gray).Render(" "+k[1])
+	head := " " + w.pill(mode, theme.Surface, fill)
+	if copied != "" {
+		head += " " + w.pill(copied, theme.Surface, softGreen)
 	}
-	return ansi.Truncate(s, w.layout().status.W, "…")
+	line := func() string {
+		s := head
+		for i, k := range keys {
+			sep := paint(theme.Muted).Render("  ·  ")
+			if i == 0 {
+				sep = "  "
+			}
+			s += sep + paint(theme.Lavender).Bold(true).Render(k[0]) + paint(theme.Gray).Render(" "+k[1])
+		}
+		return s
+	}
+	// A narrow window gets fewer hints, never half of one: the last go first, but
+	// "?", which leads to all of them, stays.
+	width := w.layout().status.W
+	for i := len(keys) - 1; i > 0 && ansi.StringWidth(line()) > width; i-- {
+		if keys[i][0] != "?" {
+			keys = slices.Delete(keys, i, i+1)
+		}
+	}
+	return ansi.Truncate(line(), width, "…")
 }
 
 // dialogLayout returns the places of the dialog and of its two buttons.
@@ -1394,7 +1461,7 @@ var shortcuts = [][2]string{
 	{"R", "rename the project (or right-click)"},
 	{"b", "hide or show the sidebar"},
 	{"i", "open what the agents told you (Alt+Shift+I anywhere)"},
-	{"m", "mute or unmute the bell and sound (or click ♪ on/off)"},
+	{"m", "mute or unmute the bell and sound (or click on/off)"},
 	{"u", "restart into an update, or see why not"},
 	{"q", "quit"},
 	{"wheel", "scroll back through the output"},

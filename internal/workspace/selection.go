@@ -283,5 +283,14 @@ func (w *workspace) copy(text string) tea.Cmd {
 	if write := w.clipboard; write != nil {
 		system = func() tea.Msg { return copiedMsg{write(text)} }
 	}
-	return tea.Batch(tea.SetClipboard(text), system)
+	cmds := []tea.Cmd{tea.SetClipboard(text), system}
+	if w.copiedFor > 0 { // then the pill goes: left there, it reads as new
+		w.copyCount++
+		n := w.copyCount
+		cmds = append(cmds, tea.Tick(w.copiedFor, func(time.Time) tea.Msg { return uncopiedMsg{n} }))
+	}
+	return tea.Batch(cmds...)
 }
+
+// uncopiedMsg says the pill of the copy numbered n has been up long enough.
+type uncopiedMsg struct{ n int }

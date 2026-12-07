@@ -246,7 +246,7 @@ func TestWorkspaceSplitsATab(t *testing.T) {
 	}
 	// Four fit; a fifth is not opened and the button goes away.
 	press(w, keyCtrlQ, keyS, keyCtrlQ, keyS, keyCtrlQ, keyS)
-	if len(*opened) != maxPanes || strings.Contains(text(w), "split ") && strings.Contains(text(w), splitLabel) {
+	if len(*opened) != maxPanes || strings.Contains(text(w), "split ") && strings.Contains(text(w), plainIcons.splitLabel()) {
 		t.Errorf("%d terminals:\n%s", len(*opened), text(w))
 	}
 	// Closing one gives its room back.
@@ -259,7 +259,7 @@ func TestWorkspaceSplitsATab(t *testing.T) {
 func TestWorkspaceSplitsAndFocusesWithTheMouse(t *testing.T) {
 	w, opened := testWorkspace()
 	press(w, keyEnter)
-	clickOn(t, w, splitLabel, 2)
+	clickOn(t, w, plainIcons.splitLabel(), 2)
 	if len(*opened) != 2 {
 		t.Fatalf("%d terminals", len(*opened))
 	}
@@ -711,6 +711,64 @@ func TestWorkspaceShowsHowFarItScrolled(t *testing.T) {
 	shows(t, w, "↑ 42")
 }
 
+func TestRoundEnds(t *testing.T) {
+	for _, c := range []struct {
+		name string
+		env  map[string]string
+		want bool
+	}{
+		{"asked for", map[string]string{"OUIJA_ROUND": "1", "TERM": "linux"}, true},
+		{"refused", map[string]string{"OUIJA_ROUND": "0", "KITTY_WINDOW_ID": "1"}, false},
+		{"kitty", map[string]string{"KITTY_WINDOW_ID": "1"}, true},
+		{"VS Code", map[string]string{"TERM_PROGRAM": "vscode"}, true},
+		{"Windows Terminal", map[string]string{"WT_SESSION": "1"}, true},
+		{"over SSH", map[string]string{"SSH_CONNECTION": "a b c d"}, false},
+		{"Linux console", map[string]string{"TERM": "linux"}, false},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			for _, k := range []string{"OUIJA_ROUND", "GHOSTTY_RESOURCES_DIR", "KITTY_WINDOW_ID",
+				"WEZTERM_PANE", "ITERM_PROFILE", "TERM_PROGRAM", "WT_SESSION", "SSH_CONNECTION", "TERM"} {
+				t.Setenv(k, c.env[k])
+			}
+			if got := roundEnds(); got != c.want {
+				t.Errorf("roundEnds() = %v, want %v", got, c.want)
+			}
+		})
+	}
+}
+
+// The terminal's background is kept unless another is asked for.
+func TestOwnBackground(t *testing.T) {
+	for value, want := range map[string]bool{
+		"": false, "0": false, "purple": false, "#12345": false, "#zzzzzz": false,
+		"1": true, "#241b2f": true, "#241B2F": true,
+	} {
+		t.Setenv("OUIJA_BACKGROUND", value)
+		w, _ := testWorkspace()
+		w.background = ownBackground()
+		if got := w.View().BackgroundColor != nil; got != want {
+			t.Errorf("OUIJA_BACKGROUND=%q paints a background: %v", value, got)
+		}
+	}
+}
+
+// The Nerd Font icons take the place of the others: nothing moves.
+func TestNerdIconsKeepTheLayout(t *testing.T) {
+	w, _ := testWorkspace()
+	press(w, keyEnter, keyCtrlQ, keyT, keyCtrlQ)
+	before := strings.Split(text(w), "\n")
+	w.icons = nerdIcons
+	after := text(w)
+	if !strings.Contains(after, nerdIcons.pin) || strings.Contains(after, plainIcons.pin) {
+		t.Fatalf("the icons did not change:\n%s", after)
+	}
+	for i, line := range strings.Split(after, "\n") {
+		if got, want := ansi.StringWidth(line), ansi.StringWidth(before[i]); got != want {
+			t.Errorf("line %d is %d wide, not %d:\n%s", i, got, want, line)
+		}
+	}
+}
+
 // Round ends take the place of the spaces: nothing moves.
 func TestWorkspaceRoundPills(t *testing.T) {
 	w, _ := testWorkspace()
@@ -1016,7 +1074,7 @@ func TestWorkspaceRenamesATabWithTheMouse(t *testing.T) {
 		shows(t, w, "2 two ⚑ ×", "TERMINAL")
 		// The buttons of the bar take only the left click.
 		rightClickOn(t, w, newTabLabel, 1)
-		rightClickOn(t, w, splitLabel, 2)
+		rightClickOn(t, w, plainIcons.splitLabel(), 2)
 		if w.dialog != nil || w.tabMenu != nil || len(*opened) != 2 {
 			t.Errorf("dialog %v, menu %v, %d terminals", w.dialog, w.tabMenu, len(*opened))
 		}
