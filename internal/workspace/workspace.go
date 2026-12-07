@@ -657,7 +657,7 @@ func (w *workspace) askDelete(p *project) {
 		w.refusePinned("Project "+w.name(p)+" is pinned", func() { w.pinProject(p) })
 		return
 	}
-	w.ask(p.terms(), "Delete project "+w.name(p)+"?", "Delete project", []string{"Your files are not touched."},
+	w.ask(p.terms(), "Remove project "+w.name(p)+" from ouija?", "Remove project", []string{"Your files are not touched."},
 		func() { w.deleteProject(p) })
 }
 

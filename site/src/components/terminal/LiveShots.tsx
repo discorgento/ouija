@@ -342,7 +342,7 @@ export function ClosingShot() {
     <Screen
       shot={ref}
       acc={AGENT_COLORS.claude}
-      label="The question asked before deleting a project: how many terminals end, and that files are not touched. Then a closed tab is brought back with T"
+      label="The question asked before removing a project: how many terminals end, and that files are not touched. Then a closed tab is brought back with T"
     >
       <Workspace
         frame={frame}
@@ -358,13 +358,13 @@ export function ClosingShot() {
       />
       {asking ? (
         <div className="ask">
-          <b>Delete project online-store?</b>
+          <b>Remove project online-store from ouija?</b>
           <p>
             Ends 3 terminals and what runs there.
             <br />
             Your files are not touched.
           </p>
-          <span className="no">Delete project (y)</span>
+          <span className="no">Remove project (y)</span>
           <span className={`yes${step === 3 ? ' press' : ''}`}>Cancel (esc)</span>
         </div>
       ) : null}

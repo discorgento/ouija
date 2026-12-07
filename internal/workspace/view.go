@@ -1460,7 +1460,7 @@ var shortcuts = [][2]string{
 	{"shift ←→", "move the tab (H L, or drag)"},
 	{"p P", "pin the tab, or the project"},
 	{"x", "close the terminal"},
-	{"d", "delete the project"},
+	{"d", "remove the project"},
 	{"r", "rename the tab (or right-click it)"},
 	{"R", "rename the project (or right-click)"},
 	{"b", "hide or show the sidebar"},

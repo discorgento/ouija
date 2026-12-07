@@ -406,7 +406,7 @@ func TestWorkspaceClosesATabWithTheMouse(t *testing.T) {
 func TestWorkspaceDeletesAProject(t *testing.T) {
 	w, opened := testWorkspace()
 	press(w, keyEnter, keyCtrlQ, keyT, keyCtrlQ, keyN, keyCtrlQ, keyUp, keyD)
-	shows(t, w, "Delete project start?", "Ends 2 terminals", "files are not touched")
+	shows(t, w, "Remove project start from ouija?", "Ends 2 terminals", "files are not touched")
 	press(w, keyEsc)
 	if len(w.projects) != 2 {
 		t.Fatal("deleted on cancel")
@@ -428,8 +428,8 @@ func TestWorkspaceDeletesAProjectWithTheMouse(t *testing.T) {
 	press(w, keyEnter, keyCtrlQ, keyN) // typing in the second
 	(*opened)[0].dir, (*opened)[1].dir = "/code/alpha", "/code/beta"
 	closeButton(t, w, "● alpha")
-	shows(t, w, "Delete project alpha?")
-	clickOn(t, w, "Delete project (y)", 1)
+	shows(t, w, "Remove project alpha from ouija?")
+	clickOn(t, w, "Remove project (y)", 1)
 	if len(w.projects) != 1 || w.cursor != 1 || !w.typing || (*opened)[1].closed != 0 {
 		t.Fatalf("projects %d, cursor %d, typing %v", len(w.projects), w.cursor, w.typing)
 	}
@@ -660,7 +660,7 @@ func TestWorkspaceShowsTheKeys(t *testing.T) {
 	w, opened := testWorkspace()
 	w.Update(tea.WindowSizeMsg{Width: 100, Height: 40}) // room for every key
 	press(w, keyEnter, keyCtrlQ, tea.KeyPressMsg{Code: '?', Text: "?"})
-	shows(t, w, "Keys", "delete the project", "scroll back", "HELP",
+	shows(t, w, "Keys", "remove the project", "scroll back", "HELP",
 		"rename the tab (or right-click it)", "rename the project (or right-click)")
 	// Any key closes it, and does nothing else.
 	press(w, keyQ)
@@ -1011,7 +1011,7 @@ func TestWorkspaceRenamesAProject(t *testing.T) {
 		t.Errorf("agents:\n%s", got)
 	}
 	press(w, keyD)
-	shows(t, w, "Delete project shop?")
+	shows(t, w, "Remove project shop from ouija?")
 	press(w, keyEsc, keyShiftR)
 	erase(w, 4)
 	press(w, keyEnter)
