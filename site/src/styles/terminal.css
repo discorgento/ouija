@@ -1875,3 +1875,27 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
+
+/* scaled down on a narrow screen, the demo keeps its height and fits its buttons */
+.term#demo[data-fit] .tbody {
+  height: 620px;
+  grid-template-columns: 270px minmax(0, 1fr);
+}
+
+.term#demo[data-fit] .main {
+  min-width: 0;
+}
+
+.term#demo[data-fit] .tabrow {
+  gap: 4px;
+  padding-inline: 12px;
+}
+
+.term#demo[data-fit] .tabrow .right {
+  gap: 2px;
+}
+
+.term#demo[data-fit] .tabrow .right button,
+.term#demo[data-fit] .tabrow button.bell {
+  padding-inline: 8px;
+}
