@@ -4,7 +4,7 @@
 'use client';
 
 import { onBootDone } from './boot-signal';
-import { ParticleCloud } from './dust';
+import { ParticleCloud, wordmarkCells } from './dust';
 import { type FpsTier, rafScheduler } from './raf-scheduler';
 
 // ---------------------------------------------------------------------------
@@ -884,7 +884,7 @@ export function createWordmarkController(
     if (sctx) {
       drawWordmarkVector(sctx, lw, lh, themeColors);
       const small = Math.min(lw, lh);
-      const cells = lw <= 180 ? 58 : lw <= 260 ? 74 : 90;
+      const cells = wordmarkCells(lw);
       cloud.buildFromCanvas(sampleOff, lw, lh, dpr, {
         maxCells: cells,
         pad,

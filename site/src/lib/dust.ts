@@ -12,6 +12,11 @@ export interface ParticleCloudConfig {
   dotRadius?: number;
 }
 
+/** How many dots across a wordmark of this width has, in the hero and the footer. */
+export function wordmarkCells(width: number): number {
+  return width <= 180 ? 58 : width <= 260 ? 74 : 90;
+}
+
 /**
  * High-performance Structure-of-Arrays (SoA) particle engine backed by
  * TypedArrays and an offscreen color-quantized circular sprite atlas.

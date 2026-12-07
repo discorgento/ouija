@@ -199,7 +199,17 @@ footer .wordmark {
   overflow-x: clip;
 }
 
+/* the dust of the hero takes the finger the same way */
+.hero .ghost,
+.hero .wm {
+  touch-action: pan-y;
+  -webkit-tap-highlight-color: transparent;
+}
+
 footer .word {
+  /* a finger across it scatters the dust; up and down still scrolls */
+  touch-action: pan-y;
+  -webkit-tap-highlight-color: transparent;
   position: relative;
   display: inline-block;
   pointer-events: auto;

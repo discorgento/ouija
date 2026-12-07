@@ -4,7 +4,7 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
-import { ParticleCloud } from '@/lib/dust';
+import { ParticleCloud, wordmarkCells } from '@/lib/dust';
 import { rafScheduler } from '@/lib/raf-scheduler';
 
 const PAD = 80;
@@ -33,7 +33,6 @@ export function FooterWordmark() {
     let cw = 0;
     let ch = 0;
     let dpr = 1;
-    let release: ReturnType<typeof setTimeout> | null = null;
 
     /** Repaints the word as it is on screen now and samples it into particles. */
     function build(): boolean {
@@ -72,10 +71,15 @@ export function FooterWordmark() {
       canvas!.style.width = `${cw}px`;
       canvas!.style.height = `${ch}px`;
 
+      // on a phone the hero wordmark shrinks and its dots with it: take its
+      // very grid and dot, so the two match
+      const hero = document.querySelector<HTMLElement>('.hero .wm')?.offsetWidth ?? 0;
+      const phone = lw < 500 && hero > 0;
+      const gap = phone ? Math.max(2, Math.round(hero / wordmarkCells(hero))) : 4;
+
       return cloud.buildFromCanvas(src, lw, lh, dpr, {
-        // a 4px grid whatever the width: dots the size of the hero wordmark's
-        maxCells: Math.round(lw / 4),
-        dotRadius: 0.44,
+        maxCells: Math.round(lw / gap),
+        dotRadius: phone ? 0.62 : 0.44,
         pad: PAD,
         repelRadius: Math.min(94, Math.max(32, lh * 0.55)),
         forceScale: 0.55 + 0.45 * Math.min(1, lh / 140),
@@ -99,7 +103,6 @@ export function FooterWordmark() {
 
     const point = (e: PointerEvent): void => {
       if (still.matches || !cloud.count) return;
-      if (release) clearTimeout(release);
       const r = canvas!.getBoundingClientRect();
       const x = e.clientX - r.left;
       const y = e.clientY - r.top;
@@ -116,12 +119,20 @@ export function FooterWordmark() {
       over = false;
     };
 
+    let finger = false;
     const down = (e: PointerEvent): void => {
+      finger = e.pointerType !== 'mouse';
       point(e);
-      if (!active) return;
-      cloud.burst(mx, my);
-      // a finger never "leaves", so let the dust settle on its own
-      if (e.pointerType !== 'mouse') release = setTimeout(leave, 90);
+      if (active) cloud.burst(mx, my);
+    };
+
+    // a tap follows the link only after the burst has been seen
+    let visit: ReturnType<typeof setTimeout> | null = null;
+    const click = (e: MouseEvent): void => {
+      if (!finger || still.matches || !cloud.count) return;
+      e.preventDefault();
+      if (visit) clearTimeout(visit);
+      visit = setTimeout(() => window.location.assign((host as HTMLAnchorElement).href), 500);
     };
 
     const host = word.parentElement!;
@@ -129,6 +140,7 @@ export function FooterWordmark() {
     host.addEventListener('pointermove', point);
     host.addEventListener('pointerdown', down);
     host.addEventListener('pointerleave', leave);
+    host.addEventListener('click', click);
 
     const unregister = rafScheduler.register({
       id: 'footer-wordmark',
@@ -164,11 +176,12 @@ export function FooterWordmark() {
       resize.disconnect();
       theme.disconnect();
       scheme.removeEventListener('change', rest);
-      if (release) clearTimeout(release);
       host.removeEventListener('pointerenter', point);
       host.removeEventListener('pointermove', point);
       host.removeEventListener('pointerdown', down);
       host.removeEventListener('pointerleave', leave);
+      host.removeEventListener('click', click);
+      if (visit) clearTimeout(visit);
       unregister();
     };
   }, []);
