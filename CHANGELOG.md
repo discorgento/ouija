@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.19.1](https://github.com/discorgento/ouija/compare/v0.19.0...v0.19.1) (2026-12-07)
+
+
+### Bug Fixes
+
+* say remove for projects, reserve totem names and refresh the docs ([#101](https://github.com/discorgento/ouija/issues/101)) ([a20b76a](https://github.com/discorgento/ouija/commit/a20b76a30fd66c020f4f0f83b372f7743851c31f))
+
 ## [0.19.0](https://github.com/discorgento/ouija/compare/v0.18.0...v0.19.0) (2026-12-07)
 
 
