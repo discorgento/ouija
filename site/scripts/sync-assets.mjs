@@ -37,7 +37,6 @@ if (mode === 'dev') {
   cpSync(join(repoAssets, 'screens'), join(distDir, 'assets', 'screens'), { recursive: true });
   cpSync(join(repoAssets, 'sounds'), join(distDir, 'assets', 'sounds'), { recursive: true });
 } else if (mode === 'preview') {
-  const BASE = '/ouija';
   const MIME = {
     '.html': 'text/html; charset=utf-8',
     '.js': 'text/javascript; charset=utf-8',
@@ -55,18 +54,7 @@ if (mode === 'dev') {
   const port = Number(process.env.PORT || 4173);
   const server = createServer((req, res) => {
     const rawUrl = (req.url || '/').split('?')[0];
-    if (rawUrl === '/' || rawUrl === BASE) {
-      res.writeHead(302, { Location: `${BASE}/` });
-      res.end();
-      return;
-    }
-    if (!rawUrl.startsWith(`${BASE}/`)) {
-      res.writeHead(404, { 'Content-Type': 'text/html; charset=utf-8' });
-      res.end(readFileSync(join(distDir, '404.html')));
-      return;
-    }
-
-    const rel = decodeURIComponent(rawUrl.slice(`${BASE}/`.length));
+    const rel = decodeURIComponent(rawUrl.slice(1));
     const candidate = rel === '' ? 'index.html' : rel;
     let filePath = resolve(distDir, candidate);
     if (!filePath.startsWith(distDir)) {
@@ -89,7 +77,7 @@ if (mode === 'dev') {
   });
 
   server.listen(port, () => {
-    console.log(`Preview running at http://localhost:${port}${BASE}/`);
+    console.log(`Preview running at http://localhost:${port}/`);
   });
 } else {
   console.error('Usage: sync-assets.mjs <dev|clean-dev|dist|preview>');

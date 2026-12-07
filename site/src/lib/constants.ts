@@ -1,8 +1,8 @@
 // Copyright (c) 2026 discorgento (https://discorgento.com/)
 // SPDX-License-Identifier: MIT
 
-export const SITE_URL = 'https://discorgento.github.io/ouija';
-export const BASE_PATH = '/ouija';
+export const SITE_URL = 'https://ouija.discorgento.com';
+export const BASE_PATH = '';
 export const ASSET_BASE = `${BASE_PATH}/assets`;
 
 export const REPO_URL = 'https://github.com/discorgento/ouija';
