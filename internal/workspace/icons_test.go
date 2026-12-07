@@ -71,3 +71,18 @@ func TestNerdIconsEverywhere(t *testing.T) {
 		}
 	}
 }
+
+// A font that only happens to use the same codes does not count.
+func TestOnlyFontsMadeForTheSymbolsCount(t *testing.T) {
+	for families, want := range map[string]bool{
+		"":                                    false,
+		"Some Math Font\nDejaVu Sans\n":       false,
+		"Some Math Font\nSymbols Nerd Font\n": true,
+		"JetBrainsMono Nerd Font,JetBrainsMono NF": true,
+		"PowerlineSymbols":                         true,
+	} {
+		if got := drawsThem(families); got != want {
+			t.Errorf("%q: %v", families, got)
+		}
+	}
+}

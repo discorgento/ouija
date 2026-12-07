@@ -133,8 +133,7 @@ The screen keeps your terminal's background, unless
 [`OUIJA_BACKGROUND`](environment.md) asks for another. Buttons and tabs get round
 ends on Ghostty, kitty, WezTerm, VS Code and Windows Terminal, which draw them
 with any font; on iTerm2 when the profile has `Draw Powerline Glyphs` on; and on
-other local Linux terminals when an installed font has the Powerline symbols (a
-Nerd Font, for one). `OUIJA_ROUND=1` or `OUIJA_ROUND=0` turns them on or off.
+other local Linux terminals when a Nerd Font or Powerline font is installed. `OUIJA_ROUND=1` or `OUIJA_ROUND=0` turns them on or off.
 
 The icons of the buttons are the Nerd Font ones where the terminal can draw
 them, and Unicode symbols any terminal shows elsewhere:

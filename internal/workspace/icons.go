@@ -8,6 +8,7 @@ import (
 	"os"
 	"os/exec"
 	"runtime"
+	"strings"
 	"time"
 )
 
@@ -60,10 +61,10 @@ func nerdTerminal() bool {
 	return roundTerminal() || fontHas("f0f3 f08d f186 f002 e0a0 f028 f026 f0db f0e2")
 }
 
-// fontHas reports whether a font installed here has every one of chars, given
-// in hex as fontconfig takes them, for a terminal that shows them from this
-// machine's fonts: a local one on Linux. Over SSH the fonts here are not the ones
-// on screen, and the Linux console takes no font but its own.
+// fontHas reports whether a Nerd Font or Powerline font installed here has every
+// one of chars, given in hex as fontconfig takes them, for a terminal that shows
+// them from this machine's fonts: a local one on Linux. Over SSH the fonts here
+// are not the ones on screen, and the Linux console takes no font but its own.
 func fontHas(chars string) bool {
 	if runtime.GOOS != "linux" || os.Getenv("SSH_CONNECTION") != "" || os.Getenv("TERM") == "linux" {
 		return false
@@ -71,7 +72,14 @@ func fontHas(chars string) bool {
 	ctx, cancel := context.WithTimeout(context.Background(), time.Second)
 	defer cancel()
 	fonts, err := exec.CommandContext(ctx, "fc-list", ":charset="+chars, "family").Output()
-	return err == nil && len(fonts) > 0
+	return err == nil && drawsThem(string(fonts))
+}
+
+// drawsThem reports whether one of the font families, a line each, is made for
+// these symbols. Others use the same private codes for drawings of their own,
+// as an Ω where a round end should be.
+func drawsThem(families string) bool {
+	return strings.Contains(families, "Nerd Font") || strings.Contains(families, "Powerline")
 }
 
 // Look says how the workspace looks in this terminal, for ouija doctor: with
