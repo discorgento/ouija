@@ -267,6 +267,89 @@ on the OS: `~/.zshrc` for zsh, `~/.bashrc` for bash,
 go install ./cmd/ouija-mcp
 ```
 
+## Sharper icons (optional)
+
+ouija works without anything else: its buttons use symbols that every terminal
+shows. With a [Nerd Font](https://www.nerdfonts.com/), the icons are sharper and
+all of a size:
+
+| With a Nerd Font | Without |
+|---|---|
+| ![The workspace with the Nerd Font icons: a bell, a pin, a moon, a magnifier, a branch, a speaker](../../assets/screens/workspace-icons-nerd.png) | ![The same workspace with the plain symbols: an envelope, a flag, a crescent, a branch sign, a note](../../assets/screens/workspace-icons-plain.png) |
+
+Ghostty, kitty and WezTerm bring these icons themselves: nothing to install.
+Elsewhere, install a Nerd Font; JetBrains Mono is the one these pictures use.
+
+### Linux
+
+```sh
+# Arch
+sudo pacman -S ttf-jetbrains-mono-nerd
+
+# Any distribution (needs curl and xz)
+mkdir -p ~/.local/share/fonts
+curl -fL https://github.com/ryanoasis/nerd-fonts/releases/latest/download/JetBrainsMono.tar.xz \
+  | tar -xJ -C ~/.local/share/fonts
+fc-cache -f
+```
+
+That is all: GNOME's terminals, Konsole, Terminator, Alacritty and foot take the
+icons from any installed font, and ouija sees the font is there. Open ouija
+again.
+
+### macOS
+
+```sh
+brew install --cask font-jetbrains-mono-nerd-font
+```
+
+Without Homebrew, download `JetBrainsMono.zip` from
+[nerdfonts.com](https://www.nerdfonts.com/font-downloads) and open its `.ttf`
+files: Font Book installs them.
+
+Choose **JetBrainsMono Nerd Font** as the font of your terminal (in Terminal or
+iTerm2, the settings of the profile), then tell ouija, in `~/.zshrc` (or
+`~/.bash_profile` for bash):
+
+```sh
+export OUIJA_ICONS=nerd
+```
+
+### Windows
+
+Download `JetBrainsMono.zip` from
+[nerdfonts.com](https://www.nerdfonts.com/font-downloads), extract it, select
+the `.ttf` files and choose **Install** in their right-click menu. With
+[Scoop](https://scoop.sh/), instead:
+
+```powershell
+scoop bucket add nerd-fonts
+scoop install JetBrainsMono-NF
+```
+
+Choose **JetBrainsMono Nerd Font** in Windows Terminal (the profile's
+**Appearance**, **Font face**), then tell ouija and open a new terminal:
+
+```powershell
+setx OUIJA_ICONS nerd
+```
+
+### WSL and SSH
+
+The icons are drawn by the terminal on your own computer, not by the machine
+ouija runs on. Install the font there and choose it in that terminal, then set
+`OUIJA_ICONS=nerd` where ouija runs: in WSL's or the server's shell config,
+`export OUIJA_ICONS=nerd`.
+
+### If you see squares
+
+On macOS and Windows a terminal shows the icons only from its own font, so
+ouija cannot tell by itself, and a few Linux terminals, such as xterm, never
+take them from another font. [`OUIJA_ICONS`](../reference/environment.md)
+decides it instead: `OUIJA_ICONS=plain` goes back to the plain symbols, and
+`OUIJA_ICONS=nerd` turns the icons on. `ouija doctor` shows which ones ouija
+uses, in the line **look**.
+
 ## Verify
 
 ```sh

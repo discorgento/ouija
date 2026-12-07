@@ -116,6 +116,24 @@ project never touches your files.
   <img src="assets/screens/workspace-delete.png" alt="The question asked before deleting a project: how many terminals end, and that files are not touched" width="800">
 </p>
 
+## Sharper icons (optional)
+
+Nothing to install: ouija's buttons use symbols every terminal shows. With a
+[Nerd Font](https://www.nerdfonts.com/), which Ghostty, kitty and WezTerm already
+bring, the icons are sharper and all of a size:
+
+<p align="center">
+  <img src="assets/screens/workspace-icons-nerd.png" alt="The workspace with the Nerd Font icons: a bell, a pin, a moon, a magnifier, a branch and a speaker" width="800">
+</p>
+
+Without one, the same buttons show the plain symbols:
+
+<p align="center">
+  <img src="assets/screens/workspace-icons-plain.png" alt="The same workspace with the plain symbols: an envelope, a flag, a crescent, a branch sign and a note" width="800">
+</p>
+
+How to install one on Linux, macOS and Windows: [Sharper icons](docs/how-to/install.md#sharper-icons-optional).
+
 ## Keys and mouse
 
 | Key | Mouse | Action |
