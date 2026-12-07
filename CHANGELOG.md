@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.19.0](https://github.com/discorgento/ouija/compare/v0.18.0...v0.19.0) (2026-12-07)
+
+
+### Features
+
+* **workspace:** Nerd Font icons on every button and a tidier tab bar ([c30ce14](https://github.com/discorgento/ouija/commit/c30ce14e411088f04893052c40cbdf3aeb239316))
+
+
+### Bug Fixes
+
+* **workspace:** no stray letters at the ends of buttons without a Nerd Font ([c30ce14](https://github.com/discorgento/ouija/commit/c30ce14e411088f04893052c40cbdf3aeb239316))
+
 ## [0.18.0](https://github.com/discorgento/ouija/compare/v0.17.0...v0.18.0) (2026-12-07)
 
 
