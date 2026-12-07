@@ -8,6 +8,8 @@ export interface ParticleCloudConfig {
   pad: number;
   repelRadius: number;
   forceScale: number;
+  /** Dot radius relative to the grid gap; above 0.5 neighbours overlap. */
+  dotRadius?: number;
 }
 
 /**
@@ -60,7 +62,7 @@ export class ParticleCloud {
 
     const imgData = sctx.getImageData(0, 0, lw, lh).data;
     const gap = Math.max(2, Math.round(lw / config.maxCells));
-    this.pRadius = gap * 0.62;
+    this.pRadius = gap * (config.dotRadius ?? 0.62);
 
     // First pass: count active particles and collect quantized palette
     const tempIndices: number[] = [];

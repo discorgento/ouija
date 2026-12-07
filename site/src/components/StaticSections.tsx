@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT
 
 import { ASSET_BASE, DOCS_URL, FAQ_ITEMS, REPO_URL } from '@/lib/constants';
+import { FooterWordmark } from './FooterWordmark';
 
 const AGENT_CHIPS = ['claude', 'codex', 'opencode', 'gemini', 'aider', 'copilot', 'cursor-agent', 'your shell'];
 
@@ -448,7 +449,7 @@ export function Footer() {
           <a href={`${REPO_URL}/blob/main/SECURITY.md`}>Security</a>
         </nav>
       </div>
-      <div className="wordmark" aria-hidden="true" />
+      <FooterWordmark />
     </footer>
   );
 }
