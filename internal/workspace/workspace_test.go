@@ -159,7 +159,7 @@ func TestWorkspaceStartsNothingByItself(t *testing.T) {
 	if len(*opened) != 0 {
 		t.Fatalf("started %d terminals", len(*opened))
 	}
-	shows(t, w, "ouija", newProjectLabel, "PROJECTS", "none yet", "AGENTS", "none running",
+	shows(t, w, "ouija", plainIcons.newProjectLabel(), "PROJECTS", "none yet", "AGENTS", "none running",
 		"cd into your project", "MENU")
 }
 
@@ -498,8 +498,8 @@ func TestWorkspaceQuitsAtOnceWithNothingOpen(t *testing.T) {
 
 func TestWorkspaceMouse(t *testing.T) {
 	w, opened := testWorkspace()
-	clickOn(t, w, newProjectLabel, 0) // the sidebar's button comes first
-	clickOn(t, w, newProjectLabel, 0)
+	clickOn(t, w, plainIcons.newProjectLabel(), 0) // the sidebar's button comes first
+	clickOn(t, w, plainIcons.newProjectLabel(), 0)
 	if len(w.projects) != 2 || w.cursor != 2 || !w.typing {
 		t.Fatalf("%d projects, cursor %d, typing %v", len(w.projects), w.cursor, w.typing)
 	}
@@ -540,7 +540,7 @@ func TestWorkspaceWelcomeButton(t *testing.T) {
 	_, button, _ := w.welcome()
 	// The sidebar has a button too: this one is the last on its line.
 	line := strings.Split(text(w), "\n")[button.Y]
-	at := strings.LastIndex(line, "     "+newProjectLabel+"     ")
+	at := strings.LastIndex(line, "     "+plainIcons.newProjectLabel()+"     ")
 	if at < 0 || ansi.StringWidth(line[:at]) != button.X {
 		t.Errorf("the button is not drawn at %d: %q", button.X, line)
 	}
@@ -818,7 +818,7 @@ func TestWorkspaceWelcomeMoves(t *testing.T) {
 	}
 	for i, s := range screens {
 		lines := strings.Split(ansi.Strip(s), "\n")
-		if !strings.Contains(lines[button.Y], newProjectLabel) {
+		if !strings.Contains(lines[button.Y], plainIcons.newProjectLabel()) {
 			t.Fatalf("screen %d: the button moved", i)
 		}
 		if intro := strings.Contains(ansi.Strip(s), "◉"); intro != (i < introTicks) {
@@ -1073,7 +1073,7 @@ func TestWorkspaceRenamesATabWithTheMouse(t *testing.T) {
 		clickOn(t, w, "Cancel (esc)", 2)
 		shows(t, w, "2 two ⚑ ×", "TERMINAL")
 		// The buttons of the bar take only the left click.
-		rightClickOn(t, w, newTabLabel, 1)
+		rightClickOn(t, w, plainIcons.newTabLabel(), 1)
 		rightClickOn(t, w, plainIcons.splitLabel(), 2)
 		if w.dialog != nil || w.tabMenu != nil || len(*opened) != 2 {
 			t.Errorf("dialog %v, menu %v, %d terminals", w.dialog, w.tabMenu, len(*opened))
@@ -1106,7 +1106,7 @@ func TestWorkspaceRenamesAProjectWithTheMouse(t *testing.T) {
 			t.Errorf("cursor %d, typing %v", w.cursor, w.typing)
 		}
 		// Elsewhere in the sidebar the right button does nothing.
-		rightClickOn(t, w, newProjectLabel, 2)
+		rightClickOn(t, w, plainIcons.newProjectLabel(), 2)
 		rightClickOn(t, w, "«", 0)
 		rightClickOn(t, w, "AGENTS", 0)
 		if w.dialog != nil || w.collapsed || len(w.projects) != 2 || w.typing != typing {

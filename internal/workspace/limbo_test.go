@@ -268,7 +268,7 @@ func TestForgetAsksAndDrops(t *testing.T) {
 
 func TestDropOnTheMoonRestsTheTab(t *testing.T) {
 	w, _, p := agentTabs(t, "claude", "codex")
-	moon := w.limboRect()
+	moon := w.limboPlace()
 	click(w, labelAt(t, w, 1).x+2, tabRow)
 	w.Update(tea.MouseMotionMsg{X: moon.X, Y: moon.Y, Button: tea.MouseLeft})
 	// The moon lights up under the tab.
@@ -290,7 +290,7 @@ func TestDragOverTheMoonDoesNotScroll(t *testing.T) {
 	if slices.ContainsFunc(w.tabLabels(p), func(l tabLabel) bool { return l.tab == len(p.tabs)-1 }) {
 		t.Fatalf("all the tabs are in sight:\n%s", text(w))
 	}
-	held, top, moon := p.tabs[1], p.top, w.limboRect()
+	held, top, moon := p.tabs[1], p.top, w.limboPlace()
 	click(w, labelAt(t, w, 1).x+2, tabRow)
 	for i := range 4 {
 		w.Update(tea.MouseMotionMsg{X: moon.X + i%2, Y: moon.Y, Button: tea.MouseLeft})
@@ -307,7 +307,7 @@ func TestDragOverTheMoonDoesNotScroll(t *testing.T) {
 func TestDropOnTheMoonRefusesAndSaysWhy(t *testing.T) {
 	w, _, p := agentTabs(t, "claude", "codex")
 	press(w, keyCtrlQ, keyS) // the new terminal runs nothing
-	moon := w.limboRect()
+	moon := w.limboPlace()
 	click(w, labelAt(t, w, 1).x+2, tabRow)
 	w.Update(tea.MouseMotionMsg{X: moon.X, Y: moon.Y, Button: tea.MouseLeft})
 	if got := textIn(w, moon); !strings.Contains(got, "✗") {
@@ -320,15 +320,15 @@ func TestDropOnTheMoonRefusesAndSaysWhy(t *testing.T) {
 	if w.note != "Only agents rest in Limbo: #2[2] runs a shell." {
 		t.Errorf("note %q", w.note)
 	}
-	if got := textIn(w, moon); got != " ☾ limbo " {
-		t.Errorf("after the release the moon reads %q", got)
+	if got := w.limboRect(); got.W != 0 {
+		t.Errorf("after the release the empty moon stays at %v", got)
 	}
 }
 
 func TestDropOnTheMoonAsksWhileBusy(t *testing.T) {
 	w, _, p := agentTabs(t, "claude", "codex")
 	p.tabs[1].current().state = stateWorking
-	moon := w.limboRect()
+	moon := w.limboPlace()
 	drags(w, labelAt(t, w, 1).x+2, tabRow, [2]int{moon.X, moon.Y})
 	if w.dialog == nil || w.dialog.title != "Rest tab 2 (codex)?" {
 		t.Fatalf("dropped without asking: dialog %+v, %d resting", w.dialog, len(w.limbo))
@@ -343,7 +343,7 @@ func TestDropOnTheMoonAsksWhileBusy(t *testing.T) {
 // rests from it, and comes back to it. Off the moon it moves on again.
 func TestDropOnTheMoonRestsFromItsPlace(t *testing.T) {
 	w, _, p := agentTabs(t, "claude", "codex", "claude")
-	held, moon, far := p.tabs[0], w.limboRect(), labelAt(t, w, 2).x+2
+	held, moon, far := p.tabs[0], w.limboPlace(), labelAt(t, w, 2).x+2
 	click(w, labelAt(t, w, 0).x+2, tabRow)
 	carry := func(x, y, want int) {
 		t.Helper()
@@ -370,7 +370,7 @@ func TestDropOnTheMoonRestsFromItsPlace(t *testing.T) {
 // where the drag took it on the way.
 func TestDropOnTheMoonLeavesTheTabInPlace(t *testing.T) {
 	carry := func(w *workspace, p *project) *tab {
-		held, moon := p.tabs[0], w.limboRect()
+		held, moon := p.tabs[0], w.limboPlace()
 		drags(w, labelAt(t, w, 0).x+2, tabRow, [2]int{labelAt(t, w, 2).x + 2, tabRow}, [2]int{moon.X + 1, moon.Y})
 		return held
 	}
@@ -405,7 +405,7 @@ func TestMoonInvitesACarriedTab(t *testing.T) {
 	click(w, labelAt(t, w, 0).x+2, tabRow)
 	w.Update(tea.MouseMotionMsg{X: labelAt(t, w, 1).x + 2, Y: tabRow, Button: tea.MouseLeft})
 	if !strings.Contains(w.View().Content, invite) {
-		t.Errorf("the moon does not stand out while a tab is carried: %q", textIn(w, w.limboRect()))
+		t.Errorf("the moon does not stand out while a tab is carried: %q", textIn(w, w.limboPlace()))
 	}
 	w.Update(tea.MouseReleaseMsg{X: labelAt(t, w, 1).x + 2, Y: tabRow, Button: tea.MouseLeft})
 	if strings.Contains(w.View().Content, invite) {
@@ -440,7 +440,7 @@ func TestMoonFlashesAsATabRests(t *testing.T) {
 		t.Error("the moon never flashed")
 	}
 	if w.flashing || !strings.Contains(w.View().Content, steady) {
-		t.Errorf("after the flash: flashing %v, %q", w.flashing, textIn(w, w.limboRect()))
+		t.Errorf("after the flash: flashing %v, %q", w.flashing, textIn(w, w.limboPlace()))
 	}
 }
 
@@ -448,7 +448,7 @@ func TestMoonFlashesAsATabRests(t *testing.T) {
 // being moved along the bar: let go there, it rests and does not move.
 func TestCarriedTabShowsTheMoonOverIt(t *testing.T) {
 	w, _, p := agentTabs(t, "claude", "codex")
-	moon := w.limboRect()
+	moon := w.limboPlace()
 	click(w, labelAt(t, w, 0).x+2, tabRow)
 	w.Update(tea.MouseMotionMsg{X: labelAt(t, w, 1).x + 2, Y: tabRow, Button: tea.MouseLeft})
 	if bar := text(w); !strings.Contains(bar, "claude ↔") {

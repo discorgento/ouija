@@ -55,15 +55,29 @@ func (w *workspace) limboLabel() string {
 	return " " + w.icons.limbo + " limbo "
 }
 
-// limboRect is where the moon is: a space before the bell, and only where the
-// bell is.
-func (w *workspace) limboRect() Rect {
+// limboPlace is where the moon goes: before the split, which ends at the bell,
+// and only where the bell is. It is kept for the moon while that is hidden, so
+// that nothing on the tab bar moves when it shows.
+func (w *workspace) limboPlace() Rect {
 	bell := w.bellRect()
 	if bell.W == 0 {
 		return Rect{}
 	}
+	end := bell.X // side by side with the split and the bell, as those are
+	if p := w.selected(); p != nil && p.current() != nil && len(p.current().terms) < maxPanes {
+		end -= ansi.StringWidth(w.icons.splitLabel())
+	}
 	n := ansi.StringWidth(w.limboLabel())
-	return Rect{bell.X - 1 - n, bell.Y, n, 1}
+	return Rect{end - n, bell.Y, n, 1}
+}
+
+// limboRect is where the moon is, or nowhere with nothing at rest: then it shows
+// only to take a tab that is carried.
+func (w *workspace) limboRect() Rect {
+	if len(w.limbo) == 0 && !w.limboOpen && w.carried().tab == nil {
+		return Rect{}
+	}
+	return w.limboPlace()
 }
 
 func (w *workspace) overlayLimboButton(rows []string) {
@@ -284,7 +298,7 @@ func (w *workspace) overlayLimbo(rows []string) {
 	}
 	title := " " + w.icons.limbo + " " + paint(theme.Bright).Bold(true).Render("Limbo")
 	if n := len(w.limbo); n > 0 {
-		title += " " + ink(theme.Surface, theme.Lavender).Bold(true).Render(fmt.Sprintf(" %d ", n))
+		title += " " + w.pill(fmt.Sprintf(" %d ", n), theme.Surface, theme.Lavender)
 	}
 	rule := func(s string) string {
 		return " " + paint(theme.Muted).Render(s+strings.Repeat("─", max(r.W-4-ansi.StringWidth(s), 0)))
@@ -333,7 +347,7 @@ func (w *workspace) overlayLimbo(rows []string) {
 	if w.hovered(shut) {
 		cross = paint(theme.Red).Bold(true)
 	}
-	w.put(rows, shut.Y, shut.X, cross.Render(" × "))
+	w.put(rows, shut.Y, shut.X, cross.Render(w.icons.closeLabel()))
 	for i, row := range shown {
 		if row.at < 0 {
 			continue
@@ -348,7 +362,7 @@ func (w *workspace) overlayLimbo(rows []string) {
 			c = paint(theme.Red).Bold(true)
 		}
 		w.put(rows, x.Y, x.X-ansi.StringWidth(age)-1, age)
-		w.put(rows, x.Y, x.X, c.Render(" × "))
+		w.put(rows, x.Y, x.X, c.Render(w.icons.closeLabel()))
 	}
 }
 

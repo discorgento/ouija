@@ -17,6 +17,12 @@ import (
 // size, where the terminal can draw them.
 type icons struct {
 	inbox, pin, limbo, find, branch, sound, muted, split, reopen string
+	// close, add, hide and show are the buttons of the cards, tabs and sidebar.
+	close, add, hide, show string
+	// done and failed are how an agent ended, restart applies an update, folder
+	// opens over the agents of a project, and across and along are the ways a
+	// tab or a card is dragged.
+	done, failed, restart, folder, across, along string
 	// envelopeGap is what follows the envelope: many fonts draw the plain one
 	// two cells wide while the terminal counts one, and it needs the cell after
 	// it to spill over.
@@ -26,10 +32,22 @@ type icons struct {
 
 var (
 	plainIcons = icons{inbox: "✉", pin: "⚑", limbo: "☾", find: "⌕", branch: "⎇", sound: "♪", muted: "♪",
-		split: "◫", reopen: "↶", envelopeGap: "  ", soundGap: " "}
+		split: "◫", reopen: "↶", envelopeGap: "  ", soundGap: " ",
+		close: "×", add: "+", hide: "«", show: "»",
+		done: "✓", failed: "✗", restart: "↻", folder: "▾", across: "↔", along: "↕"}
 	nerdIcons = icons{inbox: "\uf0f3", pin: "\uf08d", limbo: "\uf186", find: "\uf002", branch: "\ue0a0",
-		sound: "\uf028", muted: "\uf026", split: "\uf0db", reopen: "\uf0e2", envelopeGap: " ", soundGap: "  "}
+		sound: "\uf028", muted: "\uf026", split: "\uf0db", reopen: "\uf0e2", envelopeGap: " ", soundGap: "  ",
+		close: "\uf00d", add: "\uf067", hide: "\uf100", show: "\uf101",
+		done: "\uf00c", failed: "\uf00d", restart: "\uf01e", folder: "\uf0d7", across: "\uf07e", along: "\uf07d"}
 )
+
+// closeLabel is the button that closes, and pairLabel the one that pins with it.
+func (i icons) closeLabel() string { return " " + i.close + " " }
+func (i icons) pairLabel() string  { return " " + i.pin + i.closeLabel() }
+
+// newTabLabel and newProjectLabel are the buttons that open one.
+func (i icons) newTabLabel() string     { return " " + i.add + " " }
+func (i icons) newProjectLabel() string { return i.add + " New project" }
 
 // splitLabel is the button that splits the tab.
 func (i icons) splitLabel() string { return " " + i.split + " split " }
@@ -58,7 +76,7 @@ func nerdTerminal() bool {
 	case "plain":
 		return false
 	}
-	return roundTerminal() || fontHas("f0f3 f08d f186 f002 e0a0 f028 f026 f0db f0e2")
+	return roundTerminal() || fontHas("f0f3 f08d f186 f002 e0a0 f028 f026 f0db f0e2 f00d f067 f100 f101 f00c f01e f0d7 f07e f07d")
 }
 
 // fontHas reports whether a Nerd Font or Powerline font installed here has every

@@ -154,7 +154,7 @@ func (w *workspace) welcome() ([]string, Rect, []agentButton) {
 		texts[len(texts)-1] = center(spark + "  " + tagline + "  " + spark)
 	}
 
-	label := "     " + newProjectLabel + "     "
+	label := "     " + w.icons.newProjectLabel() + "     "
 	buttonAt := len(texts) + 3
 	// The agents found, as many as fit side by side, each in a button.
 	var names []string

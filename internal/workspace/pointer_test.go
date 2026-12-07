@@ -116,6 +116,24 @@ func TestPointerIsAHandOverTheWelcomeButton(t *testing.T) {
 	}
 }
 
+func TestPointerIsAHandOverTheWelcomeAgents(t *testing.T) {
+	w, _ := testWorkspace()
+	w.installed = []string{"claude", "codex"}
+	w.View()
+	_, _, agents := w.welcome()
+	if len(agents) != 2 {
+		t.Fatalf("%d agent buttons", len(agents))
+	}
+	for _, a := range agents {
+		if !w.onIcon(a.place.X+1, a.place.Y) {
+			t.Errorf("%s at %v is not a hand", a.name, a.place)
+		}
+	}
+	if w.onIcon(agents[0].place.X-1, agents[0].place.Y) {
+		t.Error("beside them is a hand")
+	}
+}
+
 func TestPointerIsAHandOverTheButtonsOfTheTabBar(t *testing.T) {
 	w, opened := testWorkspace()
 	p := withTabs(w, opened, "a", "b")
