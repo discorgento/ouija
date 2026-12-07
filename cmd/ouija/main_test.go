@@ -7,12 +7,15 @@ import (
 	"bytes"
 	"errors"
 	"fmt"
+	"maps"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
 	"github.com/discorgento/ouija/engine"
+	"github.com/discorgento/ouija/internal/commands"
 	"github.com/discorgento/ouija/internal/knowledge"
 	"github.com/discorgento/ouija/internal/version"
 )
@@ -297,5 +300,15 @@ func TestChatSystemPrompt(t *testing.T) {
 	}
 	if got := chatSystemPrompt(&engine.Config{}, ""); !strings.HasPrefix(got, "You are ouija") || strings.Contains(got, "rules") {
 		t.Errorf("empty config prompt = %q", got)
+	}
+}
+
+// A subcommand missing from the reserved names would let `ouija generate totem`
+// scaffold a totem that `ouija <name>` never reaches.
+func TestEverySubcommandIsAReservedTotemName(t *testing.T) {
+	for _, name := range append(slices.Collect(maps.Keys(commandUsage)), "help", "version") {
+		if !commands.IsReserved(name) {
+			t.Errorf("%q is a subcommand, but a totem may take its name", name)
+		}
 	}
 }
