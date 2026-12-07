@@ -10,13 +10,14 @@ export const AGENT_COLORS: Record<string, string> = {
   claude: '#ee9a6c',
   opencode: '#7c9cff',
   codex: '#8fd694',
-  zsh: '#a98bf5',
+  zsh: '#af87ff',
 };
 
 const FRAMES = '⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏';
 
 export function AgentDot({ name, st, frame }: { name: string; st?: AgentStatus | null; frame: number }) {
   const color = AGENT_COLORS[name] || AGENT_COLORS.zsh;
+  if (st === 'waiting') return <span className="c-warn b">!</span>;
   return <span style={{ color }}>{st === 'working' ? FRAMES[frame % FRAMES.length] : '●'}</span>;
 }
 

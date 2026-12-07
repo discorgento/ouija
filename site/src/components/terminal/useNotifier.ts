@@ -130,7 +130,8 @@ export function useNotifier(
       const next = listRef.current.filter((item) => item.key !== who.key).concat(n);
       listRef.current = next;
       setList(next);
-      if (!opts?.quiet) playSound(kind);
+      if (opts?.quiet) return; // it only waits in the inbox
+      playSound(kind);
 
       setRinging(true);
       if (ringTimerRef.current) clearTimeout(ringTimerRef.current);

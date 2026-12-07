@@ -7,16 +7,18 @@ import { memo, type CSSProperties, type RefObject } from 'react';
 import type { NotificationItem, NotifyKind } from './types';
 
 const KINDS: Record<NotifyKind, { g: string; c: string; what: string }> = {
-  done: { g: '✓', c: '#8fd694', what: 'is done' },
-  failed: { g: '✗', c: '#ff5f6d', what: 'failed' },
-  waiting: { g: '!', c: '#ffcc33', what: 'needs you' },
+  done: { g: '✓', c: '#9ece6a', what: 'is done' },
+  failed: { g: '✗', c: '#ff0000', what: 'failed' },
+  waiting: { g: '!', c: '#ffd700', what: 'needs you' },
 };
+
+/** The number of the agent's tab, as the real headline starts. */
+const tagOf = (name: string) => (name === 'opencode' ? '#2' : '#1');
 
 export function EnvelopeIcon() {
   return (
     <svg className="env-ic" viewBox="0 0 24 24" aria-hidden="true">
-      <rect x="3" y="5" width="18" height="14" rx="2.5" />
-      <path d="m3.5 7.5 8.5 6 8.5-6" />
+      <path d="M18 9a6 6 0 0 0-12 0c0 6-2.500 8-2.500 8h17S18 15 18 9ZM10 20.500a2.200 2.200 0 0 0 4 0" />
     </svg>
   );
 }
@@ -75,7 +77,11 @@ export const NotifierOverlay = memo(function NotifierOverlay({
         <div className="b1">
           <i className="bar" />
           <span className="g bg">{shownKind?.g ?? ''}</span>
-          <b className="bh">{shown && shownKind ? `${shown.name} ${shownKind.what}` : ''}</b>
+          {shown && shownKind ? (
+            <span className="bh">
+              <span className="tg">{tagOf(shown.name)}</span> <b>{shown.name}</b> {shownKind.what}
+            </span>
+          ) : null}
           <span
             className="x bx"
             title="Hide"
@@ -143,7 +149,9 @@ export const NotifierOverlay = memo(function NotifierOverlay({
                     <div className="e1">
                       <i className="bar" />
                       <span className="g">{k.g}</span>
-                      <span className="hd">{`${n.name} ${k.what}`}</span>
+                      <span className="hd">
+                        <span className="tg">{tagOf(n.name)}</span> <b>{n.name}</b> {k.what}
+                      </span>
                       <span className="age">{formatAgo(n.at)}</span>
                       <button
                         type="button"
@@ -172,7 +180,7 @@ export const NotifierOverlay = memo(function NotifierOverlay({
             </div>
           )}
         </div>
-        <div className="ifoot">{list.length ? 'click an entry to go to its agent' : ''}</div>
+        
       </div>
     </>
   );
