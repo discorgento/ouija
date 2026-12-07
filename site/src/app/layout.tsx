@@ -31,7 +31,7 @@ const geistMono = localFont({
 });
 
 export const metadata: Metadata = {
-  metadataBase: new URL('https://discorgento.github.io'),
+  metadataBase: new URL(SITE_URL),
   title: 'ouija: the agent summoning board',
   description:
     'The agent summoning board for your terminal: run Claude Code, Codex or any coding agent side by side in projects, tabs and splits, and see which one needs you. One small binary, no account and no setup.',

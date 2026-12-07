@@ -11,7 +11,7 @@ Key facts:
 - Agents run with the user's own permissions. There is no sandbox in the workspace.
 - Optional: a chat harness with its own sandbox, "totems" (agents written in Go) and an MCP server (`ouija-mcp`).
 
-Full documentation in one file: https://discorgento.github.io/ouija/llms-full.txt
+Full documentation in one file: https://ouija.discorgento.com/llms-full.txt
 
 ## Install
 - Linux and macOS: `curl -fsSL https://raw.githubusercontent.com/discorgento/ouija/main/scripts/install.sh | sh` (installs to ~/.local/bin, verified against SHA256SUMS)

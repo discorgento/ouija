@@ -10,11 +10,11 @@
 <title>ouija: page not found</title>
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#0b0b0e">
-<link rel="icon" href="/ouija/assets/logo.svg" type="image/svg+xml">
-<link rel="preload" as="font" type="font/woff2" href="/ouija/assets/fonts/inter-latin.woff2" crossorigin>
+<link rel="icon" href="/assets/logo.svg" type="image/svg+xml">
+<link rel="preload" as="font" type="font/woff2" href="/assets/fonts/inter-latin.woff2" crossorigin>
 <style>
-@font-face { font-family: "Inter"; font-style: normal; font-weight: 400 700; font-display: swap; src: url(/ouija/assets/fonts/inter-latin.woff2) format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
-@font-face { font-family: "JetBrains Mono"; font-style: normal; font-weight: 400 700; font-display: swap; src: url(/ouija/assets/fonts/jetbrains-mono-latin.woff2) format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Inter"; font-style: normal; font-weight: 400 700; font-display: swap; src: url(/assets/fonts/inter-latin.woff2) format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "JetBrains Mono"; font-style: normal; font-weight: 400 700; font-display: swap; src: url(/assets/fonts/jetbrains-mono-latin.woff2) format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
 :root { --bg: #0b0b0e; --text: #ececf1; --muted: #a09cb5; --dim: #6f6a88; --accent: #b79cff; --ok: #8fd694; --err: #ff7a9a; --line: #2d2640; color-scheme: dark; }
 * { box-sizing: border-box; }
 body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 24px 16px; overflow: hidden; position: relative;
@@ -38,17 +38,17 @@ a:hover { color: #fff; }
 </head>
 <body>
 <main>
-  <img class="ghost" src="/ouija/assets/logo.svg" alt="" width="150" height="192">
+  <img class="ghost" src="/assets/logo.svg" alt="" width="150" height="192">
   <h1>404</h1>
   <p class="sub">The spirits found nothing here.</p>
   <div class="term">
     <div><span class="p">~ ❯</span> ouija open <span id="path">this-page</span></div>
     <div><span class="e">ouija: no such page</span> <span class="d">(nobody answered the summon)</span></div>
-    <div style="margin-top: 12px;"><span class="p">~ ❯</span> <a href="/ouija/">cd home</a> <span class="d">·</span> <a href="https://github.com/discorgento/ouija/tree/main/docs">docs</a> <span class="d">·</span> <a href="https://github.com/discorgento/ouija">github</a> <span class="cursor"></span></div>
+    <div style="margin-top: 12px;"><span class="p">~ ❯</span> <a href="/">cd home</a> <span class="d">·</span> <a href="https://github.com/discorgento/ouija/tree/main/docs">docs</a> <span class="d">·</span> <a href="https://github.com/discorgento/ouija">github</a> <span class="cursor"></span></div>
   </div>
 </main>
 <script>
-try { document.getElementById('path').textContent = decodeURIComponent(location.pathname.replace(/^\/ouija\/?/, '')) || 'this-page'; } catch (e) {}
+try { document.getElementById('path').textContent = decodeURIComponent(location.pathname.replace(/^\//, '')) || 'this-page'; } catch (e) {}
 if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
   for (var i = 0; i < 14; i++) {
     var d = document.createElement('i'); d.className = 'mote';
