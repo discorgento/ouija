@@ -70,3 +70,13 @@ func fontHas(chars string) bool {
 	fonts, err := exec.CommandContext(ctx, "fc-list", ":charset="+chars, "family").Output()
 	return err == nil && len(fonts) > 0
 }
+
+// Look says how the workspace looks in this terminal, for ouija doctor: with
+// the Nerd Font icons or not, with round ends or not, and on which background.
+func Look() (nerd, round bool, background string) {
+	background = "the terminal's"
+	if os.Getenv("OUIJA_BACKGROUND") != "" && ownBackground() != nil {
+		background = "its own"
+	}
+	return nerdTerminal(), roundEnds(), background
+}

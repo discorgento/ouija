@@ -359,6 +359,10 @@ func (r *report) workspace() {
 			}
 		}
 	}
+	nerd, round, background := workspace.Look()
+	yes := map[bool]string{true: "on", false: "off"}
+	r.info("look", fmt.Sprintf("Nerd Font icons %s · round ends %s · %s background", yes[nerd], yes[round], background))
+	r.detail("OUIJA_ICONS, OUIJA_ROUND and OUIJA_BACKGROUND change it")
 	switch in, err := workspace.SignalReady(); {
 	case !in:
 		r.info("ouija status", "run `ouija doctor` in a terminal of the workspace to check it")
