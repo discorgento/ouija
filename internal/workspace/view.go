@@ -5,13 +5,17 @@ package workspace
 
 import (
 	"cmp"
+	"context"
 	"fmt"
 	"hash/fnv"
 	"image/color"
 	"os"
+	"os/exec"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"strings"
+	"time"
 
 	"charm.land/bubbles/v2/textinput"
 	tea "charm.land/bubbletea/v2"
@@ -136,6 +140,31 @@ func foremost(terms []*terminal) (found *terminal) {
 func roundTerminal() bool {
 	return os.Getenv("GHOSTTY_RESOURCES_DIR") != "" || os.Getenv("KITTY_WINDOW_ID") != "" ||
 		os.Getenv("WEZTERM_PANE") != ""
+}
+
+// roundEnds reports whether the pills can have round ends: in a terminal that
+// draws them by itself, or in one on this machine that can take them from an
+// installed font. OUIJA_ROUND=1 or 0 decides it instead.
+func roundEnds() bool {
+	switch os.Getenv("OUIJA_ROUND") {
+	case "1":
+		return true
+	case "0":
+		return false
+	}
+	// VS Code and Windows Terminal draw these two themselves as well.
+	if roundTerminal() || os.Getenv("TERM_PROGRAM") == "vscode" || os.Getenv("WT_SESSION") != "" || itermDraws() {
+		return true
+	}
+	// Over SSH the fonts here are not the ones on screen, and the Linux console
+	// takes no font but its own.
+	if runtime.GOOS != "linux" || os.Getenv("SSH_CONNECTION") != "" || os.Getenv("TERM") == "linux" {
+		return false
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), time.Second)
+	defer cancel()
+	fonts, err := exec.CommandContext(ctx, "fc-list", ":charset=e0b4 e0b6", "family").Output()
+	return err == nil && len(fonts) > 0
 }
 
 // dialog is a question over the screen: a yes or no one, or one answered in a

@@ -14,6 +14,7 @@ below only tune behaviour.
 |---|---|---|
 | `OUIJA_LOG_LEVEL` | engine | Log verbosity: `debug`, `info` (default), `warn`, `error` |
 | `OUIJA_NO_ANIMATION` | chat, CLI, workspace | Any value turns off the animations (the intro, the flowing colors, the shimmer, the fire and the planchette of the welcome, the names that light up or breathe) for a still screen |
+| `OUIJA_ROUND` | workspace | `1` or `0` turns the [round ends](cli.md) of buttons and tabs on or off, instead of deciding by the terminal |
 | `OUIJA_THEME` | chat, CLI | Color theme for this run (`ouija`, `catppuccin`, `dracula`, `mono`); overrides the config's `theme` |
 | `OUIJA_UPDATE` | workspace, chat, totems, `ouija doctor` | `auto`, `notify` or `off`: what to do about a new release in this run; overrides the config's `update` |
 | `OUIJA_PANE` | workspace | Set by the workspace in each of its terminals: it names the terminal to [`ouija status`](cli.md#ouija-status-workingwaitingdoneidle). Do not set it |

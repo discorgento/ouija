@@ -711,6 +711,32 @@ func TestWorkspaceShowsHowFarItScrolled(t *testing.T) {
 	shows(t, w, "↑ 42")
 }
 
+func TestRoundEnds(t *testing.T) {
+	for _, c := range []struct {
+		name string
+		env  map[string]string
+		want bool
+	}{
+		{"asked for", map[string]string{"OUIJA_ROUND": "1", "TERM": "linux"}, true},
+		{"refused", map[string]string{"OUIJA_ROUND": "0", "KITTY_WINDOW_ID": "1"}, false},
+		{"kitty", map[string]string{"KITTY_WINDOW_ID": "1"}, true},
+		{"VS Code", map[string]string{"TERM_PROGRAM": "vscode"}, true},
+		{"Windows Terminal", map[string]string{"WT_SESSION": "1"}, true},
+		{"over SSH", map[string]string{"SSH_CONNECTION": "a b c d"}, false},
+		{"Linux console", map[string]string{"TERM": "linux"}, false},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			for _, k := range []string{"OUIJA_ROUND", "GHOSTTY_RESOURCES_DIR", "KITTY_WINDOW_ID",
+				"WEZTERM_PANE", "ITERM_PROFILE", "TERM_PROGRAM", "WT_SESSION", "SSH_CONNECTION", "TERM"} {
+				t.Setenv(k, c.env[k])
+			}
+			if got := roundEnds(); got != c.want {
+				t.Errorf("roundEnds() = %v, want %v", got, c.want)
+			}
+		})
+	}
+}
+
 // Round ends take the place of the spaces: nothing moves.
 func TestWorkspaceRoundPills(t *testing.T) {
 	w, _ := testWorkspace()
