@@ -270,7 +270,9 @@ the CLI commands, lives in `internal/` and cannot be imported from outside.
   (shell parsing for the bash tool) and `landlock-lsm/go-landlock` (the Linux
   bash sandbox). The workspace runs its terminals with `charmbracelet/x/xpty`
   (pseudo-terminals) and `charmbracelet/x/vt` (the terminal emulator), and draws
-  with `charmbracelet/ultraviolet`, the cell library under them.
+  with `charmbracelet/ultraviolet`, the cell library under them. It plays its
+  tones with `ebitengine/oto`. `jezek/xgb` copies through X11 where no clipboard
+  tool is installed, and `golang.org/x/sys` reaches the system calls.
 - Everything else comes from the Go standard library.
 - Vendor nothing; `go.mod` manages every dependency.
 - When you add or drop a dependency, update the license lists in

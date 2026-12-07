@@ -109,11 +109,11 @@ page. Details, and what is verified: [Updates](docs/how-to/install.md#updates).
   <img src="assets/screens/workspace-split.png" alt="Two projects in the sidebar, claude and codex side by side in the first, and the three running agents listed by project, with what each is doing" width="800">
 </p>
 
-Closing a terminal, a tab or a project that still runs asks first. Deleting a
+Closing a terminal, a tab or a project that still runs asks first. Removing a
 project never touches your files.
 
 <p align="center">
-  <img src="assets/screens/workspace-delete.png" alt="The question asked before deleting a project: how many terminals end, and that files are not touched" width="800">
+  <img src="assets/screens/workspace-delete.png" alt="The question asked before removing a project: how many terminals end, and that files are not touched" width="800">
 </p>
 
 ## Sharper icons (optional)
@@ -155,13 +155,15 @@ How to install one on Linux, macOS and Windows: [Sharper icons](docs/how-to/inst
 | `r` / `R` (menu) | right click a project | Rename the tab / the project |
 | | right click a tab | Its menu: rename, pin, rest in Limbo, close |
 | `Tab` (menu) | click a terminal | Choose a terminal of a split tab |
-| `x` / `d` (menu) | `×` | Close a terminal / delete the project |
+| `x` / `d` (menu) | `×` | Close a terminal / remove the project |
 | `b` (menu) | `«` / `»` | Hide or show the sidebar |
 | `z` (menu) or `Alt+Shift+Z` | | Zoom a terminal of a split tab |
+| `<` `>` `-` `+` / `=` (menu) | drag / double click a divider | Resize a split / even it out |
 | `Shift+↑` / `↓` (menu) | drag a project | Move the project |
 | `Shift+←` / `→` (menu) | drag a tab | Move the tab |
 | `u` (menu) | the update card | Restart into a new version, once installed |
 | `?` (menu) | | Every key |
+| `q` (menu) | | Quit |
 | | wheel | Scroll back through the output |
 | | drag over a terminal | Copy its text |
 | | `Shift` + drag | Select with your terminal instead (most terminals) |
@@ -174,7 +176,8 @@ The full guide: [Use the workspace](docs/how-to/workspace.md).
   terminal. ouija's sandbox covers only its own harness, below.
 - **Closing ouija ends what runs in it.** Agents are started again on the next
   run; a task they were in the middle of, and other programs, are not.
-- **Agent states are read from the screen**, so they can be wrong.
+- **Agent states are read from the screen**, so they can be wrong, unless the
+  agent's hooks report them with `ouija status`.
 - **Linux is where it is tested.** The workspace on macOS and Windows is untried
   with real agents.
 
@@ -229,7 +232,8 @@ ouija task "describe X"    # one-shot: a verified plan from several independent 
 | `ouija generate totem` | Scaffold a new totem |
 | `ouija doctor` | Diagnose config, provider key, sandbox and harness wiring |
 
-Every command from `ouija chat` down belongs to ouija's own agent.
+Every command from `ouija chat` down belongs to ouija's own agent, though
+`ouija doctor` checks the workspace too.
 `ouija install` also exists, but the install script runs it for you: it asks
 about the `PATH` and the chat. Flags, slash commands, shortcuts and exit codes:
 [CLI reference](docs/reference/cli.md).

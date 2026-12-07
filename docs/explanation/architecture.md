@@ -25,10 +25,12 @@ ouija ─ Bubble Tea program (workspace.go: state and keys; view.go: drawing)
   non-ASCII bytes first, which the emulator's parser would print.
 - **Input** goes from keys and mouse to the emulator, then through a queue to the
   program, so that a program that is not reading never blocks the screen.
-- **Folders and commands** come from `/proc`; branches from the files under
+- **Folders and commands** come from the system (`/proc` on Linux, its own
+  calls on macOS and Windows); branches from the files under
   `.git`, without running git.
 - **State** (`state.go`) is the list of projects, tabs and folders, written when
-  it changes. Restored terminals start only when the user goes into them.
+  it changes. On the next start, the terminals that ran an agent start again at
+  once; the others start only when the user goes into them.
 
 ## Updates
 
@@ -73,7 +75,10 @@ internal/
   ├─ mcp/         → MCP server (stdio) + harness registration (install/status)
   ├─ workspace/   → The workspace bare `ouija` opens: terminals, projects, tabs
   ├─ chat/        → Bubble Tea TUI (interactive chat)
-  ├─ commands/    → CLI commands (setup, init, config, trust, learn, generate, doctor)
+  ├─ update/      → Release check, install and rollback
+  ├─ clipboard/   → Copying where no clipboard tool is installed (X11)
+  ├─ testenv/     → Test helper for what a machine may lack
+  ├─ commands/    → CLI commands (setup, init, config, trust, learn, generate, doctor, agents, status, install, update)
   ├─ ouijaconfig/ → XDG-compliant config management
   ├─ knowledge/   → Project knowledge storage
   ├─ models/      → Provider/model catalog, plus the live model lists cached in the user cache dir
@@ -84,7 +89,7 @@ internal/
   ├─ atomicfile/  → Crash-safe file writes (temp file + rename)
   ├─ doccheck/    → Tests that the docs' links, anchors and index stay valid, and that every config key, command and OUIJA_* variable is documented
   ├─ version/     → Build version (injectable via -ldflags -X)
-  └─ tools/genimports → Build helper: auto-generates totem import list
+  └─ tools/        → Build helpers: totem import list, README screenshots, CI test report
 totems/           → Registered totems (task, review, doc, sticker)
 ```
 

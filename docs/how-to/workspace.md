@@ -124,7 +124,7 @@ A pinned project or tab does not close by accident: `×`, `x` or `d` ask you to
 
 ## Bring back a closed tab
 
-ouija remembers the tabs you closed. Press `T` in the menu, or `Alt+Shift+T`
+ouija remembers the last 10 tabs you closed, until you quit. Press `T` in the menu, or `Alt+Shift+T`
 anywhere, to bring back the last one, in its place and with its agents started
 again in their conversations. Press `C` in the menu to choose which of the closed
 tabs to bring back, or click the button for it on the tab bar.
@@ -372,8 +372,19 @@ its work, when it asks for an approval, and at its end.
 The status line says where your keys go:
 
 - **TERMINAL** — to the program. ouija keeps only `Ctrl+Q`, which returns to the
-  menu, `Alt+Shift+arrows`, which change tab or project, `Alt+Shift+A`, which
-  goes to the agent that needs you, and `Alt+Shift+Z`, which zooms.
+  menu, and these `Alt+Shift` chords:
+
+  | Chord | Does |
+  |---|---|
+  | `Alt+Shift+←` `→` / `↑` `↓` | Change tab / project |
+  | `Alt+Shift+A` | Go to the agent that needs you |
+  | `Alt+Shift+Z` | Zoom a terminal of a split tab |
+  | `Alt+Shift+T` | Bring back the tab closed last |
+  | `Alt+Shift+F` | Go to a project or tab by name |
+  | `Alt+Shift+S` | Find text in the output |
+  | `Alt+Shift+I` | Open what the agents told you |
+  | `Alt+Shift+O` | Open Limbo |
+
 - **MENU** — to ouija. Move with the arrows, and press `?` for every key.
 
 The mouse works in both. In a small window the sidebar cannot show every project
@@ -411,11 +422,11 @@ The full list is in the [CLI reference](../reference/cli.md#ouija).
 ## Close things
 
 Every project, tab and terminal has a `×`. When something in it still runs,
-ouija asks first, with **Cancel** selected. Press `y` to go ahead. Deleting a
-project removes it from the list and ends its terminals; your files stay.
+ouija asks first, with **Cancel** selected. Press `y` to go ahead. Removing a
+project takes it off the list and ends its terminals; your files stay.
 
 <p align="center">
-  <img src="../../assets/screens/workspace-delete.png" alt="The question asked before deleting a project: how many terminals end, and that files are not touched" width="800">
+  <img src="../../assets/screens/workspace-delete.png" alt="The question asked before removing a project: how many terminals end, and that files are not touched" width="800">
 </p>
 
 ## Come back later
@@ -518,7 +529,8 @@ and its location, are in the [CLI reference](../reference/cli.md#ouija).
 - **Agents on macOS and Windows are untried.** ouija looks for them there too,
   but only Linux has been used with real agents. Windows does not say which
   program is in the foreground, so one left in the background is listed too.
-- **Agent states are a reading of the screen**, not something the agents report.
+- **Agent states are a reading of the screen** unless the agent
+  [says what it does](#let-the-agent-say-what-it-does).
 - **Keys your terminal keeps** never reach ouija. Check your terminal's
   shortcuts if one does nothing.
 - Some emoji built from several characters can shift a terminal's border.

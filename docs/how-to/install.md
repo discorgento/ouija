@@ -28,8 +28,9 @@
 so you install nothing by hand. They are the Charm stack for the TUI,
 `alecthomas/chroma` for syntax highlighting, `atotto/clipboard` for copying,
 `mvdan.cc/sh/v3` for parsing bash, `landlock-lsm/go-landlock` for the Linux
-bash sandbox, `golang.org/x/sync`, and `charmbracelet/x/xpty` and `x/vt` for the
-workspace's terminals; everything else is the standard
+bash sandbox, `golang.org/x/sync` and `x/sys`, `charmbracelet/x/xpty` and `x/vt`
+for the workspace's terminals, `ebitengine/oto` for its sounds and `jezek/xgb`
+for copying through X11; everything else is the standard
 library. [Conventions](contribute.md#dependencies) gives the full
 list and the reason for each.
 

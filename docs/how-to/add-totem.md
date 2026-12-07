@@ -170,7 +170,7 @@ The command asks for:
 - **Description** — a one-line summary for `ouija help`.
 
 It creates `totems/<name>/<name>.go` with the full boilerplate: the package,
-`init()`, every interface method, a `result` struct with JSON tags and a
+`init()`, the required interface methods, a `result` struct with JSON tags and a
 `Render()` method. Then it runs `go generate ./totems/` and
 `go install ./cmd/ouija` for you.
 
@@ -390,8 +390,8 @@ ouija_review                    # a tool in Claude Code, Cursor or OpenCode (MCP
 | `eng.Config()` | Access the merged config |
 | `eng.Logger()` | Get the `*slog.Logger` for structured logging |
 | `eng.Spent()` | Get cumulative tokens, steps, USD |
-| `eng.SetModel(name)` | Switch model mid-run |
-| `eng.SetProvider(p)` | Switch provider mid-run |
+| `eng.SetModel(name)` | Switch model, from the next run on |
+| `eng.SetProvider(p)` | Switch provider, from the next run on |
 | `eng.SetApprovalManager(am)` | Wire the tool-approval prompt implementation |
 | `eng.SetPermissionConfig(cfg)` | Set per-tool permission levels |
 | `eng.SetToolCallback(fn)` | React to tool calls (UI progress) |
@@ -544,7 +544,7 @@ eng.Run(ctx, engine.RunRequest{
 - Open every path you read **or write** with `engine.SafeOpenFile(ctx, root, ...)` or write it with `engine.SafeWriteFile(ctx, root, ...)`. They keep the path inside the project root and reject protected paths (`.env`, `.ssh/*`, `/etc/*`), git metadata for a write, and symlinks that point outside the root, dangling ones included, so a planted `docs -> ~/.ssh` cannot redirect a write. They open through an `os.Root` and check the opened file again, so a link swapped in after the check fails too. The path need not exist yet. `engine.SafeResolve` returns the checked path for a program that must write it itself (Chrome's PDF), and `engine.SafeJoin` checks only the path text, which is not enough for a write into a repository you did not write.
 - The `root` parameter is the engine's sandbox root. Use it instead of `os.Getwd()` or hardcoded paths.
 - The host gates every custom tool: before your `Fn` runs, the `ToolRunner` applies the permission level and, for `Ask`, shows the approval prompt. When no `PermissionConfig` is set, a write-tier custom tool is denied by default.
-- After `Run`, check `res.Tools` to see which tools the model called. The `task` totem uses `slices.Contains(res.Tools, "write_plan")` to decide whether to run its Go fallback.
+- `res.Tools` lists the tools the model called, not whether they worked. To run a Go fallback when a tool did not do its job, wrap its `Fn` and record success, as the `task` totem does with `write_plan`.
 
 ## Testing a totem
 

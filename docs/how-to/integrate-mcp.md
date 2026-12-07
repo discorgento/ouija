@@ -118,6 +118,12 @@ In Cursor settings, add a new MCP server with command `ouija` and argument `mcp`
    that write files carry no annotation and keep the host's confirmation.
 4. The host receives the result as a tool response.
 
+Inside a call there is no one to approve ouija's own tools, so a totem's model
+may read the project, but `write_file`, `edit_file`, `delete_file` and `bash`
+are denied unless a trusted config
+[allows them](../reference/config-schema.md#permission-field). The files a
+built-in totem saves, such as `docs/task-plan.md`, are written all the same.
+
 Calls run concurrently, so a long `ouija_task` does not block `ping`,
 `tools/list` or another call. When the host sends `notifications/cancelled`,
 the server stops that call and its spending at once and sends no response for

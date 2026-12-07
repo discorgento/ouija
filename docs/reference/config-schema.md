@@ -79,6 +79,9 @@ permissions on load; on Windows it skips the check.
 }
 ```
 
+Any field of the [engine config](#engine-config-config-struct) can go here. The
+ones set most often:
+
 | Field | Type | Required | Description |
 |---|---|---|---|
 | `provider` | `string` | No | Override default provider |
@@ -291,6 +294,14 @@ it is allowed.
   }
 }
 ```
+
+| Key | Type | Default | Description |
+|---|---|---|---|
+| `enabled` | `bool` | `true` when no config has a `sandbox` | Confine every bash command. A section without it counts as `false` |
+| `read` | `[]string` | none | Extra paths a command may read |
+| `write` | `[]string` | none | Extra paths a command may write |
+| `network` | `object` | closed | TCP ports a command may use (see below) |
+| `allowUnsandboxed` | `bool` | `true` | `false` refuses a run outside the sandbox, even with your approval |
 
 The OS confines every bash command: on Linux with Landlock (ABI v9+, which
 also confines Unix sockets and signals outside the sandbox), on macOS with

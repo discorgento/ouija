@@ -284,7 +284,7 @@ a Seatbelt profile (`sandbox-exec`) whose paths are passed as parameters, never
 spliced into the profile's text. The confined process can write only inside
 the project, a private temp dir and a private build cache, and read only
 system directories, the project, the parts of the home toolchains builds read
-(`~/go/pkg/mod`, `~/.cargo/registry`, `~/.nvm/versions`, …, never the
+(`~/go/pkg/mod`, `~/.cargo/registry`, `~/.nvm/versions/node/*/bin`, …, never the
 credential files next to them) and the paths the config lists. Every process
 it starts inherits the confinement, and none can lift it. On Windows, and on
 any OS without Landlock ABI v9 or `sandbox-exec`, ouija skips the default
@@ -473,7 +473,7 @@ full order, with the code path for each step.
 
 When a tool requires approval (`ask` level), the TUI shows:
 
-- the tool's icon, name and call number (e.g. `[#2]`)
+- the tool's icon, name and call number (e.g. `· #2`)
 - for a file tool, the file it changes, as the project-relative path it lands
   on: cleaned (`docs/x/../../Makefile` is `Makefile`) and with symlinks
   followed, shown with both names through a link

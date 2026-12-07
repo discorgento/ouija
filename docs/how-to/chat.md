@@ -175,7 +175,7 @@ may execute; see
 To set the same levels permanently, use `permission.default` and
 `permission.tools` in `.ouija/config.json`; see [Configure](configure.md).
 
-## Restart the model or the provider
+## Switch the model or the provider
 
 `/model` and `/provider` open an interactive picker that shows each model's
 context-window size. ouija fetches the model list from each provider's API and
