@@ -68,6 +68,9 @@ type Pane struct {
 	emu   *vt.SafeEmulator
 	done  chan struct{} // closed when the process exits
 	err   error         // the process's exit error, read after done
+	// started is when the process began; ended is when it exited, set before
+	// done closes and so read only after it.
+	started, ended time.Time
 
 	outputDone chan struct{} // closed when nothing writes to emu any more
 	inputDone  chan struct{} // closed when nothing reads from emu any more
@@ -132,7 +135,7 @@ func StartPane(argv []string, dir string, w, h int, changed chan<- struct{}) (*P
 	pane := &Pane{Title: strings.Join(argv, " "), id: id, cmd: cmd, pty: p,
 		emu: vt.NewSafeEmulator(w, h), done: make(chan struct{}),
 		outputDone: make(chan struct{}), inputDone: make(chan struct{}), sizeW: w, sizeH: h,
-		keep: historyKeep, slack: historySlack}
+		keep: historyKeep, slack: historySlack, started: time.Now()}
 	pane.emu.SetScrollbackSize(pane.keep + pane.slack)
 	pane.lastOut.Store(time.Now().UnixNano())
 
@@ -206,6 +209,7 @@ func StartPane(argv []string, dir string, w, h int, changed chan<- struct{}) (*P
 	// 3) wait for the process
 	go func() {
 		pane.err = xpty.WaitProcess(context.Background(), cmd)
+		pane.ended = time.Now()
 		wait(pane.outputDone, drainTimeout)
 		close(pane.done)
 		notify()
@@ -469,6 +473,16 @@ func (p *Pane) ResetSignals() {
 	p.title.Store("")
 	p.working.Store(false)
 	dropSignal(p.id)
+}
+
+// Lifetime is how long the process ran: until it exited, or until now.
+func (p *Pane) Lifetime() time.Duration {
+	select {
+	case <-p.done:
+		return p.ended.Sub(p.started)
+	default:
+		return time.Since(p.started)
+	}
 }
 
 // Exited reports whether the process has ended.

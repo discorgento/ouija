@@ -555,6 +555,71 @@ func (w *workspace) closeTerm(p *project, ti, i int) {
 	w.resizeTab(t)
 }
 
+// shortestShellLife is how long a terminal's program must have run before its
+// end counts as the user leaving it. A program that ends sooner failed to start
+// (a broken rc file, a bad $SHELL): closing it would hide the message it left,
+// and for a restored project would drop the tabs saved with it on the next save.
+// The value is a judgement, not a measurement: a person cannot open a terminal
+// and leave it in less than a few seconds, and one who does can close it by hand.
+const shortestShellLife = 3 * time.Second
+
+// livedPane is a pane that knows how long its program ran.
+type livedPane interface {
+	Lifetime() time.Duration
+}
+
+// reapEnded closes the terminals whose program has exited, so that leaving a
+// shell with `exit` leaves its terminal, its tab and its project, as the last
+// one of each does. It waits while a dialog is open: the dialog holds the
+// positions of what it will close, and they must not move under it.
+func (w *workspace) reapEnded() {
+	if w.dialog != nil {
+		return
+	}
+	for {
+		p, ti, i, found := w.findEnded()
+		if !found {
+			return
+		}
+		w.closeTerm(p, ti, i)
+	}
+}
+
+// findEnded is the first terminal that reapEnded may close, and where it is.
+func (w *workspace) findEnded() (*project, int, int, bool) {
+	for _, p := range w.projects {
+		for ti, t := range p.tabs {
+			// What is pinned does not close by accident: its last terminal stays,
+			// showing that it ended, until the user unpins and closes it.
+			if len(t.terms) == 1 && (t.pinned || p.pinned && len(p.tabs) == 1) {
+				continue
+			}
+			for i, term := range t.terms {
+				if exitedOnItsOwn(term) {
+					return p, ti, i, true
+				}
+			}
+		}
+	}
+	return nil, 0, 0, false
+}
+
+// exitedOnItsOwn tells a terminal whose program ran and ended from one that
+// only reports itself ended: a command that did not start, a restored terminal
+// still asleep, or a program that ended as soon as it began.
+func exitedOnItsOwn(t *terminal) bool {
+	if !t.pane.Exited() || asleep(t) {
+		return false
+	}
+	if _, failed := t.pane.(failedPane); failed {
+		return false
+	}
+	if l, ok := t.pane.(livedPane); ok && l.Lifetime() < shortestShellLife {
+		return false
+	}
+	return true
+}
+
 // closeTab ends p's tab i, kept to bring back; a project goes with its last one.
 func (w *workspace) closeTab(p *project, i int) {
 	w.remember(p, i)
@@ -1022,6 +1087,7 @@ func (w *workspace) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case tea.BlurMsg:
 		w.blurred = true
 	case redrawMsg:
+		w.reapEnded()
 		w.locate() // an agent may have just started
 		return w, w.waitForChange()
 	case edgeMsg:

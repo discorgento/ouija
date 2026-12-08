@@ -88,6 +88,16 @@ func TestPaneShowsTheOutput(t *testing.T) {
 	}
 }
 
+func TestPaneLifetimeStopsWhenTheProgramEnds(t *testing.T) {
+	p := startPane(t, "sh", "-c", "sleep 0.2")
+	waitExit(t, p)
+	first := p.Lifetime()
+	time.Sleep(50 * time.Millisecond)
+	if again := p.Lifetime(); again != first || first < 200*time.Millisecond || first > 5*time.Second {
+		t.Errorf("lifetime = %v, then %v: want the 0.2s the program ran, not growing", first, again)
+	}
+}
+
 func TestPaneKeepsColors(t *testing.T) {
 	p := startPane(t, "sh", "-c", `printf '\033[31mred\033[0m'`)
 	waitExit(t, p)
