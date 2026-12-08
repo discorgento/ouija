@@ -12,6 +12,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"time"
 
 	"charm.land/bubbles/v2/textinput"
 	tea "charm.land/bubbletea/v2"
@@ -503,6 +504,9 @@ func tail(s string, width int) string {
 
 // View draws the screen.
 func (w *workspace) View() tea.View {
+	if w.moves.skip {
+		return w.moves.drawn
+	}
 	w.locate()
 	a := w.layout()
 	var left []string
@@ -551,6 +555,7 @@ func (w *workspace) View() tea.View {
 			}
 		}
 	}
+	w.moves.drawn, w.moves.at = v, time.Now()
 	return v
 }
 
