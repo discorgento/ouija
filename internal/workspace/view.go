@@ -340,6 +340,133 @@ func (w *workspace) muteButton(width int) Rect {
 	return Rect{}
 }
 
+// The volume of the tones sits in the AGENTS heading, left of the mute button: a
+// button to lower it, a staircase that lights up as it rises, a button to raise
+// it. The bell has no volume, so it stays with the mute.
+const (
+	// volumeWidth is the columns the volume takes: "-", a space, the steps,
+	// a space, "+".
+	volumeWidth = 1 + 1 + volumeMax + 1 + 1
+)
+
+// volumeGlyphs are the steps of the staircase, from the lowest to the loudest,
+// drawn in braille, whose dots sit at the height of the letters of the "on"
+// beside it, where the lower blocks would sink below them.
+var volumeGlyphs = [volumeMax]string{"⣀", "⣤", "⣶", "⣿"}
+
+// volumeColors are the steps of the staircase as they light up, each one lighter
+// than the last, in ouija's palette.
+func volumeColors() [volumeMax]color.Color {
+	return [volumeMax]color.Color{theme.Purple, theme.Violet, theme.Lavender, theme.Pink}
+}
+
+// soundRow is where the volume controls are.
+type soundRow struct {
+	y        int
+	x        int // the first column of the volume
+	down, up Rect
+	steps    [volumeMax]Rect
+}
+
+// agentsTitle is the heading of the agents without its margin: the name, what is
+// out of sight, and how many wait.
+func (w *workspace) agentsTitle(s sidebarPlan) string {
+	title := paint(theme.Gray).Bold(true).Render("AGENTS") + outOfSight(s.agentFirst, len(w.agentLines())-s.agentFirst-s.agents)
+	if n := w.waiting(); n > 0 {
+		title += paint(theme.Amber).Bold(true).Render(fmt.Sprintf(" · %d waiting", n))
+	}
+	return title
+}
+
+// soundRow is the place of the volume controls, or false where they are not
+// drawn: with no AGENTS heading, or when the title leaves no room for them next
+// to the mute button. The keys work all the same.
+func (w *workspace) soundRow(width int) (soundRow, bool) {
+	s := w.sidebarRows()
+	if !s.showAgents {
+		return soundRow{}, false
+	}
+	mute := w.muteButton(width)
+	r := soundRow{y: mute.Y, x: mute.X - volumeWidth}
+	if r.x <= ansi.StringWidth(" "+w.agentsTitle(s)) {
+		return soundRow{}, false
+	}
+	// Each button takes the space between it and the steps, and the lowering one
+	// the column before it, so that a click that falls a little off still counts.
+	r.down = Rect{r.x - 1, r.y, 3, 1}
+	r.up = Rect{r.x + volumeWidth - 2, r.y, 2, 1}
+	for i := range r.steps {
+		r.steps[i] = Rect{r.x + 2 + i, r.y, 1, 1}
+	}
+	return r, true
+}
+
+// soundHit reports whether a click at x, y is on one of the volume controls.
+func (w *workspace) soundHit(width, x, y int) bool {
+	r, ok := w.soundRow(width)
+	if !ok {
+		return false
+	}
+	if r.down.has(x, y) || r.up.has(x, y) {
+		return true
+	}
+	for _, step := range r.steps {
+		if step.has(x, y) {
+			return true
+		}
+	}
+	return false
+}
+
+// soundClick acts on a click at x, y when it is on a volume control, and says so.
+func (w *workspace) soundClick(width, x, y int) (cmd tea.Cmd, hit bool) {
+	r, ok := w.soundRow(width)
+	if !ok {
+		return nil, false
+	}
+	switch {
+	case r.down.has(x, y):
+		return w.stepVolume(-1), true
+	case r.up.has(x, y):
+		return w.stepVolume(1), true
+	}
+	for i, step := range r.steps {
+		if step.has(x, y) {
+			return w.setVolume(i + 1), true
+		}
+	}
+	return nil, false
+}
+
+// soundLine draws the volume. Lit steps wear the palette; the unlit ones are
+// dim, and when everything is muted the lit ones turn gray, keeping the level in
+// sight.
+func (w *workspace) soundLine(r soundRow) string {
+	button := func(at Rect, glyph string) string {
+		look := paint(theme.Gray)
+		if w.hovered(at) {
+			look = paint(theme.Pink).Bold(true)
+		}
+		return look.Render(glyph)
+	}
+	lit := volumeColors()
+	var stairs strings.Builder
+	for i, at := range r.steps {
+		look := paint(theme.Muted)
+		switch {
+		case i < w.volume && w.muted:
+			look = paint(theme.Gray)
+		case i < w.volume:
+			look = paint(lit[i])
+		}
+		if w.hovered(at) {
+			look = look.Bold(true).Foreground(theme.Pink)
+		}
+		stairs.WriteString(look.Render(volumeGlyphs[i]))
+	}
+	return button(r.down, "-") + " " + stairs.String() + " " + button(r.up, "+")
+}
+
 // pinButton is where the card at y pins its project; the tab bar has its own.
 func pinButton(width, y int) Rect { return Rect{width - 6, y + 1, 1, 1} }
 
@@ -551,10 +678,7 @@ func (w *workspace) sidebar(width, height int) []string {
 
 	if s.showAgents {
 		set(s.agentTop-3, " "+paint(border).Render(strings.Repeat("─", inner)))
-		title := heading.Render("AGENTS") + outOfSight(s.agentFirst, len(w.agentLines())-s.agentFirst-s.agents)
-		if n := w.waiting(); n > 0 {
-			title += paint(theme.Amber).Bold(true).Render(fmt.Sprintf(" · %d waiting", n))
-		}
+		title := w.agentsTitle(s)
 		sound, mute := paint(theme.Gray), w.muteButton(width)
 		switch {
 		case w.muted && w.hovered(mute):
@@ -564,7 +688,11 @@ func (w *workspace) sidebar(width, height int) []string {
 		case w.hovered(mute):
 			sound = paint(theme.Pink).Bold(true)
 		}
-		set(s.agentTop-2, line(" "+title, mute.X, nil)+sound.Render(w.muteLabel()))
+		volume, room := "", mute.X
+		if row, ok := w.soundRow(width); ok {
+			volume, room = w.soundLine(row), row.x
+		}
+		set(s.agentTop-2, line(" "+title, room, nil)+volume+sound.Render(w.muteLabel()))
 		list := w.agentLines()
 		if len(list) == 0 {
 			set(s.agentTop, "   "+paint(theme.Muted).Render("none running"))
@@ -1466,6 +1594,7 @@ var shortcuts = [][2]string{
 	{"b", "hide or show the sidebar"},
 	{"i", "open what the agents told you (Alt+Shift+I anywhere)"},
 	{"m", "mute or unmute the bell and sound (or click on/off)"},
+	{"[ ]", "lower or raise the volume of the tones (or click - + or a step)"},
 	{"u", "restart into an update, or see why not"},
 	{"q", "quit"},
 	{"wheel", "scroll back through the output"},

@@ -319,6 +319,7 @@ type workspace struct {
 	typing      bool          // keys go to the focused terminal of the selected project
 	collapsed   bool          // the sidebar is hidden
 	muted       bool          // no bell or sound when an agent has news
+	volume      int           // the level of the tones, 0 to volumeMax
 	dialog      *dialog       // the question that waits for an answer, if any
 	tabMenu     *tabMenu      // the menu of a tab, open under it
 	menuHeld    bool          // the button pressed over the menu, or to close it, is still down
@@ -380,7 +381,8 @@ func newWorkspace(shell []string, dir string, start startFunc) *workspace {
 	home, _ := os.UserHomeDir()
 	return &workspace{shell: shell, dir: dir, home: home, claude: claudeDir(), start: start,
 		changed: make(chan struct{}, 1), branches: map[string]branch{}, installed: installedAgents(),
-		find: installedAgents, foundAt: time.Now(), restAfter: restDefault, icons: plainIcons}
+		find: installedAgents, foundAt: time.Now(), restAfter: restDefault, icons: plainIcons,
+		volume: volumeDefault}
 }
 
 // lookEvery is how long the agents found stand before the PATH is looked at
@@ -1244,6 +1246,10 @@ func (w *workspace) menuKey(key string) tea.Cmd {
 		w.toggleSidebar()
 	case "m":
 		w.toggleMute()
+	case "[":
+		return w.stepVolume(-1)
+	case "]":
+		return w.stepVolume(1)
 	case "?":
 		w.help = true
 	case "u":
@@ -1474,6 +1480,9 @@ func (w *workspace) sidebarMouse(msg tea.MouseMsg) tea.Cmd {
 			return w.askRenameProject(w.projects[project])
 		}
 		return nil
+	}
+	if cmd, hit := w.soundClick(side.W, m.X, m.Y); hit {
+		return cmd
 	}
 	switch {
 	case w.muteButton(side.W).has(m.X, m.Y):

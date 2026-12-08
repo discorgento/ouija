@@ -17,17 +17,32 @@ import (
 // soundTimeout bounds a sound that hangs.
 const soundTimeout = 10 * time.Second
 
+const (
+	// volumeMax is the loudest level of the tones; 0 is silent.
+	volumeMax = 4
+	// volumeDefault is the level of a workspace that was never turned up or down:
+	// softer than the tones were before they had a volume, since the sound that
+	// comes while the user is on something else must not startle.
+	volumeDefault = 2
+)
+
 // notify tells the user, wherever they look, that an agent is done, failed or
 // waits for them: with the terminal's bell, and with tones of its own, one kind
-// for each news, played through the audio of the system.
-func notify(news state) tea.Cmd {
-	return tea.Batch(tea.Raw("\a"), playSound(news))
+// for each news, played through the audio of the system at the volume level
+// (none at 0). The bell has no volume: the terminal rings it.
+func notify(news state, level int) tea.Cmd {
+	cmds := []tea.Cmd{tea.Raw("\a")}
+	if level > 0 {
+		cmds = append(cmds, playSound(news, level))
+	}
+	return tea.Batch(cmds...)
 }
 
 // Everything the user is told about the agents comes through here: announce
 // decides how, and the pieces are in this file (the bell and the tones), in
 // tones.go (the sound) and in inbox.go (the balloon and the inbox). Muting turns
-// off the bell and the sound, and leaves the balloon and the inbox. A suggestion
+// off the bell and the sound, and leaves the balloon and the inbox; the volume
+// of the tones is set apart. A suggestion
 // to rest a tab is not news from an agent: suggest tells it, in the balloon and
 // the inbox alone.
 
@@ -46,7 +61,7 @@ func (w *workspace) announce(news state, from *terminal, at time.Time) tea.Cmd {
 		}
 	}
 	if !w.muted {
-		cmds = append(cmds, notify(news))
+		cmds = append(cmds, notify(news, w.volume))
 	}
 	return tea.Batch(cmds...)
 }
@@ -59,6 +74,25 @@ func (w *workspace) toggleMute() {
 		w.note = "Sound off: no bell or sound for the agents."
 	}
 }
+
+// setVolume sets the level of the tones, from 0 to volumeMax, and lets the user
+// hear it: turning the volume up or down is asking for the sound, so it also
+// brings it back from muted, and plays the tone of what is done at the new
+// level. At 0 there is nothing to hear, and muted stays as it was.
+func (w *workspace) setVolume(level int) tea.Cmd {
+	level = min(max(level, 0), volumeMax)
+	w.volume = level
+	w.note = fmt.Sprintf("Volume %d of %d.", level, volumeMax)
+	if level == 0 {
+		w.note = "Volume 0: no tones."
+		return nil
+	}
+	w.muted = false
+	return playSound(stateDone, level)
+}
+
+// stepVolume moves the volume d levels.
+func (w *workspace) stepVolume(d int) tea.Cmd { return w.setVolume(w.volume + d) }
 
 // noticeFor is how long after a notice, coming back to the window takes the
 // user to the agent that sent it.
@@ -153,10 +187,11 @@ func taskLine(task string) string {
 	return strings.TrimLeft(termsafe.Clean(strings.Join(strings.Fields(task), " ")), "❯›> ")
 }
 
-// playSound tells the news with its tones, where the system has audio.
-func playSound(news state) tea.Cmd {
+// playSound tells the news with its tones at a volume level, where the system
+// has audio.
+func playSound(news state, level int) tea.Cmd {
 	return func() tea.Msg {
-		playTones(news)
+		playTones(news, level)
 		return nil
 	}
 }
