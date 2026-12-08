@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.20.0](https://github.com/discorgento/ouija/compare/v0.19.2...v0.20.0) (2026-12-08)
+
+
+### Features
+
+* **workspace:** volume for the sound of the agents ([#104](https://github.com/discorgento/ouija/issues/104)) ([94530b5](https://github.com/discorgento/ouija/commit/94530b5dcee624c696ccb9bdc6a1c16320c9287c))
+
+
+### Bug Fixes
+
+* **workspace:** close the terminal when its shell exits ([#107](https://github.com/discorgento/ouija/issues/107)) ([fc948cd](https://github.com/discorgento/ouija/commit/fc948cd0ffbeab6efeb5e42b7e9d77b6127d0990)), closes [#106](https://github.com/discorgento/ouija/issues/106)
+
+
+### Documentation
+
+* **readme:** show the contributor photos round again ([#111](https://github.com/discorgento/ouija/issues/111)) ([c27df96](https://github.com/discorgento/ouija/commit/c27df96a686ddbb0c5017de8109fb92d861d4bd3))
+
 ## [0.19.2](https://github.com/discorgento/ouija/compare/v0.19.1...v0.19.2) (2026-12-08)
 
 
