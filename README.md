@@ -285,10 +285,10 @@ Conventional Commits. [CONTRIBUTING.md](CONTRIBUTING.md) ·
 ### Contributors
 
 <p>
-  <a href="https://github.com/jonatanaxe"><img src="https://github.com/jonatanaxe.png?size=64" width="64" height="64" alt="jonatanaxe" title="jonatanaxe"></a>
-  <a href="https://github.com/gfonseca-dev"><img src="https://github.com/gfonseca-dev.png?size=64" width="64" height="64" alt="gfonseca-dev" title="gfonseca-dev"></a>
-  <a href="https://github.com/Luiquecruz"><img src="https://github.com/Luiquecruz.png?size=64" width="64" height="64" alt="Luiquecruz" title="Luiquecruz"></a>
-  <a href="https://github.com/hewersonfreitas"><img src="https://github.com/hewersonfreitas.png?size=64" width="64" height="64" alt="hewersonfreitas" title="hewersonfreitas"></a>
+  <a href="https://github.com/jonatanaxe"><img src="https://wsrv.nl/?url=github.com/jonatanaxe.png&w=128&h=128&fit=cover&mask=circle&output=png" width="64" height="64" alt="jonatanaxe" title="jonatanaxe"></a>
+  <a href="https://github.com/gfonseca-dev"><img src="https://wsrv.nl/?url=github.com/gfonseca-dev.png&w=128&h=128&fit=cover&mask=circle&output=png" width="64" height="64" alt="gfonseca-dev" title="gfonseca-dev"></a>
+  <a href="https://github.com/Luiquecruz"><img src="https://wsrv.nl/?url=github.com/Luiquecruz.png&w=128&h=128&fit=cover&mask=circle&output=png" width="64" height="64" alt="Luiquecruz" title="Luiquecruz"></a>
+  <a href="https://github.com/hewersonfreitas"><img src="https://wsrv.nl/?url=github.com/hewersonfreitas.png&w=128&h=128&fit=cover&mask=circle&output=png" width="64" height="64" alt="hewersonfreitas" title="hewersonfreitas"></a>
 </p>
 
 ## License
