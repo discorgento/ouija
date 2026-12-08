@@ -429,6 +429,17 @@ project takes it off the list and ends its terminals; your files stay.
   <img src="../../assets/screens/workspace-delete.png" alt="The question asked before removing a project: how many terminals end, and that files are not touched" width="800">
 </p>
 
+When the program in a terminal ends, as when you type `exit` in its shell, the
+terminal closes the same way, with no question: the last terminal of a tab closes
+the tab, and the last tab closes the project. A tab closed this way can be
+brought back, as [below](#bring-back-a-closed-tab) explains. Three things stay
+open, showing `(exited)`, so that you can read what is on them:
+
+- the last terminal of a pinned tab, and of the only tab of a pinned project;
+- a command that did not start, which shows why;
+- a program that ended within three seconds of starting, which means it failed
+  to start, for instance a shell with an error in its rc file.
+
 ## Come back later
 
 ouija saves the projects, their tabs, the names you gave them, the folder of each
