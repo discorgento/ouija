@@ -1104,7 +1104,7 @@
   margin-left: auto;
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 4px;
 }
 
 .tabrow .plus,
@@ -1603,6 +1603,7 @@
 .term .tabrow button.plus,
 .term .tabrow button.undo,
 .term .tabrow button.limbo,
+.term .tabrow button.files,
 .term .tabrow button.split,
 .term .tabrow button.bell {
   height: 1.55em;
@@ -1611,23 +1612,15 @@
   border-radius: 999px;
 }
 
+/* as in ouija, the mouse over a button of the bar only changes its color */
 .term .tabrow button.plus:hover,
 .term .tabrow button.undo:hover,
-.term .tabrow button.split:hover {
-  background: #8700ff;
-  color: #eeeeee;
-}
-
-/* with nothing at rest, Limbo is drawn as the split: filled only under the mouse */
-.term .tabrow button.limbo.none {
+.term .tabrow button.files:hover,
+.term .tabrow button.split:hover,
+.term .tabrow button.limbo:hover,
+.term .tabrow button.limbo.open {
   background: none;
-  color: var(--t-lav);
-}
-
-.term .tabrow button.limbo.none:hover,
-.term .tabrow button.limbo.none.open {
-  background: #8700ff;
-  color: #eeeeee;
+  color: #d787ff;
 }
 
 /* many projects scroll in their list instead of stretching the window */
@@ -2017,4 +2010,16 @@
   border-top: 1px solid var(--t-line);
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+/* with many tabs they give way, and the buttons stay inside the terminal */
+.term .tabrow > .tab {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.term .tabrow > .right,
+.term .tabrow > .bell {
+  flex: none;
 }

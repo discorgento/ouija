@@ -58,7 +58,7 @@ function useScene(ref: RefObject<HTMLDivElement | null>, times: readonly number[
 function Screen({ shot, label, acc, children }: { shot: RefObject<HTMLDivElement | null>; label: string; acc: string; children: ReactNode }) {
   return (
     <div className="shot" ref={shot} role="img" aria-label={label}>
-      <div className="term live" data-fit="1" aria-hidden="true" inert style={{ '--acc': acc } as CSSProperties}>
+      <div className="term live" translate="no" data-fit="1" aria-hidden="true" inert style={{ '--acc': acc } as CSSProperties}>
         <GhosttyBar />
         {children}
       </div>

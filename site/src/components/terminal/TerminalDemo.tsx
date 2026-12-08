@@ -1140,6 +1140,8 @@ export function TerminalDemo() {
         className="term"
         id="demo"
         role="group"
+        // A terminal is not prose: a translator breaks its art and renames its keys.
+        translate="no"
         aria-label="Interactive demo of the ouija workspace in Ghostty: three projects with their tabs, the agents of each and what they are doing, Limbo, splits, and the welcome screen with its fire. The buttons below run short examples."
         style={{ '--acc': other ? other.accent : mineTab ? AGENT_COLORS[mineTab.name] : empty ? AGENT_COLORS.zsh : activeColor } as CSSProperties}
       >
@@ -1507,7 +1509,8 @@ export function TerminalDemo() {
                         Look at files <i>· alt+shift+e</i>
                       </span>
                       <Icon name="folder" />
-                      {(mine ? mine.tabs : sim.tabs).length > 2 ? null : ' files'}
+                      {/* as ouija, the word leaves where the bar is short of room */}
+                      {(mine ? mine.tabs.length : sim.tabs.length + (hasClosed ? 1 : 0)) > 1 ? null : ' files'}
                     </button>
                     <button
                       type="button"
