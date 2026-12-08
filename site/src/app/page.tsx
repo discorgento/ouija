@@ -10,7 +10,6 @@ import { PageEffects } from '@/components/PageEffects';
 import {
   AgentsStrip,
   AlertsSection,
-  FaqSection,
   FeaturesSection,
   FilesSection,
   FreedomSection,
@@ -19,6 +18,7 @@ import {
   KeysSection,
   LimitsSection,
 } from '@/components/StaticSections';
+import { FaqSection } from '@/components/FaqSection';
 import { SvgSprite } from '@/components/SvgSprite';
 import { TerminalDemo } from '@/components/terminal/TerminalDemo';
 

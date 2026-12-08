@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 
 import { ChatShot, ClosingShot, FilesShot, WorkingShot } from './terminal/LiveShots';
-import { DOCS_URL, FAQ_ITEMS, REPO_URL } from '@/lib/constants';
+import { DOCS_URL, REPO_URL } from '@/lib/constants';
 import { FooterWordmark } from './FooterWordmark';
 
 const AGENT_CHIPS = ['claude', 'codex', 'opencode', 'gemini', 'aider', 'copilot', 'cursor-agent', 'your shell'];
@@ -408,40 +408,6 @@ export function HarnessSection() {
   );
 }
 
-export function FaqSection() {
-  return (
-    <section id="faq">
-      <div className="wrap">
-        <div className="head-c">
-          <p className="eyebrow">Questions</p>
-          <h2>Ask the board.</h2>
-        </div>
-        <div className="faq">
-          {FAQ_ITEMS.map((item) => (
-            <details key={item.q}>
-              <summary>{item.q}</summary>
-              {item.q === 'How do I know when an agent needs me?' ? (
-                <p>
-                  ouija tells you in three ways: a soft tone, a balloon that slides in under an envelope in the tab bar
-                  (covering no terminal), and an inbox that lists what you have not opened. Click any of them to go to
-                  the agent. Unless the agent reports them itself (<code>ouija status</code>), the states are read from its
-                  terminal, so they can be wrong. The tones can be muted with <code>m</code>.
-                </p>
-              ) : item.q === 'What happens when I close ouija?' ? (
-                <p>
-                  Agents restart on the next run, mid-conversation where the agent supports it, but a task in progress
-                  is not kept. Closed tabs can be brought back with <code>T</code>.
-                </p>
-              ) : (
-                <p>{item.aText}</p>
-              )}
-            </details>
-          ))}
-        </div>
-      </div>
-    </section>
-  );
-}
 
 export function Footer() {
   return (
