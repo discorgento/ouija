@@ -16,6 +16,10 @@ BIN      ?= ./ouija
 BIN_MCP  ?= ./ouija-mcp
 PACKAGES  = ./...
 ARGS     ?=
+# Where `make dev` keeps the workspace's state: apart from the installed ouija's,
+# whose lock would refuse a second workspace. An absolute path: a relative
+# XDG_STATE_HOME is ignored.
+DEV_STATE ?= $(abspath $(or $(TMPDIR),/tmp))/ouija-dev
 
 VERSION  ?= $(shell git describe --tags --dirty 2>/dev/null)
 # Tags are `vX.Y.Z`; the binary prints the bare semver (`1.0.0`). The `v`
@@ -42,7 +46,7 @@ ACTIONLINT_VERSION  ?= v1.7.12
 GO_MOD_VERSION      := $(shell $(GO) mod edit -json 2>/dev/null | sed -n 's/^[[:space:]]*"Go": "\(.*\)",*$$/\1/p')
 
 .DEFAULT_GOAL := help
-.PHONY: help build build-mcp dist install run chat task setup config learn \
+.PHONY: help build build-mcp dist install run dev chat task setup config learn \
         test test-race vet fmt fmt-check check tidy cover clean \
         lint vuln tidy-check gen-check license-check cross-vet actionlint screens
 
@@ -99,6 +103,9 @@ install: ## Install both binaries into $$GOBIN/$$GOPATH/bin (go install is cache
 
 run: build ## Build and run with ARGS (default: show help)
 	$(BIN) $(ARGS)
+
+dev: build ## Build and open the workspace with a state of its own, beside an ouija already open
+	XDG_STATE_HOME='$(DEV_STATE)' $(BIN) $(ARGS)
 
 chat: build ## Build and open the chat TUI in the current directory
 	$(BIN) chat $(ARGS)
