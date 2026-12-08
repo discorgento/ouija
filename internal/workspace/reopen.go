@@ -248,31 +248,32 @@ func claudeDir() string {
 }
 
 // claudeSession reads, from the records in dir, the conversation the Claude Code
-// process pid is in and the folder it is in. Two of them in one folder are told
-// apart this way. ok is false when there is no such record.
-func claudeSession(dir string, pid int) (a savedAgent, folder string, ok bool) {
+// process pid is in, the folder it is in and the file it is written down in, ""
+// while there is none. Two of them in one folder are told apart this way. ok is
+// false when there is no such record.
+func claudeSession(dir string, pid int) (a savedAgent, folder, file string, ok bool) {
 	data, err := os.ReadFile(filepath.Join(dir, "sessions", strconv.Itoa(pid)+".json"))
 	var record struct {
 		SessionID string `json:"sessionId"`
 		Cwd       string `json:"cwd"`
 	}
 	if err != nil || json.Unmarshal(data, &record) != nil || !sessionID.MatchString(record.SessionID) {
-		return savedAgent{}, "", false
+		return savedAgent{}, "", "", false
 	}
 	// A conversation is written down once something is said in it.
 	said, _ := filepath.Glob(filepath.Join(dir, "projects", "*", record.SessionID+".jsonl"))
 	a = savedAgent{Name: "claude", Session: record.SessionID}
 	if len(said) == 0 {
-		a = savedAgent{Name: "claude", Fresh: true}
+		return savedAgent{Name: "claude", Fresh: true}, record.Cwd, "", true
 	}
-	return a, record.Cwd, true
+	return a, record.Cwd, said[0], true
 }
 
 // session is claudeSession looked for in every folder Claude Code may keep its
 // records in: the usual one and those in the home folder named like it, as for a
 // second account. The latest record wins; other says that it is not in the usual
 // folder.
-func (w *workspace) session(pid int) (a savedAgent, folder string, other, ok bool) {
+func (w *workspace) session(pid int) (a savedAgent, folder, file string, other, ok bool) {
 	dirs := []string{w.claude}
 	entries, _ := os.ReadDir(w.home)
 	for _, e := range entries {
@@ -286,15 +287,15 @@ func (w *workspace) session(pid int) (a savedAgent, folder string, other, ok boo
 		if err != nil || ok && !info.ModTime().After(latest) {
 			continue
 		}
-		if found, at, read := claudeSession(dir, pid); read {
-			a, folder, other, ok, latest = found, at, i > 0, true, info.ModTime()
+		if found, at, log, read := claudeSession(dir, pid); read {
+			a, folder, file, other, ok, latest = found, at, log, i > 0, true, info.ModTime()
 		}
 	}
-	return a, folder, other, ok
+	return a, folder, file, other, ok
 }
 
-// noteSessions notes which conversation each agent that tells is in; at once, or
-// else for those not read lately.
+// noteSessions notes which conversation each agent that tells is in, and
+// what answers in it; at once, or else for those not read lately.
 func (w *workspace) noteSessions(atOnce bool) {
 	for _, t := range w.terms() {
 		p, ok := t.pane.(foregroundPane)
@@ -306,7 +307,13 @@ func (w *workspace) noteSessions(atOnce bool) {
 		if pid <= 0 {
 			continue
 		}
-		if a, folder, other, ok := w.session(pid); ok {
+		if a, folder, file, other, ok := w.session(pid); ok {
+			if a.Session != t.record.Session {
+				t.answeredBy = "" // the other conversation's
+			}
+			if by, answered := claudeAnswer(file); answered {
+				t.answeredBy = by
+			}
 			t.record, t.otherAccount = a, other
 			// Where the process's folder could not be read, the record says it.
 			if !t.located && filepath.IsAbs(folder) && isDir(folder) {

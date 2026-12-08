@@ -94,6 +94,9 @@ type terminal struct {
 	unseen   bool        // the agent pasted into it something ouija did not get
 	task     string      // the last one sent to it; never saved
 	asked    bool        // the user sent it something it has not finished
+	// answeredBy is the model and effort of the last answer in record's
+	// conversation, where the agent tells.
+	answeredBy string
 }
 
 // isAgent reports whether t runs an agent.

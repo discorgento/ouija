@@ -231,3 +231,14 @@ func TestRestNamesTheTabAfterTheTerminal(t *testing.T) {
 		t.Errorf("rested as %q", got)
 	}
 }
+
+// The note with the model and the effort of the last answer comes after the
+// name the user gave, and the name is what is cut for it to stay in sight.
+func TestWorkspaceTerminalNameKeepsTheAnswerNote(t *testing.T) {
+	w, _ := splitOf(t)
+	press(w, keyCtrlQ, keyTab, keyShiftN)
+	typed(w, "api")
+	press(w, keyEnter)
+	w.projects[0].current().terms[0].answeredBy = "opus 5.5 · high"
+	shows(t, w, "● api (opus 5.5 · high)", "● codex")
+}

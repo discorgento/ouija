@@ -1112,6 +1112,9 @@ func (w *workspace) paneBox(t *tab, i int, box Rect) []string {
 
 	glyph, style := w.marker(term.command, term.shown())
 	dot, note := style.Render(glyph), ""
+	if isAgent(term) && term.answeredBy != "" {
+		note = " (" + term.answeredBy + ")"
+	}
 	if term.pane.Exited() {
 		dot = paint(theme.Gray).Render("○")
 		if !asleep(term) {
@@ -1126,7 +1129,7 @@ func (w *workspace) paneBox(t *tab, i int, box Rect) []string {
 		above = paint(theme.Amber).Render(fmt.Sprintf(" ↑ %d ", s.Scrolled()))
 	}
 	room := max(inner-closeWidth-3-ansi.StringWidth(above), 0) // beside a space, the dot and a space
-	name := ansi.Truncate(w.paneName(term)+note, room, "…")
+	name := headName(w.paneName(term), note, room)
 	head := " " + dot + " " + paint(theme.Bright).Bold(i == t.focus).Render(name)
 	if left := room - ansi.StringWidth(name) - 3; left >= 4 {
 		head += paint(theme.Muted).Render("  " + tail(w.path(term.dir), left))
@@ -1640,6 +1643,13 @@ func (w *workspace) overlayHelp(rows []string) {
 	width, height := min(dialogWidth, max(w.width, 0)), len(content)+2
 	box := Rect{(max(w.width, 0) - width) / 2, max((w.height-height)/2, 0), width, height}
 	w.overlay(rows, box, content)
+}
+
+// headName is a terminal's name and the note after it, cut to fit in room. The
+// name is cut first, down to a few letters, for the note to stay in sight.
+func headName(name, note string, room int) string {
+	name = ansi.Truncate(name, max(room-ansi.StringWidth(note), 6), "…")
+	return ansi.Truncate(name+note, room, "…")
 }
 
 // termName is what a terminal runs, or its shell when it runs nothing.

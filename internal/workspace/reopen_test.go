@@ -446,11 +446,11 @@ func TestClaudeSessionIgnoresBadRecords(t *testing.T) {
 	dir := t.TempDir()
 	for pid, record := range []string{`nonsense`, `{"sessionId":"a b"}`, `{}`} {
 		write(t, filepath.Join(dir, "sessions", string(rune('1'+pid))+".json"), record)
-		if a, _, ok := claudeSession(dir, pid+1); ok {
+		if a, _, _, ok := claudeSession(dir, pid+1); ok {
 			t.Errorf("%s: %+v", record, a)
 		}
 	}
-	if _, _, ok := claudeSession(dir, 99); ok {
+	if _, _, _, ok := claudeSession(dir, 99); ok {
 		t.Error("a record that is not there")
 	}
 	_ = os.Remove(dir)
