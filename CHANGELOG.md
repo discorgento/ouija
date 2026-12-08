@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.19.2](https://github.com/discorgento/ouija/compare/v0.19.1...v0.19.2) (2026-12-08)
+
+
+### Documentation
+
+* **readme:** list only the people who contributed ([#109](https://github.com/discorgento/ouija/issues/109)) ([4708e3e](https://github.com/discorgento/ouija/commit/4708e3e44fb9159ffa27dd8adfeb6d6625049e14))
+
 ## [0.19.1](https://github.com/discorgento/ouija/compare/v0.19.0...v0.19.1) (2026-12-07)
 
 
