@@ -1126,7 +1126,7 @@ func (w *workspace) paneBox(t *tab, i int, box Rect) []string {
 		above = paint(theme.Amber).Render(fmt.Sprintf(" ↑ %d ", s.Scrolled()))
 	}
 	room := max(inner-closeWidth-3-ansi.StringWidth(above), 0) // beside a space, the dot and a space
-	name := ansi.Truncate(w.termName(term)+note, room, "…")
+	name := ansi.Truncate(w.paneName(term)+note, room, "…")
 	head := " " + dot + " " + paint(theme.Bright).Bold(i == t.focus).Render(name)
 	if left := room - ansi.StringWidth(name) - 3; left >= 4 {
 		head += paint(theme.Muted).Render("  " + tail(w.path(term.dir), left))
@@ -1613,6 +1613,7 @@ var shortcuts = [][2]string{
 	{"d", "remove the project"},
 	{"r", "rename the tab (or right-click it)"},
 	{"R", "rename the project (or right-click)"},
+	{"N", "rename the terminal (or right-click its header)"},
 	{"b", "hide or show the sidebar"},
 	{"i", "open what the agents told you (Alt+Shift+I anywhere)"},
 	{"m", "mute or unmute the bell and sound (or click on/off)"},
@@ -1649,10 +1650,13 @@ func (w *workspace) termName(t *terminal) string {
 	return termsafe.Clean(filepath.Base(w.shell[0]))
 }
 
+// paneName is the terminal's given name, or else what it runs.
+func (w *workspace) paneName(t *terminal) string { return cmp.Or(t.name, w.termName(t)) }
+
 // tabName is the tab's given name, or else the focused terminal's, and how many
 // more share the tab.
 func (w *workspace) tabName(t *tab) string {
-	return cmp.Or(t.title, w.termName(t.current())) + others(t)
+	return cmp.Or(t.title, w.paneName(t.current())) + others(t)
 }
 
 // others says how many terminals share the tab with the focused one.

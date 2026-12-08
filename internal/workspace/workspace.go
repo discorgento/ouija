@@ -74,6 +74,7 @@ type terminal struct {
 	args []string // the flags it was started with; see launchArgs
 
 	title    string    // what its program last called the terminal
+	name     string    // what the user called it; empty is automatic
 	progress bool      // its program says, with OSC 9;4, that it is at work
 	calls    uint64    // how many calls for the user (bells, notifications) were seen
 	said     state     // what the agent said it does, with `ouija status`
@@ -758,7 +759,13 @@ func (w *workspace) askQuit() tea.Cmd {
 // askRenameTab opens the box that renames p's tab i.
 func (w *workspace) askRenameTab(p *project, i int) tea.Cmd {
 	t := p.tabs[i]
-	return w.askName("Rename tab", w.termName(t.current())+others(t), &t.title)
+	return w.askName("Rename tab", w.paneName(t.current())+others(t), &t.title)
+}
+
+// askRenamePane opens the box that renames terminal j of p's tab i.
+func (w *workspace) askRenamePane(p *project, i, j int) tea.Cmd {
+	term := p.tabs[i].terms[j]
+	return w.askName("Rename terminal", w.termName(term), &term.name)
 }
 
 // askRenameProject opens the box that renames p.
@@ -1420,6 +1427,8 @@ func (w *workspace) menuKey(key string) tea.Cmd {
 		return w.askRenameTab(p, p.active)
 	case "R":
 		return w.askRenameProject(p)
+	case "N":
+		return w.askRenamePane(p, p.active, t.focus)
 	}
 	return nil
 }
