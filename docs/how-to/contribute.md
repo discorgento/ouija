@@ -97,7 +97,7 @@ So a test does not call `t.Skip`:
 | `site.yml` | pull requests that touch `site/` or `assets/` | the landing page's lint, types and build |
 | `installers.yml` | changes to `scripts/install.*`, after each release, weekly | each system's installer end to end (Linux x86-64 and ARM, macOS, Windows), against the latest release: `sh scripts/ci/test-install.sh` (Linux, macOS) and `pwsh -File scripts/ci/test-install.ps1` (Windows), which also run by hand |
 | `pr-title.yml` | pull requests, when opened or edited | the PR title is a Conventional Commit (see [Commit messages](#commit-messages)) |
-| `docs-links.yml` | pull requests that touch Markdown, weekly | the external links in the docs |
+| `docs-links.yml` | pull requests that touch Markdown, weekly | the external links in the docs: only those a pull request adds or changes, all of them weekly |
 | `vuln-weekly.yml` | weekly | govulncheck between pushes |
 | `pages.yml` | pushes to `main` that touch `site/` or `assets/` | builds and publishes the landing page |
 | `release.yml` | pushes to `main`, and by hand to resume a release left as a draft | see [Releases](#releases) |
@@ -387,7 +387,11 @@ command or an `OUIJA_*` variable that the reference pages do not mention:
 document it in `docs/reference/` in the same change. The same package checks absolute
 `http(s)://` links, including the README badges, over the network in a
 separate CI job: `go test -tags external ./internal/doccheck -run
-TestExternalLinksReachable`.
+TestExternalLinksReachable`. On a pull request the job sets `DOCCHECK_BASE` to
+the base commit and probes only the links the pages did not have there, so a
+slow third-party site cannot block a change that never touched its link. Run
+by hand with `DOCCHECK_BASE=origin/main` to check just your own links; without
+it every link is probed, as the weekly run does.
 
 ## License
 

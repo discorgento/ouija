@@ -5,7 +5,9 @@ name: docs-links
 
 # External links rot on their own schedule, not on ours: checking them on every
 # push would turn an unrelated PR red when a third-party site is down. They run
-# weekly, on demand, and on PRs that touch the docs.
+# weekly, on demand, and on PRs that touch the docs. A PR only probes the links
+# it adds or changes, so a slow badge service cannot block a change that never
+# touched that link; the weekly run probes every link and is what catches rot.
 on:
   schedule:
     - cron: "0 9 * * 1" # Mondays 09:00 UTC
@@ -37,5 +39,13 @@ jobs:
           go-version-file: go.mod
           cache: true
 
+      - name: fetch the pull request base
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: git fetch --no-tags --depth=1 origin "$BASE_SHA"
+
       - name: verify absolute http(s) links in the docs
+        env:
+          DOCCHECK_BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || '' }}
         run: go test -tags external ./internal/doccheck -run TestExternalLinksReachable -v -count=1

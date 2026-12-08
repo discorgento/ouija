@@ -13,8 +13,8 @@ import (
 	"fmt"
 	"net/http"
 	"os"
+	"os/exec"
 	"path/filepath"
-	"regexp"
 	"sort"
 	"strings"
 	"sync"
@@ -22,14 +22,40 @@ import (
 	"time"
 )
 
-// hrefRE catches absolute links written as HTML attributes — the README badges
-// are `href`/`src`, not Markdown links.
-var hrefRE = regexp.MustCompile(`(?:href|src)="(https?://[^"]+)"`)
+// baseEnv names the git revision a pull request is compared against. When set,
+// only links the revision does not already have are probed: a third-party
+// outage on a link the change never touched must not block the change. Unset
+// (the weekly run, a manual dispatch), every link is probed, which is the
+// check that catches rot.
+const baseEnv = "DOCCHECK_BASE"
+
+// baselineLinks returns the links page rel had at revision ref, or none when
+// the page did not exist there.
+func baselineLinks(t *testing.T, root, ref, rel string) []string {
+	t.Helper()
+	spec := ref + ":" + filepath.ToSlash(rel)
+	if err := exec.Command("git", "-C", root, "cat-file", "-e", spec).Run(); err != nil {
+		return nil
+	}
+	out, err := exec.Command("git", "-C", root, "show", spec).Output()
+	if err != nil {
+		t.Fatalf("git show %s: %v", spec, err)
+	}
+	return externalLinks(string(out))
+}
 
 // TestExternalLinksReachable verifies that every absolute http(s) link in the
 // documentation still resolves.
 func TestExternalLinksReachable(t *testing.T) {
 	root := repoRoot(t)
+	base := os.Getenv(baseEnv)
+	if base != "" {
+		// Fail closed: a revision the checkout cannot see would otherwise make
+		// every link look new, or none of them.
+		if err := exec.Command("git", "-C", root, "rev-parse", "--verify", "--quiet", base+"^{commit}").Run(); err != nil {
+			t.Fatalf("%s=%q is not a commit in this checkout: %v", baseEnv, base, err)
+		}
+	}
 	uses := map[string][]string{} // URL → pages that link to it
 	for _, file := range docFiles(t, root) {
 		rel, err := filepath.Rel(root, file)
@@ -46,20 +72,12 @@ func TestExternalLinksReachable(t *testing.T) {
 		if err != nil {
 			t.Fatalf("read %s: %v", rel, err)
 		}
-		body := inlineCodeRE.ReplaceAllString(stripNoise(string(raw)), "")
-
-		var targets []string
-		for _, m := range linkRE.FindAllStringSubmatch(body, -1) {
-			targets = append(targets, m[1])
+		links := externalLinks(string(raw))
+		if base != "" {
+			links = linksNotIn(links, baselineLinks(t, root, base, rel))
 		}
-		for _, m := range hrefRE.FindAllStringSubmatch(body, -1) {
-			targets = append(targets, m[1])
-		}
-		for _, target := range targets {
-			if !strings.HasPrefix(target, "http://") && !strings.HasPrefix(target, "https://") {
-				continue
-			}
-			uses[target] = append(uses[target], rel)
+		for _, link := range links {
+			uses[link] = append(uses[link], rel)
 		}
 	}
 
@@ -98,7 +116,11 @@ func TestExternalLinksReachable(t *testing.T) {
 			t.Errorf("broken external link: %s", f)
 		}
 	}
-	t.Logf("checked %d unique external links in %d documents", len(urls), len(docFiles(t, root)))
+	mode := "all links"
+	if base != "" {
+		mode = "links added or changed since " + base
+	}
+	t.Logf("checked %d unique external links (%s) in %d documents", len(urls), mode, len(docFiles(t, root)))
 }
 
 // probe fetches url, retrying twice on transport errors, 408 and 5xx (a badge
