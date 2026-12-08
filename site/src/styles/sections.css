@@ -574,6 +574,18 @@ h1 em {
   width: 100%;
 }
 
+/* what stays yours: said big, high on the page */
+#freedom h2 {
+  max-width: none;
+  font-size: clamp(32px, 5vw, 56px);
+}
+
+/* files section: one wide screen, then its three steps */
+#files .shot {
+  max-width: 920px;
+  margin: 36px auto 0;
+}
+
 /* notifications section */
 #alerts.spot {
   position: relative;

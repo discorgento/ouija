@@ -12,6 +12,8 @@ import {
   AlertsSection,
   FaqSection,
   FeaturesSection,
+  FilesSection,
+  FreedomSection,
   Footer,
   HarnessSection,
   KeysSection,
@@ -34,7 +36,9 @@ export default function HomePage() {
         <Hero />
         <TerminalDemo />
         <AgentsStrip />
+        <FreedomSection />
         <FeaturesSection />
+        <FilesSection />
         <AlertsSection />
         <InstallSection />
         <KeysSection />
