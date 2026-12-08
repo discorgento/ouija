@@ -6,6 +6,7 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type MouseEvent } from 'react';
 import { useGitHubMeta } from '@/lib/github-meta';
 import { GhosttyBar, Icon } from './Icons';
+import { FilesCard, sendText, type CardState } from './FilesCard';
 import { EnvelopeIcon, NotifierOverlay } from './NotifierOverlay';
 import { LIMBO, OTHER_PROJECTS, type ProjectKey } from './projects';
 import { AGENT_COLORS, AgentDot, renderLines, StatusWord, TerminalPaneBody } from './TerminalScreens';
@@ -156,6 +157,7 @@ export function TerminalDemo() {
   const [searched, setSearched] = useState(false);
   const freshIdRef = useRef(1);
   const [limboOpen, setLimboOpen] = useState(false);
+  const [card, setCard] = useState<CardState | null>(null);
   const [split, setSplit] = useState(false);
   const [hasClosed, setHasClosed] = useState(false);
   const [gone, setGone] = useState<string[]>([]); // out of Limbo, invoked or forgotten
@@ -562,6 +564,7 @@ export function TerminalDemo() {
   const show = (next: View) => {
     if (next !== 'welcome') ensureInteractive();
     setLimboOpen(false);
+    setCard(null);
     setOtherTab(0);
     setView(next);
   };
@@ -598,6 +601,7 @@ export function TerminalDemo() {
     setSim(INITIAL_SIM);
     setBusyScene(null);
     setLimboOpen(false);
+    setCard(null);
     setSplit(false);
     setHasClosed(false);
     setGone([]);
@@ -805,6 +809,7 @@ export function TerminalDemo() {
       ensureInteractive();
       setView('ouija');
       setLimboOpen(false);
+      setCard(null);
       clearSceneTimers();
       sceneSeqRef.current++;
       const mySeq = sceneSeqRef.current;
@@ -897,8 +902,8 @@ export function TerminalDemo() {
         flash(`brought back ${t.name}`);
       };
 
-      const say = (text: string, done: () => void) => {
-        let n = 0;
+      const say = (text: string, done: () => void, from = 0) => {
+        let n = from;
         const k = () => {
           if (sceneSeqRef.current !== mySeq) return;
           if (n < text.length) {
@@ -967,7 +972,32 @@ export function TerminalDemo() {
         });
       };
 
-      if (name === 'need') {
+      if (name === 'files') {
+        // The agent that gets the line, with its question already answered.
+        setSim((s) => {
+          const found = s.tabs.findIndex((t) => t.kind === 'claude');
+          const tabs = found < 0 ? [...s.tabs, makeTab('claude')] : [...s.tabs];
+          const act = found < 0 ? tabs.length - 1 : found;
+          tabs[act] = { ...tabs[act], st: 'idle', input: '', lines: tabs[act].lines.filter((l) => l[0]?.cls !== 'c-warn') };
+          return { ...s, tabs, act, ag: syncAgentsFromTabs(tabs), mode: 'menu' };
+        });
+        it(700, () => {
+          setSim((s) => ({ ...s, mode: 'term' }));
+          setCard({ sel: 0, mark: 0 });
+          it(1600, () => {
+            setCard({ sel: 0, mark: 7 });
+            it(1500, () => {
+              setCard({ sel: 0, mark: 7, hot: true });
+              it(700, () => {
+                setCard(null);
+                const place = sendText({ sel: 0, mark: 7 });
+                setSim((s) => ({ ...s, tabs: s.tabs.map((t, i) => (i === s.act ? { ...t, input: place } : t)) }));
+                it(900, () => say(`${place}free from $50 or only above it?`, () => {}, place.length));
+              });
+            });
+          });
+        });
+      } else if (name === 'need') {
         it(300, () => {
           flash('a: jump to the agent that is waiting');
           setSim((s) => ({ ...s, mode: 'menu' }));
@@ -1069,6 +1099,18 @@ export function TerminalDemo() {
   const activeName = activeTab ? activeTab.name : 'zsh';
   const mine = fresh.find((f) => `new-${f.id}` === view) ?? null;
   const mineTab = mine ? mine.tabs[mine.act] : null;
+
+  /** Enter in the card: its place is typed to the agent of the tab, and no more. */
+  const tellAgent = () => {
+    if (!card) return;
+    if (!activeTab || activeTab.kind === 'zsh') {
+      setCard({ ...card, said: 'No agent in this tab: start claude, codex or another.' });
+      return;
+    }
+    const place = sendText(card);
+    setSim((s) => ({ ...s, tabs: s.tabs.map((t, i) => (i === s.act ? { ...t, input: t.input + place } : t)) }));
+    setCard(null);
+  };
   const activeColor = AGENT_COLORS[activeName] || AGENT_COLORS.zsh;
   const agentNames = Object.keys(sim.ag);
   const empty = view === 'welcome';
@@ -1401,6 +1443,7 @@ export function TerminalDemo() {
                           key={x.id}
                           onClick={() => {
                             ensureInteractive();
+                            setCard(null);
                             setSim((s) => ({ ...s, act: Math.min(i, s.tabs.length - 1) }));
                           }}
                         >
@@ -1451,17 +1494,20 @@ export function TerminalDemo() {
                     ) : null}
                     <button
                       type="button"
-                      className={`limbo${limboOpen ? ' open' : ''}${resting.length ? '' : ' none'}`}
-                      aria-expanded={limboOpen}
+                      className="files"
+                      aria-expanded={Boolean(card)}
                       onClick={() => {
                         ensureInteractive();
-                        setLimboOpen((v) => !v);
+                        setLimboOpen(false);
+                        setView('ouija');
+                        setCard((c) => (c ? null : { sel: 0, mark: 0 }));
                       }}
                     >
                       <span className="hint">
-                        Limbo: invoke resting tabs <i>· alt+shift+o</i>
+                        Look at files <i>· alt+shift+e</i>
                       </span>
-                      <Icon name="moon" /> limbo {resting.length || null}
+                      <Icon name="folder" />
+                      {(mine ? mine.tabs : sim.tabs).length > 2 ? null : ' files'}
                     </button>
                     <button
                       type="button"
@@ -1481,6 +1527,20 @@ export function TerminalDemo() {
                         Split <i>· ctrl+q s</i>
                       </span>
                       <Icon name="split" /> split
+                    </button>
+                    <button
+                      type="button"
+                      className={`limbo${limboOpen ? ' open' : ''}${resting.length ? '' : ' none'}`}
+                      aria-expanded={limboOpen}
+                      onClick={() => {
+                        ensureInteractive();
+                        setLimboOpen((v) => !v);
+                      }}
+                    >
+                      <span className="hint">
+                        Limbo: invoke resting tabs <i>· alt+shift+o</i>
+                      </span>
+                      <Icon name="moon" /> limbo {resting.length || null}
                     </button>
                   </>
                 )}
@@ -1634,6 +1694,10 @@ export function TerminalDemo() {
                 )}
               </div>
             )}
+
+            {card && !empty && !other && !mine ? (
+              <FilesCard card={card} onChange={setCard} onSend={tellAgent} onClose={() => setCard(null)} />
+            ) : null}
 
             {limboOpen && !empty ? (
               <div className="limbobox">
@@ -1807,6 +1871,14 @@ export function TerminalDemo() {
           onClick={() => runScene('sound')}
         >
           <kbd>♪</kbd> hear the alerts
+        </button>
+        <button
+          type="button"
+          className={busyScene === 'files' ? 'busy' : undefined}
+          data-try="files"
+          onClick={() => runScene('files')}
+        >
+          <kbd>e</kbd> send a line to the agent
         </button>
         <button type="button" data-try="replay" className="rp" onClick={startOver}>
           ↺ start over

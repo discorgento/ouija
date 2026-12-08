@@ -1120,22 +1120,28 @@
   padding: 0 8px;
 }
 
-.tabrow button.split[aria-pressed="true"] {
-  background: #8700ff;
-  color: #eeeeee;
+.tabrow button.split[aria-pressed="true"],
+.tabrow button.files[aria-expanded="true"],
+.tabrow button.files:hover,
+.tabrow button.files.hot {
+  color: #d787ff;
+}
+
+.tabrow button.files {
+  color: var(--t-lav);
+  font-weight: 700;
+  padding: 0 8px;
 }
 
 .tabrow button.limbo {
-  background: var(--t-lav);
-  color: #1a1330;
+  color: var(--t-lav);
   font-weight: 700;
-  border-radius: 999px;
-  padding: 0 10px;
+  padding: 0 8px;
 }
 
 .tabrow button.limbo.open,
 .tabrow button.limbo:hover {
-  background: #d787ff;
+  color: #d787ff;
 }
 
 .panes {
@@ -1408,26 +1414,24 @@
   min-height: 0;
   padding: 0 11px;
   line-height: 1.55;
-  border-radius: 999px;
   color: var(--t-muted);
 }
 
 .term .tabrow button.bell:hover,
 .term .tabrow button.bell[aria-expanded="true"] {
-  background: #8700ff;
-  color: #eeeeee;
+  color: #d787ff;
 }
 
 .term .tabrow button.bell.has {
-  background: #ffd700;
-  color: #12101e;
+  background: none;
+  color: #ffd700;
 }
 
 .term .tabrow button.bell.has:hover,
 .term .tabrow button.bell.has[aria-expanded="true"],
 .term .tabrow button.bell.ring {
-  background: #d787ff;
-  color: #12101e;
+  background: none;
+  color: #d787ff;
 }
 
 .term .bell .env-ic {
@@ -1898,4 +1902,119 @@
 .term#demo[data-fit] .tabrow .right button,
 .term#demo[data-fit] .tabrow button.bell {
   padding-inline: 8px;
+}
+
+/* the card that looks at files, over the terminals */
+.peekcard {
+  position: absolute;
+  inset: 52px 10px 52px;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  background: var(--t-bg);
+  border: 1px solid #875fff;
+  border-radius: 10px;
+  box-shadow: 0 24px 50px -16px rgba(0, 0, 0, 0.8);
+  white-space: nowrap;
+  overflow: hidden;
+  font-size: 13px;
+}
+
+.term .peekcard button {
+  display: flex;
+  gap: 8px;
+  width: 100%;
+  padding: 0 10px;
+  text-align: left;
+}
+
+.peekcard .ph,
+.peekcard .ptitle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--t-line);
+}
+
+.term .peekcard .ph button {
+  width: auto;
+  margin-left: auto;
+  padding: 0;
+}
+
+.peekcard .pcols {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+.peekcard .plist {
+  flex: none;
+  width: 34%;
+  padding: 6px 0;
+  border-right: 1px solid var(--t-line);
+  overflow: hidden;
+}
+
+.peekcard .phead {
+  padding: 4px 10px 0;
+  color: var(--t-dim);
+  font-size: 11px;
+}
+
+.peekcard .plist button.on {
+  background: var(--t-sel);
+}
+
+.peekcard .pview {
+  flex: 1;
+  min-width: 0;
+}
+
+.peekcard .ptitle b {
+  min-width: 0;
+  margin-right: auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.term .peekcard button.psend {
+  width: auto;
+  background: #8700ff;
+  color: #eeeeee;
+  border-radius: 999px;
+}
+
+.term .peekcard button.psend.hot,
+.term .peekcard button.psend:hover {
+  background: #d787ff;
+  color: #12101e;
+}
+
+.peekcard .pcode {
+  padding: 6px 0;
+  white-space: pre;
+  overflow: hidden;
+}
+
+.peekcard .pcode i {
+  flex: none;
+  width: 2ch;
+  text-align: right;
+  font-style: normal;
+  color: var(--t-dim);
+}
+
+.term .peekcard .pcode button.on {
+  background: var(--t-sel);
+  box-shadow: inset 2px 0 #d787ff;
+}
+
+.peekcard .pfoot {
+  padding: 4px 10px;
+  color: var(--t-dim);
+  border-top: 1px solid var(--t-line);
+  overflow: hidden;
+  text-overflow: ellipsis;
 }

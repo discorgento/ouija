@@ -1,7 +1,7 @@
 // Copyright (c) 2026 discorgento (https://discorgento.com/)
 // SPDX-License-Identifier: MIT
 
-import { ChatShot, ClosingShot, WorkingShot } from './terminal/LiveShots';
+import { ChatShot, ClosingShot, FilesShot, WorkingShot } from './terminal/LiveShots';
 import { DOCS_URL, FAQ_ITEMS, REPO_URL } from '@/lib/constants';
 import { FooterWordmark } from './FooterWordmark';
 
@@ -32,6 +32,44 @@ export function AgentsStrip() {
         </span>
       ))}
     </div>
+  );
+}
+
+export function FreedomSection() {
+  return (
+    <section id="freedom">
+      <div className="wrap">
+        <div className="head-c">
+          <p className="eyebrow">Nothing locked in</p>
+          <h2>
+            Any terminal. Any agent.
+            <br />
+            No IDE required.
+          </h2>
+          <p className="sub">
+            Run your agents, read the code and send them the exact line, all in ouija. Keep the tools you already
+            like.
+          </p>
+        </div>
+        <div className="three">
+          <div className="tcard">
+            <b>Any terminal</b>
+            <p>Ghostty, GNOME, Terminator or the one you already use, with your font and background.</p>
+          </div>
+          <div className="tcard">
+            <b>Any agent</b>
+            <p>claude, codex, gemini, aider or any other that runs in a terminal. Several at once, side by side.</p>
+          </div>
+          <div className="tcard">
+            <b>Your editor</b>
+            <p>
+              Open a file in vim, helix or whatever <code>$EDITOR</code> says, in a tab of ouija. Or in an app of your
+              system.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
   );
 }
 
@@ -92,6 +130,46 @@ export function FeaturesSection() {
             </p>
           </div>
           <ClosingShot />
+        </div>
+      </div>
+    </section>
+  );
+}
+
+export function FilesSection() {
+  return (
+    <section id="files">
+      <div className="wrap">
+        <div className="head-c">
+          <p className="eyebrow">Files</p>
+          <h2>Read the code. Tell the agent.</h2>
+          <p className="sub">
+            Find a file, read it and send the exact line to your agent, without leaving the terminal. To edit it,
+            open it in your own editor.
+          </p>
+        </div>
+        <FilesShot />
+        <div className="three">
+          <div className="tcard">
+            <span className="tn">1</span>
+            <b>Find it</b>
+            <p>
+              Click <code>files</code> or press <kbd>Alt+Shift+E</kbd>. The files your terminal just named come first.
+            </p>
+          </div>
+          <div className="tcard">
+            <span className="tn">2</span>
+            <b>Read it</b>
+            <p>In colors, over your terminals, which stay as they were. Click a line to mark it.</p>
+          </div>
+          <div className="tcard">
+            <span className="tn">3</span>
+            <b>Send it</b>
+            <p>
+              <kbd>Enter</kbd> types the file, the line or the folder into the agent. Nothing is sent until you press
+              it there.
+            </p>
+          </div>
         </div>
       </div>
     </section>
@@ -202,6 +280,12 @@ export function KeysSection() {
               <kbd>/</kbd>
             </div>
             <p>Go to a project or tab by name</p>
+          </div>
+          <div className="key">
+            <div className="caps">
+              <kbd>e</kbd>
+            </div>
+            <p>Look at a file and send it to the agent</p>
           </div>
           <div className="key">
             <div className="caps">

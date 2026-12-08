@@ -7,6 +7,7 @@
 // are drawn like the demo at the top, take no clicks and make no sound.
 
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
+import { FilesCard, sendText, type CardState } from './FilesCard';
 import { GhosttyBar, Icon } from './Icons';
 import { EnvelopeIcon } from './NotifierOverlay';
 import { AGENT_COLORS, AgentDot, renderLines, StatusWord } from './TerminalScreens';
@@ -83,6 +84,9 @@ interface WorkspaceProps {
   shellTab?: boolean;
   hot?: 'project' | 'tab';
   mode?: 'term' | 'confirm' | 'menu';
+  card?: CardState;
+  filesHot?: boolean;
+  prompt?: string; // what is typed to claude, where its field shows
 }
 
 const CLAUDE: TermLine[] = [
@@ -137,7 +141,7 @@ function Card({ name, branch, tabs, agents, frame, on, hot }: { name: string; br
   );
 }
 
-function Pane({ name, st, frame, lines, on }: { name: string; st: AgentStatus; frame: number; lines: TermLine[]; on?: boolean }) {
+function Pane({ name, st, frame, lines, on, prompt }: { name: string; st: AgentStatus; frame: number; lines: TermLine[]; on?: boolean; prompt?: string }) {
   return (
     <div className={`pane${on ? ' on' : ''}`}>
       <header>
@@ -150,6 +154,19 @@ function Pane({ name, st, frame, lines, on }: { name: string; st: AgentStatus; f
       </header>
       <div className="pbody">
         <div className="out">{renderLines(lines)}</div>
+        {prompt === undefined ? null : (
+          <>
+            <div className="rule" />
+            <div className="inp">
+              <span className="g">❯</span>
+              <span>
+                {prompt}
+                <span className="caret" />
+              </span>
+            </div>
+            <div className="rule" />
+          </>
+        )}
       </div>
     </div>
   );
@@ -259,11 +276,15 @@ function Workspace(p: WorkspaceProps) {
             <button type="button" className="plus">
               <Icon name="plus" />
             </button>
-            <button type="button" className="limbo none">
-              <Icon name="moon" /> limbo
+            <button type="button" className={`files${p.filesHot ? ' hot' : ''}`}>
+              <Icon name="folder" />
+              {shellTab ? null : ' files'}
             </button>
             <button type="button" className="split">
               <Icon name="split" /> split
+            </button>
+            <button type="button" className="limbo none">
+              <Icon name="moon" /> limbo
             </button>
           </span>
           <button type="button" className={`bell${p.bell ? ' has' : ''}`}>
@@ -273,9 +294,11 @@ function Workspace(p: WorkspaceProps) {
         </div>
 
         <div className="panes">
-          <Pane name="claude" st={p.claude} frame={p.frame} lines={CLAUDE.slice(0, p.claudeLines)} on />
+          <Pane name="claude" st={p.claude} frame={p.frame} lines={CLAUDE.slice(0, p.claudeLines)} prompt={p.prompt} on />
           <Pane name="codex" st={p.codex} frame={p.frame} lines={CODEX.slice(0, p.codexLines)} />
         </div>
+
+        {p.card ? <FilesCard card={p.card} /> : null}
 
         <div className="sbar">
           {p.mode === 'confirm' ? (
@@ -368,6 +391,54 @@ export function ClosingShot() {
           <span className={`yes${step === 3 ? ' press' : ''}`}>Cancel (esc)</span>
         </div>
       ) : null}
+    </Screen>
+  );
+}
+
+// ── looking at a file ────────────────────────────────────────────────
+
+const ASK = 'free from $50 or only above it?';
+// at work · mouse on files · the card · a line marked · mouse on send · typed · asked
+const FILES_TIMES = [1500, 900, 1800, 1500, 900, 900, 3800] as const;
+const MARKED: CardState = { sel: 0, mark: 7 };
+
+export function FilesShot() {
+  const ref = useRef<HTMLDivElement>(null);
+  const { step, frame } = useScene(ref, FILES_TIMES, 3);
+  const [typed, setTyped] = useState(0);
+
+  useEffect(() => {
+    if (step !== 6) return;
+    let n = 0;
+    const id = setInterval(() => {
+      setTyped(++n);
+      if (n >= ASK.length) clearInterval(id);
+    }, 45);
+    return () => clearInterval(id);
+  }, [step]);
+
+  const card = step === 2 ? { sel: 0, mark: 0 } : step === 3 || step === 4 ? { ...MARKED, hot: step === 4 } : undefined;
+  const prompt = step < 5 ? '' : sendText(MARKED) + (step === 6 ? ASK.slice(0, typed) : '');
+
+  return (
+    <Screen
+      shot={ref}
+      acc={AGENT_COLORS.claude}
+      label="A card over the terminals lists the files and shows one in colors. A line is marked, and its place is typed into claude, ready for the question"
+    >
+      <Workspace
+        frame={frame}
+        claude="idle"
+        codex="working"
+        site="done"
+        claudeLines={7}
+        codexLines={3}
+        bell={0}
+        shellTab={false}
+        filesHot={step === 1}
+        card={card}
+        prompt={prompt}
+      />
     </Screen>
   );
 }

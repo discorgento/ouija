@@ -15,6 +15,7 @@ export function Header() {
         </a>
         <nav>
           <a href="#features">Features</a>
+          <a href="#files">Files</a>
           <a href="#alerts">Alerts</a>
           <a href="#install">Install</a>
           <a href="#keys">Keys</a>

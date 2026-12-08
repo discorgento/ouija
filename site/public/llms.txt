@@ -7,6 +7,7 @@ Key facts:
 - Projects are added by hand (nothing is scanned); each has its own tabs, splits (up to four terminals per tab) and git branch.
 - Agent states (idle, working, done, error, waiting) are read from the screen, so they can be wrong.
 - Notifications: when an agent is done, fails or needs the user, ouija plays a soft tone (three notes rising, two falling, a double knock), slides a balloon under an envelope in the tab bar and keeps the news in an inbox (Alt+Shift+I). Click to go to the agent; `m` mutes the sound.
+- Files: a card over the terminals (click `files`, or Alt+Shift+E) finds and shows the project's files; Enter types the file, line or folder into the agent without submitting it. It does not edit.
 - Closed tabs can be brought back, and tabs can rest in Limbo (Alt+Shift+O) and come back with their agents; the workspace is restored when ouija reopens.
 - Agents run with the user's own permissions. There is no sandbox in the workspace.
 - Optional: a chat harness with its own sandbox, "totems" (agents written in Go) and an MCP server (`ouija-mcp`).
