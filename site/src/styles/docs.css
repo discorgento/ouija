@@ -7,8 +7,12 @@
 
 .docs-shell {
   --docs-header-h: 58px;
-  --docs-sidebar-w: 248px;
+  --docs-sidebar-w: 256px;
   --docs-toc-w: 220px;
+  --docs-space-inset: 12px;
+  --docs-radius-panel: 14px;
+  --docs-panel-shadow: 0 10px 30px rgba(0, 0, 0, 0.24);
+  --docs-drawer-shadow: 0 24px 60px rgba(0, 0, 0, 0.42);
   --docs-ease: cubic-bezier(0.16, 1, 0.3, 1);
   --docs-surface-2: color-mix(in srgb, var(--surface) 72%, var(--bg));
   --docs-accent-soft: color-mix(in srgb, var(--accent) 12%, transparent);
@@ -24,6 +28,8 @@
 }
 
 :root[data-theme="light"] .docs-shell {
+  --docs-panel-shadow: 0 6px 20px rgba(22, 22, 26, 0.06);
+  --docs-drawer-shadow: 0 18px 44px rgba(22, 22, 26, 0.16);
   --docs-warn: #854d0e;
   --docs-warn-soft: rgba(161, 98, 7, 0.08);
   --docs-err: #b91c1c;
@@ -31,6 +37,8 @@
 
 @media (prefers-color-scheme: light) {
   :root:not([data-theme]) .docs-shell {
+    --docs-panel-shadow: 0 6px 20px rgba(22, 22, 26, 0.06);
+    --docs-drawer-shadow: 0 18px 44px rgba(22, 22, 26, 0.16);
     --docs-warn: #854d0e;
     --docs-warn-soft: rgba(161, 98, 7, 0.08);
     --docs-err: #b91c1c;
@@ -65,13 +73,87 @@
   text-wrap: balance;
 }
 
+.docs-progress {
+  height: 2px;
+  background: linear-gradient(90deg, #7c3aed, #e9c46a);
+  transform-origin: 0 50%;
+  transform: scaleX(var(--docs-scroll-progress, 0));
+  pointer-events: none;
+}
+
+.docs-progress--top {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 45;
+}
+
+.docs-progress--appbar {
+  display: none;
+}
+
 @media (max-width: 860px) {
-  body:has(.docs-shell) {
-    padding-bottom: 0;
+  .docs-progress--top {
+    display: none;
+  }
+
+  .docs-progress--appbar {
+    display: block;
+    position: absolute;
+    top: -2px;
+    left: 0;
+    right: 0;
+    z-index: 2;
   }
 
   .docs-shell section {
     padding-top: 0;
+  }
+
+  .docs-header {
+    display: none;
+  }
+
+  .docs-main {
+    padding-top: 22px;
+  }
+
+  .docs-prose h2,
+  .docs-prose h3 {
+    scroll-margin-top: 20px;
+  }
+
+  .docs-appbar .abtn > .ic {
+    width: 22px;
+    height: 22px;
+  }
+
+  .docs-appbar .docs-appbar-menu {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    color: var(--text);
+    margin: 0 2px;
+  }
+
+  .docs-appbar .docs-appbar-menu:hover,
+  .docs-appbar .docs-appbar-menu:active {
+    border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
+    background: var(--docs-accent-soft);
+  }
+
+  .docs-appbar .abtn:hover,
+  .docs-appbar a:hover {
+    color: var(--text);
+  }
+
+  .docs-appbar a.on:hover {
+    color: var(--accent);
+  }
+
+  .docs-appbar a:focus-visible,
+  .docs-appbar .abtn:focus-visible {
+    outline-offset: -2px;
   }
 }
 
@@ -226,15 +308,19 @@
 }
 
 .docs-sidebar-col {
-  border-right: 1px solid var(--line);
-  padding: 28px 20px 48px 0;
+  padding: 24px 0 48px;
 }
 
 .docs-sidebar-sticky {
   position: sticky;
-  top: calc(var(--docs-header-h) + 24px);
-  max-height: calc(100dvh - var(--docs-header-h) - 48px);
+  top: calc(var(--docs-header-h) + 20px);
+  max-height: calc(100dvh - var(--docs-header-h) - 40px);
   overflow-y: auto;
+  padding: 16px 12px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--docs-radius-panel);
+  box-shadow: var(--docs-panel-shadow);
   scrollbar-width: thin;
   scrollbar-color: var(--line) transparent;
 }
@@ -242,12 +328,12 @@
 .docs-nav {
   display: flex;
   flex-direction: column;
-  gap: 24px;
+  gap: 20px;
 }
 
 .docs-nav-heading {
   font: 600 12px var(--sans);
-  color: var(--muted);
+  color: var(--accent);
   letter-spacing: 0.02em;
   padding: 0 10px 6px;
 }
@@ -276,7 +362,7 @@
 
 .docs-nav-link:hover {
   color: var(--text);
-  background: var(--surface);
+  background: color-mix(in srgb, var(--text) 6%, transparent);
 }
 
 .docs-nav-link.is-active {
@@ -1245,7 +1331,8 @@
   gap: 10px;
 }
 
-.docs-quick-steps a {
+.docs-quick-steps a,
+.docs-step-row {
   display: flex;
   align-items: flex-start;
   gap: 14px;
@@ -1255,6 +1342,16 @@
   background: var(--surface);
   text-decoration: none;
   transition: border-color 160ms var(--docs-ease), background 160ms var(--docs-ease);
+}
+
+.docs-step-row code {
+  font-family: var(--mono);
+  font-size: 0.86em;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  padding: 1px 5px;
+  color: var(--text);
 }
 
 .docs-quick-steps a:hover {
@@ -1283,7 +1380,7 @@
 .docs-directory-group h3 {
   margin: 0 0 10px;
   font-size: 14px;
-  color: var(--muted);
+  color: var(--accent);
 }
 
 .docs-directory-list,
@@ -1316,6 +1413,11 @@
 .docs-directory-row:hover,
 .docs-github-list a:hover {
   background: var(--docs-surface-2);
+}
+
+.docs-directory-row:focus-visible,
+.docs-github-list a:focus-visible {
+  outline-offset: -2px;
 }
 
 .docs-directory-main strong,
@@ -1366,6 +1468,8 @@
   top: calc(var(--docs-header-h) + 24px);
   max-height: calc(100dvh - var(--docs-header-h) - 48px);
   overflow-y: auto;
+  padding: 4px 6px;
+  margin: -4px -6px;
   scrollbar-width: thin;
   scrollbar-color: var(--line) transparent;
 }
@@ -1691,17 +1795,18 @@
 
 /* Mobile Navigation Drawer */
 .docs-drawer {
-  inset: 0;
-  width: min(300px, 84vw);
-  height: 100dvh;
+  inset: var(--docs-space-inset) auto var(--docs-space-inset) var(--docs-space-inset);
+  width: min(304px, calc(100vw - var(--docs-space-inset) * 2));
+  height: calc(100dvh - var(--docs-space-inset) * 2);
   max-width: none;
   max-height: none;
   margin: 0;
   padding: 0;
-  border: 0;
-  border-right: 1px solid var(--line);
-  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: var(--docs-radius-panel);
+  background: var(--surface);
   color: var(--text);
+  box-shadow: var(--docs-drawer-shadow);
 }
 
 .docs-drawer[open] {
@@ -1712,6 +1817,8 @@
   display: flex;
   flex-direction: column;
   height: 100%;
+  border-radius: inherit;
+  overflow: hidden;
 }
 
 .docs-drawer-head {
@@ -1719,8 +1826,12 @@
   align-items: center;
   justify-content: space-between;
   height: var(--docs-header-h);
-  padding: 0 16px;
+  padding: 0 14px 0 18px;
   border-bottom: 1px solid var(--line);
+}
+
+.docs-drawer-head .docs-icon-btn:focus-visible {
+  outline-offset: 2px;
 }
 
 .docs-drawer-title {
@@ -1730,7 +1841,9 @@
 .docs-drawer-body {
   flex: 1;
   overflow-y: auto;
-  padding: 20px 16px 32px;
+  padding: 16px 12px 24px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
 }
 
 /* Lightbox */
