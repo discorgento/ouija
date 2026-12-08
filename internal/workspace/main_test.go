@@ -31,6 +31,8 @@ func TestMain(m *testing.M) {
 		// would make each wait.
 		summonStep, fireStep, spellStep = 0, 0, 0
 		summonLength = 0 // the tests read the screens at once
+		// Nor do they make a sound: the audio of the system is never opened.
+		audioOnce.Do(func() {})
 		os.Exit(m.Run())
 	}
 	os.Exit(0)

@@ -318,6 +318,7 @@ type workspace struct {
 	copyCount   int           // tells the last copy from the ones before
 	typing      bool          // keys go to the focused terminal of the selected project
 	collapsed   bool          // the sidebar is hidden
+	moves       motion        // paces the frames of the mouse moving
 	muted       bool          // no bell or sound when an agent has news
 	volume      int           // the level of the tones, 0 to volumeMax
 	dialog      *dialog       // the question that waits for an answer, if any
@@ -1004,7 +1005,7 @@ func (w *workspace) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		w.wake()
 	}
 	switch msg.(type) {
-	case animMsg, statusMsg, updateMsg, checkDueMsg, moonMsg, barEdgeMsg, summonMsg, fireMsg, spellMsg, tea.MouseMotionMsg: // nothing to remember
+	case animMsg, statusMsg, updateMsg, checkDueMsg, motionMsg, moonMsg, barEdgeMsg, summonMsg, fireMsg, spellMsg, tea.MouseMotionMsg: // nothing to remember
 	case redrawMsg:
 		if time.Since(w.savedAt) >= saveEvery {
 			w.savedAt = time.Now()
@@ -1043,7 +1044,7 @@ func (w *workspace) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		w.summoning = true
 		cmd = tea.Batch(cmd, summonTick())
 	}
-	cmd = tea.Batch(cmd, w.kindle())
+	cmd = tea.Batch(cmd, w.kindle(), w.pace(msg))
 	if s := w.spelling; s != nil && !w.spellOn {
 		w.spellOn = true
 		cmd = tea.Batch(cmd, s.tick())

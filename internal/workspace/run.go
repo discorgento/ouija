@@ -46,6 +46,7 @@ func run(u *update.Updater) (again bool, err error) {
 		addAgents(cfg.Agents)
 	}
 	w := newWorkspace(userShell(), dir, startTerminal)
+	w.moves.every = motionEvery
 	w.rounded = roundEnds()
 	w.background = ownBackground()
 	w.copies = roundTerminal() // the terminals that draw those also copy
