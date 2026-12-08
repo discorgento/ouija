@@ -4,6 +4,9 @@
 package workspace
 
 import (
+	"os"
+	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -138,5 +141,68 @@ func TestWorkspaceRightClickElsewhereRenamesNoTerminal(t *testing.T) {
 	clickHeader(w, 0, 3, tea.MouseLeft)
 	if w.dialog != nil || w.projects[0].current().focus != 0 {
 		t.Errorf("dialog %v, focus %d", w.dialog, w.projects[0].current().focus)
+	}
+}
+
+func TestWorkspaceTerminalNamesComeBack(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "workspace.json")
+	w, _ := saving(path)
+	press(w, keyEnter, keyCtrlQ, keyS, keyCtrlQ, keyQ, keyY)
+	if data, _ := os.ReadFile(path); strings.Contains(string(data), "titles") {
+		t.Errorf("automatic names are saved:\n%s", data)
+	}
+	w, opened := saving(path)
+	terms := w.projects[0].tabs[0].terms
+	if len(terms) != 2 {
+		t.Fatalf("%d terminals", len(terms))
+	}
+	// Renaming an asleep terminal starts nothing.
+	press(w, keyDown)
+	w.projects[0].tabs[0].focus = 1
+	press(w, keyShiftN)
+	typed(w, "tests")
+	press(w, keyEnter, keyQ, keyY)
+	if len(*opened) != 0 {
+		t.Fatalf("started %d terminals", len(*opened))
+	}
+	w, _ = saving(path)
+	terms = w.projects[0].tabs[0].terms
+	if terms[0].name != "" || terms[1].name != "tests" {
+		t.Errorf("names %q and %q", terms[0].name, terms[1].name)
+	}
+	if got := w.paneName(terms[1]); got != "tests" {
+		t.Errorf("shown as %q", got)
+	}
+}
+
+// A file from before the names still opens, and a name in one is not trusted.
+func TestWorkspaceReadsTerminalNames(t *testing.T) {
+	abs := filepath.ToSlash(startDir)
+	both := `"` + abs + `","` + abs + `"`
+	for _, tt := range []struct {
+		folders, titles string
+		want            []string
+	}{
+		{both, ``, []string{"", ""}},
+		{both, `"titles":["a","b"],`, []string{"a", "b"}},
+		{both, `"titles":["a"],`, []string{"a", ""}},
+		{both, `"titles":["a","b","c"],`, []string{"a", "b"}},
+		{`"relative","` + abs + `"`, `"titles":["x","y"],`, []string{"y"}},
+		{both, `"titles":["` + strings.Repeat("é", 50) + `",""],`, []string{strings.Repeat("é", 40), ""}},
+		{both, `"titles":[" \u001b\n ","b"],`, []string{"", "b"}},
+	} {
+		path := filepath.Join(t.TempDir(), "workspace.json")
+		write(t, path, `{"version":1,"projects":[{"tabs":[{`+tt.titles+`"folders":[`+tt.folders+`]}]}]}`)
+		w, _ := saving(path)
+		if len(w.projects) != 1 {
+			t.Fatalf("%q: %d projects", tt.titles, len(w.projects))
+		}
+		var got []string
+		for _, term := range w.projects[0].tabs[0].terms {
+			got = append(got, term.name)
+		}
+		if !slices.Equal(got, tt.want) {
+			t.Errorf("%q over %q: names %q, want %q", tt.titles, tt.folders, got, tt.want)
+		}
 	}
 }
