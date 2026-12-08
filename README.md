@@ -284,12 +284,9 @@ Conventional Commits. [CONTRIBUTING.md](CONTRIBUTING.md) ·
 
 ### Contributors
 
-<p>
-  <a href="https://github.com/jonatanaxe"><img src="https://wsrv.nl/?url=github.com/jonatanaxe.png&w=128&h=128&fit=cover&mask=circle&output=png" width="64" height="64" alt="jonatanaxe" title="jonatanaxe"></a>
-  <a href="https://github.com/gfonseca-dev"><img src="https://wsrv.nl/?url=github.com/gfonseca-dev.png&w=128&h=128&fit=cover&mask=circle&output=png" width="64" height="64" alt="gfonseca-dev" title="gfonseca-dev"></a>
-  <a href="https://github.com/Luiquecruz"><img src="https://wsrv.nl/?url=github.com/Luiquecruz.png&w=128&h=128&fit=cover&mask=circle&output=png" width="64" height="64" alt="Luiquecruz" title="Luiquecruz"></a>
-  <a href="https://github.com/hewersonfreitas"><img src="https://wsrv.nl/?url=github.com/hewersonfreitas.png&w=128&h=128&fit=cover&mask=circle&output=png" width="64" height="64" alt="hewersonfreitas" title="hewersonfreitas"></a>
-</p>
+<a href="https://github.com/discorgento/ouija/graphs/contributors">
+  <img alt="Contributors" src="https://contrib.rocks/image?repo=discorgento/ouija&max=400&columns=20&v=3">
+</a>
 
 ## License
 
