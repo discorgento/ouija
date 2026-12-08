@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.21.0](https://github.com/discorgento/ouija/compare/v0.20.0...v0.21.0) (2026-12-08)
+
+
+### Features
+
+* **workspace:** look at files and send them to the agent ([#117](https://github.com/discorgento/ouija/issues/117)) ([45b71b8](https://github.com/discorgento/ouija/commit/45b71b81beee2d1bed721c10a0d164a86844c729))
+
+
+### Bug Fixes
+
+* **workspace:** stop mouse motion from lagging the screen ([#116](https://github.com/discorgento/ouija/issues/116)) ([358dad0](https://github.com/discorgento/ouija/commit/358dad0e728c13b55d8238d34517c2d3eef58b8f))
+
+
+### Documentation
+
+* **readme:** use contrib.rocks for the contributors list ([#114](https://github.com/discorgento/ouija/issues/114)) ([7c3da38](https://github.com/discorgento/ouija/commit/7c3da3862cf757c2b76c73c6bd6f6fe5ea794f5d))
+
 ## [0.20.0](https://github.com/discorgento/ouija/compare/v0.19.2...v0.20.0) (2026-12-08)
 
 
