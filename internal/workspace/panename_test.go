@@ -206,3 +206,28 @@ func TestWorkspaceReadsTerminalNames(t *testing.T) {
 		}
 	}
 }
+
+// Limbo calls a rested tab what the tab bar did: its own name, or else the name
+// given to its focused terminal, or else the agent it runs.
+func TestRestNamesTheTabAfterTheTerminal(t *testing.T) {
+	w, _, p := agentTabs(t, "claude", "codex")
+	press(w, keyCtrlQ, keyShiftN)
+	typed(w, "api")
+	press(w, keyEnter)
+	shows(t, w, "2 ● api ⚑ ×")
+	press(w, keyO)
+	if w.note != "☾ api rests in Limbo." || len(w.limbo) != 1 || restName(w.limbo[0]) != "api" {
+		t.Fatalf("note %q, %d resting", w.note, len(w.limbo))
+	}
+	w.invoke(0)
+	if w.note != "api invoked from Limbo." || p.tabs[1].terms[0].name != "api" {
+		t.Errorf("note %q, name %q", w.note, p.tabs[1].terms[0].name)
+	}
+	// The tab's own name goes first, and the other terminals do not count.
+	press(w, keyCtrlQ, keyR) // invoking it went back to typing
+	typed(w, "pair")
+	press(w, keyEnter, keyO)
+	if got := restName(w.limbo[0]); got != "pair" {
+		t.Errorf("rested as %q", got)
+	}
+}
