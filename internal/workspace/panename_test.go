@@ -79,3 +79,64 @@ func TestWorkspaceTerminalNameLeavesTheAgentAlone(t *testing.T) {
 		t.Errorf("runs %q, term %q, marker %q then %q", (*opened)[1].command, term.command, before, after)
 	}
 }
+
+// clickHeader presses and releases button on the header row of terminal j's
+// box, dx columns in from its left edge.
+func clickHeader(w *workspace, j, dx int, button tea.MouseButton) {
+	box := w.boxes(w.projects[0].current())[j]
+	at := func(x, y int) {
+		w.Update(tea.MouseClickMsg{X: x, Y: y, Button: button})
+		w.Update(tea.MouseReleaseMsg{X: x, Y: y, Button: button})
+	}
+	at(box.X+dx, box.Y+1)
+}
+
+func TestWorkspaceRenamesATerminalWithTheMouse(t *testing.T) {
+	for _, save := range []string{"Save (enter)", "Cancel (esc)"} {
+		w, _ := splitOf(t)
+		p := w.projects[0]
+		clickHeader(w, 0, 3, tea.MouseRight)
+		shows(t, w, "Rename terminal", "> claude")
+		// Right click does not switch to what it renames.
+		if p.current().focus != 1 || !w.typing || p.active != 0 {
+			t.Fatalf("focus %d, typing %v, active %d", p.current().focus, w.typing, p.active)
+		}
+		typed(w, "api")
+		clickOn(t, w, save, 2)
+		want := "● api"
+		if save == "Cancel (esc)" {
+			want = "● claude"
+		}
+		shows(t, w, want, "● codex")
+		if w.dialog != nil || p.current().focus != 1 || !w.typing {
+			t.Errorf("%s: dialog %v, focus %d, typing %v", save, w.dialog, p.current().focus, w.typing)
+		}
+	}
+}
+
+func TestWorkspaceRightClickElsewhereRenamesNoTerminal(t *testing.T) {
+	w, opened := splitOf(t)
+	box := w.boxes(w.projects[0].current())[0]
+	for name, at := range map[string][2]int{
+		"the close button": {headerButton(box).X, box.Y + 1},
+		"the top border":   {box.X + 3, box.Y},
+		"the rule":         {box.X + 3, box.Y + 2},
+	} {
+		w.Update(tea.MouseClickMsg{X: at[0], Y: at[1], Button: tea.MouseRight})
+		w.Update(tea.MouseReleaseMsg{X: at[0], Y: at[1], Button: tea.MouseRight})
+		if w.dialog != nil {
+			t.Errorf("right click on %s opened %q", name, w.dialog.title)
+			w.dialog = nil
+		}
+	}
+	for i, p := range *opened {
+		if len(p.mouse) != 0 {
+			t.Errorf("terminal %d got %v", i, p.mouse)
+		}
+	}
+	// A left click on the header only focuses.
+	clickHeader(w, 0, 3, tea.MouseLeft)
+	if w.dialog != nil || w.projects[0].current().focus != 0 {
+		t.Errorf("dialog %v, focus %d", w.dialog, w.projects[0].current().focus)
+	}
+}

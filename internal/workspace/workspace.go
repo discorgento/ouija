@@ -1532,7 +1532,7 @@ func (w *workspace) mouse(msg tea.MouseMsg) tea.Cmd {
 		}
 	case left && w.grabDivider(p.current(), m.X, m.Y):
 	default:
-		w.paneMouse(p, msg)
+		return w.paneMouse(p, msg)
 	}
 	return nil
 }
@@ -1672,8 +1672,10 @@ func (w *workspace) barClick(p *project, x int, button tea.MouseButton) tea.Cmd 
 }
 
 // paneMouse acts on the terminals: a click goes into one, or closes it, a drag
-// may select its text, and what else happens over its screen is passed on.
-func (w *workspace) paneMouse(p *project, msg tea.MouseMsg) {
+// may select its text, and what else happens over its screen is passed on. A
+// right click on a header, short of the ×, asks for the terminal's name, and
+// leaves the focus where it is.
+func (w *workspace) paneMouse(p *project, msg tea.MouseMsg) tea.Cmd {
 	m := msg.Mouse()
 	t := p.current()
 	_, click := msg.(tea.MouseClickMsg)
@@ -1685,14 +1687,18 @@ func (w *workspace) paneMouse(p *project, msg tea.MouseMsg) {
 		if click {
 			if m.Button == tea.MouseLeft && headerButton(box).has(m.X, m.Y) {
 				w.askCloseTerm(p, p.active, i)
-				return
+				return nil
+			}
+			if m.Button == tea.MouseRight && m.Y == box.Y+1 && m.X > box.X && m.X < box.X+box.W-1 &&
+				!headerButton(box).has(m.X, m.Y) {
+				return w.askRenamePane(p, p.active, i)
 			}
 			t.focus, w.typing = i, true
 		}
 		screen := inside(box)
 		if click && m.Button == tea.MouseLeft && screen.has(m.X, m.Y) && selectable(t.terms[i]) {
 			w.selecting = startSelection(t.terms[i], screen, m.X, m.Y)
-			return
+			return nil
 		}
 		if click && m.Button == tea.MouseLeft && screen.has(m.X, m.Y) && keepsDrag(t.terms[i]) {
 			w.passing = &passing{t.terms[i], screen}
@@ -1700,7 +1706,7 @@ func (w *workspace) paneMouse(p *project, msg tea.MouseMsg) {
 		pane, ok := t.terms[i].pane.(mousePane)
 		// Only the wheel reaches a terminal the keys do not go to.
 		if !ok || !screen.has(m.X, m.Y) || !(wheel || w.typing && i == t.focus) {
-			return
+			return nil
 		}
 		event := uv.Mouse{X: m.X - screen.X, Y: m.Y - screen.Y, Button: m.Button, Mod: m.Mod}
 		switch msg.(type) {
@@ -1713,8 +1719,9 @@ func (w *workspace) paneMouse(p *project, msg tea.MouseMsg) {
 		case tea.MouseMotionMsg:
 			pane.SendMouse(uv.MouseMotionEvent(event))
 		}
-		return
+		return nil
 	}
+	return nil
 }
 
 // locate notes where each terminal is now and what it runs.
