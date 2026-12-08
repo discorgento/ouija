@@ -3,6 +3,7 @@
 
 'use client';
 
+import Link from 'next/link';
 import { useEffect, useRef } from 'react';
 import { DOCS_URL, REPO_URL } from '@/lib/constants';
 import { ThemeToggle } from './ThemeToggle';
@@ -70,12 +71,12 @@ export function AppBar() {
         </svg>
         Install
       </a>
-      <a href={DOCS_URL}>
+      <Link href={DOCS_URL}>
         <svg className="ic">
           <use href="#i-book" />
         </svg>
         Docs
-      </a>
+      </Link>
       <a href={REPO_URL}>
         <svg className="ic">
           <use href="#i-code" />

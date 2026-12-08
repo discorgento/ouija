@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT
 
 import { ChatShot, ClosingShot, FilesShot, WorkingShot } from './terminal/LiveShots';
+import Link from 'next/link';
 import { DOCS_URL, REPO_URL } from '@/lib/constants';
 import { FooterWordmark } from './FooterWordmark';
 
@@ -295,7 +296,7 @@ export function KeysSection() {
           </div>
         </div>
         <p className="small head-c">
-          Every key and mouse action: <a href={`${REPO_URL}/blob/main/docs/reference/cli.md#ouija`}>CLI reference</a>.
+          Every key and mouse action: <Link href="/docs/cli#ouija">CLI reference</Link>.
         </p>
       </div>
     </section>
@@ -401,7 +402,7 @@ export function HarnessSection() {
         <div className="links head-c" style={{ justifyContent: 'center' }}>
           <a href={`${REPO_URL}/blob/main/docs/how-to/chat.md`}>Chat →</a>
           <a href={`${REPO_URL}/blob/main/docs/explanation/totems.md`}>Totems →</a>
-          <a href={`${REPO_URL}/blob/main/docs/explanation/security.md`}>Security →</a>
+          <Link href="/docs/security">Security →</Link>
         </div>
       </div>
     </section>
@@ -440,7 +441,7 @@ export function Footer() {
         </div>
         <nav>
           <a href={REPO_URL}>GitHub</a>
-          <a href={DOCS_URL}>Docs</a>
+          <Link href={DOCS_URL}>Docs</Link>
           <a href={`${REPO_URL}/blob/main/CHANGELOG.md`}>Changelog</a>
           <a href={`${REPO_URL}/releases`}>Releases</a>
           <a href={`${REPO_URL}/blob/main/SECURITY.md`}>Security</a>

@@ -1,7 +1,7 @@
 // Copyright (c) 2026 discorgento (https://discorgento.com/)
 // SPDX-License-Identifier: MIT
 
-import { copyFileSync, cpSync, existsSync, mkdirSync, readFileSync, rmSync, symlinkSync } from 'node:fs';
+import { copyFileSync, cpSync, existsSync, mkdirSync, readFileSync, rmSync, statSync, symlinkSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { extname, join, resolve } from 'node:path';
 
@@ -33,6 +33,7 @@ if (mode === 'dev') {
   copyFileSync(join(siteDir, 'public', '404.html'), join(distDir, '404.html'));
   copyFileSync(join(repoAssets, 'logo.svg'), join(distDir, 'assets', 'logo.svg'));
   copyFileSync(join(repoAssets, 'social.png'), join(distDir, 'assets', 'social.png'));
+  copyFileSync(join(repoAssets, 'workspace.gif'), join(distDir, 'assets', 'workspace.gif'));
   cpSync(join(repoAssets, 'fonts'), join(distDir, 'assets', 'fonts'), { recursive: true });
   cpSync(join(repoAssets, 'screens'), join(distDir, 'assets', 'screens'), { recursive: true });
   cpSync(join(repoAssets, 'sounds'), join(distDir, 'assets', 'sounds'), { recursive: true });
@@ -54,7 +55,7 @@ if (mode === 'dev') {
   const port = Number(process.env.PORT || 4173);
   const server = createServer((req, res) => {
     const rawUrl = (req.url || '/').split('?')[0];
-    const rel = decodeURIComponent(rawUrl.slice(1));
+    const rel = decodeURIComponent(rawUrl.slice(1)).replace(/\/+$/, '');
     const candidate = rel === '' ? 'index.html' : rel;
     let filePath = resolve(distDir, candidate);
     if (!filePath.startsWith(distDir)) {
@@ -62,10 +63,13 @@ if (mode === 'dev') {
       res.end();
       return;
     }
-    if (!existsSync(filePath) && existsSync(`${filePath}.html`)) {
+    const isDir = existsSync(filePath) && statSync(filePath).isDirectory();
+    if ((!existsSync(filePath) || isDir) && existsSync(`${filePath}.html`)) {
       filePath = `${filePath}.html`;
+    } else if (isDir && existsSync(join(filePath, 'index.html'))) {
+      filePath = join(filePath, 'index.html');
     }
-    if (!existsSync(filePath)) {
+    if (!existsSync(filePath) || statSync(filePath).isDirectory()) {
       res.writeHead(404, { 'Content-Type': 'text/html; charset=utf-8' });
       res.end(readFileSync(join(distDir, '404.html')));
       return;

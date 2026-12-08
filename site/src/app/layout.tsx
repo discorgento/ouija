@@ -4,6 +4,7 @@
 import type { Metadata, Viewport } from 'next';
 import localFont from 'next/font/local';
 import '@/styles/globals.css';
+import { SvgSprite } from '@/components/SvgSprite';
 import { ASSET_BASE, FAQ_ITEMS, REPO_URL, SITE_URL } from '@/lib/constants';
 
 const inter = localFont({
@@ -122,7 +123,7 @@ const APP_SCHEMA = {
       operatingSystem: 'Linux, macOS, Windows',
       softwareHelp: {
         '@type': 'CreativeWork',
-        url: `${REPO_URL}/blob/main/docs/index.md`,
+        url: `${SITE_URL}/docs`,
       },
       downloadUrl: `${REPO_URL}/releases/latest`,
       installUrl: `${REPO_URL}#quick-start`,
@@ -192,7 +193,10 @@ export default function RootLayout({
           dangerouslySetInnerHTML={{ __html: JSON.stringify(APP_SCHEMA) }}
         />
       </head>
-      <body>{children}</body>
+      <body>
+        <SvgSprite />
+        {children}
+      </body>
     </html>
   );
 }
