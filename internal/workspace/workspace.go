@@ -320,6 +320,7 @@ type workspace struct {
 	typing    bool          // keys go to the focused terminal of the selected project
 	collapsed bool          // the sidebar is hidden
 	peek      *peek         // the card to look at a file, if open
+	moves     motion        // paces the frames of the mouse moving
 	// openOutside hands a file to the system's app for it.
 	openOutside func(string) error
 	editor      string // the one files are opened with; "" asks
@@ -1014,7 +1015,7 @@ func (w *workspace) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		w.wake()
 	}
 	switch msg.(type) {
-	case animMsg, statusMsg, updateMsg, checkDueMsg, moonMsg, barEdgeMsg, summonMsg, fireMsg, spellMsg, tea.MouseMotionMsg: // nothing to remember
+	case animMsg, statusMsg, updateMsg, checkDueMsg, motionMsg, moonMsg, barEdgeMsg, summonMsg, fireMsg, spellMsg, tea.MouseMotionMsg: // nothing to remember
 	case redrawMsg:
 		if time.Since(w.savedAt) >= saveEvery {
 			w.savedAt = time.Now()
@@ -1053,7 +1054,7 @@ func (w *workspace) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		w.summoning = true
 		cmd = tea.Batch(cmd, summonTick())
 	}
-	cmd = tea.Batch(cmd, w.kindle(), w.colorPeek())
+	cmd = tea.Batch(cmd, w.kindle(), w.colorPeek(), w.pace(msg))
 	if s := w.spelling; s != nil && !w.spellOn {
 		w.spellOn = true
 		cmd = tea.Batch(cmd, s.tick())
