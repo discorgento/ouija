@@ -294,23 +294,23 @@ func TestNoHintWithNoRoomUnderTheBar(t *testing.T) {
 	}
 }
 
-// With round ends, what is filled outside the buttons has them too: the bell
-// under the mouse, the hint and the count of Limbo.
-func TestRoundEndsOfTheBellTheHintAndTheCount(t *testing.T) {
+// With round ends, what is filled outside the buttons has them too: the hint.
+// The bell and the count of Limbo have nothing filled behind them.
+func TestRoundEndsOfTheHintNotTheBellNorTheCount(t *testing.T) {
 	w, _, _ := agentTabs(t, "claude", "codex")
 	w.rounded = true
 	press(w, keyCtrlQ, keyO)
 	w.typing = false
 	bell := w.bellRect()
 	hover(w, bell.X+2, bell.Y)
-	if got := textIn(w, bell); !strings.HasPrefix(got, leftCap) || !strings.HasSuffix(got, rightCap) {
+	if got := textIn(w, bell); strings.Contains(got, leftCap) || strings.Contains(got, rightCap) {
 		t.Errorf("the bell under the mouse reads %q", got)
 	}
 	if row := hintRow(w); !strings.Contains(row, leftCap) || !strings.Contains(row, rightCap) {
 		t.Errorf("hint row %q", row)
 	}
 	w.openLimbo()
-	if got := textIn(w, w.limboListRect()); !strings.Contains(got, leftCap+"1"+rightCap) {
+	if got := textIn(w, w.limboListRect()); strings.Contains(got, leftCap+"1"+rightCap) {
 		t.Errorf("the count of the list:\n%s", got)
 	}
 }

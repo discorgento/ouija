@@ -333,23 +333,19 @@ func (w *workspace) overlayBell(rows []string) {
 	if b.W == 0 {
 		return
 	}
-	var fill color.Color // with news, or in use, it is a pill, as the split's
-	ink := color.Color(theme.Surface)
+	// No fill behind it: its color alone tells what there is.
+	var ink color.Color = theme.Muted
 	switch {
 	case len(w.inbox) > 0 && w.bannerFrame < bannerFrames && w.banner != nil && w.banner.idle == nil && w.bannerFrame%2 == 1:
-		fill = theme.Pink // it rings, for news only
-	case len(w.inbox) > 0 && w.hovered(b):
-		fill = theme.Pink
+		ink = theme.Pink // it rings, for news only
+	case w.hovered(b):
+		ink = theme.Pink
 	case len(w.inbox) > 0:
-		fill = theme.Amber
-	case w.hovered(b) || w.inboxOpen:
-		fill, ink = theme.Purple, theme.Bright
+		ink = theme.Amber
+	case w.inboxOpen:
+		ink = theme.Pink
 	}
-	if fill != nil {
-		w.put(rows, b.Y, b.X, w.pill(w.bellLabel(), ink, fill))
-		return
-	}
-	w.put(rows, b.Y, b.X, paint(theme.Muted).Render(w.bellLabel()))
+	w.put(rows, b.Y, b.X, paint(ink).Bold(ink != theme.Muted).Render(w.bellLabel()))
 }
 
 // ── the balloon ──────────────────────────────────────────────────────
@@ -499,7 +495,7 @@ func (w *workspace) overlayInbox(rows []string) {
 	}
 	title := " " + w.icons.inbox + w.icons.envelopeGap + paint(theme.Bright).Bold(true).Render("Notifications")
 	if n := len(w.inbox); n > 0 {
-		title += " " + w.pill(fmt.Sprintf(" %d ", n), theme.Surface, theme.Amber)
+		title += " " + paint(theme.Amber).Bold(true).Render(fmt.Sprint(n))
 	}
 	content := []string{title, " " + paint(theme.Muted).Render(strings.Repeat("─", r.W-4))}
 	list, places := w.entries()

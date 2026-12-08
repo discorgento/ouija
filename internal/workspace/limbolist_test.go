@@ -46,8 +46,8 @@ func limboEntry(t *testing.T, w *workspace, k int) Rect {
 func TestLimboButtonCountsAndOpensTheList(t *testing.T) {
 	w, _, p := agentTabs(t, "claude", "codex")
 	p.title = "api"
-	if moon := w.limboRect(); moon.W != 0 || strings.Contains(text(w), "limbo") {
-		t.Fatalf("with nothing at rest the moon shows at %v", moon)
+	if got := textIn(w, w.limboRect()); got != " ☾ limbo " {
+		t.Fatalf("with nothing at rest the moon reads %q", got)
 	}
 	press(w, keyCtrlQ, keyO)
 	moon := w.limboRect()
@@ -436,26 +436,25 @@ func TestNoBalloonOverLimbo(t *testing.T) {
 	}
 }
 
-// The moon, the split and the bell sit side by side at the end of the tab bar,
-// and the split stays where it is when the moon shows.
-func TestMoonShowsBeforeTheSplitMovingNothing(t *testing.T) {
+// The moon comes after the split, side by side with it and the bell, whether
+// anything rests there or not.
+func TestMoonStaysBetweenTheSplitAndTheBell(t *testing.T) {
 	w, _, p := agentTabs(t, "claude", "codex")
-	split := func() tabLabel {
+	beside := func() {
+		t.Helper()
 		for _, l := range w.tabLabels(p) {
-			if l.tab == addSplit {
-				return l
+			if l.tab != addSplit {
+				continue
 			}
+			moon, bell := w.limboRect(), w.bellRect()
+			if l.x+l.width() != moon.X || moon.X+moon.W != bell.X {
+				t.Errorf("split at %d, %d wide, moon %v, bell %v", l.x, l.width(), moon, bell)
+			}
+			return
 		}
 		t.Fatal("no split")
-		return tabLabel{}
 	}
-	before := split()
+	beside()
 	press(w, keyCtrlQ, keyO)
-	moon, after, bell := w.limboRect(), split(), w.bellRect()
-	if after.x != before.x {
-		t.Errorf("the split moved from %d to %d", before.x, after.x)
-	}
-	if moon.X+moon.W != after.x || after.x+after.width() != bell.X {
-		t.Errorf("moon %v, split at %d, %d wide, bell %v", moon, after.x, after.width(), bell)
-	}
+	beside()
 }

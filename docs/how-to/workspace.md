@@ -140,7 +140,7 @@ their conversations. Its screen and scrollback do not come back.
 |---|---|
 | The active tab | Press `o` in the menu |
 | Any tab | Right click it and choose **Rest in Limbo** |
-| Any tab | Drag it onto **☾ limbo**, which shows before **split** on the tab bar while you drag |
+| Any tab | Drag it onto **☾ limbo**, which sits after **split** on the tab bar |
 | A tab ouija asks about | Click **Rest** on its notification ([below](#rest-the-tabs-ouija-asks-about)) |
 
 While you drag a tab that can rest, **☾ limbo** stands out. Over it, the tab
@@ -168,7 +168,7 @@ the tab in its place, and the status line says why.
 
 ### Invoke a tab back
 
-While tabs rest, **☾ limbo** shows on the tab bar and counts them (`☾ limbo 3`). Click it, press `O` (`Shift+O`) in the
+While tabs rest, **☾ limbo** on the tab bar counts them (`☾ limbo 3`). Click it, press `O` (`Shift+O`) in the
 menu, or press `Alt+Shift+O` anywhere to open the Limbo list under it. It shows
 the tabs at rest under their projects, the most recent first, with their agents
 and how long they have rested. Empty, it says how to rest one.
@@ -228,6 +228,46 @@ the lines of the terminal's output that have it, the newest first. Move with `�
 of its screen. A terminal remembers its last 10000 lines; a program that uses the
 whole screen, as Claude Code in fullscreen, keeps its own history, so search in it.
 
+## Look at files
+
+To read a file or point your agent at it, click **files** on the tab bar, press
+`e` in the menu, or press `Alt+Shift+E` anywhere. A card opens over the screen,
+with the files on the left and the one selected on the right. Your terminal keeps
+running under it, at the same size.
+
+| To | Do |
+|---|---|
+| Find a file | Type part of its name or path. Add `:42` to go to line 42 |
+| Browse folders | Click one, or press `→` (or `Tab`) to go in and `←` to go back. Typing `src/` lists that folder |
+| Choose another | `↑` and `↓`, or click it |
+| Scroll the file | The wheel, `PgUp` and `PgDn` |
+| Mark a line | Click it. Click it again to take the mark off |
+| Send it to the agent | `Enter`, or click **send** |
+| Open it in another app | Click **open**, or press `Ctrl+O` |
+| Show it in your file manager | Click **folder** |
+| Close the card | `Esc`, `×`, or click outside it |
+
+Before you type, the card lists the files the terminal named most recently, so
+the one your agent just mentioned is at the top.
+
+**Send** types where it is into the agent of the tab, the one in focus or else
+one beside it: `README.md` for a
+file, `README.md:12` for a marked line, `docs/` for a folder. The button says
+which. Nothing is submitted: finish your question and press `Enter` yourself. In
+a tab with no agent, nothing is typed.
+
+**Open** asks which app each time, with the last one first. On Linux it lists the
+editors installed; on macOS and Windows it uses the system's own chooser. An
+editor that runs in the terminal opens in a new tab.
+
+On a narrow screen there is room for the list alone: `Tab` or a click shows the
+file, and `Esc` goes back.
+
+The card reads files and never changes them. It shows the first 1 MB of a text
+file and nothing of a binary one. Searching by name leaves out `.git`,
+`node_modules` and files that hold secrets, such as `.env`; browsing a folder
+shows all but `.git`.
+
 ## Find your agents
 
 The lower half of the sidebar lists every terminal running a known agent, under
@@ -282,7 +322,7 @@ terminal reports that its window lost the focus.
 What an agent tells you is kept until you go to it, and shows in two places.
 
 - **An envelope ✉** at the end of the tab bar, always there. It counts what you have
-  not opened and lights up when news comes in.
+  not opened and turns amber when news comes in.
 - **A balloon under the envelope**, pointing to it, so it covers nothing of the
   terminal you work in: `✓ #2 auth-fix is done` and `api — fix the login`, naming
   the agent as the sidebar does and following its tab if you move or rename it. It slides in,

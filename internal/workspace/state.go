@@ -33,6 +33,7 @@ type savedState struct {
 	Volume    *int           `json:"volume,omitempty"`
 	RestAfter string         `json:"restAfter,omitempty"` // as restLabel says it; absent is 2h
 	Selected  int            `json:"selected,omitempty"`  // as the cursor
+	Editor    string         `json:"editor,omitempty"`    // the one files are opened with
 	Projects  []savedProject `json:"projects"`
 	Limbo     []savedRest    `json:"limbo,omitempty"`
 }
@@ -176,7 +177,7 @@ func restoredTab(st savedTab) (t *tab, first *terminal) {
 // snapshot is the workspace as it is saved.
 func (w *workspace) snapshot() savedState {
 	s := savedState{Version: stateVersion, Collapsed: w.collapsed, Muted: w.muted, Selected: w.cursor,
-		Projects: []savedProject{}}
+		Editor: w.editor, Projects: []savedProject{}}
 	if w.volume != volumeDefault {
 		level := w.volume
 		s.Volume = &level
@@ -249,6 +250,7 @@ func (w *workspace) restore() {
 	if s.Volume != nil {
 		w.volume = min(max(*s.Volume, 0), volumeMax)
 	}
+	w.editor = s.Editor
 	places := make([]*project, len(s.Projects)) // by their place in the file, as Limbo points to them
 	for k, saved := range s.Projects {
 		p := &project{title: cleanTitle(saved.Name), pinned: saved.Pinned}

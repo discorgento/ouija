@@ -27,7 +27,7 @@ import (
 func (w *workspace) hint() (text string, at Rect) {
 	p := w.selected()
 	busy := w.held != nil || w.sizing != nil || w.selecting != nil || w.passing != nil || w.dialog != nil || w.help || w.inboxOpen ||
-		w.limboOpen || w.tabMenu != nil
+		w.limboOpen || w.tabMenu != nil || w.peek != nil
 	if w.mouseAt.W == 0 || p == nil || busy {
 		return "", Rect{}
 	}
@@ -55,6 +55,8 @@ func (w *workspace) hint() (text string, at Rect) {
 			text, from = "New tab"+w.key("t", ""), l.x
 		case l.tab == addSplit:
 			text, from = "Split"+w.key("s", ""), l.x
+		case l.tab == filesButton:
+			text, from = "Peek at a file"+w.key("e", "alt+shift+e"), l.x
 		case l.tab == reopenTab:
 			text, from = w.reopenHint(), l.x
 		case l.tab == moreLeft || l.tab == moreRight:

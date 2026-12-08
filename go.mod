@@ -19,6 +19,7 @@ require (
 	github.com/ebitengine/oto/v3 v3.5.1
 	github.com/jezek/xgb v1.3.1
 	github.com/landlock-lsm/go-landlock v0.11.2
+	github.com/sahilm/fuzzy v0.1.3
 	golang.org/x/sync v0.25.0
 	golang.org/x/sys v0.50.0
 	mvdan.cc/sh/v3 v3.15.0

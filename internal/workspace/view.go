@@ -62,6 +62,8 @@ const (
 	// The markers of the tabs out of sight, before and after those on the bar.
 	moreLeft  = -4
 	moreRight = -5
+	// The button that opens Peek, to look at a file.
+	filesButton = -6
 )
 
 // The screen keeps the terminal's own background; these go over it.
@@ -304,6 +306,15 @@ func (w *workspace) pill(s string, fg, bg color.Color) string {
 	return paint(bg).Render(leftCap) + ink(fg, bg).Bold(true).Render(s[1:len(s)-1]) + paint(bg).Render(rightCap)
 }
 
+// bare draws a button of the tab bar: no fill behind it and no round ends, its
+// color alone says where the mouse is.
+func (w *workspace) bare(label string, over bool) string {
+	if over {
+		return paint(theme.Pink).Bold(true).Render(label)
+	}
+	return paint(theme.Lavender).Bold(true).Render(label)
+}
+
 // pinMark draws the flag at r: muted, orchid once pinned, and bright under the
 // mouse, in either case.
 func (w *workspace) pinMark(r Rect, bg color.Color, pinned bool) string {
@@ -533,6 +544,9 @@ func (w *workspace) View() tea.View {
 	w.overlayInbox(rows)
 	w.overlayLimbo(rows)
 	w.overlayTabMenu(rows)
+	if w.peek != nil {
+		w.overlayPeek(rows)
+	}
 	switch {
 	case w.help:
 		w.overlayHelp(rows)
@@ -546,7 +560,7 @@ func (w *workspace) View() tea.View {
 	}
 	v.ReportFocus = true // to ring only for what the user is not watching
 	v.MouseMode = tea.MouseModeAllMotion
-	if w.typing && w.dialog == nil && !w.help && w.tabMenu == nil && (w.selecting == nil || !w.selecting.moved) {
+	if w.typing && w.peek == nil && w.dialog == nil && !w.help && w.tabMenu == nil && (w.selecting == nil || !w.selecting.moved) {
 		t := w.selected().current()
 		screen := inside(w.boxes(t)[t.focus])
 		if p, ok := t.current().pane.(cursorPane); ok {
@@ -1163,8 +1177,8 @@ func (l tabLabel) width() int { return ansi.StringWidth(l.text) }
 func (w *workspace) tabLabels(p *project) []tabLabel {
 	bar := w.layout().tabs
 	x, end := bar.X+1, bar.X+bar.W-1
-	if bell := w.bellRect(); bell.W > 0 {
-		end = bell.X
+	if moon := w.limboRect(); moon.W > 0 { // the moon ends at the bell
+		end = moon.X
 	}
 	if w.collapsed {
 		x = bar.X + w.expanderWidth() + 1
@@ -1175,9 +1189,6 @@ func (w *workspace) tabLabels(p *project) []tabLabel {
 			split = []tabLabel{{x: at, text: w.icons.splitLabel(), tab: addSplit}}
 			end = at
 		}
-	}
-	if moon := w.limboPlace(); moon.W > 0 { // the tabs stop before the moon, shown or not
-		end = min(end, moon.X)
 	}
 	if len(split) > 0 {
 		end--
@@ -1269,6 +1280,15 @@ func (w *workspace) tabLabels(p *project) []tabLabel {
 	}
 	if len(w.closed) > 0 && x+ansi.StringWidth(w.icons.reopenLabel()) <= end {
 		labels = append(labels, tabLabel{x: x, text: w.icons.reopenLabel(), tab: reopenTab})
+		x += ansi.StringWidth(w.icons.reopenLabel()) + 1
+	}
+	// Beside them: with its name where the bar has room left, and the icon alone
+	// where it has only that.
+	for _, label := range []string{w.icons.filesLabel(), " " + w.icons.files + " "} {
+		if x+ansi.StringWidth(label) <= end {
+			labels = append(labels, tabLabel{x: x, text: label, tab: filesButton})
+			break
+		}
 	}
 	return append(labels, split...)
 }
@@ -1288,11 +1308,7 @@ func (w *workspace) tabBar(p *project) string {
 		at = l.x + l.width()
 		over := w.hovered(Rect{l.x, bar.Y, l.width(), 1})
 		if l.tab < 0 {
-			if over {
-				s.WriteString(w.pill(l.text, theme.Bright, theme.Purple))
-			} else {
-				s.WriteString(paint(theme.Lavender).Bold(true).Render(l.text))
-			}
+			s.WriteString(w.bare(l.text, over))
 			continue
 		}
 		if p.tabs[l.tab] == w.carried().tab {
@@ -1307,7 +1323,7 @@ func (w *workspace) tabBar(p *project) string {
 		}
 		active := l.tab == p.active
 		var bg color.Color
-		if active || over {
+		if active { // the one fill of the bar: where the user is
 			bg = highlight
 		}
 		terms := p.tabs[l.tab].terms
@@ -1587,6 +1603,7 @@ var shortcuts = [][2]string{
 	{"/", "go to a project or tab by name (also alt+shift+f)"},
 	{"f", "find text in the output (ctrl+f, or alt+shift+s anywhere)"},
 	{"s", "split the tab"},
+	{"e", "peek at a file (also alt+shift+e)"},
 	{"z", "zoom a terminal (also alt+shift+z)"},
 	{"< > - +", "resize the split (or drag a divider); = or double-click evens it"},
 	{"shift ↑↓", "move the project (K J, or drag)"},

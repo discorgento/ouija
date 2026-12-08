@@ -55,29 +55,15 @@ func (w *workspace) limboLabel() string {
 	return " " + w.icons.limbo + " limbo "
 }
 
-// limboPlace is where the moon goes: before the split, which ends at the bell,
-// and only where the bell is. It is kept for the moon while that is hidden, so
-// that nothing on the tab bar moves when it shows.
-func (w *workspace) limboPlace() Rect {
+// limboRect is where the moon is: after the split and before the bell, always in
+// sight where the bell is, so that a tab can be seen to be taken there.
+func (w *workspace) limboRect() Rect {
 	bell := w.bellRect()
 	if bell.W == 0 {
 		return Rect{}
 	}
-	end := bell.X // side by side with the split and the bell, as those are
-	if p := w.selected(); p != nil && p.current() != nil && len(p.current().terms) < maxPanes {
-		end -= ansi.StringWidth(w.icons.splitLabel())
-	}
 	n := ansi.StringWidth(w.limboLabel())
-	return Rect{end - n, bell.Y, n, 1}
-}
-
-// limboRect is where the moon is, or nowhere with nothing at rest: then it shows
-// only to take a tab that is carried.
-func (w *workspace) limboRect() Rect {
-	if len(w.limbo) == 0 && !w.limboOpen && w.carried().tab == nil {
-		return Rect{}
-	}
-	return w.limboPlace()
+	return Rect{bell.X - n, bell.Y, n, 1}
 }
 
 func (w *workspace) overlayLimboButton(rows []string) {
@@ -85,19 +71,11 @@ func (w *workspace) overlayLimboButton(rows []string) {
 	if b.W == 0 {
 		return
 	}
-	// As the split, and filled while tabs rest.
+	// As the split, with how many tabs rest.
 	label := w.limboLabel()
-	s := paint(theme.Lavender).Bold(true).Render(label)
-	switch {
-	case w.moonFrame > 0 && w.moonFrame%2 == 0: // a tab just went to rest
-		s = w.pill(label, theme.Surface, theme.Pink)
-	case len(w.limbo) > 0 && w.hovered(b):
-		s = w.pill(label, theme.Surface, theme.Pink)
-	case len(w.limbo) > 0:
-		s = w.pill(label, theme.Surface, theme.Lavender)
-	case w.hovered(b) || w.limboOpen:
-		s = w.pill(label, theme.Bright, theme.Purple)
-	}
+	// Pink as a tab goes to rest there, under the mouse and with its list open.
+	flash := w.moonFrame > 0 && w.moonFrame%2 == 0
+	s := w.bare(label, flash || w.hovered(b) || w.limboOpen)
 	w.put(rows, b.Y, b.X, s)
 }
 
@@ -298,7 +276,7 @@ func (w *workspace) overlayLimbo(rows []string) {
 	}
 	title := " " + w.icons.limbo + " " + paint(theme.Bright).Bold(true).Render("Limbo")
 	if n := len(w.limbo); n > 0 {
-		title += " " + w.pill(fmt.Sprintf(" %d ", n), theme.Surface, theme.Lavender)
+		title += " " + paint(theme.Lavender).Bold(true).Render(fmt.Sprint(n))
 	}
 	rule := func(s string) string {
 		return " " + paint(theme.Muted).Render(s+strings.Repeat("─", max(r.W-4-ansi.StringWidth(s), 0)))

@@ -25,6 +25,9 @@ func (w *workspace) onIcon(x, y int) bool {
 	if w.dialog != nil { // under a dialog, nothing is clicked on but its own
 		return w.onDialogButton(x, y)
 	}
+	if w.peek != nil {
+		return w.peekHand(x, y)
+	}
 	if w.tabMenu != nil { // nor under the menu of a tab: a click away only closes it
 		return w.onMenuItem(x, y)
 	}
@@ -56,7 +59,7 @@ func (w *workspace) onIcon(x, y int) bool {
 		for _, l := range w.tabLabels(p) {
 			end := l.x + l.width()
 			onPair := l.tab >= 0 && y == a.tabs.Y && (x == end-4 || x == end-2)
-			button := l.tab == addTab || l.tab == addSplit || l.tab == reopenTab || l.tab == moreLeft || l.tab == moreRight
+			button := l.tab == addTab || l.tab == addSplit || l.tab == reopenTab || l.tab == moreLeft || l.tab == moreRight || l.tab == filesButton
 			onButton := button && (Rect{l.x, a.tabs.Y, l.width(), 1}).has(x, y)
 			if onPair || onButton {
 				return true
@@ -99,7 +102,7 @@ func (w *workspace) pointer(m tea.Mouse) tea.Cmd {
 	case w.help || w.held != nil:
 	case w.onIcon(m.X, m.Y):
 		shape = handPointer
-	case w.dialog == nil && w.tabMenu == nil:
+	case w.dialog == nil && w.tabMenu == nil && w.peek == nil:
 		if d := w.dividerAt(m.X, m.Y); d != nil {
 			shape = d.shape()
 		}
