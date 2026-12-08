@@ -25,9 +25,12 @@ const stateVersion = 1
 // names the user gave them, the folders of their terminals and the agents that
 // ran in them. Other programs are not.
 type savedState struct {
-	Version   int            `json:"version"`
-	Collapsed bool           `json:"collapsed,omitempty"`
-	Muted     bool           `json:"muted,omitempty"`
+	Version   int  `json:"version"`
+	Collapsed bool `json:"collapsed,omitempty"`
+	Muted     bool `json:"muted,omitempty"`
+	// Volume is the level of the tones, 0 to volumeMax; absent is volumeDefault.
+	// A pointer, so that 0 (silent) is told from never set.
+	Volume    *int           `json:"volume,omitempty"`
 	RestAfter string         `json:"restAfter,omitempty"` // as restLabel says it; absent is 2h
 	Selected  int            `json:"selected,omitempty"`  // as the cursor
 	Projects  []savedProject `json:"projects"`
@@ -174,6 +177,10 @@ func restoredTab(st savedTab) (t *tab, first *terminal) {
 func (w *workspace) snapshot() savedState {
 	s := savedState{Version: stateVersion, Collapsed: w.collapsed, Muted: w.muted, Selected: w.cursor,
 		Projects: []savedProject{}}
+	if w.volume != volumeDefault {
+		level := w.volume
+		s.Volume = &level
+	}
 	if w.restAfter != restDefault {
 		s.RestAfter = restLabel(w.restAfter)
 	}
@@ -238,6 +245,10 @@ func (w *workspace) restore() {
 		return
 	}
 	w.saved, w.collapsed, w.muted, w.restAfter = data, s.Collapsed, s.Muted, restStep(s.RestAfter)
+	w.volume = volumeDefault
+	if s.Volume != nil {
+		w.volume = min(max(*s.Volume, 0), volumeMax)
+	}
 	places := make([]*project, len(s.Projects)) // by their place in the file, as Limbo points to them
 	for k, saved := range s.Projects {
 		p := &project{title: cleanTitle(saved.Name), pinned: saved.Pinned}

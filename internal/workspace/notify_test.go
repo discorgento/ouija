@@ -133,7 +133,7 @@ func TestComingBackLeavesAnOpenTabMenu(t *testing.T) {
 func TestTonesDifferByNews(t *testing.T) {
 	seen := map[string]state{}
 	for _, news := range []state{stateDone, stateFailed, stateWaiting} {
-		b := pcm(tonesOf(news))
+		b := pcm(tonesOf(news), toneVolume)
 		if len(b) == 0 || len(b)%4 != 0 {
 			t.Fatalf("%v: %d bytes is not whole samples", news, len(b))
 		}

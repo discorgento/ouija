@@ -20,7 +20,9 @@ import (
 // must not startle. A triangle wave is round where a square one buzzes, each tone
 // fades in and dies away, and the pitches stay low.
 const (
-	toneRate   = 44100
+	toneRate = 44100
+	// toneVolume is the gain of the loudest level: the tones were this loud before
+	// they had a volume, and the user turns them down from here (see toneGain).
 	toneVolume = 0.5
 	toneFade   = 8 * toneRate / 1000 // samples to fade in and out, so it does not click
 	toneDecay  = 1.5                 // how much a tone dies away along its length
@@ -55,8 +57,18 @@ func triangle(phase float64) float64 {
 	return 3 - 4*p
 }
 
-// pcm renders the tones as 16 bit stereo samples.
-func pcm(tones []beep) []byte {
+// toneGain is the gain of a volume level, from 0 (silent) to volumeMax. The ear
+// hears amplitude on a curve, so the steps follow one too: a straight line would
+// leave the lowest levels no softer than the middle ones.
+func toneGain(level int) float64 {
+	if level <= 0 {
+		return 0
+	}
+	return toneVolume * math.Pow(float64(min(level, volumeMax))/volumeMax, 1.5)
+}
+
+// pcm renders the tones as 16 bit stereo samples, at the given gain.
+func pcm(tones []beep, gain float64) []byte {
 	var buf bytes.Buffer
 	phase := 0.0
 	for _, b := range tones {
@@ -66,7 +78,7 @@ func pcm(tones []beep) []byte {
 			v := 0.0
 			if b.hz > 0 {
 				phase += b.hz / toneRate
-				v = triangle(phase) * toneVolume * math.Exp(-toneDecay*float64(i)/float64(n))
+				v = triangle(phase) * gain * math.Exp(-toneDecay*float64(i)/float64(n))
 				if i < fade {
 					v *= float64(i) / float64(fade)
 				} else if n-i < fade {
@@ -104,13 +116,14 @@ func audioContext() *oto.Context {
 	return audio
 }
 
-// playTones tells the news with tones. It does nothing where there is no audio.
-func playTones(news state) {
+// playTones tells the news with tones at a volume level. It does nothing where
+// there is no audio, or at level 0.
+func playTones(news state, level int) {
 	c := audioContext()
-	if c == nil {
+	if c == nil || level <= 0 {
 		return
 	}
-	p := c.NewPlayer(bytes.NewReader(pcm(tonesOf(news))))
+	p := c.NewPlayer(bytes.NewReader(pcm(tonesOf(news), toneGain(level))))
 	p.Play()
 	deadline := time.Now().Add(soundTimeout)
 	for p.IsPlaying() && time.Now().Before(deadline) {

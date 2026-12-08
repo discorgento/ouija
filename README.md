@@ -152,6 +152,7 @@ How to install one on Linux, macOS and Windows: [Sharper icons](docs/how-to/inst
 | `p` / `P` (menu) | `⚑` | Pin the tab / the project: it stays first and asks before it closes |
 | `i` (menu) or `Alt+Shift+I` | click the ✉ | Open what the agents told you |
 | `m` (menu) | | Mute or unmute the bell and the sound of the agents |
+| `[` / `]` (menu) | click `-` `+` or a step | Lower or raise the volume of the tones |
 | `r` / `R` (menu) | right click a project | Rename the tab / the project |
 | | right click a tab | Its menu: rename, pin, rest in Limbo, close |
 | `Tab` (menu) | click a terminal | Choose a terminal of a split tab |

@@ -118,6 +118,8 @@ make test-race          # before touching concurrency (chat, engine)
 ```sh
 make build                    # → ./ouija and ./ouija-mcp (gitignored)
 make run ARGS='task "..."'    # build + run a totem
+make dev                      # build + open the workspace with a state of its own,
+                              # beside an ouija you already have open (DEV_STATE=… to move it)
 make chat                     # build + open the TUI
 make help                     # every target
 ```

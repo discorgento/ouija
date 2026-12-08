@@ -312,6 +312,17 @@ leaves you where you were.
 Press `m` in the menu, or click `♪ on` in the AGENTS heading, to mute the
 bell and the sound; it then reads `♪ off`, in red, and the choice is kept for the next run.
 
+If the sound is too loud, turn it down without silencing it. In the AGENTS
+heading, beside `on` / `off`, `-` and `+` (or `[` and `]` in the menu) lower and raise the volume of
+the tones, and the staircase next to them lights up as it rises; click a step to
+go straight to it. The levels run from 0 (no tones) to 4, the one where the tones
+were before there was a volume; a workspace that never set it starts at 2. Each
+change to a level above 0 plays a sample. The terminal's bell has no volume,
+because the terminal rings it, so it stays with `m`. The controls are left out when
+the heading has no room for them, as with "waiting" on a narrow sidebar, and the
+keys still work. The volume is kept
+for the next run.
+
 The heading counts the agents that wait (`AGENTS · 1 waiting`). Press `a` in the
 menu, or `Alt+Shift+A` anywhere, to go to the one that needs you most: waiting
 first, then error, then done. Press it again for another. `done` clears once you
