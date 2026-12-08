@@ -400,8 +400,8 @@ export function HarnessSection() {
           </div>
         </div>
         <div className="links head-c" style={{ justifyContent: 'center' }}>
-          <a href={`${REPO_URL}/blob/main/docs/how-to/chat.md`}>Chat →</a>
-          <a href={`${REPO_URL}/blob/main/docs/explanation/totems.md`}>Totems →</a>
+          <Link href="/docs/chat">Chat →</Link>
+          <Link href="/docs/totems">Totems →</Link>
           <Link href="/docs/security">Security →</Link>
         </div>
       </div>

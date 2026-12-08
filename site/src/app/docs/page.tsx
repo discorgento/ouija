@@ -7,12 +7,12 @@ import { DocsHubSearchButton } from '@/components/docs/DocsHubSearchButton';
 import { InlineCodeText } from '@/components/docs/InlineCodeText';
 import { REPO_URL, SITE_URL } from '@/lib/constants';
 import { compileDocBySlug } from '@/lib/docs-engine';
-import { DOCS_NAV_GROUPS, PHASE1_DOCS, PHASE2_GITHUB_DOCS } from '@/lib/docs-manifest';
+import { DOCS_ENTRIES, DOCS_NAV_GROUPS } from '@/lib/docs-manifest';
 
 export const metadata: Metadata = {
   title: 'Documentation — ouija',
   description:
-    'Guides, workspace workflows, CLI & shortcut reference, config schema, and security model for ouija.',
+    'Complete documentation for ouija: workspace guides, own agent harness, CLI & config reference, architecture, and contributing.',
   alternates: {
     canonical: `${SITE_URL}/docs`,
   },
@@ -27,7 +27,7 @@ export const metadata: Metadata = {
 
 export default async function DocsHubPage() {
   const compiledEntries = await Promise.all(
-    PHASE1_DOCS.map(async (entry) => ({
+    DOCS_ENTRIES.map(async (entry) => ({
       entry,
       compiled: await compileDocBySlug(entry.slug),
     })),
@@ -46,7 +46,7 @@ export default async function DocsHubPage() {
           <h1>ouija documentation</h1>
           <p className="docs-lead">
             Run Claude Code, Codex, OpenCode, or any terminal agent side by side in projects, tabs,
-            and splits—with a live sidebar and notifications when an agent needs you.
+            and splits—with a live sidebar, notifications, and an optional sandboxed harness.
           </p>
           <div className="docs-hub-actions">
             <Link className="docs-cta-primary" href="/docs/getting-started">
@@ -96,7 +96,9 @@ export default async function DocsHubPage() {
           <h2 id="hub-parts">Two parts, one binary</h2>
           <div className="docs-boundary-grid">
             <div className="docs-boundary-box">
-              <strong>Core workspace (bare <code>ouija</code>)</strong>
+              <strong>
+                Core workspace (bare <code>ouija</code>)
+              </strong>
               <p>
                 Projects, tabs, up to four splits, agent state tracking, notifications, Limbo, and
                 session restore. Requires no account and no API key; agents keep their own logins
@@ -104,7 +106,9 @@ export default async function DocsHubPage() {
               </p>
             </div>
             <div className="docs-boundary-box">
-              <strong>Optional built-in harness (<code>ouija chat</code> &amp; totems)</strong>
+              <strong>
+                Optional built-in harness (<code>ouija chat</code> &amp; totems)
+              </strong>
               <p>
                 An interactive chat TUI, Go-authored workflows (<code>task</code>,{' '}
                 <code>review</code>, <code>doc</code>, <code>sticker</code>), and MCP server—protected
@@ -157,33 +161,59 @@ export default async function DocsHubPage() {
           </div>
         </section>
 
-        <section className="docs-hub-section" aria-labelledby="hub-more">
-          <h2 id="hub-more">More documentation on GitHub</h2>
+        <section className="docs-hub-section" aria-labelledby="hub-collab">
+          <h2 id="hub-collab">Collaborate on ouija &amp; its docs</h2>
           <p className="docs-hub-note">
-            Deep dives for <code>ouija chat</code>, writing custom Go totems, MCP editor setup, and
-            contributing live in the repository and are linked directly below.
+            All documentation lives in <code>docs/</code> as MIT-licensed Markdown and feeds both
+            GitHub and this site. Localization (i18n) is planned next.
           </p>
           <ul className="docs-github-list">
-            {PHASE2_GITHUB_DOCS.map((doc) => (
-              <li key={doc.sourcePath}>
-                <a
-                  href={`${REPO_URL}/blob/main/${doc.sourcePath}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  <div>
-                    <strong>{doc.title}</strong>
-                    <span>{doc.summary}</span>
-                  </div>
-                  <span className="docs-github-tag">
-                    {doc.quadrant}
-                    <svg className="ic docs-ext-ic" aria-hidden="true">
-                      <use href="#i-external" />
-                    </svg>
-                  </span>
-                </a>
-              </li>
-            ))}
+            <li>
+              <Link href="/docs/writing-docs">
+                <div>
+                  <strong>Writing docs</strong>
+                  <span>Style guide, Diátaxis structure, local preview, and i18n-ready authoring.</span>
+                </div>
+                <span className="docs-badge">Guide</span>
+              </Link>
+            </li>
+            <li>
+              <Link href="/docs/contribute">
+                <div>
+                  <strong>Contribute to ouija</strong>
+                  <span>Workflow, Go conventions, Conventional Commits, and CI checks.</span>
+                </div>
+                <span className="docs-badge">Guide</span>
+              </Link>
+            </li>
+            <li>
+              <a href={`${REPO_URL}/issues`} target="_blank" rel="noopener noreferrer">
+                <div>
+                  <strong>Open an issue on GitHub</strong>
+                  <span>Report a bug, unclear doc, or propose a feature or totem.</span>
+                </div>
+                <span className="docs-github-tag">
+                  GitHub
+                  <svg className="ic docs-ext-ic" aria-hidden="true">
+                    <use href="#i-external" />
+                  </svg>
+                </span>
+              </a>
+            </li>
+            <li>
+              <a href={`${REPO_URL}/pulls`} target="_blank" rel="noopener noreferrer">
+                <div>
+                  <strong>Pull requests &amp; reviews</strong>
+                  <span>Submit documentation improvements or code changes for review.</span>
+                </div>
+                <span className="docs-github-tag">
+                  GitHub
+                  <svg className="ic docs-ext-ic" aria-hidden="true">
+                    <use href="#i-external" />
+                  </svg>
+                </span>
+              </a>
+            </li>
           </ul>
         </section>
       </div>

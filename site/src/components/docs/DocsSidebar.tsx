@@ -43,17 +43,31 @@ function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
       ))}
 
       <div className="docs-nav-group docs-nav-group--meta">
-        <div className="docs-nav-heading">More on GitHub</div>
+        <div className="docs-nav-heading">Community</div>
         <ul>
           <li>
             <a
-              href={`${REPO_URL}/blob/main/docs/index.md`}
+              href={`${REPO_URL}/issues`}
               className="docs-nav-link docs-nav-link--ext"
               target="_blank"
               rel="noopener noreferrer"
               onClick={onNavigate}
             >
-              <span>Harness &amp; developer docs</span>
+              <span>Issues</span>
+              <svg className="ic docs-ext-ic" aria-hidden="true">
+                <use href="#i-external" />
+              </svg>
+            </a>
+          </li>
+          <li>
+            <a
+              href={`${REPO_URL}/pulls`}
+              className="docs-nav-link docs-nav-link--ext"
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={onNavigate}
+            >
+              <span>Pull requests</span>
               <svg className="ic docs-ext-ic" aria-hidden="true">
                 <use href="#i-external" />
               </svg>

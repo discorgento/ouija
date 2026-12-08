@@ -6,6 +6,12 @@ import { REPO_URL } from './constants';
 
 export type DocQuadrant = 'Tutorial' | 'How-to' | 'Reference' | 'Explanation';
 export type DocAudience = 'user' | 'developer' | 'reference' | 'explanation';
+export type DocGroup =
+  | 'Start'
+  | 'Workspace'
+  | 'Own agent (Harness)'
+  | 'Reference & Trust'
+  | 'Extending & Contributing';
 
 export interface DocEntry {
   slug: string;
@@ -14,18 +20,11 @@ export interface DocEntry {
   navLabel: string;
   quadrant: DocQuadrant;
   audience: DocAudience;
-  group: 'Start' | 'Using ouija' | 'Reference & Trust';
+  group: DocGroup;
   summary: string;
 }
 
-export interface Phase2DocLink {
-  title: string;
-  quadrant: DocQuadrant;
-  summary: string;
-  sourcePath: string;
-}
-
-export const PHASE1_DOCS: readonly DocEntry[] = [
+export const DOCS_ENTRIES: readonly DocEntry[] = [
   {
     slug: 'getting-started',
     sourcePath: 'docs/tutorial/getting-started.md',
@@ -53,8 +52,59 @@ export const PHASE1_DOCS: readonly DocEntry[] = [
     navLabel: 'Use the workspace',
     quadrant: 'How-to',
     audience: 'user',
-    group: 'Using ouija',
-    summary: 'Projects, tabs, splits, pins, Limbo, file card, agent states, notifications, and session restore.',
+    group: 'Workspace',
+    summary:
+      'Projects, tabs, splits, pins, Limbo, file card, agent states, notifications, and session restore.',
+  },
+  {
+    slug: 'configure',
+    sourcePath: 'docs/how-to/configure.md',
+    title: 'Setup & config',
+    navLabel: 'Configure',
+    quadrant: 'How-to',
+    audience: 'user',
+    group: 'Own agent (Harness)',
+    summary: 'ouija setup, ouija init, config layers, and provider API keys.',
+  },
+  {
+    slug: 'chat',
+    sourcePath: 'docs/how-to/chat.md',
+    title: 'Use the chat TUI',
+    navLabel: 'Chat TUI',
+    quadrant: 'How-to',
+    audience: 'user',
+    group: 'Own agent (Harness)',
+    summary: 'Approvals, permissions, queueing, and interactive chat sessions.',
+  },
+  {
+    slug: 'run-totems',
+    sourcePath: 'docs/how-to/run-totems.md',
+    title: 'Run a totem',
+    navLabel: 'Run a totem',
+    quadrant: 'How-to',
+    audience: 'user',
+    group: 'Own agent (Harness)',
+    summary: 'Built-in Go totems (task, review, doc, sticker) and per-run stats.',
+  },
+  {
+    slug: 'integrate-mcp',
+    sourcePath: 'docs/how-to/integrate-mcp.md',
+    title: 'MCP integration',
+    navLabel: 'MCP integration',
+    quadrant: 'How-to',
+    audience: 'user',
+    group: 'Own agent (Harness)',
+    summary: 'Expose ouija totems in Claude Code, Cursor, or OpenCode.',
+  },
+  {
+    slug: 'totems',
+    sourcePath: 'docs/explanation/totems.md',
+    title: 'Totems',
+    navLabel: 'Totems explained',
+    quadrant: 'Explanation',
+    audience: 'explanation',
+    group: 'Own agent (Harness)',
+    summary: 'Why a totem is compiled Go, what the engine gives you, and when to use it.',
   },
   {
     slug: 'cli',
@@ -87,6 +137,16 @@ export const PHASE1_DOCS: readonly DocEntry[] = [
     summary: 'Every environment variable ouija reads, with practical examples.',
   },
   {
+    slug: 'trace-schema',
+    sourcePath: 'docs/reference/trace-schema.md',
+    title: 'Trace schema',
+    navLabel: 'Trace schema',
+    quadrant: 'Reference',
+    audience: 'reference',
+    group: 'Reference & Trust',
+    summary: 'Perfetto JSON trace format for --trace-file.',
+  },
+  {
     slug: 'security',
     sourcePath: 'docs/explanation/security.md',
     title: 'Security model',
@@ -96,10 +156,71 @@ export const PHASE1_DOCS: readonly DocEntry[] = [
     group: 'Reference & Trust',
     summary: 'Workspace permissions vs. the optional harness five defense layers and accepted risks.',
   },
+  {
+    slug: 'architecture',
+    sourcePath: 'docs/explanation/architecture.md',
+    title: 'Architecture',
+    navLabel: 'Architecture',
+    quadrant: 'Explanation',
+    audience: 'developer',
+    group: 'Extending & Contributing',
+    summary: 'Packages, data flow, workspace internals, and engine pipeline.',
+  },
+  {
+    slug: 'engine',
+    sourcePath: 'docs/explanation/engine.md',
+    title: 'Engine',
+    navLabel: 'Engine',
+    quadrant: 'Explanation',
+    audience: 'developer',
+    group: 'Extending & Contributing',
+    summary: 'ReAct loop, streaming, budget tracking, providers, and context limits.',
+  },
+  {
+    slug: 'add-totem',
+    sourcePath: 'docs/how-to/add-totem.md',
+    title: 'Adding a totem',
+    navLabel: 'Add a totem',
+    quadrant: 'How-to',
+    audience: 'developer',
+    group: 'Extending & Contributing',
+    summary: 'Author a new compiled Go totem inside or outside the repository.',
+  },
+  {
+    slug: 'add-provider',
+    sourcePath: 'docs/how-to/add-provider.md',
+    title: 'Adding a provider',
+    navLabel: 'Add a provider',
+    quadrant: 'How-to',
+    audience: 'developer',
+    group: 'Extending & Contributing',
+    summary: 'Implement a new LLM backend adapter.',
+  },
+  {
+    slug: 'contribute',
+    sourcePath: 'docs/how-to/contribute.md',
+    title: 'Contribute',
+    navLabel: 'Contribute',
+    quadrant: 'How-to',
+    audience: 'developer',
+    group: 'Extending & Contributing',
+    summary: 'Development workflow, code conventions, commits, and CI test suites.',
+  },
+  {
+    slug: 'writing-docs',
+    sourcePath: 'docs/_style-guide.md',
+    title: 'Writing docs',
+    navLabel: 'Writing docs',
+    quadrant: 'How-to',
+    audience: 'developer',
+    group: 'Extending & Contributing',
+    summary:
+      'Style guide, Diátaxis structure, local preview, link checks, and i18n-ready authoring.',
+  },
 ] as const;
 
 export const DOCS_NAV_GROUPS: ReadonlyArray<{
-  title: DocEntry['group'];
+  title: DocGroup;
   items: ReadonlyArray<{ href: string; label: string; slug?: string }>;
 }> = [
   {
@@ -111,8 +232,18 @@ export const DOCS_NAV_GROUPS: ReadonlyArray<{
     ],
   },
   {
-    title: 'Using ouija',
+    title: 'Workspace',
     items: [{ href: '/docs/workspace', label: 'Use the workspace', slug: 'workspace' }],
+  },
+  {
+    title: 'Own agent (Harness)',
+    items: [
+      { href: '/docs/configure', label: 'Configure', slug: 'configure' },
+      { href: '/docs/chat', label: 'Chat TUI', slug: 'chat' },
+      { href: '/docs/run-totems', label: 'Run a totem', slug: 'run-totems' },
+      { href: '/docs/integrate-mcp', label: 'MCP integration', slug: 'integrate-mcp' },
+      { href: '/docs/totems', label: 'Totems explained', slug: 'totems' },
+    ],
   },
   {
     title: 'Reference & Trust',
@@ -120,86 +251,29 @@ export const DOCS_NAV_GROUPS: ReadonlyArray<{
       { href: '/docs/cli', label: 'CLI & keys', slug: 'cli' },
       { href: '/docs/config-schema', label: 'Config schema', slug: 'config-schema' },
       { href: '/docs/environment', label: 'Environment', slug: 'environment' },
+      { href: '/docs/trace-schema', label: 'Trace schema', slug: 'trace-schema' },
       { href: '/docs/security', label: 'Security model', slug: 'security' },
+    ],
+  },
+  {
+    title: 'Extending & Contributing',
+    items: [
+      { href: '/docs/architecture', label: 'Architecture', slug: 'architecture' },
+      { href: '/docs/engine', label: 'Engine', slug: 'engine' },
+      { href: '/docs/add-totem', label: 'Add a totem', slug: 'add-totem' },
+      { href: '/docs/add-provider', label: 'Add a provider', slug: 'add-provider' },
+      { href: '/docs/contribute', label: 'Contribute', slug: 'contribute' },
+      { href: '/docs/writing-docs', label: 'Writing docs', slug: 'writing-docs' },
     ],
   },
 ];
 
-export const PHASE2_GITHUB_DOCS: readonly Phase2DocLink[] = [
-  {
-    title: 'Configure',
-    quadrant: 'How-to',
-    summary: 'ouija setup, ouija init, config layers, and provider API keys.',
-    sourcePath: 'docs/how-to/configure.md',
-  },
-  {
-    title: 'Use the chat TUI',
-    quadrant: 'How-to',
-    summary: 'Approvals, permissions, queueing, and interactive chat sessions.',
-    sourcePath: 'docs/how-to/chat.md',
-  },
-  {
-    title: 'Run a totem',
-    quadrant: 'How-to',
-    summary: 'Built-in Go totems (task, review, doc, sticker) and per-run stats.',
-    sourcePath: 'docs/how-to/run-totems.md',
-  },
-  {
-    title: 'MCP integration',
-    quadrant: 'How-to',
-    summary: 'Expose ouija totems in Claude Code, Cursor, or OpenCode.',
-    sourcePath: 'docs/how-to/integrate-mcp.md',
-  },
-  {
-    title: 'Totems explained',
-    quadrant: 'Explanation',
-    summary: 'Why totems are compiled Go rather than prompt files.',
-    sourcePath: 'docs/explanation/totems.md',
-  },
-  {
-    title: 'Architecture',
-    quadrant: 'Explanation',
-    summary: 'Packages, data flow, workspace internals, and engine pipeline.',
-    sourcePath: 'docs/explanation/architecture.md',
-  },
-  {
-    title: 'Engine',
-    quadrant: 'Explanation',
-    summary: 'ReAct loop, streaming, budget tracking, providers, and context limits.',
-    sourcePath: 'docs/explanation/engine.md',
-  },
-  {
-    title: 'Trace schema',
-    quadrant: 'Reference',
-    summary: 'Perfetto JSON trace format for --trace-file.',
-    sourcePath: 'docs/reference/trace-schema.md',
-  },
-  {
-    title: 'Add a totem',
-    quadrant: 'How-to',
-    summary: 'Author a new compiled Go totem inside or outside the repo.',
-    sourcePath: 'docs/how-to/add-totem.md',
-  },
-  {
-    title: 'Add a provider',
-    quadrant: 'How-to',
-    summary: 'Implement a new LLM backend adapter.',
-    sourcePath: 'docs/how-to/add-provider.md',
-  },
-  {
-    title: 'Contribute',
-    quadrant: 'How-to',
-    summary: 'Development workflow, conventions, commits, and test suites.',
-    sourcePath: 'docs/how-to/contribute.md',
-  },
-];
-
 const SOURCE_TO_ENTRY = new Map<string, DocEntry>(
-  PHASE1_DOCS.map((entry) => [entry.sourcePath, entry]),
+  DOCS_ENTRIES.map((entry) => [entry.sourcePath, entry]),
 );
 
 const SLUG_TO_ENTRY = new Map<string, DocEntry>(
-  PHASE1_DOCS.map((entry) => [entry.slug, entry]),
+  DOCS_ENTRIES.map((entry) => [entry.slug, entry]),
 );
 
 export function getDocBySlug(slug: string): DocEntry | undefined {
@@ -210,15 +284,18 @@ export function getAdjacentDocs(slug: string): {
   prev: { href: string; title: string } | null;
   next: { href: string; title: string } | null;
 } {
-  const index = PHASE1_DOCS.findIndex((d) => d.slug === slug);
+  const index = DOCS_ENTRIES.findIndex((d) => d.slug === slug);
   if (index === -1) return { prev: null, next: null };
-  const prevEntry = index === 0 ? { href: '/docs', title: 'Overview' } : {
-    href: `/docs/${PHASE1_DOCS[index - 1].slug}`,
-    title: PHASE1_DOCS[index - 1].title,
-  };
+  const prevEntry =
+    index === 0
+      ? { href: '/docs', title: 'Overview' }
+      : {
+          href: `/docs/${DOCS_ENTRIES[index - 1].slug}`,
+          title: DOCS_ENTRIES[index - 1].title,
+        };
   const nextEntry =
-    index + 1 < PHASE1_DOCS.length
-      ? { href: `/docs/${PHASE1_DOCS[index + 1].slug}`, title: PHASE1_DOCS[index + 1].title }
+    index + 1 < DOCS_ENTRIES.length
+      ? { href: `/docs/${DOCS_ENTRIES[index + 1].slug}`, title: DOCS_ENTRIES[index + 1].title }
       : null;
   return { prev: prevEntry, next: nextEntry };
 }

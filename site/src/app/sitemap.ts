@@ -3,7 +3,7 @@
 
 import type { MetadataRoute } from 'next';
 import { SITE_URL } from '@/lib/constants';
-import { PHASE1_DOCS } from '@/lib/docs-manifest';
+import { DOCS_ENTRIES } from '@/lib/docs-manifest';
 
 export const dynamic = 'force-static';
 
@@ -22,7 +22,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
       changeFrequency: 'weekly',
       priority: 0.9,
     },
-    ...PHASE1_DOCS.map((doc) => ({
+    ...DOCS_ENTRIES.map((doc) => ({
       url: `${SITE_URL}/docs/${doc.slug}`,
       lastModified: now,
       changeFrequency: 'weekly' as const,

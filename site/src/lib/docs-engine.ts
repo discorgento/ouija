@@ -15,7 +15,7 @@ import { createHighlighter, type Highlighter } from 'shiki';
 import { unified } from 'unified';
 import { visit } from 'unist-util-visit';
 import {
-  PHASE1_DOCS,
+  DOCS_ENTRIES,
   getDocBySlug,
   resolveDocHref,
   type DocAudience,
@@ -90,13 +90,21 @@ function readSourceMarkdown(sourcePath: string): string {
   return fs.readFileSync(path.resolve(repoRoot(), sourcePath), 'utf8');
 }
 
-function normalizeDocSource(raw: string): {
+function normalizeDocSource(raw: string, slug?: string): {
   title: string | null;
   tagline: string;
   audience: DocAudience | null;
   body: string;
 } {
   let text = raw.replace(/\r\n/g, '\n');
+
+  // Fix 3-backtick nested fence inside docs/_style-guide.md Skeleton section in memory
+  if (slug === 'writing-docs') {
+    text = text.replace(
+      /## Skeleton\n+```markdown\n([\s\S]*?\n```)\n+(---\n+🔮[^\n]*)\n```/,
+      '## Skeleton\n\n````markdown\n$1\n\n$2\n````',
+    );
+  }
 
   // Strip leading "🔮 ouija docs · [Index](...)" + separator
   text = text.replace(/^🔮[^\n]*\n\s*---\s*\n+/u, '');
@@ -476,7 +484,7 @@ export async function compileDocBySlug(slug: string): Promise<CompiledDoc | null
 
   const task = (async () => {
     const raw = readSourceMarkdown(entry.sourcePath);
-    const { title, tagline, audience, body } = normalizeDocSource(raw);
+    const { title, tagline, audience, body } = normalizeDocSource(raw, slug);
     const highlighter = await getHighlighter();
     const headings: TocHeading[] = [];
 
@@ -495,7 +503,7 @@ export async function compileDocBySlug(slug: string): Promise<CompiledDoc | null
 
     return {
       entry,
-      title: title || entry.title,
+      title: slug === 'writing-docs' ? entry.title : title || entry.title,
       tagline: tagline || entry.summary,
       audience: audience || entry.audience,
       quadrant: entry.quadrant,
@@ -570,9 +578,9 @@ export async function buildSearchIndex(): Promise<DocsSearchItem[]> {
     },
   ];
 
-  for (const entry of PHASE1_DOCS) {
+  for (const entry of DOCS_ENTRIES) {
     const raw = readSourceMarkdown(entry.sourcePath);
-    const { body, tagline } = normalizeDocSource(raw);
+    const { body, tagline } = normalizeDocSource(raw, entry.slug);
     const href = `/docs/${entry.slug}`;
     items.push({
       id: entry.slug,

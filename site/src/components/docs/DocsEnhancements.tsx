@@ -3,6 +3,7 @@
 
 'use client';
 
+import Link from 'next/link';
 import { useMemo, useState } from 'react';
 import { INSTALL_PS1_URL, INSTALL_SH_URL, REPO_URL } from '@/lib/constants';
 import type { CliShortcutRow } from '@/lib/docs-engine';
@@ -385,6 +386,95 @@ export function SecurityOverviewBanner() {
           </li>
         ))}
       </ol>
+    </section>
+  );
+}
+
+const DOCS_CHECK_CMD =
+  'go test ./internal/doccheck && cd site && npm run lint && npm run typecheck && npm run build';
+
+export function WritingDocsGuide() {
+  return (
+    <section className="docs-widget docs-writing-guide" aria-label="Documentation contribution workflow">
+      <ol className="docs-quick-steps">
+        <li>
+          <div className="docs-step-row">
+            <span className="docs-rank">1</span>
+            <div>
+              <strong>Edit the single source in <code>docs/*.md</code></strong>
+              <span>
+                Every page on this site compiles directly from <code>docs/</code> at build time.
+                Add or update Markdown there and register new pages in{' '}
+                <code>site/src/lib/docs-manifest.ts</code>.
+              </span>
+            </div>
+          </div>
+        </li>
+        <li>
+          <div className="docs-step-row">
+            <span className="docs-rank">2</span>
+            <div>
+              <strong>Preview locally in the web docs</strong>
+              <span>
+                Run <code>cd site &amp;&amp; npm run dev</code> to check typography, callouts,
+                tables, code highlighting, and dark/light themes.
+              </span>
+            </div>
+          </div>
+        </li>
+        <li>
+          <div className="docs-step-row">
+            <span className="docs-rank">3</span>
+            <div>
+              <strong>Verify relative links &amp; static build</strong>
+              <span>
+                CI runs <code>internal/doccheck</code> on links, anchors, and CLI/config coverage
+                plus Next.js lint, typecheck, and export build.
+              </span>
+            </div>
+          </div>
+        </li>
+      </ol>
+
+      <div className="docs-code" data-lang="sh">
+        <div className="docs-code-bar">
+          <span className="docs-code-lang">verify docs &amp; site</span>
+          <InlineCopy text={DOCS_CHECK_CMD} />
+        </div>
+        <pre tabIndex={0}>
+          <code>{DOCS_CHECK_CMD}</code>
+        </pre>
+      </div>
+
+      <aside className="docs-callout" data-tone="info">
+        <div className="docs-callout-head">
+          <svg className="ic docs-callout-ic" aria-hidden="true">
+            <use href="#i-info" />
+          </svg>
+          <span>Authoring for upcoming i18n</span>
+        </div>
+        <div className="docs-callout-body">
+          <p>
+            Multi-language support is planned next. Keep long prose inside <code>docs/</code>{' '}
+            Markdown files rather than TSX components, stick to relative <code>.md</code> links,
+            and keep one reader intent per page so future translations map cleanly 1:1.
+          </p>
+        </div>
+      </aside>
+    </section>
+  );
+}
+
+export function HarnessQuickFlow() {
+  return (
+    <section className="docs-widget docs-harness-flow" aria-label="Harness workflow">
+      <div className="docs-jump-pills">
+        <Link href="/docs/configure">1. Configure provider</Link>
+        <Link href="/docs/chat">2. Chat TUI</Link>
+        <Link href="/docs/run-totems">3. Run totems</Link>
+        <Link href="/docs/integrate-mcp">4. Connect via MCP</Link>
+        <Link href="/docs/totems">Why totems are Go</Link>
+      </div>
     </section>
   );
 }

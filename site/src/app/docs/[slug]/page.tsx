@@ -8,21 +8,23 @@ import {
   CliShortcutsExplorer,
   ConfigPrecedenceVisual,
   GettingStartedTrack,
+  HarnessQuickFlow,
   InstallQuickSwitcher,
   SecurityOverviewBanner,
   WorkspaceStatesLegend,
+  WritingDocsGuide,
 } from '@/components/docs/DocsEnhancements';
 import { DocsProse } from '@/components/docs/DocsProse';
 import { DocsToc } from '@/components/docs/DocsToc';
 import { InlineCodeText } from '@/components/docs/InlineCodeText';
 import { REPO_URL, SITE_URL } from '@/lib/constants';
 import { compileDocBySlug, extractCliShortcuts } from '@/lib/docs-engine';
-import { PHASE1_DOCS, getAdjacentDocs } from '@/lib/docs-manifest';
+import { DOCS_ENTRIES, getAdjacentDocs } from '@/lib/docs-manifest';
 
 export const dynamicParams = false;
 
 export function generateStaticParams(): Array<{ slug: string }> {
-  return PHASE1_DOCS.map((entry) => ({ slug: entry.slug }));
+  return DOCS_ENTRIES.map((entry) => ({ slug: entry.slug }));
 }
 
 export async function generateMetadata({
@@ -84,7 +86,7 @@ export default async function DocDetailPage({
                 target="_blank"
                 rel="noopener noreferrer"
               >
-                <span>View source on GitHub</span>
+                <span>Edit / view on GitHub</span>
                 <svg className="ic docs-ext-ic" aria-hidden="true">
                   <use href="#i-external" />
                 </svg>
@@ -97,9 +99,11 @@ export default async function DocDetailPage({
           {slug === 'getting-started' ? <GettingStartedTrack /> : null}
           {slug === 'install' ? <InstallQuickSwitcher /> : null}
           {slug === 'workspace' ? <WorkspaceStatesLegend /> : null}
+          {slug === 'configure' || slug === 'chat' ? <HarnessQuickFlow /> : null}
           {slug === 'cli' ? <CliShortcutsExplorer rows={cliShortcuts} /> : null}
           {slug === 'config-schema' ? <ConfigPrecedenceVisual /> : null}
           {slug === 'security' ? <SecurityOverviewBanner /> : null}
+          {slug === 'writing-docs' ? <WritingDocsGuide /> : null}
 
           <DocsProse html={doc.html} />
 
