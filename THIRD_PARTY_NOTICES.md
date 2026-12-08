@@ -75,6 +75,7 @@ Linked into the `ouija` and `ouija-mcp` binaries. The full license text of each 
 - github.com/mitchellh/hashstructure/v2
 - github.com/muesli/cancelreader
 - github.com/rivo/uniseg
+- github.com/sahilm/fuzzy
 - github.com/xo/terminfo
 - github.com/yuin/goldmark-emoji
 - github.com/yuin/goldmark

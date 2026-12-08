@@ -10,6 +10,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"strings"
 	"time"
@@ -312,56 +313,64 @@ type workspace struct {
 	passing   *passing // a drag that a program has, until the button is let go
 	note      string   // what was just done, on the status line until the next key or click
 	// clipboard writes to the system's clipboard; nil leaves it to the terminal.
-	clipboard   func(string) error
-	copies      bool          // the terminal is known to take what is copied through it
-	copiedFor   time.Duration // how long "copied" shows; zero leaves it to the next key
-	copyCount   int           // tells the last copy from the ones before
-	typing      bool          // keys go to the focused terminal of the selected project
-	collapsed   bool          // the sidebar is hidden
-	muted       bool          // no bell or sound when an agent has news
-	volume      int           // the level of the tones, 0 to volumeMax
-	dialog      *dialog       // the question that waits for an answer, if any
-	tabMenu     *tabMenu      // the menu of a tab, open under it
-	menuHeld    bool          // the button pressed over the menu, or to close it, is still down
-	help        bool          // the list of keys is shown
-	mouseAt     Rect          // the cell the mouse is over; empty until it moves
-	rounded     bool          // the terminal draws the round ends of the pills
-	background  color.Color   // painted in place of the terminal's, if not nil
-	icons       icons         // the symbols of the buttons, for what the terminal can draw
-	shape       string        // the shape of the mouse pointer asked of the terminal; "" is its own
-	moving      bool          // the welcome is animating
-	tick        int           // how far the animation went
-	run         int           // which run of the animation this is
-	reading     bool          // the agents' screens are being read, one read after another
-	blurred     bool          // the terminal said its window lost the focus
-	noticed     notice        // the last news told to a window out of sight, to go back to
-	inbox       []*note       // what the agents told and the user has not gone to; the oldest first
-	inboxOpen   bool          // the list is open on the right
-	noticeHeld  bool          // the button pressed over the bell, balloon or inbox is still down
-	inboxKeyed  bool          // a key picked an entry, so it shows
-	inboxSel    int           // the entry the keys act on, from the newest
-	inboxTop    int           // the first entry in sight of the open list, from the newest
-	limboOpen   bool          // the list of the tabs at rest is open on the right
-	limboHeld   bool          // the button pressed over the moon or its list is still down
-	limboKeyed  bool          // a key picked a tab of it, so it shows
-	limboSel    int           // the tab the keys act on, in limboOrder
-	limboTop    int           // the first line in sight of the open list
-	moonFrame   int           // what is left of the flash of the moon, as a tab goes to rest
-	flashing    bool          // the clock of the flash runs
-	summoning   bool          // the clock of the flash of new terminals runs
-	flames      fire          // under the welcome
-	fireOn      bool          // its clock runs
-	glow        int           // turns of the fire's clock since the intro, for the logo's shine
-	fireTop     int           // the line the whole fire would start at, or -1 when it is not drawn
-	logoAt      Rect          // where the welcome's logo is, or empty when it is not in sight
-	spelling    *spelling     // what the planchette spells on the welcome, if anything
-	spellOn     bool          // its clock runs
-	banner      *note         // the news in the bar over the status line
-	bannerLeft  time.Duration // before the bar leaves
-	bannerFrame int           // of its slide in
-	noting      bool          // the clock of the bar runs
-	noteDelay   time.Duration // how long the turn of the clock that runs lasts
-	spin        int           // how far the spinner of the working agents went
+	clipboard func(string) error
+	copies    bool          // the terminal is known to take what is copied through it
+	copiedFor time.Duration // how long "copied" shows; zero leaves it to the next key
+	copyCount int           // tells the last copy from the ones before
+	typing    bool          // keys go to the focused terminal of the selected project
+	collapsed bool          // the sidebar is hidden
+	peek      *peek         // the card to look at a file, if open
+	// openOutside hands a file to the system's app for it.
+	openOutside func(string) error
+	editor      string // the one files are opened with; "" asks
+	goos        string // the system, whose apps are asked for
+	defaultApp  func(path string) string
+	lookPath    func(string) (string, error)
+	launch      func([]string) error // starts a program with a window of its own
+	muted       bool                 // no bell or sound when an agent has news
+	volume      int                  // the level of the tones, 0 to volumeMax
+	dialog      *dialog              // the question that waits for an answer, if any
+	tabMenu     *tabMenu             // the menu of a tab, open under it
+	menuHeld    bool                 // the button pressed over the menu, or to close it, is still down
+	help        bool                 // the list of keys is shown
+	mouseAt     Rect                 // the cell the mouse is over; empty until it moves
+	rounded     bool                 // the terminal draws the round ends of the pills
+	background  color.Color          // painted in place of the terminal's, if not nil
+	icons       icons                // the symbols of the buttons, for what the terminal can draw
+	shape       string               // the shape of the mouse pointer asked of the terminal; "" is its own
+	moving      bool                 // the welcome is animating
+	tick        int                  // how far the animation went
+	run         int                  // which run of the animation this is
+	reading     bool                 // the agents' screens are being read, one read after another
+	blurred     bool                 // the terminal said its window lost the focus
+	noticed     notice               // the last news told to a window out of sight, to go back to
+	inbox       []*note              // what the agents told and the user has not gone to; the oldest first
+	inboxOpen   bool                 // the list is open on the right
+	noticeHeld  bool                 // the button pressed over the bell, balloon or inbox is still down
+	inboxKeyed  bool                 // a key picked an entry, so it shows
+	inboxSel    int                  // the entry the keys act on, from the newest
+	inboxTop    int                  // the first entry in sight of the open list, from the newest
+	limboOpen   bool                 // the list of the tabs at rest is open on the right
+	limboHeld   bool                 // the button pressed over the moon or its list is still down
+	limboKeyed  bool                 // a key picked a tab of it, so it shows
+	limboSel    int                  // the tab the keys act on, in limboOrder
+	limboTop    int                  // the first line in sight of the open list
+	moonFrame   int                  // what is left of the flash of the moon, as a tab goes to rest
+	flashing    bool                 // the clock of the flash runs
+	summoning   bool                 // the clock of the flash of new terminals runs
+	flames      fire                 // under the welcome
+	fireOn      bool                 // its clock runs
+	glow        int                  // turns of the fire's clock since the intro, for the logo's shine
+	fireTop     int                  // the line the whole fire would start at, or -1 when it is not drawn
+	logoAt      Rect                 // where the welcome's logo is, or empty when it is not in sight
+	spelling    *spelling            // what the planchette spells on the welcome, if anything
+	spellOn     bool                 // its clock runs
+	banner      *note                // the news in the bar over the status line
+	bannerLeft  time.Duration        // before the bar leaves
+	bannerFrame int                  // of its slide in
+	noting      bool                 // the clock of the bar runs
+	noteDelay   time.Duration        // how long the turn of the clock that runs lasts
+	spin        int                  // how far the spinner of the working agents went
 
 	statePath string // where the workspace is saved; "" saves nothing
 	saved     []byte // what the file holds
@@ -382,6 +391,7 @@ func newWorkspace(shell []string, dir string, start startFunc) *workspace {
 	return &workspace{shell: shell, dir: dir, home: home, claude: claudeDir(), start: start,
 		changed: make(chan struct{}, 1), branches: map[string]branch{}, installed: installedAgents(),
 		find: installedAgents, foundAt: time.Now(), restAfter: restDefault, icons: plainIcons,
+		openOutside: openOutside, lookPath: exec.LookPath, goos: runtime.GOOS, defaultApp: defaultApp, launch: func(argv []string) error { return runDetached(argv, 150*time.Millisecond) },
 		volume: volumeDefault}
 }
 
@@ -890,7 +900,7 @@ func (w *workspace) agentOf(t *terminal) (a agent, list []agent, ok bool) {
 // watching reports whether the user is at t: typing into it, in a window that
 // has the focus for all the terminal tells.
 func (w *workspace) watching(t *terminal) bool {
-	return w.typing && !w.blurred && w.dialog == nil && !w.help && t == w.focused()
+	return w.typing && !w.blurred && w.dialog == nil && !w.help && w.peek == nil && t == w.focused()
 }
 
 // nextRead schedules the next read of the agents' screens.
@@ -1013,7 +1023,7 @@ func (w *workspace) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	default:
 		w.save()
 	}
-	if w.typing && w.dialog == nil && !w.help {
+	if w.typing && w.dialog == nil && !w.help && w.peek == nil {
 		switch msg.(type) {
 		case tea.KeyPressMsg, tea.PasteMsg, tea.MouseClickMsg:
 			w.focused().done = false // the user is back
@@ -1043,7 +1053,7 @@ func (w *workspace) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		w.summoning = true
 		cmd = tea.Batch(cmd, summonTick())
 	}
-	cmd = tea.Batch(cmd, w.kindle())
+	cmd = tea.Batch(cmd, w.kindle(), w.colorPeek())
 	if s := w.spelling; s != nil && !w.spellOn {
 		w.spellOn = true
 		cmd = tea.Batch(cmd, s.tick())
@@ -1122,6 +1132,12 @@ func (w *workspace) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			return w, sound
 		}
 		return w, tea.Batch(sound, nextRead())
+	case appChosenMsg:
+		return w, w.appChosen(msg)
+	case coloredMsg:
+		w.colored(msg)
+	case peekIndexMsg:
+		w.indexPeek(msg)
 	case tea.WindowSizeMsg:
 		w.width, w.height = msg.Width, msg.Height
 		w.selecting, w.passing = nil, nil // their terminal is not where it was
@@ -1130,11 +1146,16 @@ func (w *workspace) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		if w.editing() {
 			w.fitField()
 		}
+		if w.peek != nil {
+			w.fitPeek()
+		}
 		w.menuOpen() // the menu of a tab closes with no room left for it
 	case tea.PasteMsg:
 		switch {
 		case w.editing():
 			return w, w.edit(msg)
+		case w.peek != nil:
+			return w, w.editPeek(msg)
 		case w.typing && w.dialog == nil && !w.help && w.tabMenu == nil:
 			if t := w.focused(); isAgent(t) {
 				t.write(msg.Content)
@@ -1156,6 +1177,9 @@ func (w *workspace) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		if w.tabMenu != nil && (ouijaKey(msg) || isKey(msg, "alt+shift+i")) {
 			w.tabMenu = nil
 		}
+		if w.peek != nil && ouijaKey(msg) && !isKey(msg, "ctrl+q") && !isKey(msg, "alt+shift+e") {
+			w.closePeek()
+		}
 		switch {
 		case w.help: // any key closes it
 			w.help = false
@@ -1167,6 +1191,16 @@ func (w *workspace) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			return w, w.inboxKey(msg)
 		case w.limboOpen:
 			return w, w.limboKey(msg)
+		// Peek keeps the keys but the chords of ouija, which close it and do
+		// their part.
+		case w.peek != nil && (!ouijaKey(msg) || isKey(msg, "ctrl+q") || isKey(msg, "alt+shift+e")):
+			if isKey(msg, "alt+shift+e") {
+				w.closePeek()
+				break
+			}
+			return w, w.peekKey(msg)
+		case isKey(msg, "alt+shift+e"):
+			return w, w.openPeek()
 		case isKey(msg, "alt+shift+i"):
 			w.openInbox()
 		case isKey(msg, "alt+shift+o"):
@@ -1195,6 +1229,9 @@ func (w *workspace) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 	default:
 		// The field replies to itself, to paste and to blink its cursor.
+		if w.peek != nil && w.dialog == nil {
+			return w, w.editPeek(msg)
+		}
 		if w.editing() {
 			return w, w.edit(msg)
 		}
@@ -1310,6 +1347,8 @@ func (w *workspace) menuKey(key string) tea.Cmd {
 		return nil
 	case "b":
 		w.toggleSidebar()
+	case "e":
+		return w.openPeek()
 	case "m":
 		w.toggleMute()
 	case "[":
@@ -1428,6 +1467,9 @@ func (w *workspace) mouse(msg tea.MouseMsg) tea.Cmd {
 	_, release := msg.(tea.MouseReleaseMsg)
 	if (release || w.dialog == nil) && (w.noticeMouse(msg) || w.limboMouse(msg)) {
 		return nil
+	}
+	if w.peek != nil && w.dialog == nil {
+		return w.peekMouse(msg)
 	}
 	if w.dialog != nil {
 		box, yes, no := w.dialogLayout()
@@ -1599,6 +1641,8 @@ func (w *workspace) barClick(p *project, x int, button tea.MouseButton) tea.Cmd 
 			w.newTab(p, p.current().current().dir)
 		case l.tab == addSplit:
 			w.split(p)
+		case l.tab == filesButton:
+			return w.openPeek()
 		case l.tab == reopenTab:
 			return w.clickReopen()
 		case l.tab == moreLeft:
