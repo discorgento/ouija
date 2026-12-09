@@ -5,9 +5,9 @@ package workspace
 
 import (
 	"regexp"
+	"slices"
 	"strings"
 
-	uv "github.com/charmbracelet/ultraviolet"
 	"github.com/charmbracelet/x/ansi"
 )
 
@@ -33,35 +33,47 @@ type linePane interface {
 
 // Line is the line the cursor is on, as the shell would run it. A long one
 // starts on the rows above, each filled to the edge, or to one short of it where
-// a space ends the row, and goes on in the rows below the same way. What follows
-// the cursor is part of it, as when a search of the history leaves the cursor on
-// what it found, unless it is drawn the way a shell suggests what may be typed
-// next: faint or in a color. Then it ends at the cursor, and a word the cursor
-// cuts in two is left out, not run half. The right side of a shell's prompt,
-// far to the right, is never part of it.
+// a space ends the row, and goes on in the rows below the same way.
+//
+// What follows the cursor is read only in a search of the history, which leaves
+// the cursor on what it found and runs the whole line: bash says
+// "(reverse-i-search)" on it, zsh "bck-i-search:" below it. Anywhere else what
+// follows may be what the shell suggests, drawn in any style, and a flag it
+// suggests must not be taken for one given: the line ends at the cursor, and a
+// word the cursor cuts in two is left out, not run half. The right side of a
+// shell's prompt, far to the right, is never part of it.
 func (p *Pane) Line() string {
 	screen, at, width := p.Screen(), p.emu.CursorPosition(), p.emu.Width()
 	if p.Exited() || at.Y < 0 || at.Y >= len(screen) {
 		return ""
 	}
-	x := max(at.X, 0)
+	x, top := max(at.X, 0), at.Y
 	line := ansi.Truncate(screen[at.Y], x, "")
-	for y := at.Y - 1; y >= 0; y-- {
-		above, ok := goesOn(screen[y], width)
+	for ; top > 0; top-- {
+		above, ok := goesOn(screen[top-1], width)
 		if !ok {
 			break
 		}
 		line = above + line
 	}
-	cell := p.emu.CellAt(x, at.Y)
+	rest, below := rowsFrom(screen, x, at.Y, width)
 	switch {
-	case cell == nil:
-	case cell.Style.Fg == nil && cell.Style.Attrs&uv.AttrFaint == 0:
-		line += strings.TrimRight(aside.ReplaceAllString(rowsFrom(screen, x, at.Y, width), ""), " ")
-	case strings.TrimSpace(cell.Content) != "" && !strings.HasSuffix(line, " "):
-		line = line[:strings.LastIndexByte(line, ' ')+1] // a suggestion ends the word
+	case searchShown(screen[top:min(below+2, len(screen))]):
+		line += strings.TrimRight(aside.ReplaceAllString(rest, ""), " ")
+	case !strings.HasPrefix(rest, " ") && rest != "" && !strings.HasSuffix(line, " "):
+		line = line[:strings.LastIndexByte(line, ' ')+1] // the cursor cuts a word
 	}
 	return line
+}
+
+// searchSign is what a shell shows in a search of the history: bash's
+// "(reverse-i-search)`x':" and "(i-search)", zsh's "bck-i-search: x_".
+var searchSign = regexp.MustCompile(`i-search(\)|:)`)
+
+// searchShown reports whether rows, the line and the row after it, show a search
+// of the history.
+func searchShown(rows []string) bool {
+	return slices.ContainsFunc(rows, searchSign.MatchString)
 }
 
 // goesOn is a row of the screen as part of a line that goes on in the next one,
@@ -79,8 +91,9 @@ func goesOn(row string, width int) (string, bool) {
 }
 
 // rowsFrom is what is written from the cell x, y to the end of the line it is
-// in, over the rows below while each goes on in the next (see goesOn).
-func rowsFrom(screen []string, x, y, width int) string {
+// in, over the rows below while each goes on in the next (see goesOn), and the
+// last row of it.
+func rowsFrom(screen []string, x, y, width int) (string, int) {
 	var s strings.Builder
 	for ; y < len(screen); y, x = y+1, 0 {
 		row, more := goesOn(screen[y], width)
@@ -89,7 +102,7 @@ func rowsFrom(screen []string, x, y, width int) string {
 			break
 		}
 	}
-	return s.String()
+	return s.String(), min(y, len(screen)-1)
 }
 
 // Prompt is the message being written on the screen, up to the cursor, or "" for

@@ -257,6 +257,25 @@ func TestPaneTellsTheLineEnteredAroundTheCursor(t *testing.T) {
 		{"before a right prompt",
 			"$ claude --verbose" + at(70) + "10:42",
 			18, "$ claude --verbose"},
+		{"before a right prompt close to it",
+			"$ claude --verbose" + at(20) + "10:42",
+			18, "$ claude --verbose"},
+		{"on the match of a search in zsh, told below",
+			"$ claude --dangerously-skip-permissions --resume abc\r\nbck-i-search: skip_\x1b[1A",
+			23, "$ claude --dangerously-skip-permissions --resume abc"},
+		{"in a word, with no search",
+			"$ claude --dangerously-skip-permissions --resume abc",
+			23, "$ claude "},
+	}
+	// A suggestion may be drawn in any style: what is not a search is never read
+	// past the cursor, as a flag it suggests would be taken for one given.
+	for style, sgr := range map[string]string{"underlined": "\x1b[4m", "bold": "\x1b[1m",
+		"italic": "\x1b[3m", "on a background": "\x1b[48;5;236m"} {
+		tests = append(tests, struct {
+			name, drawn string
+			cursor      int
+			want        string
+		}{"before a suggestion " + style, "$ claude" + sgr + " --dangerously-skip-permissions" + reset, 8, "$ claude"})
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
