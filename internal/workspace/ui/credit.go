@@ -7,6 +7,8 @@ import (
 	"strings"
 	"time"
 
+	"charm.land/lipgloss/v2"
+
 	"github.com/discorgento/ouija/internal/theme"
 )
 
@@ -53,9 +55,10 @@ const scrambleChars = "!$@%#^&*?<>/\\|~=+"
 // name draws the name of the credit, hover after the mouse came onto it; a
 // negative hover, or one past the effect, is the name at rest. The symbols take
 // the cells of the letters they cover, so that nothing around the name moves; seed
-// makes the symbols of each time its own.
-func name(hover time.Duration, seed uint32) string {
-	letters, symbol := Paint(theme.Bright).Bold(true), Paint(theme.Bright).Bold(true)
+// makes the symbols of each time its own; ink is the style of the letters and the
+// symbols.
+func name(hover time.Duration, seed uint32, ink lipgloss.Style) string {
+	letters, symbol := ink, ink
 	if hover < 0 || hover >= ScrambleDur {
 		return letters.Render(CreditName)
 	}
@@ -78,19 +81,25 @@ func name(hover time.Duration, seed uint32) string {
 }
 
 // Credit draws "♥ by discorgento_": an orange heart, and the name in bold white
-// with an orange underscore, which is the link. The underscore blinks, as the cursor of a prompt: cursor says
-// whether it is lit; hover is how long the mouse has been over the name, or
-// negative when it is not, which plays the effect of name, and seed makes each time its own. heart is the icon of the terminal (Icons.Heart), one cell
-// wide, since the ♥ of some fonts is wider than its cell and runs over the next.
-// The screen puts it where it has room and opens CreditURL on a click, as the
-// system does for a link.
-func Credit(heart string, cursor bool, hover time.Duration, seed uint32) string {
+// with an orange underscore, which is the link. The underscore blinks, as the cursor
+// of a prompt: cursor says whether it is lit. Once the blinking is over, calm draws
+// all of it in the gray of the "by", still, and the effect of the mouse over the name
+// plays in that gray too. hover is how long the mouse has been over the name, or
+// negative when it is not, which plays the effect of name, and seed makes each time
+// its own. heart is the icon of the terminal (Icons.Heart), one cell wide, since the
+// ♥ of some fonts is wider than its cell and runs over the next. The screen puts it
+// where it has room and opens CreditURL on a click, as the system does for a link.
+func Credit(heart string, cursor, calm bool, hover time.Duration, seed uint32) string {
 	if heart == "" {
 		heart = "♥"
+	}
+	gray := Paint(theme.Gray).Faint(true)
+	if calm {
+		return gray.Render(heart) + creditGap + gray.Render(creditBy) + name(hover, seed, gray) + gray.Render(creditCursor)
 	}
 	end := " " // the underscore blinks: off, it leaves its cell blank
 	if cursor {
 		end = Paint(theme.Orange).Bold(true).Render(creditCursor)
 	}
-	return Paint(theme.Orange).Render(heart) + creditGap + Paint(theme.Gray).Faint(true).Render(creditBy) + name(hover, seed) + end
+	return Paint(theme.Orange).Render(heart) + creditGap + gray.Render(creditBy) + name(hover, seed, Paint(theme.Bright).Bold(true)) + end
 }

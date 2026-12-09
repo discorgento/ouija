@@ -325,6 +325,7 @@ type workspace struct {
 	creditOn   bool      // the mouse is over the credit
 	creditAt   time.Time // since when
 	creditSeed uint32    // of the symbols of the effect, new at each time
+	blinkSince time.Time // when the underscore of the credit began to blink: its first time on the screen
 	passing    *passing  // a drag that a program has, until the button is let go
 	bar        *barDrag  // the scrollbar of a terminal, held until the button is let go
 	note       string    // what was just done, on the status line until the next key or click
@@ -471,7 +472,7 @@ func (w *workspace) startAgent(name string) {
 // Init starts waiting for the terminals, the welcome's animation and the first
 // look for a new release.
 func (w *workspace) Init() tea.Cmd {
-	return tea.Batch(w.waitForChange(), w.animate(), w.checkUpdate(), blinkTick())
+	return tea.Batch(w.waitForChange(), w.animate(), w.checkUpdate(), blinkTick(w.blinkSince))
 }
 
 func (w *workspace) waitForChange() tea.Cmd {
@@ -1131,6 +1132,7 @@ func (w *workspace) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			w.focused().activity.touched = true
 		}
 	}
+	cmd = tea.Batch(cmd, w.creditIntro())
 	if !w.reading && (len(w.agents()) > 0 || w.queuedAny()) {
 		w.reading = true
 		cmd = tea.Batch(cmd, nextRead())
@@ -1216,7 +1218,7 @@ func (w *workspace) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case scrambleMsg:
 		return w, w.scrambleStep()
 	case blinkMsg:
-		return w, blinkTick() // the screen is drawn again after each message
+		return w, blinkTick(w.blinkSince) // the screen is drawn again after each message
 	case statusMsg:
 		news, from := w.readNews(msg.at)
 		w.dropStaleNotes()

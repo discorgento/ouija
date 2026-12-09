@@ -263,7 +263,7 @@ func (w *workspace) footer() string {
 	if pad < 0 {
 		return bar
 	}
-	return bar + strings.Repeat(" ", pad) + ui.Credit(w.look().Icons.Heart, blinkOn(time.Now()), w.creditHover(), w.creditSeed)
+	return bar + strings.Repeat(" ", pad) + ui.Credit(w.look().Icons.Heart, blinkOn(time.Now(), w.blinkSince), blinkSettled(time.Now(), w.blinkSince), w.creditHover(), w.creditSeed)
 }
 
 // openCredit opens the link in the browser, as the system does for it.
@@ -278,15 +278,51 @@ func (w *workspace) openCredit() tea.Cmd {
 // blinkEvery is how long the underscore of the credit stays lit, and then dark.
 const blinkEvery = 530 * time.Millisecond
 
-// blinkOn says whether a blinking cursor is lit at now. Without motion it stays lit.
-func blinkOn(now time.Time) bool {
-	return theme.NoMotion || now.UnixMilli()/blinkEvery.Milliseconds()%2 == 0
+// blinkTimes is how many times the underscore goes dark before it settles.
+const blinkTimes = 3
+
+// blinkFor is how long the blinking lasts: lit and dark, once per blink.
+const blinkFor = 2 * blinkTimes * blinkEvery
+
+// The first time the credit is on the screen it plays: the name is put together by
+// the symbols of the effect of the mouse (ui.ScrambleDur), then the underscore blinks
+// for blinkFor and the credit settles. since is when that began; a zero time is that
+// the credit has not been on the screen yet.
+
+// blinkSettled says whether all of it is over at now, and the credit stays still, in
+// the gray of its "by". Without motion it always is.
+func blinkSettled(now, since time.Time) bool {
+	return theme.NoMotion || (!since.IsZero() && now.Sub(since) >= ui.ScrambleDur+blinkFor)
+}
+
+// blinkOn says whether the blinking underscore is lit at now. It is lit while the
+// name is put together, goes dark blinkTimes times and then stays lit.
+func blinkOn(now, since time.Time) bool {
+	if blinkSettled(now, since) || since.IsZero() {
+		return true
+	}
+	e := now.Sub(since) - ui.ScrambleDur
+	return e < 0 || e/blinkEvery%2 == 0
+}
+
+// creditIntro starts the credit's first play when it is first on the screen: the
+// name is put together, which asks for the frames of that effect, and then the
+// underscore blinks. Without motion it plays nothing.
+func (w *workspace) creditIntro() tea.Cmd {
+	if !w.blinkSince.IsZero() || theme.NoMotion || w.creditRect().W == 0 {
+		return nil
+	}
+	w.blinkSince = time.Now()
+	w.creditAt = w.blinkSince
+	w.creditSeed = uint32(w.blinkSince.UnixNano())
+	return scrambleTick()
 }
 
 // blinkTick is the clock of the underscore of the credit. It runs always, with or
-// without the focus, since nothing else draws the screen again by itself.
-func blinkTick() tea.Cmd {
-	if theme.NoMotion {
+// without the focus, since nothing else draws the screen again by itself, and stops
+// once the blinking is over.
+func blinkTick(since time.Time) tea.Cmd {
+	if blinkSettled(time.Now(), since) {
 		return nil
 	}
 	return tea.Tick(blinkEvery, func(time.Time) tea.Msg { return blinkMsg{} })
@@ -296,8 +332,8 @@ func blinkTick() tea.Cmd {
 type scrambleMsg struct{}
 
 // creditHover is how long ago the mouse came onto the credit or left it, for the
-// effect on its name, which plays at both; negative once it is over, and always
-// without motion.
+// effect on its name, which plays when it comes onto it; negative once it is over,
+// and always without motion.
 func (w *workspace) creditHover() time.Duration {
 	if theme.NoMotion {
 		return -1
@@ -309,14 +345,14 @@ func (w *workspace) creditHover() time.Duration {
 }
 
 // creditMouse notes the mouse coming onto the credit or leaving it, and starts
-// the frames of the effect at either.
+// the frames of the effect when it comes onto it. Leaving plays nothing.
 func (w *workspace) creditMouse(m tea.Mouse) tea.Cmd {
 	on := w.tabMenu == nil && w.dialog == nil && w.creditRect().Has(m.X, m.Y)
 	if on == w.creditOn {
 		return nil
 	}
 	w.creditOn = on
-	if theme.NoMotion {
+	if !on || theme.NoMotion {
 		return nil
 	}
 	w.creditAt = time.Now()
