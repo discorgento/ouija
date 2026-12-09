@@ -22,6 +22,7 @@ const countAge = 10 * time.Second
 
 // Plugin is the button of docker, with how many containers run.
 type Plugin struct {
+	side  ui.Divider // where the user dragged the line between the list and the detail; kept while ouija runs
 	run   runner
 	found bool // there is a docker to run
 	goos  string

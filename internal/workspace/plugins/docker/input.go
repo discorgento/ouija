@@ -14,6 +14,9 @@ import (
 func (c *Card) key(msg tea.KeyPressMsg) tea.Cmd {
 	msg.Mod &^= ui.LockMods
 	key := msg.String()
+	if c.alert.Eat() { // the first key reads it away, and does nothing else
+		return nil
+	}
 	if c.ask != "" {
 		yes := c.yes
 		c.ask, c.yes = "", nil
@@ -96,8 +99,18 @@ func (c *Card) mouse(msg tea.MouseMsg) tea.Cmd {
 		case a.detail.Has(m.X, m.Y):
 			c.back = max(c.back-by, 0)
 		}
+	case tea.MouseMotionMsg:
+		c.plugin.side.Move(m, a.list)
+	case tea.MouseReleaseMsg:
+		c.plugin.side.Release()
 	case tea.MouseClickMsg:
+		if c.alert.Eat() { // a click reads it away, and does nothing else
+			return nil
+		}
 		if m.Button != tea.MouseLeft {
+			return nil
+		}
+		if c.ask == "" && c.plugin.side.Take(m, a.list, a.detail) {
 			return nil
 		}
 		if !a.card.Has(m.X, m.Y) {
@@ -124,6 +137,9 @@ func (c *Card) mouse(msg tea.MouseMsg) tea.Cmd {
 func (c *Card) Hand(x, y int) bool {
 	if s := c.plugin.showing; s != nil {
 		return s.Hand(x, y)
+	}
+	if a := c.areas(); c.plugin.side.On(a.list, a.detail, x, y) {
+		return true
 	}
 	return slices.ContainsFunc(c.zones, func(z zone) bool { return z.at.Has(x, y) })
 }

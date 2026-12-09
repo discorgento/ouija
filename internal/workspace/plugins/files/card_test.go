@@ -78,3 +78,32 @@ func TestListsAFolderOutsideTheProject(t *testing.T) {
 		t.Fatalf("%q", c.Draw())
 	}
 }
+
+// The line between the list and the file is taken by the mouse and moved.
+func TestListMovesWithItsDivider(t *testing.T) {
+	c, _ := open(t)
+	c.Draw()
+	a := c.areas()
+	if a.list.W == 0 || a.title.W == 0 {
+		t.Fatalf("no list and file side by side: %+v", a)
+	}
+	x := a.list.X + a.list.W
+	if !c.Hand(x, a.list.Y) {
+		t.Fatal("the divider shows no hand")
+	}
+	c.Update(tea.MouseClickMsg{X: x, Y: a.list.Y, Button: tea.MouseLeft})
+	c.Update(tea.MouseMotionMsg{X: x + 9, Y: a.list.Y, Button: tea.MouseLeft})
+	c.Update(tea.MouseReleaseMsg{X: x + 9, Y: a.list.Y, Button: tea.MouseLeft})
+	if got := c.areas().list.W; got != a.list.W+9 {
+		t.Fatalf("list is %d wide after the drag, want %d", got, a.list.W+9)
+	}
+	c.Update(tea.MouseMotionMsg{X: x, Y: a.list.Y, Button: tea.MouseLeft})
+	if got := c.areas().list.W; got != a.list.W+9 {
+		t.Fatalf("list moved after release: %d", got)
+	}
+	// A card opened again is as wide as the user left it.
+	again, _ := c.plugin.Open(c.host)
+	if got := again.(*Card).areas().list.W; got != a.list.W+9 {
+		t.Fatalf("a new card has the list %d wide, want %d", got, a.list.W+9)
+	}
+}

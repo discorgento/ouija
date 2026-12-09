@@ -91,7 +91,8 @@ type Card struct {
 	rows   []row
 	sel    int
 	top    int
-	moved  bool // the list is to follow the one marked
+	moved  bool     // the list is to follow the one marked
+	alert  ui.Alert // why something failed, until a key or a click reads it away
 
 	logsOf string // the container the logs are of
 	logs   []string
@@ -171,7 +172,8 @@ func (c *Card) Update(msg tea.Msg) tea.Cmd {
 	case doneMsg:
 		c.busy, c.said = "", msg.said
 		if msg.err != nil {
-			c.said = msg.err.Error()
+			c.said = ""
+			c.alert.Show("Docker did not do that", msg.err.Error())
 		}
 		return tea.Batch(c.read(), c.readLogs())
 	case tickMsg:

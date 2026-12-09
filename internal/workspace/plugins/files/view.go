@@ -41,7 +41,7 @@ func (p *Card) areas() (a peekAreas) {
 	case p.read:
 		a.back = ui.Rect{X: x, Y: y, W: ui.CloseWidth, H: 1}
 	case inner >= ui.Split:
-		list = min(max(inner*34/100, 30), 48)
+		list = p.plugin.side.Width(min(max(inner*34/100, 30), 48), inner)
 		a.list = ui.Rect{X: x, Y: y, W: list, H: h}
 		list++
 	default:
@@ -130,7 +130,7 @@ func (p *Card) Draw() []string {
 			s += list[i]
 		}
 		if split {
-			s += edge.Render("│")
+			s += p.plugin.side.Line(a.list, p.host.Look())
 		}
 		if code != nil {
 			s += code[i]

@@ -27,7 +27,7 @@ type session struct {
 func (c *Card) enter(logs bool) {
 	one, ok := c.current()
 	if err := allowed(context.Background()); ok && c.plugin.guarded && err != nil {
-		c.said = err.Error()
+		c.alert.Show("Docker is not ready", err.Error())
 		return
 	}
 	switch {

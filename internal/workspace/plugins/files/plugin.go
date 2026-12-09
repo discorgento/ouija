@@ -16,6 +16,7 @@ import (
 // Plugin is the button of files, which opens Peek: a card to look at a file and
 // leave.
 type Plugin struct {
+	side ui.Divider // where the user dragged the line between the list and the file; kept while ouija runs
 	// The editors outlive the card.
 	editors map[string]*editing // by file
 	showing *editing            // the one the card is on

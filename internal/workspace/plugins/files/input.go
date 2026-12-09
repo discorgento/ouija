@@ -152,11 +152,16 @@ func (p *Card) mouse(msg tea.MouseMsg) tea.Cmd {
 		case a.code.Has(m.X, m.Y):
 			p.at += by
 		}
+	case tea.MouseMotionMsg:
+		p.plugin.side.Move(m, a.list)
+	case tea.MouseReleaseMsg:
+		p.plugin.side.Release()
 	case tea.MouseClickMsg:
 		if m.Button != tea.MouseLeft {
 			return nil
 		}
 		switch {
+		case p.plugin.side.Take(m, a.list, a.title):
 		case !a.card.Has(m.X, m.Y), a.close.Has(m.X, m.Y):
 			p.host.Close()
 		case a.back.Has(m.X, m.Y):
@@ -188,6 +193,6 @@ func (p *Card) Hand(x, y int) bool {
 	}
 	a := p.areas()
 	i := p.top + y - a.list.Y
-	return a.close.Has(x, y) || a.back.Has(x, y) || a.send.Has(x, y) || a.open.Has(x, y) || a.folder.Has(x, y) ||
+	return p.plugin.side.On(a.list, a.title, x, y) || a.close.Has(x, y) || a.back.Has(x, y) || a.send.Has(x, y) || a.open.Has(x, y) || a.folder.Has(x, y) ||
 		a.list.Has(x, y) && i < len(p.items) && p.items[i].heading == ""
 }

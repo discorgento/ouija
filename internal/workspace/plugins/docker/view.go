@@ -30,7 +30,7 @@ func (c *Card) areas() (a areas) {
 		a.list = ui.Rect{X: x, Y: y, W: inner, H: h}
 		return a
 	}
-	list := min(max(inner*40/100, 38), 58)
+	list := c.plugin.side.Width(min(max(inner*40/100, 38), 58), inner)
 	a.list = ui.Rect{X: x, Y: y, W: list, H: h}
 	a.detail = ui.Rect{X: x + list + 1, Y: y, W: inner - list - 1, H: h}
 	return a
@@ -64,12 +64,12 @@ func (c *Card) Draw() []string {
 	for i := range a.list.H {
 		s := list[i]
 		if split {
-			s += edge.Render("│") + detail[i]
+			s += c.plugin.side.Line(a.list, c.host.Look()) + detail[i]
 		}
 		lines = append(lines, s)
 	}
 	lines = append(lines, rule("┴"), ui.Line(c.footer(inner), inner, nil))
-	return ui.Frame(lines, a.card.W, 1, a.card.H-4)
+	return ui.Frame(c.alert.Over(lines, inner, 2, len(lines)-2), a.card.W, 1, a.card.H-4)
 }
 
 func plural(n int, word string) string {

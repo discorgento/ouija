@@ -294,3 +294,58 @@ func TestParseDropsIDsThatAreNotHex(t *testing.T) {
 		t.Errorf("a hex id was dropped")
 	}
 }
+
+// The line between the list and the detail is taken by the mouse and moved.
+func TestListMovesWithItsDivider(t *testing.T) {
+	c, _ := opened(t, &room{})
+	a := c.areas()
+	if a.list.W == 0 || a.detail.W == 0 {
+		t.Fatalf("no list and detail side by side: %+v", a)
+	}
+	x := a.list.X + a.list.W
+	if !c.Hand(x, a.list.Y) {
+		t.Fatal("the divider shows no hand")
+	}
+	c.Update(tea.MouseClickMsg{X: x, Y: a.list.Y, Button: tea.MouseLeft})
+	c.Update(tea.MouseMotionMsg{X: x + 9, Y: a.list.Y, Button: tea.MouseLeft})
+	c.Update(tea.MouseReleaseMsg{X: x + 9, Y: a.list.Y, Button: tea.MouseLeft})
+	if got := c.areas().list.W; got != a.list.W+9 {
+		t.Fatalf("list is %d wide after the drag, want %d", got, a.list.W+9)
+	}
+	c.Update(tea.MouseMotionMsg{X: x, Y: a.list.Y, Button: tea.MouseLeft})
+	if got := c.areas().list.W; got != a.list.W+9 {
+		t.Fatalf("list moved after release: %d", got)
+	}
+	// A card opened again is as wide as the user left it.
+	again := &Card{host: c.host, plugin: c.plugin, folded: map[string]bool{}}
+	if got := again.areas().list.W; got != a.list.W+9 {
+		t.Fatalf("a new card has the list %d wide, want %d", got, a.list.W+9)
+	}
+}
+
+// What Docker refuses shows in a box in the middle of the card, and the first key
+// reads it away and does nothing else.
+func TestAFailedActionShowsInTheMiddle(t *testing.T) {
+	asked := &[][]string{}
+	good := fake(asked)
+	run := func(ctx context.Context, args ...string) ([]byte, []byte, error) {
+		if args[0] == "restart" {
+			return nil, []byte("Error response from daemon: container is marked for removal\nand cannot be restarted"), errors.New("exit status 1")
+		}
+		return good(ctx, args...)
+	}
+	p := &Plugin{run: run, found: true, goos: "linux", shells: map[string]*session{}}
+	c := &Card{host: &room{}, plugin: p, folded: map[string]bool{}}
+	answer(c, c.read())
+	press(c, "down")
+	answer(c, c.Update(tea.KeyPressMsg{Code: 'r', Text: "r"}))
+	got := screen(c)
+	if !strings.Contains(got, "Docker did not do that") || !strings.Contains(got, "marked for removal") {
+		t.Fatalf("no box with the reason\n%s", got)
+	}
+	sel := c.sel
+	c.Update(tea.KeyPressMsg{Code: tea.KeyDown})
+	if strings.Contains(screen(c), "Docker did not do that") || c.sel != sel {
+		t.Fatalf("the key did more than read the box away (sel %d, was %d)", c.sel, sel)
+	}
+}

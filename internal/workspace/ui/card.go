@@ -4,6 +4,7 @@
 package ui
 
 import (
+	"image/color"
 	"slices"
 	"strings"
 
@@ -26,6 +27,23 @@ func Frame(content []string, width int, joints ...int) []string {
 		lines = append(lines, edge.Render(left)+Line(s, inner, nil)+edge.Render(right))
 	}
 	return append(lines, edge.Render("╰"+strings.Repeat("─", inner)+"╯"))
+}
+
+// Box is lines inside a border of its own color, width cells wide, with a title
+// on the top rule: for what stands over a card, such as a menu or an error.
+func Box(title string, content []string, width int, edge color.Color) []string {
+	inner := max(width-2, 0)
+	line := Paint(edge)
+	top := line.Render("╭" + strings.Repeat("─", inner) + "╮")
+	if title != "" {
+		t := ansi.Truncate(title, max(inner-2, 0), "…")
+		top = line.Render("╭─") + line.Bold(true).Render(t) + line.Render(strings.Repeat("─", max(inner-1-ansi.StringWidth(t), 0))+"╮")
+	}
+	lines := []string{top}
+	for _, s := range content {
+		lines = append(lines, line.Render("│")+Line(s, inner, nil)+line.Render("│"))
+	}
+	return append(lines, line.Render("╰"+strings.Repeat("─", inner)+"╯"))
 }
 
 // Paste lays lines over the screen of rows, width cells wide, at r. Whatever the
