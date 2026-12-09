@@ -37,6 +37,7 @@ export default async function DocsLayout({ children }: { children: ReactNode }) 
         <div className="docs-footer-inner">
           <span>ouija documentation · MIT licensed · built by discorgento</span>
           <nav aria-label="Documentation footer">
+            <a href="/llms.txt">llms.txt</a>
             <a href="/llms-full.txt">llms-full.txt</a>
             <Link href="/docs/writing-docs">Writing docs</Link>
             <a href={`${REPO_URL}/issues`} target="_blank" rel="noopener noreferrer">
