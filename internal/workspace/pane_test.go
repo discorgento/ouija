@@ -537,3 +537,16 @@ func TestPaneHoldsWhatIsInSightWhenTheHistoryOverflows(t *testing.T) {
 		t.Errorf("scrolled %d, past the history", p.Scrolled())
 	}
 }
+
+func TestPasteSafeDropsWhatEndsABracketedPaste(t *testing.T) {
+	got := pasteSafe("ls\x1b[201~\x03rm -rf ~\x1b[200~\u009b")
+	if strings.ContainsAny(got, "\x1b\x03\u009b") {
+		t.Errorf("a control character was kept: %q", got)
+	}
+	if want := "ls[201~rm -rf ~[200~"; got != want {
+		t.Errorf("got %q, want %q", got, want)
+	}
+	if text := "a\tb\r\nç ✓\n"; pasteSafe(text) != text {
+		t.Error("plain text, tabs and newlines must pass unchanged")
+	}
+}

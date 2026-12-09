@@ -266,8 +266,27 @@ func (p *Pane) SendKey(k tea.KeyPressMsg) {
 func (p *Pane) Paste(s string) {
 	p.back = 0
 	if !p.Exited() {
-		p.emu.Paste(s)
+		p.emu.Paste(pasteSafe(s))
 	}
+}
+
+// pasteSafe is text to paste with the control characters dropped, as xterm and
+// Windows Terminal do. A paste that holds ESC [ 2 0 1 ~ would end the bracketed
+// paste early, and what follows would reach the program as typed keys.
+func pasteSafe(s string) string {
+	if !strings.ContainsFunc(s, unsafePaste) {
+		return s
+	}
+	return strings.Map(func(r rune) rune {
+		if unsafePaste(r) {
+			return -1
+		}
+		return r
+	}, s)
+}
+
+func unsafePaste(r rune) bool {
+	return r < 0x20 && r != '\t' && r != '\n' && r != '\r' || r == 0x7f || r >= 0x80 && r <= 0x9f
 }
 
 // SendMouse passes a mouse event, placed relative to the screen's top left
