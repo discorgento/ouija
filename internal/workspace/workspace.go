@@ -317,6 +317,7 @@ type workspace struct {
 	grabbed   grab    // the last divider taken, to tell a double click
 	selecting *selection
 	passing   *passing // a drag that a program has, until the button is let go
+	bar       *barDrag // the scrollbar of a terminal, held until the button is let go
 	note      string   // what was just done, on the status line until the next key or click
 	// clipboard writes to the system's clipboard; nil leaves it to the terminal.
 	clipboard  func(string) error
@@ -1162,7 +1163,7 @@ func (w *workspace) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return w, w.deliver(msg)
 	case tea.WindowSizeMsg:
 		w.width, w.height = msg.Width, msg.Height
-		w.selecting, w.passing = nil, nil // their terminal is not where it was
+		w.selecting, w.passing, w.bar = nil, nil, nil // their terminal is not where it was
 		w.resize()
 		w.reopen() // the first time there is a size to give them
 		if w.editing() {
@@ -1188,7 +1189,7 @@ func (w *workspace) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		cmd := w.mouse(msg)
 		return w, tea.Batch(cmd, w.pointer(msg.Mouse()))
 	case tea.KeyPressMsg:
-		w.held, w.sizing, w.selecting, w.passing, w.note = nil, nil, nil, nil, ""
+		w.held, w.sizing, w.selecting, w.passing, w.bar, w.note = nil, nil, nil, nil, nil, ""
 		if w.inboxOpen && ouijaKey(msg) {
 			w.inboxOpen = false // the key is for ouija, and goes on to do its part
 		}
@@ -1233,6 +1234,7 @@ func (w *workspace) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			return w, w.askSwitch()
 		case isKey(msg, "alt+shift+s"):
 			return w, w.askFind()
+		case w.scrollKey(msg):
 		case w.jump(msg):
 		case !w.typing:
 			return w, w.menuKey(msg.String())
@@ -1466,7 +1468,7 @@ func (w *workspace) mouse(msg tea.MouseMsg) tea.Cmd {
 	if cmd, taken := w.selectMouse(msg); taken {
 		return cmd
 	}
-	if w.passMouse(msg) {
+	if w.passMouse(msg) || w.barMouse(msg) {
 		return nil
 	}
 	if w.selected() == nil && w.dialog == nil && !w.help {
@@ -1721,12 +1723,27 @@ func (w *workspace) paneMouse(p *project, msg tea.MouseMsg) tea.Cmd {
 			t.focus, w.typing = i, true
 		}
 		screen := inside(box)
+		if click && m.Button == tea.MouseLeft && w.grabBar(t, i, box, m) {
+			t.focus, w.typing = i, true
+			return nil
+		}
 		if click && m.Button == tea.MouseLeft && screen.Has(m.X, m.Y) && selectable(t.terms[i]) {
 			w.selecting = startSelection(t.terms[i], screen, m.X, m.Y)
 			return nil
 		}
 		if click && m.Button == tea.MouseLeft && screen.Has(m.X, m.Y) && keepsDrag(t.terms[i]) {
 			w.passing = &passing{t.terms[i], screen}
+		}
+		// With shift the wheel scrolls the output of ouija, though the program
+		// asked for the mouse, as in the terminals that hold the history.
+		if r, ok := t.terms[i].pane.(rollPane); ok && wheel && m.Mod.Contains(tea.ModShift) && screen.Has(m.X, m.Y) {
+			switch m.Button {
+			case tea.MouseWheelUp:
+				r.Roll(wheelLines)
+			case tea.MouseWheelDown:
+				r.Roll(-wheelLines)
+			}
+			return nil
 		}
 		pane, ok := t.terms[i].pane.(mousePane)
 		// Only the wheel reaches a terminal the keys do not go to.
@@ -1747,6 +1764,34 @@ func (w *workspace) paneMouse(p *project, msg tea.MouseMsg) tea.Cmd {
 		return nil
 	}
 	return nil
+}
+
+// scrollKey scrolls the focused terminal back through its output by a page with
+// shift+pgup, and forward with shift+pgdown, whether it is typed into or not, and
+// whatever the program does with the mouse and the wheel: it is the way to the
+// history when they go elsewhere. It reports whether it took the key.
+func (w *workspace) scrollKey(msg tea.KeyPressMsg) bool {
+	dir := 0
+	switch msg.String() {
+	case "shift+pgup":
+		dir = 1
+	case "shift+pgdown":
+		dir = -1
+	default:
+		return false
+	}
+	p, t := w.selected(), w.focused()
+	if p == nil || t == nil {
+		return false
+	}
+	if r, ok := t.pane.(rollPane); ok {
+		page := 1
+		if boxes := w.boxes(p.current()); p.current().focus < len(boxes) {
+			page = max(inside(boxes[p.current().focus]).H-1, 1)
+		}
+		r.Roll(dir * page)
+	}
+	return true // the terminal never sees it: it is not a key of the program
 }
 
 // locate notes where each terminal is now and what it runs.

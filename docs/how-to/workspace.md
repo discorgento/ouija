@@ -533,7 +533,9 @@ The status line says where your keys go:
 The mouse works in both. In a small window the sidebar cannot show every project
 or agent: `↑2 ↓3` beside a heading counts those above and below, and the wheel
 over the list scrolls to them. The wheel scrolls back through a terminal's output;
-programs that ask for the mouse receive it instead.
+programs that ask for the mouse receive it instead. A terminal with a history shows
+a bar at the right of its text: click it to scroll there, or drag it. It works for
+any program, and so do `Shift+PgUp` / `Shift+PgDn` and `Shift+wheel`.
 
 ## Copy text
 

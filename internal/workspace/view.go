@@ -1093,8 +1093,9 @@ func (w *workspace) paneBox(t *tab, i int, box Rect) []string {
 			output = strings.Split(fit(term.pane.Render(), screen.W, screen.H), "\n")
 		}
 	}
+	bar := w.scrollbar(term, screen.H)
 	for y := range screen.H {
-		lines = append(lines, left.Render("│")+" "+output[y]+" "+right.Render("│"))
+		lines = append(lines, left.Render("│")+" "+output[y]+bar[y]+right.Render("│"))
 	}
 	lines = append(lines, across(bottom, "╰", "╯"))
 	// A box too short for the header and the border still takes its height.
@@ -1533,6 +1534,7 @@ var shortcuts = [][2]string{
 	{"u", "restart into an update, or see why not"},
 	{"q", "quit"},
 	{"wheel", "scroll back through the output"},
+	{"shift+pgup / pgdn", "scroll back a page, and forward"},
 	{"drag", "copy text from a terminal"},
 	{"shift", "select with your terminal instead"},
 }

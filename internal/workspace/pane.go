@@ -330,6 +330,16 @@ func (p *Pane) Wheel(m uv.MouseWheelEvent) {
 	}
 }
 
+// Behind is how many lines the screen can be scrolled back through: none on the
+// alternate screen, which keeps no lines.
+func (p *Pane) Behind() int {
+	if p.emu.IsAltScreen() {
+		return 0
+	}
+	n, _ := p.history()
+	return n
+}
+
 // Roll scrolls the screen n lines up, or down when n is negative, through what
 // has left it, and reports whether it moved. The alternate screen has none.
 func (p *Pane) Roll(n int) bool {

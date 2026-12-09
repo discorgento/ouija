@@ -123,7 +123,12 @@ followed and no agent is listed.
 
 Clicks and the wheel over a terminal reach the programs that ask for the mouse.
 For the others the wheel scrolls back through the output (typing returns to the
-present), or sends arrow keys while they use the whole screen.
+present), or sends arrow keys while they use the whole screen. A terminal with a
+history shows a bar at the right of its text, amber while scrolled back: click it
+to go to that place, or drag it, whatever the program asked for. `Shift+PgUp` and
+`Shift+PgDn` scroll the focused terminal back and forward by a page, and
+`Shift+wheel` scrolls the one under the mouse, whatever the program asked for: a
+terminal that has the mouse, or all the screen, still has its history that way.
 
 Dragging over a terminal selects its text, and releasing copies it, through the
 system's clipboard and the terminal (OSC 52). Only what is on the screen can be
