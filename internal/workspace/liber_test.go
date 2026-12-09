@@ -9,6 +9,7 @@ import (
 	"testing"
 	"unicode/utf8"
 
+	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/x/ansi"
 
@@ -255,5 +256,49 @@ func TestRemovingAQuietProjectWithANoteAsks(t *testing.T) {
 	}
 	if strings.Contains(bodyOf(w), "Ends") {
 		t.Errorf("says something ends: %q", bodyOf(w))
+	}
+}
+
+// liber's letter is one the menu does not take: L moves the tab.
+func TestLiberLeavesTheMenuItsKeys(t *testing.T) {
+	w, _ := withLiber()
+	press(w, keyEnter, keyCtrlQ, keyT)
+	p := w.selected()
+	first := p.tabs[0]
+	p.active = 0
+	press(w, keyCtrlQ, tea.KeyPressMsg{Code: 'L', Text: "L"})
+	if w.openCard != nil || p.tabs[1] != first {
+		t.Fatalf("L opened a card (%v) or did not move the tab", w.openCard != nil)
+	}
+	press(w, tea.KeyPressMsg{Code: 'B', Text: "B"}) // still in the menu
+	if w.openCard == nil || w.openedBy.Info().Name != liber.Name {
+		t.Error("B did not open liber")
+	}
+}
+
+// x closes the last terminal of a tab, and the tab with it.
+func TestClosingTheLastTerminalOfATabWithANoteSaysSo(t *testing.T) {
+	w, _ := testWorkspace()
+	press(w, keyEnter, keyCtrlQ, keyT)
+	p := w.selected()
+	p.tabs[1].note = "mine"
+	w.askCloseTerm(p, 1, 0)
+	if !strings.Contains(bodyOf(w), closeLine) {
+		t.Errorf("body %q", bodyOf(w))
+	}
+}
+
+// The card is over the status line: a tab that goes with liber's card open
+// takes the card away, so that what the status line says is seen.
+func TestATabThatEndsUnderTheCardIsToldOf(t *testing.T) {
+	w, _ := withLiber()
+	press(w, keyEnter, keyCtrlQ, keyT)
+	p := w.selected()
+	p.tabs[1].title, p.tabs[1].note = "front", "mine"
+	press(w, keyCtrlQ, tea.KeyPressMsg{Code: 'B', Text: "B"})
+	ended(w, 0, 1, 0)
+	w.Update(redrawMsg{})
+	if w.openCard != nil || !strings.Contains(text(w), "front closed, with its liber page.") {
+		t.Errorf("card open %v, screen:\n%s", w.openCard != nil, text(w))
 	}
 }

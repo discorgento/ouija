@@ -148,3 +148,71 @@ func TestNoTabSaysSo(t *testing.T) {
 		t.Errorf("no word of it:\n%s", shown(card))
 	}
 }
+
+// byteBound is a page that keeps at most n bytes, as the workspace does.
+type byteBound struct {
+	page
+	n int
+}
+
+func (p *byteBound) SetNote(s string) { p.note = s[:min(len(s), p.n)] }
+
+func TestThePageShowsWhatIsKept(t *testing.T) {
+	tab := &byteBound{page{name: "front"}, 64}
+	d := &desk{area: ui.Rect{W: 140, H: 30}}
+	opened, _ := New().Open(&boundDesk{d, tab})
+	opened.Update(tea.PasteMsg{Content: strings.Repeat("ab ", 40)})
+	if v := opened.(*card).input.Value(); v != tab.note {
+		t.Errorf("shown %d bytes, kept %d", len(v), len(tab.note))
+	}
+}
+
+// boundDesk is a desk whose tab is a byteBound.
+type boundDesk struct {
+	*desk
+	tab *byteBound
+}
+
+func (d *boundDesk) Tab() plugins.Tab { return d.tab }
+
+func TestEnterGoesOnPastNinetyNineLines(t *testing.T) {
+	d := &desk{tab: &page{name: "front"}}
+	card := open(t, d)
+	for range 120 {
+		typeIn(card, "a", "enter")
+	}
+	if n := strings.Count(d.tab.note, "\n"); n != 120 {
+		t.Errorf("%d lines", n)
+	}
+}
+
+func TestAClickAwayCloses(t *testing.T) {
+	d := &desk{tab: &page{name: "front"}, area: ui.Rect{W: 140, H: 30}}
+	card := open(t, d)
+	card.Update(tea.MouseClickMsg{X: 140 - width + 2, Y: 5, Button: tea.MouseLeft})
+	if d.closed != 0 {
+		t.Fatal("a click inside closed the box")
+	}
+	card.Update(tea.MouseClickMsg{X: 10, Y: 5, Button: tea.MouseLeft})
+	if d.closed != 1 {
+		t.Error("a click away did not close the box")
+	}
+}
+
+func TestTheMenuKeyCloses(t *testing.T) {
+	for _, k := range []tea.KeyPressMsg{{Code: 'q', Mod: tea.ModCtrl}, {Code: 'c', Mod: tea.ModCtrl}} {
+		d := &desk{tab: &page{name: "front"}}
+		card := open(t, d)
+		card.Update(k)
+		if d.closed != 1 {
+			t.Errorf("%s did not close the box", k)
+		}
+	}
+}
+
+func TestATinyWindowWithNoTabDrawsNothingBroken(t *testing.T) {
+	for h := 0; h <= 6; h++ {
+		card := open(t, &desk{area: ui.Rect{W: 30, H: h}})
+		card.Draw() // must not panic
+	}
+}

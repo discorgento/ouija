@@ -27,7 +27,7 @@ func (*Plugin) Info() plugins.Info {
 	return plugins.Info{
 		Name:   Name,
 		Icon:   func(i ui.Icons) string { return i.Liber },
-		Letter: "L",
+		Letter: "B", // L moves the tab in the menu
 		Chord:  "alt+shift+l",
 		Hint:   "Notes of this tab",
 		Help:   "notes of this tab, only for you; kept when turned off",

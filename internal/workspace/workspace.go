@@ -27,6 +27,7 @@ import (
 	"github.com/discorgento/ouija/internal/update"
 	"github.com/discorgento/ouija/internal/workspace/plugins"
 	"github.com/discorgento/ouija/internal/workspace/plugins/all"
+	"github.com/discorgento/ouija/internal/workspace/plugins/liber"
 )
 
 // branchAge is how long a project's branch is shown before it is read again.
@@ -665,6 +666,11 @@ func (w *workspace) closeTab(p *project, i int) {
 	w.remember(p, i)
 	if t.note != "" { // said whether liber is on or not: the page is lost all the same
 		w.note = w.tabName(t) + " closed, with its liber page. T brings it back until you quit."
+		// liber's card is over the status line, and would go on to another
+		// tab's page without a word.
+		if w.openCard != nil && w.openedBy.Info().Name == liber.Name {
+			w.closeCard()
+		}
 	}
 	w.dropTab(p, i)
 }
@@ -764,7 +770,11 @@ func (w *workspace) askCloseTerm(p *project, ti, i int) {
 		return
 	}
 	t := p.tabs[ti].terms[i]
-	w.ask([]*terminal{t}, "Close this terminal ("+w.termName(t)+")?", "Close", nil,
+	var notes []string
+	if tab := p.tabs[ti]; len(tab.terms) == 1 && tab.note != "" { // the tab goes with it
+		notes = []string{"Its liber page goes with it: T brings it back until you quit."}
+	}
+	w.ask([]*terminal{t}, "Close this terminal ("+w.termName(t)+")?", "Close", notes,
 		func() { w.closeTerm(p, ti, i) })
 }
 

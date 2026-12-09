@@ -362,7 +362,7 @@ Each tab has a page of **liber** for what you want to remember about it: what is
 left to do, a token that expires, why the tab is there. It is yours alone:
 nothing of it is sent to an agent.
 
-Click **liber** on the last line, press `L` in the menu, or press `Alt+Shift+L`
+Click **liber** on the last line, press `B` in the menu, or press `Alt+Shift+L`
 anywhere. A box opens on the right with the page of the tab in sight; type in it.
 `Esc`, or the same key, closes it. What you type is kept as you type it. Go to
 another tab with the box open and it shows that tab's page.

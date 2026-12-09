@@ -39,6 +39,7 @@ func newCard(host plugins.Host) *card {
 	input := textarea.New()
 	input.ShowLineNumbers, input.Prompt = false, ""
 	input.CharLimit, input.Placeholder = maxNote, placeholder
+	input.MaxHeight = 0 // a page has as many lines as it is given
 	styles := input.Styles()
 	plain := lipgloss.NewStyle()
 	styles.Focused.CursorLine, styles.Focused.Base = plain, plain
@@ -82,10 +83,16 @@ func (c *card) Update(msg tea.Msg) tea.Cmd {
 		c.fit()
 		return nil
 	case tea.KeyPressMsg:
-		if msg.String() == "esc" {
+		switch msg.String() {
+		case "esc", "ctrl+q", "ctrl+c": // as the other cards: ctrl+q goes on to the menu
 			c.host.Close()
 			return nil
 		}
+	case tea.MouseClickMsg:
+		if m := msg.Mouse(); !c.Place(c.host.Area()).Has(m.X, m.Y) {
+			c.host.Close() // a click away, on a tab or a terminal
+		}
+		return nil
 	case tea.PasteMsg:
 	default: // the blink of its cursor
 		var cmd tea.Cmd
@@ -99,6 +106,11 @@ func (c *card) Update(msg tea.Msg) tea.Cmd {
 	c.input, cmd = c.input.Update(msg)
 	if v := c.input.Value(); v != c.tab.Note() {
 		c.tab.SetNote(v)
+		// The tab keeps less than was given, as past its size: the page shows
+		// what is kept, never what would be lost unseen.
+		if kept := c.tab.Note(); kept != v {
+			c.input.SetValue(kept)
+		}
 	}
 	return cmd
 }
@@ -130,9 +142,9 @@ func (c *card) Draw() []string {
 	}
 	rows := []string{" " + ui.Paint(theme.Lavender).Bold(true).Render(title)}
 	body := make([]string, r.H-4)
-	if c.tab == nil {
+	if c.tab == nil && len(body) > 0 {
 		body[0] = " " + ui.Paint(theme.Muted).Render(noTab)
-	} else {
+	} else if c.tab != nil {
 		for i, line := range strings.Split(c.input.View(), "\n") {
 			if i < len(body) {
 				body[i] = " " + line
