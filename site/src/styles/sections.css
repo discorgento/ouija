@@ -1664,6 +1664,11 @@ kbd {
 }
 
 @media (max-width: 760px) {
+  .cv-arrive {
+    animation-duration: var(--lap-m);
+    animation-delay: var(--at-m);
+  }
+
   .converge {
     padding: 0 12px;
   }
@@ -1729,10 +1734,15 @@ kbd {
   vector-effect: non-scaling-stroke;
 }
 
+.cv-ember {
+  fill: var(--accent);
+  filter: drop-shadow(0 0 4px var(--accent));
+}
+
 .cv-spark {
   fill: var(--accent);
-  stroke: #fff;
-  stroke-width: 1.5;
+  stroke: var(--text);
+  stroke-width: 1.2;
   vector-effect: non-scaling-stroke;
   filter: drop-shadow(0 0 6px var(--accent)) drop-shadow(0 0 12px var(--accent));
 }
@@ -1771,6 +1781,24 @@ kbd {
   animation: cv-ring 0.7s ease-out forwards;
 }
 
+/* the planchette answers when the spark crosses it, once per lap (clock set by the board) */
+.cv-arrive {
+  opacity: 0;
+  animation: cv-arrive var(--lap-d) ease-out var(--at-d) infinite backwards;
+}
+
+@keyframes cv-arrive {
+  0% {
+    opacity: 0.8;
+    transform: scale(1);
+  }
+  25%,
+  100% {
+    opacity: 0;
+    transform: scale(1.3);
+  }
+}
+
 @keyframes cv-ring {
   from {
     opacity: 0.8;
@@ -1795,6 +1823,8 @@ kbd {
 
 @media (prefers-reduced-motion: reduce) {
   .cv-ring,
+  .cv-arrive,
+  .cv-ember,
   .cv-spark {
     display: none;
   }

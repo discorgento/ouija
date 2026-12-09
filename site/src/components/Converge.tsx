@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 'use client';
 
-import { type CSSProperties, useEffect, useState } from 'react';
+import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from 'react';
 import { ASSET_BASE } from '@/lib/constants';
 import { AGENT_ICONS, type BrandIcon, TERMINAL_ICONS } from './brand-icons';
 
@@ -13,8 +13,73 @@ type Layout = {
   hub: Pos;
   pos: (i: number, n: number, side: 1 | -1) => Pos;
   thread: (p: Pos, side: 1 | -1) => string;
+  flow: (p: Pos, side: 1 | -1) => string; // same thread, drawn planchette → icon
   arc: (a: Pos, b: Pos, side: 1 | -1) => string;
 };
+
+// The spark always travels at the same speed (svg units per second), whatever the pair
+// picked; it rests a moment at the end of the lap before starting over.
+const SPEED = { d: 430, m: 175 };
+const REST = 0.6;
+
+// Length of a "M x y Q ..." / "M x y C ..." path, sampled; pure so server and client agree.
+function pathLen(d: string): number {
+  const n = d.match(/-?\d+(?:\.\d+)?/g)?.map(Number) ?? [];
+  const cubic = d.includes('C');
+  const pts = cubic ? 4 : 3;
+  if (n.length < pts * 2) return 0;
+  const at = (t: number): Pos => {
+    const k = 1 - t;
+    const P = (i: number): Pos => ({ x: n[i * 2], y: n[i * 2 + 1] });
+    const [a, b, c, e] = [P(0), P(1), P(2), P(3)];
+    if (!cubic)
+      return {
+        x: k * k * a.x + 2 * k * t * b.x + t * t * c.x,
+        y: k * k * a.y + 2 * k * t * b.y + t * t * c.y,
+      };
+    const w = [k * k * k, 3 * k * k * t, 3 * k * t * t, t * t * t];
+    return {
+      x: w[0] * a.x + w[1] * b.x + w[2] * c.x + w[3] * e.x,
+      y: w[0] * a.y + w[1] * b.y + w[2] * c.y + w[3] * e.y,
+    };
+  };
+  let len = 0;
+  let prev = at(0);
+  for (let i = 1; i <= 32; i++) {
+    const cur = at(i / 32);
+    len += Math.hypot(cur.x - prev.x, cur.y - prev.y);
+    prev = cur;
+  }
+  return len;
+}
+
+const endOf = (d: string): Pos => {
+  const n = d.match(/-?\d+(?:\.\d+)?/g)!.map(Number);
+  return { x: n[n.length - 2], y: n[n.length - 1] };
+};
+const startOf = (d: string): Pos => {
+  const n = d.match(/-?\d+(?:\.\d+)?/g)!.map(Number);
+  return { x: n[0], y: n[1] };
+};
+
+// Geometry and clock of one lap: terminal → through the planchette → agent.
+function lap(layout: Layout, cls: 'd' | 'm', t: number, a: number) {
+  const up = layout.thread(layout.pos(t, TERMINAL_ICONS.length, -1), -1);
+  const down = layout.flow(layout.pos(a, AGENT_ICONS.length, 1), 1);
+  const a0 = endOf(up);
+  const b0 = startOf(down);
+  const gap = Math.hypot(b0.x - a0.x, b0.y - a0.y);
+  const l1 = pathLen(up);
+  const l2 = pathLen(down);
+  const total = l1 + gap + l2;
+  const move = total / SPEED[cls];
+  return {
+    path: `${up} L${b0.x} ${b0.y} ${down.replace(/^M[^QC]*/, '')}`,
+    move,
+    lap: move + REST,
+    arrive: (l1 + gap / 2) / SPEED[cls],
+  };
+}
 
 const u = (i: number, n: number) => (i - (n - 1) / 2) / ((n - 1) / 2);
 
@@ -28,6 +93,7 @@ const WIDE: Layout = {
     y: 36 + 52 * u(i, n) ** 2,
   }),
   thread: (p, side) => `M${p.x} ${p.y + 26} Q${p.x} 150 ${500 + side * 62} 150`,
+  flow: (p, side) => `M${500 + side * 62} 150 Q${p.x} 150 ${p.x} ${p.y + 26}`,
   arc: (a, b) => `M${a.x} ${a.y} Q${(a.x + b.x) / 2} -16 ${b.x} ${b.y}`,
 };
 
@@ -46,6 +112,12 @@ const NARROW: Layout = {
     const mid = (y0 + y1) / 2;
     return `M${p.x} ${y0} C${p.x} ${mid}, 200 ${mid}, 200 ${y1}`;
   },
+  flow: (p, side) => {
+    const y0 = side === -1 ? p.y + 24 : p.y - 24;
+    const y1 = side === -1 ? 122 : 178;
+    const mid = (y0 + y1) / 2;
+    return `M200 ${y1} C200 ${mid}, ${p.x} ${mid}, ${p.x} ${y0}`;
+  },
   arc: (a, b, side) => `M${a.x} ${a.y} Q${(a.x + b.x) / 2} ${side === -1 ? 4 : 296} ${b.x} ${b.y}`,
 };
 
@@ -53,14 +125,12 @@ const pct = (v: number, of: number) => `${(v / of) * 100}%`;
 
 function Threads({
   layout,
-  cls,
   icons,
   sel,
   hov,
   side,
 }: {
   layout: Layout;
-  cls: string;
   icons: BrandIcon[];
   sel: number;
   hov: number | null;
@@ -77,9 +147,94 @@ function Threads({
           d={layout.thread(p, side)}
         />
       ))}
-      <circle key={`${cls}${sel}`} className="cv-spark" r="4">
-        <animateMotion dur="1.1s" repeatCount="indefinite" path={layout.thread(pos[sel], side)} />
-      </circle>
+    </>
+  );
+}
+
+// One mote of the comet: it follows the shared route, `delay` seconds behind the head.
+function Mote({
+  path,
+  dur,
+  end,
+  delay,
+  peak,
+  children,
+  className,
+}: {
+  path: string;
+  dur: number;
+  end: string;
+  delay: number;
+  peak: number;
+  children: ReactNode;
+  className: string;
+}) {
+  return (
+    <g className={className} opacity={0}>
+      <animateMotion
+        begin={`${delay}s`}
+        dur={`${dur}s`}
+        repeatCount="indefinite"
+        path={path}
+        calcMode="linear"
+        keyPoints="0;1;1"
+        keyTimes={`0;${end};1`}
+      />
+      <animate
+        attributeName="opacity"
+        begin={`${delay}s`}
+        dur={`${dur}s`}
+        repeatCount="indefinite"
+        calcMode="discrete"
+        values={`${peak};0`}
+        keyTimes={`0;${end}`}
+      />
+      {children}
+    </g>
+  );
+}
+
+// The message makes the whole trip at constant speed, as a small comet: a spinning
+// four-point star followed by fading embers. It leaves the chosen terminal, crosses the
+// planchette and reaches the chosen agent.
+const EMBERS = [
+  { r: 4, peak: 0.55 },
+  { r: 3.3, peak: 0.42 },
+  { r: 2.6, peak: 0.3 },
+  { r: 2, peak: 0.2 },
+  { r: 1.4, peak: 0.12 },
+];
+
+function Spark({ layout, cls, t, a }: { layout: Layout; cls: 'd' | 'm'; t: number; a: number }) {
+  const { path, move, lap: dur } = lap(layout, cls, t, a);
+  const end = (move / dur).toFixed(4);
+  return (
+    <>
+      {EMBERS.map((e, i) => (
+        <Mote
+          key={e.r}
+          className="cv-ember"
+          path={path}
+          dur={dur}
+          end={end}
+          delay={(EMBERS.length - i) * 0.055}
+          peak={e.peak}
+        >
+          <circle r={e.r} />
+        </Mote>
+      ))}
+      <Mote className="cv-spark" path={path} dur={dur} end={end} delay={0} peak={1}>
+        <path d="M0 -10 L2.7 -2.7 L10 0 L2.7 2.7 L0 10 L-2.7 2.7 L-10 0 L-2.7 -2.7Z">
+          <animateTransform
+            attributeName="transform"
+            type="rotate"
+            from="0"
+            to="360"
+            dur="1.4s"
+            repeatCount="indefinite"
+          />
+        </path>
+      </Mote>
     </>
   );
 }
@@ -169,17 +324,25 @@ export function Converge() {
   const [paused, setPaused] = useState(false);
   const [hold, setHold] = useState(false); // pointer or focus is on the board
 
+  // The pair only changes when the comet has finished its lap, so a trip is never cut short.
+  const changedAt = useRef(0);
+  useEffect(() => {
+    changedAt.current = performance.now();
+  }, [t, a]);
+
   useEffect(() => {
     if (!auto || paused || hold || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    let k = 0;
-    const id = setInterval(() => {
-      k++;
+    const narrow = window.matchMedia('(max-width: 760px)').matches;
+    const ms = (narrow ? lap(NARROW, 'm', t, a) : lap(WIDE, 'd', t, a)).lap * 1000;
+    // the comet keeps looping while paused or held, so wait for the end of its current lap
+    const wait = ms - ((performance.now() - changedAt.current) % ms);
+    const id = setTimeout(() => {
       setPulse((n) => n + 1);
-      if (k % 2) setT((v) => (v + 3) % TERMINAL_ICONS.length);
-      else setA((v) => (v + 3) % AGENT_ICONS.length);
-    }, 1800);
-    return () => clearInterval(id);
-  }, [auto, paused, hold]);
+      setT((v) => (v + 3) % TERMINAL_ICONS.length);
+      setA((v) => (v + 3) % AGENT_ICONS.length);
+    }, wait);
+    return () => clearTimeout(id);
+  }, [auto, paused, hold, t, a]);
 
   const pick = (set: (i: number) => void) => (i: number) => {
     setAuto(false);
@@ -187,10 +350,20 @@ export function Converge() {
     set(i);
   };
 
+  const wide = lap(WIDE, 'd', t, a);
+  const narrow = lap(NARROW, 'm', t, a);
+  const clock = {
+    '--lap-d': `${wide.lap}s`,
+    '--at-d': `${wide.arrive}s`,
+    '--lap-m': `${narrow.lap}s`,
+    '--at-m': `${narrow.arrive}s`,
+  } as CSSProperties;
+
   return (
     <div className="converge">
       <div
         className="cv-board"
+        style={clock}
         onMouseEnter={() => setHold(true)}
         onMouseLeave={() => setHold(false)}
         onFocus={() => setHold(true)}
@@ -209,8 +382,9 @@ export function Converge() {
             preserveAspectRatio="none"
             aria-hidden="true"
           >
-            <Threads layout={layout} cls={cls} icons={TERMINAL_ICONS} sel={t} hov={hovT} side={-1} />
-            <Threads layout={layout} cls={cls} icons={AGENT_ICONS} sel={a} hov={hovA} side={1} />
+            <Threads layout={layout} icons={TERMINAL_ICONS} sel={t} hov={hovT} side={-1} />
+            <Threads layout={layout} icons={AGENT_ICONS} sel={a} hov={hovA} side={1} />
+            <Spark key={`${cls}${t}-${a}`} layout={layout} cls={cls} t={t} a={a} />
           </svg>
         ))}
         <Tiles
@@ -239,6 +413,7 @@ export function Converge() {
         </span>
         <span key={`p${pulse}`} className="cv-planchette">
           <i className="cv-ring" aria-hidden="true" />
+          <i className="cv-ring cv-arrive" aria-hidden="true" />
           <img src={`${ASSET_BASE}/logo.svg`} alt="" width={26} height={26} />
           <b>ouija</b>
         </span>
