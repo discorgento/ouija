@@ -8,6 +8,12 @@ import (
 	"strings"
 	"testing"
 	"unicode/utf8"
+
+	"charm.land/lipgloss/v2"
+	"github.com/charmbracelet/x/ansi"
+
+	"github.com/discorgento/ouija/internal/workspace/plugins"
+	"github.com/discorgento/ouija/internal/workspace/plugins/liber"
 )
 
 // A tab's liber page is saved with it, and comes back with it.
@@ -83,5 +89,59 @@ func TestHostGivesTheTabInSight(t *testing.T) {
 	press(w, keyCtrlQ, keyT)
 	if (host{w}).Tab() == first {
 		t.Error("another tab is the same")
+	}
+}
+
+// withLiber is the test workspace with liber among its plugins, and the plugin.
+func withLiber() (*workspace, plugins.Plugin) {
+	w, _ := testWorkspace()
+	l := liber.New()
+	w.plugins = append(w.plugins, l)
+	return w, l
+}
+
+func TestTabWithANoteShowsTheMark(t *testing.T) {
+	w, l := withLiber()
+	press(w, keyEnter, keyCtrlQ, keyT)
+	p := w.selected()
+	p.tabs[1].note = "mine"
+	labels := func() (with, without string) {
+		for _, label := range w.tabLabels(p) {
+			switch label.tab {
+			case 0:
+				without = label.text
+			case 1:
+				with = label.text
+			}
+		}
+		return with, without
+	}
+	with, without := labels()
+	if !strings.Contains(with, "✎") || strings.Contains(without, "✎") {
+		t.Errorf("with a note %q, without %q", with, without)
+	}
+	w.setOn(l, false)
+	if with, _ = labels(); strings.Contains(with, "✎") {
+		t.Errorf("liber off, the mark stays: %q", with)
+	}
+	if savedTabOf(p.tabs[1]).Note != "mine" {
+		t.Error("turning liber off lost the note")
+	}
+}
+
+func TestLimboShowsTheFirstLineOfTheNote(t *testing.T) {
+	w, l := withLiber()
+	r := resting{tab: savedTab{Name: "auth-fix", Note: "\n  revisar PR #42\nmore"}}
+	plain := lipgloss.NewStyle()
+	line := ansi.Strip(w.restLine(r, plain, 80))
+	if !strings.Contains(line, "revisar PR #42") || strings.Contains(line, "more") {
+		t.Errorf("line %q", line)
+	}
+	if short := ansi.Strip(w.restLine(r, plain, 20)); !strings.Contains(short, "auth-fix") {
+		t.Errorf("the note took the name's room: %q", short)
+	}
+	w.setOn(l, false)
+	if line := ansi.Strip(w.restLine(r, plain, 80)); strings.Contains(line, "revisar") {
+		t.Errorf("liber off, the note shows: %q", line)
 	}
 }
