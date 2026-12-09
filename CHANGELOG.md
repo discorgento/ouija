@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.22.0](https://github.com/discorgento/ouija/compare/v0.21.0...v0.22.0) (2026-12-09)
+
+
+### Features
+
+* **site:** add full didactic documentation section ([#121](https://github.com/discorgento/ouija/issues/121)) ([66556aa](https://github.com/discorgento/ouija/commit/66556aa4f394eba9cbd3e19b10883964f206dbbf))
+* **workspace:** rename the terminals of a split tab and show the effort of claude's answers ([#120](https://github.com/discorgento/ouija/issues/120)) ([1d824c2](https://github.com/discorgento/ouija/commit/1d824c26c02257369379179f6aa03f9b77ec6c70))
+
+
+### Bug Fixes
+
+* **site:** improve FAQ light mode accessibility ([#124](https://github.com/discorgento/ouija/issues/124)) ([01f7a75](https://github.com/discorgento/ouija/commit/01f7a7529ba8a4e219edd69cdf5402ffc2ef5fb7))
+
 ## [0.21.0](https://github.com/discorgento/ouija/compare/v0.20.0...v0.21.0) (2026-12-08)
 
 
