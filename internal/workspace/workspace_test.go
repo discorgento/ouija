@@ -4,6 +4,7 @@
 package workspace
 
 import (
+	"github.com/discorgento/ouija/internal/theme"
 	"github.com/discorgento/ouija/internal/workspace/plugins"
 	"github.com/discorgento/ouija/internal/workspace/plugins/changes"
 	"github.com/discorgento/ouija/internal/workspace/plugins/files"
@@ -689,6 +690,11 @@ func TestWorkspaceShowsTheKeys(t *testing.T) {
 
 // The mouse moving on its own lights what it is over and does nothing else.
 func TestWorkspaceHover(t *testing.T) {
+	// The credit's underscore blinks by the clock, so two Views a moment apart can differ on a slow
+	// machine. This test compares them, and wants only the hover to change.
+	old := theme.NoMotion
+	t.Cleanup(func() { theme.NoMotion = old })
+	theme.NoMotion = true
 	w, opened := testWorkspace()
 	press(w, keyEnter)
 	plain := w.View().Content
