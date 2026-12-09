@@ -6,6 +6,7 @@ package workspace
 import (
 	"image/color"
 	"strings"
+	"time"
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/x/ansi"
@@ -256,7 +257,7 @@ func (w *workspace) footer() string {
 	if pad < 0 {
 		return bar
 	}
-	return bar + strings.Repeat(" ", pad) + ui.Credit(w.look().Icons.Heart, w.hovered(r))
+	return bar + strings.Repeat(" ", pad) + ui.Credit(w.look().Icons.Heart, blinkOn(time.Now()), w.creditHover(), w.creditSeed)
 }
 
 // openCredit opens the link in the browser, as the system does for it.
@@ -266,4 +267,66 @@ func (w *workspace) openCredit() tea.Cmd {
 		_ = open(ui.CreditURL)
 		return nil
 	}
+}
+
+// blinkEvery is how long the underscore of the credit stays lit, and then dark.
+const blinkEvery = 530 * time.Millisecond
+
+// blinkOn says whether a blinking cursor is lit at now. Without motion it stays lit.
+func blinkOn(now time.Time) bool {
+	return theme.NoMotion || now.UnixMilli()/blinkEvery.Milliseconds()%2 == 0
+}
+
+// blinkTick is the clock of the underscore of the credit. It runs always, with or
+// without the focus, since nothing else draws the screen again by itself.
+func blinkTick() tea.Cmd {
+	if theme.NoMotion {
+		return nil
+	}
+	return tea.Tick(blinkEvery, func(time.Time) tea.Msg { return blinkMsg{} })
+}
+
+// scrambleMsg is a frame of the effect of the mouse over the credit.
+type scrambleMsg struct{}
+
+// creditHover is how long ago the mouse came onto the credit or left it, for the
+// effect on its name, which plays at both; negative once it is over, and always
+// without motion.
+func (w *workspace) creditHover() time.Duration {
+	if theme.NoMotion {
+		return -1
+	}
+	if d := time.Since(w.creditAt); d < ui.ScrambleDur {
+		return d
+	}
+	return -1
+}
+
+// creditMouse notes the mouse coming onto the credit or leaving it, and starts
+// the frames of the effect at either.
+func (w *workspace) creditMouse(m tea.Mouse) tea.Cmd {
+	on := w.tabMenu == nil && w.dialog == nil && w.creditRect().Has(m.X, m.Y)
+	if on == w.creditOn {
+		return nil
+	}
+	w.creditOn = on
+	if theme.NoMotion {
+		return nil
+	}
+	w.creditAt = time.Now()
+	w.creditSeed = uint32(w.creditAt.UnixNano())
+	return scrambleTick()
+}
+
+func scrambleTick() tea.Cmd {
+	return tea.Tick(ui.ScrambleFrame, func(time.Time) tea.Msg { return scrambleMsg{} })
+}
+
+// scrambleStep goes on with the effect while it lasts: the screen is drawn again
+// after each message, and the name changes with the time.
+func (w *workspace) scrambleStep() tea.Cmd {
+	if time.Since(w.creditAt) < ui.ScrambleDur {
+		return scrambleTick()
+	}
+	return nil
 }
