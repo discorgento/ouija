@@ -3,6 +3,7 @@
 
 import { AppBar } from '@/components/AppBar';
 import { BootSplash } from '@/components/BootSplash';
+import { Converge } from '@/components/Converge';
 import { Header } from '@/components/Header';
 import { Hero } from '@/components/Hero';
 import { InstallSection } from '@/components/InstallSection';
@@ -32,6 +33,7 @@ export default function HomePage() {
       </a>
       <main id="top">
         <Hero />
+        <Converge />
         <TerminalDemo />
         <AgentsStrip />
         <FreedomSection />
