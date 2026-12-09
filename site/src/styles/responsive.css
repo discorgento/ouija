@@ -25,10 +25,7 @@
     width: 140px;
   }
 
-  .board .yn,
-  .letters {
-    display: none;
-  }
+
 
   .wm {
     margin: 0 auto;
@@ -236,7 +233,7 @@
   }
 
   .panel .cmd .copy {
-    top: 3px;
+    top: 19px;
   }
 
   .meta {
@@ -444,6 +441,11 @@
     padding: 10px 0;
   }
 
+  footer nav a::after {
+    top: calc(10px + 1.35em);
+    bottom: auto;
+  }
+
   .note a,
   .small a {
     display: inline-block;
@@ -451,8 +453,7 @@
   }
 
   .progress,
-  .mote,
-  .letters {
+  .mote {
     display: none;
   }
 }
