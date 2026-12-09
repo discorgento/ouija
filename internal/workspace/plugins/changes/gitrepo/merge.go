@@ -52,9 +52,15 @@ func AbortMerge(root string) error {
 // hasMarks reports whether a file still has the lines git writes where two
 // branches clash. It reads no more than a file of ordinary size.
 func hasMarks(root, path string) bool {
-	f, err := os.Open(filepath.Join(root, filepath.FromSlash(path)))
+	full := filepath.Join(root, filepath.FromSlash(path))
+	// Only a regular file is opened, as newFile does: a link leads elsewhere,
+	// and opening a pipe would wait for ever.
+	if info, err := os.Lstat(full); err != nil || !info.Mode().IsRegular() {
+		return false // a file taken away, or not one, has none
+	}
+	f, err := os.Open(full)
 	if err != nil {
-		return false // a file taken away has none
+		return false
 	}
 	defer f.Close()
 	data, _ := io.ReadAll(io.LimitReader(f, maxOut))

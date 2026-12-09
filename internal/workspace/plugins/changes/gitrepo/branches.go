@@ -53,15 +53,18 @@ func parseBranches(out string) (local []Branch) {
 		default:
 			continue
 		}
+		if strings.TrimSpace(b.Name) == "" {
+			continue // a ref with no name is not one to go to
+		}
 		for _, part := range strings.Split(f[3], ",") {
 			part = strings.TrimSpace(part)
 			switch {
 			case part == "gone":
 				b.Gone = true
 			case strings.HasPrefix(part, "ahead "):
-				b.Ahead, _ = strconv.Atoi(strings.TrimPrefix(part, "ahead "))
+				b.Ahead = count(strings.TrimPrefix(part, "ahead "))
 			case strings.HasPrefix(part, "behind "):
-				b.Behind, _ = strconv.Atoi(strings.TrimPrefix(part, "behind "))
+				b.Behind = count(strings.TrimPrefix(part, "behind "))
 			}
 		}
 		if b.Remote {
@@ -71,6 +74,15 @@ func parseBranches(out string) (local []Branch) {
 		}
 	}
 	return append(local, remote...)
+}
+
+// count reads a number of commits; what is not one, or is below none, is none.
+func count(s string) int {
+	n, err := strconv.Atoi(s)
+	if err != nil || n < 0 {
+		return 0
+	}
+	return n
 }
 
 // checkName refuses a name git could read as something else, or none git takes.

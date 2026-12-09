@@ -5,6 +5,8 @@ package gitrepo
 
 import (
 	"errors"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -106,5 +108,34 @@ func TestASolvedFileGoesIntoTheMergeCommit(t *testing.T) {
 	}
 	if parents := strings.Fields(git(t, root, "log", "-1", "--format=%P")); len(parents) != 2 {
 		t.Fatalf("not a merge commit: %v", parents)
+	}
+}
+
+// Only a file that is one is read for the marks of a clash: a link to a file
+// that has them, a folder or a missing path are not read, and a pipe would not
+// be waited for.
+func TestMarksAreLookedForOnlyInARegularFile(t *testing.T) {
+	root := t.TempDir()
+	clash := "a\n<<<<<<< ours\nb\n=======\nc\n>>>>>>> theirs\n"
+	write := func(name, text string) {
+		if err := os.WriteFile(filepath.Join(root, name), []byte(text), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	write("clash.txt", clash)
+	write("clean.txt", "a\nb\n")
+	if err := os.Mkdir(filepath.Join(root, "dir"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	link := os.Symlink("clash.txt", filepath.Join(root, "link.txt")) == nil
+	for name, want := range map[string]bool{
+		"clash.txt": true, "clean.txt": false, "dir": false, "missing.txt": false, "link.txt": false,
+	} {
+		if name == "link.txt" && !link {
+			continue // a system that gives no links
+		}
+		if got := hasMarks(root, name); got != want {
+			t.Errorf("hasMarks(%q) = %v, want %v", name, got, want)
+		}
 	}
 }
