@@ -383,6 +383,13 @@ h1 em {
   transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), border-color 0.2s, color 0.2s, background 0.2s, box-shadow 0.3s;
 }
 
+.os:focus-visible,
+.tabs button:focus-visible,
+.copy:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
 .os .ic {
   width: 22px;
   height: 22px;
@@ -423,6 +430,17 @@ h1 em {
   font-style: normal;
   letter-spacing: 0.02em;
   white-space: nowrap;
+  box-shadow: 0 1px 0 rgba(0,0,0,.08);
+}
+
+:root[data-theme="light"] .os .det {
+  color: #ffffff;
+}
+
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme]) .os .det {
+    color: #ffffff;
+  }
 }
 
 .os.mine .det {
@@ -764,10 +782,11 @@ h1 em {
   right: 8px;
   background: #231a38;
   border-color: #3a2f5c;
-  color: #c9c0e6;
+  color: #ece7f8;
 }
 
-.panel .cmd .copy:hover {
+.panel .cmd .copy:hover,
+.panel .cmd .copy:focus-visible {
   background: var(--accent);
   color: #fff;
   border-color: var(--accent);
