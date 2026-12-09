@@ -114,7 +114,9 @@ function Tiles({
   onHover,
   side,
   pulse,
+  label,
 }: {
+  label: string;
   icons: BrandIcon[];
   sel: number;
   onPick: (i: number) => void;
@@ -123,7 +125,7 @@ function Tiles({
   pulse: number;
 }) {
   return (
-    <>
+    <div role="group" aria-label={label} className="cv-set">
       {icons.map((icon, i) => {
         const w = WIDE.pos(i, icons.length, side);
         const n = NARROW.pos(i, icons.length, side);
@@ -153,7 +155,7 @@ function Tiles({
           </button>
         );
       })}
-    </>
+    </div>
   );
 }
 
@@ -164,9 +166,11 @@ export function Converge() {
   const [pulse, setPulse] = useState(0);
   const [hovT, setHovT] = useState<number | null>(null);
   const [hovA, setHovA] = useState<number | null>(null);
+  const [paused, setPaused] = useState(false);
+  const [hold, setHold] = useState(false); // pointer or focus is on the board
 
   useEffect(() => {
-    if (!auto || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (!auto || paused || hold || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     let k = 0;
     const id = setInterval(() => {
       k++;
@@ -175,7 +179,7 @@ export function Converge() {
       else setA((v) => (v + 3) % AGENT_ICONS.length);
     }, 1800);
     return () => clearInterval(id);
-  }, [auto]);
+  }, [auto, paused, hold]);
 
   const pick = (set: (i: number) => void) => (i: number) => {
     setAuto(false);
@@ -185,7 +189,13 @@ export function Converge() {
 
   return (
     <div className="converge">
-      <div className="cv-board">
+      <div
+        className="cv-board"
+        onMouseEnter={() => setHold(true)}
+        onMouseLeave={() => setHold(false)}
+        onFocus={() => setHold(true)}
+        onBlur={() => setHold(false)}
+      >
         {(
           [
             ['d', WIDE],
@@ -203,16 +213,42 @@ export function Converge() {
             <Threads layout={layout} cls={cls} icons={AGENT_ICONS} sel={a} hov={hovA} side={1} />
           </svg>
         ))}
-        <Tiles icons={TERMINAL_ICONS} sel={t} onPick={pick(setT)} onHover={setHovT} side={-1} pulse={pulse} />
-        <Tiles icons={AGENT_ICONS} sel={a} onPick={pick(setA)} onHover={setHovA} side={1} pulse={pulse} />
-        <span className="cv-label cv-label-t">any terminal</span>
-        <span className="cv-label cv-label-a">any agent</span>
+        <Tiles
+          label="Terminals"
+          icons={TERMINAL_ICONS}
+          sel={t}
+          onPick={pick(setT)}
+          onHover={setHovT}
+          side={-1}
+          pulse={pulse}
+        />
+        <Tiles
+          label="Agents"
+          icons={AGENT_ICONS}
+          sel={a}
+          onPick={pick(setA)}
+          onHover={setHovA}
+          side={1}
+          pulse={pulse}
+        />
+        <span className="cv-label cv-label-t" aria-hidden="true">
+          any terminal
+        </span>
+        <span className="cv-label cv-label-a" aria-hidden="true">
+          any agent
+        </span>
         <span key={`p${pulse}`} className="cv-planchette">
           <i className="cv-ring" aria-hidden="true" />
           <img src={`${ASSET_BASE}/logo.svg`} alt="" width={26} height={26} />
           <b>ouija</b>
         </span>
-        <span className="cv-pick" aria-live="polite">
+        {auto ? (
+          <button type="button" className="cv-pause" aria-pressed={paused} onClick={() => setPaused((v) => !v)}>
+            {paused ? 'play' : 'pause'}
+            <span className="sr-only"> the automatic picks</span>
+          </button>
+        ) : null}
+        <span className="cv-pick" aria-live={auto ? 'off' : 'polite'}>
           <Mark icon={TERMINAL_ICONS[t]} /> {TERMINAL_ICONS[t].name} <i>→</i> ouija <i>→</i>{' '}
           <Mark icon={AGENT_ICONS[a]} /> {AGENT_ICONS[a].name}
         </span>

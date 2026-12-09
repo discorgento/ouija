@@ -1622,7 +1622,10 @@ kbd {
 }
 
 .cv-spark {
-  fill: #fff;
+  fill: var(--accent);
+  stroke: #fff;
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
   filter: drop-shadow(0 0 6px var(--accent)) drop-shadow(0 0 12px var(--accent));
 }
 
@@ -1687,4 +1690,32 @@ kbd {
   .cv-spark {
     display: none;
   }
+}
+
+.cv-set {
+  display: contents;
+}
+
+.cv-tile:focus-visible,
+.cv-pause:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.cv-pause {
+  position: absolute;
+  top: 0;
+  right: 0;
+  padding: 4px 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--muted);
+  font: 500 11px var(--mono);
+  cursor: pointer;
+}
+
+.cv-pause:hover {
+  color: var(--text);
+  border-color: var(--accent);
 }
