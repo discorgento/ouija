@@ -88,13 +88,29 @@ func TestPaneShowsTheOutput(t *testing.T) {
 	}
 }
 
+// The lifetime follows how long the program ran, and stops once it ends. A
+// program that runs longer lives longer by about that much, which holds however
+// the clock of the pane and the start of the program line up; and it does not
+// grow after the end.
 func TestPaneLifetimeStopsWhenTheProgramEnds(t *testing.T) {
-	p := startPane(t, "sh", "-c", "sleep 0.2")
-	waitExit(t, p)
-	first := p.Lifetime()
-	time.Sleep(50 * time.Millisecond)
-	if again := p.Lifetime(); again != first || first < 200*time.Millisecond || first > 5*time.Second {
-		t.Errorf("lifetime = %v, then %v: want the 0.2s the program ran, not growing", first, again)
+	lived := func(seconds string) time.Duration {
+		t.Helper()
+		p := startPane(t, "sh", "-c", "sleep "+seconds)
+		waitExit(t, p)
+		first := p.Lifetime()
+		time.Sleep(50 * time.Millisecond)
+		if again := p.Lifetime(); again != first {
+			t.Errorf("sleep %s: lifetime = %v, then %v: it grows after the program ended", seconds, first, again)
+		}
+		return first
+	}
+	short, long := lived("0.1"), lived("0.4")
+	if short <= 0 || long > 5*time.Second {
+		t.Errorf("lifetimes = %v and %v: not about the 0.1s and 0.4s the programs ran", short, long)
+	}
+	// 0.3s apart in theory; half of that leaves room for a slow machine.
+	if gap := long - short; gap < 150*time.Millisecond {
+		t.Errorf("lifetimes = %v and %v: %v apart, want about 0.3s: the lifetime does not follow the program", short, long, gap)
 	}
 }
 
