@@ -14,6 +14,7 @@ import (
 	"slices"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"charm.land/bubbles/v2/textinput"
 	tea "charm.land/bubbletea/v2"
@@ -117,6 +118,7 @@ type tab struct {
 	pinned bool
 	seen   time.Time // when it was last in sight; zero until the clock starts
 	kept   bool      // the user chose to keep it out of Limbo, until the next visit
+	note   string    // its page of liber: the user's own notes, never the agent's
 }
 
 func (t *tab) current() *terminal { return t.terms[t.focus] }
@@ -829,6 +831,24 @@ func cleanTitle(s string) string {
 	r := []rune(strings.Join(strings.Fields(termsafe.Clean(s)), " "))
 	// Cleaned again: the cut may leave a joiner with nothing to join.
 	return strings.TrimSpace(termsafe.Clean(string(r[:min(len(r), maxTitle)])))
+}
+
+// maxNote bounds a tab's page of liber, in bytes.
+const maxNote = 64 << 10
+
+// cleanNote is a note as it may be kept and shown: with no character a terminal
+// acts on but new lines and tabs, and no longer than maxNote.
+func cleanNote(s string) string {
+	s = termsafe.Clean(s)
+	if len(s) > maxNote {
+		cut := maxNote
+		for cut > 0 && !utf8.RuneStart(s[cut]) {
+			cut--
+		}
+		s = s[:cut]
+	}
+	// Cleaned again: the cut may leave a joiner with nothing to join.
+	return termsafe.Clean(s)
 }
 
 // editing reports whether a box with a field is open.
