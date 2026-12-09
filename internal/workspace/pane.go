@@ -10,6 +10,7 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"fmt"
 	"io"
 	"os"
 	"os/exec"
@@ -231,6 +232,7 @@ func (p *Pane) Quiet() time.Duration {
 // hears each one draws its text again at widths that are gone a moment later.
 // It is not told of a size it already has.
 func (p *Pane) Resize(w, h int) {
+	p.keepEnd(h)
 	p.emu.Resize(w, h)
 	p.sizeMu.Lock()
 	defer p.sizeMu.Unlock()
@@ -245,6 +247,19 @@ func (p *Pane) Resize(w, h int) {
 			_ = p.pty.Resize(w, h) // fails only once the terminal is gone
 		}
 	})
+}
+
+// keepEnd makes room for a screen h lines tall the way xterm does: lines that
+// will not fit above the cursor go to the history, so the end of the output
+// stays in sight. The emulator alone cuts the bottom off, and a program that
+// is waiting for input, such as mysql, does not draw it again.
+func (p *Pane) keepEnd(h int) {
+	if p.Exited() || p.emu.IsAltScreen() || h < 1 {
+		return
+	}
+	if k := p.emu.CursorPosition().Y - h + 1; k > 0 {
+		_, _ = p.emu.Write([]byte(fmt.Sprintf("\x1b[%dS\x1b[%dA", k, k)))
+	}
 }
 
 // SendKey types a key into the program.

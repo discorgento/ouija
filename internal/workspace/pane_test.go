@@ -566,3 +566,18 @@ func TestPasteSafeDropsWhatEndsABracketedPaste(t *testing.T) {
 		t.Error("plain text, tabs and newlines must pass unchanged")
 	}
 }
+
+// Shrinking the screen must keep the end of the output, where the cursor is,
+// and push the top into the history, as a terminal does.
+func TestPaneShrinkKeepsTheEndInSight(t *testing.T) {
+	p := startPane(t, "bash", "-c", `for i in $(seq 1 20); do echo line$i; done; echo prompt-here; sleep 30`)
+	waitScreen(t, p, contains("prompt-here"))
+	h := len(p.Screen())
+	p.Resize(80, 5)
+	waitScreen(t, p, contains("prompt-here"))
+	if p.Behind() == 0 {
+		t.Fatalf("nothing went to the history after shrinking from %d lines to 5", h)
+	}
+	p.Roll(p.Behind())
+	waitScreen(t, p, contains("line1"))
+}
