@@ -101,8 +101,12 @@ func (c *Card) mouse(msg tea.MouseMsg) tea.Cmd {
 		}
 	case tea.MouseMotionMsg:
 		c.plugin.side.Move(m, a.list)
+		if c.bar.Held() && m.Button == tea.MouseLeft {
+			c.bar.Drag(logScroll{c}, c.logsAt, m)
+		}
 	case tea.MouseReleaseMsg:
 		c.plugin.side.Release()
+		c.bar.Release()
 	case tea.MouseClickMsg:
 		if c.alert.Eat() { // a click reads it away, and does nothing else
 			return nil
@@ -111,6 +115,9 @@ func (c *Card) mouse(msg tea.MouseMsg) tea.Cmd {
 			return nil
 		}
 		if c.ask == "" && c.plugin.side.Take(m, a.list, a.detail) {
+			return nil
+		}
+		if c.ask == "" && c.bar.Grab(logScroll{c}, c.logsAt, m) {
 			return nil
 		}
 		if !a.card.Has(m.X, m.Y) {

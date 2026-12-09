@@ -9,6 +9,7 @@ import (
 	"flag"
 	"os"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -347,5 +348,49 @@ func TestAFailedActionShowsInTheMiddle(t *testing.T) {
 	c.Update(tea.KeyPressMsg{Code: tea.KeyDown})
 	if strings.Contains(screen(c), "Docker did not do that") || c.sel != sel {
 		t.Fatalf("the key did more than read the box away (sel %d, was %d)", c.sel, sel)
+	}
+}
+
+// The logs have a scrollbar at their right edge that the mouse takes and drags,
+// like the one of a terminal.
+func TestTheBarOfTheLogsScrollsThem(t *testing.T) {
+	r := &room{}
+	c, _ := opened(t, r)
+	one, _ := c.current()
+	for i := range 200 {
+		c.logs = append(c.logs, "line "+strconv.Itoa(i))
+	}
+	c.logsOf = one.id
+	c.Draw()
+	at := c.logsAt
+	if at.H == 0 {
+		t.Fatal("the logs were not drawn")
+	}
+	x := at.X + at.W
+	answer(c, c.Update(tea.MouseClickMsg{X: x, Y: at.Y, Button: tea.MouseLeft}))
+	if c.back == 0 || !c.bar.Held() {
+		t.Fatalf("a click at the top of the bar left the logs at %d lines back, held %v", c.back, c.bar.Held())
+	}
+	top := c.back
+	answer(c, c.Update(tea.MouseMotionMsg{X: x, Y: at.Y + at.H - 1, Button: tea.MouseLeft}))
+	if c.back >= top || c.back != 0 {
+		t.Fatalf("dragging to the bottom left %d lines back, from %d", c.back, top)
+	}
+	answer(c, c.Update(tea.MouseReleaseMsg{X: x, Y: at.Y + at.H - 1, Button: tea.MouseLeft}))
+	if c.bar.Held() {
+		t.Fatal("the bar was not let go")
+	}
+}
+
+// With no logs to go back through, a click in the column is not a bar.
+func TestNoBarForLogsThatFit(t *testing.T) {
+	r := &room{}
+	c, _ := opened(t, r)
+	one, _ := c.current()
+	c.logs, c.logsOf = []string{"one"}, one.id
+	c.Draw()
+	answer(c, c.Update(tea.MouseClickMsg{X: c.logsAt.X + c.logsAt.W, Y: c.logsAt.Y, Button: tea.MouseLeft}))
+	if c.bar.Held() || c.back != 0 {
+		t.Fatal("a bar was taken with nothing behind")
 	}
 }

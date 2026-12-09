@@ -97,6 +97,8 @@ type Card struct {
 	logsOf string // the container the logs are of
 	logs   []string
 	back   int // lines scrolled up from the end of them
+	bar    ui.Scrollbar
+	logsAt ui.Rect // where the lines of the logs were drawn, the last time
 
 	busy  string
 	said  string

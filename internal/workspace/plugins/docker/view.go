@@ -377,11 +377,28 @@ func (c *Card) drawDetail(at ui.Rect) (lines []string) {
 		return blank()
 	}
 	c.back = max(min(c.back, len(c.logs)-room), 0)
+	c.logsAt = ui.Rect{X: at.X, Y: at.Y + len(lines), W: at.W - 1, H: room}
+	bar := ui.ScrollCells(logScroll{c}, room, c.bar.Held())
 	end := len(c.logs) - c.back
-	for _, l := range c.logs[max(end-room, 0):end] {
-		lines = append(lines, ui.Line(" "+ui.Paint(logColor(l)).Render(ansi.Truncate(l, max(at.W-2, 1), "…")), at.W, nil))
+	for i, l := range c.logs[max(end-room, 0):end] {
+		lines = append(lines, ui.Line(" "+ui.Paint(logColor(l)).Render(ansi.Truncate(l, max(at.W-3, 1), "…")), at.W-1, nil)+bar[i])
+	}
+	for i := min(end, room); i < room; i++ { // short logs: the bar still has its column
+		lines = append(lines, ui.Line("", at.W-1, nil)+bar[i])
 	}
 	return blank()
+}
+
+// logScroll is the logs of the card seen as something to scroll through, for the
+// scrollbar beside them.
+type logScroll struct{ c *Card }
+
+func (l logScroll) Behind() int   { return max(len(l.c.logs)-l.c.logsAt.H, 0) }
+func (l logScroll) Scrolled() int { return l.c.back }
+func (l logScroll) Roll(n int) bool {
+	before := l.c.back
+	l.c.back = max(min(before+n, l.Behind()), 0)
+	return l.c.back != before
 }
 
 func (c *Card) footer(width int) string {
