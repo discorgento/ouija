@@ -159,21 +159,33 @@ export function FooterWordmark() {
     });
 
     // the dust is a picture of the text: redraw it when the size or the theme changes
-    const resize = new ResizeObserver(rest);
+    // `.ink` is inline, and the browser never reports the size of an inline element: watch the
+    // inline-block link around it instead, and redraw once the resizing has settled
+    let settle: ReturnType<typeof setTimeout> | null = null;
+    let first = true;
+    const resize = new ResizeObserver(() => {
+      if (first) {
+        first = false; // observing starts with a report; rest() below has just drawn it
+        return;
+      }
+      if (settle) clearTimeout(settle);
+      settle = setTimeout(rest, 120);
+    });
     const theme = new MutationObserver(rest);
     const scheme = window.matchMedia('(prefers-color-scheme: light)');
     let gone = false;
     void document.fonts.ready.then(() => {
       if (gone) return;
-      resize.observe(word);
+      rest();
+      resize.observe(host);
       theme.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
       scheme.addEventListener('change', rest);
-      rest();
     });
 
     return () => {
       gone = true;
       resize.disconnect();
+      if (settle) clearTimeout(settle);
       theme.disconnect();
       scheme.removeEventListener('change', rest);
       host.removeEventListener('pointerenter', point);
