@@ -228,7 +228,7 @@ export function KeysSection() {
           <p className="eyebrow">Keys</p>
           <h2>Spell it out.</h2>
           <p className="sub">
-            <kbd>Ctrl+Q</kbd> leaves a terminal for the menu. <kbd>?</kbd> there lists every key.
+            <kbd>Ctrl+Q</kbd> leaves a terminal for the board. <kbd>?</kbd> there lists every key.
           </p>
         </div>
         <div className="keys">

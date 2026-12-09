@@ -39,17 +39,17 @@ checked out there. Nothing is guessed or scanned: a project is what you open.
 
 | You want | Do |
 |---|---|
-| Another terminal on a screen of its own | **+** on the tab bar, or `t` in the menu |
-| Another terminal beside the current one | **split**, or `s` in the menu |
+| Another terminal on a screen of its own | **+** on the tab bar, or `t` on the board |
+| Another terminal beside the current one | **split**, or `s` on the board |
 
-To give one terminal of a split tab the whole space, press `z` in the menu or
+To give one terminal of a split tab the whole space, press `z` on the board or
 `Alt+Shift+Z` anywhere, and again to see them all. Splitting ends the zoom.
 
 To give one terminal more room than the others, drag the divider between them:
 the gap between two columns, or the borders between two rows. With four
 terminals, each row has its own divider between its columns, so the top two and
 the bottom two are sized apart. Where two dividers meet, you move both at once.
-The borders of a divider light up under the mouse. From the menu, `<` and `>`
+The borders of a divider light up under the mouse. From the board, `<` and `>`
 move the divider between the columns of the row you are in, `-` and `+` the one
 between the rows, and `=` splits the tab evenly again, as does a double click on
 a divider. A terminal keeps at least a few columns and rows. Each tab keeps its
@@ -60,7 +60,7 @@ it was opened from. Unless you give it a name, the tab is named after what its
 focused terminal runs.
 
 To learn what a button of the tab bar does, rest the mouse on it: a line under
-it says what it does and its key, as `Split · s` in the menu, or
+it says what it does and its key, as `Split · s` on the board, or
 `Split · ctrl+q s` while you type in a terminal.
 
 When the tabs do not all fit on the bar, a marker at each end counts the ones
@@ -77,9 +77,9 @@ another tab brings the bar back to it.
 
 | You want to rename | Do |
 |---|---|
-| A tab | Right click it and choose **Rename**, or press `r` in the menu for the active one |
-| A project | Right click its card, or press `R` (`Shift+R`) in the menu for the selected one |
-| A terminal of a split tab | Right click its header, or press `N` (`Shift+N`) in the menu for the focused one |
+| A tab | Right click it and choose **Rename**, or press `r` on the board for the active one |
+| A project | Right click its card, or press `R` (`Shift+R`) on the board for the selected one |
+| A terminal of a split tab | Right click its header, or press `N` (`Shift+N`) on the board for the focused one |
 
 Type the name, then press `Enter` or click **Save**. `Esc` or **Cancel** keeps
 the old one. Right click does not switch to what you rename. With the sidebar
@@ -106,7 +106,7 @@ sight, hold it over the marker at that end of the bar, `‹2` or `3›`: it move
 one place at a time and the bar scrolls with it. A tab that only crosses the end
 of the bar, on its way to **☾ limbo**, stays among the tabs in sight.
 
-From the keys, in the menu:
+From the keys, on the board:
 
 | To move | Press |
 |---|---|
@@ -118,7 +118,7 @@ name, folder and branch, even with another tab first.
 
 ## Pin projects and tabs
 
-Press `p` in the menu to pin the active tab and `P` (`Shift+P`) to pin the
+Press `p` on the board to pin the active tab and `P` (`Shift+P`) to pin the
 selected project, or click the flag (`⚑`) beside its `×`. A pinned one turns
 pink and moves to the front of its list, and it stays among the pinned ones
 when you drag it or move it with the keys.
@@ -128,9 +128,9 @@ A pinned project or tab does not close by accident: `×`, `x` or `d` ask you to
 
 ## Bring back a closed tab
 
-ouija remembers the last 10 tabs you closed, until you quit. Press `T` in the menu, or `Alt+Shift+T`
+ouija remembers the last 10 tabs you closed, until you quit. Press `T` on the board, or `Alt+Shift+T`
 anywhere, to bring back the last one, in its place and with its agents started
-again in their conversations. Press `C` in the menu to choose which of the closed
+again in their conversations. Press `C` on the board to choose which of the closed
 tabs to bring back, or click the button for it on the tab bar.
 
 ## Rest tabs in Limbo
@@ -142,7 +142,7 @@ their conversations. Its screen and scrollback do not come back.
 
 | To rest | Do |
 |---|---|
-| The active tab | Press `o` in the menu |
+| The active tab | Press `o` on the board |
 | Any tab | Right click it and choose **Rest in Limbo** |
 | Any tab | Drag it onto **☾ limbo**, which sits after **split** on the tab bar |
 | A tab ouija asks about | Click **Rest** on its notification ([below](#rest-the-tabs-ouija-asks-about)) |
@@ -172,8 +172,8 @@ the tab in its place, and the status line says why.
 
 ### Invoke a tab back
 
-While tabs rest, **☾ limbo** on the tab bar counts them (`☾ limbo 3`). Click it, press `O` (`Shift+O`) in the
-menu, or press `Alt+Shift+O` anywhere to open the Limbo list under it. It shows
+While tabs rest, **☾ limbo** on the tab bar counts them (`☾ limbo 3`). Click it, press `O` (`Shift+O`) on the
+board, or press `Alt+Shift+O` anywhere to open the Limbo list under it. It shows
 the tabs at rest under their projects, the most recent first, with their agents
 and how long they have rested. Empty, it says how to rest one.
 
@@ -221,12 +221,12 @@ choice is kept for the next run.
 
 ## Go to a project or tab by name
 
-Press `/` in the menu, or `Alt+Shift+F` anywhere. Type to filter, move with `↑`
+Press `/` on the board, or `Alt+Shift+F` anywhere. Type to filter, move with `↑`
 and `↓`, and press `Enter` to go there.
 
 ## Find text in the output
 
-Press `f` or `Ctrl+F` in the menu, or `Alt+Shift+S` anywhere. Type, and the box lists
+Press `f` or `Ctrl+F` on the board, or `Alt+Shift+S` anywhere. Type, and the box lists
 the lines of the terminal's output that have it, the newest first. Move with `↑` and
 `↓`, and press `Enter` to scroll the terminal to that line, which shows in the middle
 of its screen. A terminal remembers its last 10000 lines; a program that uses the
@@ -235,7 +235,7 @@ whole screen, as Claude Code in fullscreen, keeps its own history, so search in 
 ## Turn plugins on or off
 
 The last line starts with **plugins**, and the plugins you use stand beside it.
-Click it, press `w` in the menu, or press `Alt+Shift+W` anywhere. A box lists the
+Click it, press `w` on the board, or press `Alt+Shift+W` anywhere. A box lists the
 others with a switch each: move with `↑` `↓`, turn one on or off with `Space` (or
 click it), and press `a` to turn all on, or all off when all are on. It takes
 effect at once.
@@ -248,7 +248,7 @@ repository: the box says so.
 
 ## Review and commit changes
 
-Click **changes** (it shows how many files changed), press `g` in the menu, or press
+Click **changes** (it shows how many files changed), press `g` on the board, or press
 `Alt+Shift+G` anywhere, in a project that is a git repository. A card opens with
 two blocks on the left, **CHANGES** and **HISTORY**, and the diff of the one
 marked on the right.
@@ -319,7 +319,7 @@ config it has now, or that address. It is not saved: the next run asks again.
 ## Look at files
 
 To read a file or point your agent at it, click **files** on the tab bar, press
-`e` in the menu, or press `Alt+Shift+E` anywhere. A card opens over the screen,
+`e` on the board, or press `Alt+Shift+E` anywhere. A card opens over the screen,
 with the files on the left and the one selected on the right. Your terminal keeps
 running under it, at the same size.
 
@@ -449,8 +449,8 @@ What an agent tells you is kept until you go to it, and shows in two places.
   waits while the mouse is over it, and leaves by itself after eight seconds. Click
   it to go to the agent, `+2 more` to open the list, `×` or right click to hide it.
   The news stays in the list.
-- **The list, under the envelope, on the right.** Click the envelope, or press `i` in the
-  menu or `Alt+Shift+I` anywhere. It shows each agent that has not been opened, the
+- **The list, under the envelope, on the right.** Click the envelope, or press `i` on the
+  board or `Alt+Shift+I` anywhere. It shows each agent that has not been opened, the
   newest first, with its project, its task and how long ago. Click an entry to go
   to its agent, which closes the list and clears the entry; its `×` or a right
   click clears it without going. `clear all` (or `c`)
@@ -469,11 +469,11 @@ clicked on. So when the window comes back within a minute of news that came whil
 it was out of sight, ouija goes to the agent that sent it. Coming back later
 leaves you where you were.
 
-Press `m` in the menu, or click `♪ on` in the AGENTS heading, to mute the
+Press `m` on the board, or click `♪ on` in the AGENTS heading, to mute the
 bell and the sound; it then reads `♪ off`, in red, and the choice is kept for the next run.
 
 If the sound is too loud, turn it down without silencing it. In the AGENTS
-heading, beside `on` / `off`, `-` and `+` (or `[` and `]` in the menu) lower and raise the volume of
+heading, beside `on` / `off`, `-` and `+` (or `[` and `]` on the board) lower and raise the volume of
 the tones, and the staircase next to them lights up as it rises; click a step to
 go straight to it. The levels run from 0 (no tones) to 4, the one where the tones
 were before there was a volume; a workspace that never set it starts at 3. Each
@@ -483,8 +483,8 @@ the heading has no room for them, as with "waiting" on a narrow sidebar, and the
 keys still work. The volume is kept
 for the next run.
 
-The heading counts the agents that wait (`AGENTS · 1 waiting`). Press `a` in the
-menu, or `Alt+Shift+A` anywhere, to go to the one that needs you most: waiting
+The heading counts the agents that wait (`AGENTS · 1 waiting`). Press `a` on the
+board, or `Alt+Shift+A` anywhere, to go to the one that needs you most: waiting
 first, then error, then done. Press it again for another. `done` clears once you
 type into that terminal, click it or go into it.
 
@@ -538,12 +538,12 @@ notify = ["ouija", "status", "done"]
 Any other agent: run the same commands from the hooks it has, at the start of
 its work, when it asks for an approval, and at its end.
 
-## Move between menu and terminal
+## Move between board and terminal
 
 The status line says where your keys go:
 
 - **TERMINAL** — to the program. ouija keeps only `Ctrl+Q`, which returns to the
-  menu, and these `Alt+Shift` chords:
+  board, and these `Alt+Shift` chords:
 
   | Chord | Does |
   |---|---|
@@ -560,7 +560,7 @@ The status line says where your keys go:
   own screens: `Option+Shift+A`, `Option+Shift+Z`, and so on. See
   [On a Mac](#on-a-mac) if they do nothing.
 
-- **MENU** — to ouija. Move with the arrows, and press `?` for every key.
+- **BOARD** — to ouija. Move with the arrows, and press `?` for every key.
 
 The mouse works in both. In a small window the sidebar cannot show every project
 or agent: `↑2 ↓3` beside a heading counts those above and below, and the wheel
@@ -575,7 +575,7 @@ Linux and Windows send `Alt` to the program as it is. On a Mac the Option key ty
 symbols (`Option+Shift+W` types `„`), and a terminal sends it as `Alt` only if you ask it to.
 Until then the `Alt+Shift` chords do nothing; the first time ouija sees Option
 typing a symbol it says so on the status line, with the setting of your terminal.
-The same keys never need it: press `Ctrl+Q`, then the letter of the menu.
+The same keys never need it: press `Ctrl+Q`, then the letter of the board.
 
 | Terminal | Setting |
 |---|---|

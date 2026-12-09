@@ -163,8 +163,8 @@ updates itself. The workspace looks for a new release when it opens and every
 four hours after. Finding one, it downloads it, checks it and puts `ouija` and
 `ouija-mcp` over the installed ones, and a card at the foot of the sidebar says
 **Update ready**, with the version you run and the new one (a short terminal gets
-one line under the logo instead). Installing touches nothing that runs. In the
-menu, `u` or a click on the card restarts ouija into the new version. While
+one line under the logo instead). Installing touches nothing that runs. On the
+board, `u` or a click on the card restarts ouija into the new version. While
 terminals run it asks first, listing what is new and warning when an agent is
 busy; otherwise it applies the next time you start ouija. Either way
 [your projects and agents come back](workspace.md#come-back-later), but not the

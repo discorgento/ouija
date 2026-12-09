@@ -1338,7 +1338,7 @@ func (w *workspace) overlayLimboDrop(rows []string) {
 
 // status is the bottom line: where the keys go and the main ones.
 func (w *workspace) status() string {
-	mode, fill := " MENU ", color.Color(theme.Lavender)
+	mode, fill := " BOARD ", color.Color(theme.Lavender)
 	keys := [][2]string{{"enter", "type"}, {"n", "project"}, {"t", "tab"}, {"s", "split"}, {"?", "keys"}}
 	switch {
 	case w.saveErr != nil:
@@ -1360,7 +1360,7 @@ func (w *workspace) status() string {
 		keys = [][2]string{{"drag", "to another place"}, {"release", "to drop it there"}}
 	case w.typing:
 		mode, fill = " TERMINAL ", kindColor(w.focused().command)
-		keys = [][2]string{{"ctrl+q", "menu"}, {"alt+shift+arrows", "switch"}, {"wheel", "scroll"}}
+		keys = [][2]string{{"ctrl+q", "board"}, {"alt+shift+arrows", "switch"}, {"wheel", "scroll"}}
 		if w.focused().pane.Exited() {
 			keys = append([][2]string{{"○", "this terminal has ended"}}, keys...)
 		}
@@ -1512,7 +1512,7 @@ var shortcuts = [][2]string{
 	{"← →", "choose a tab"},
 	{"tab", "choose a terminal of a split tab"},
 	{"enter", "type into it"},
-	{"ctrl+q", "back to this menu"},
+	{"ctrl+q", "back to the board"},
 	{"alt+shift", "with arrows: tab or project, anywhere"},
 	{"a", "who needs you (also alt+shift+a)"},
 	{"n", "new project"},

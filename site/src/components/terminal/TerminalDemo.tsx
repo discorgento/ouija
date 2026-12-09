@@ -1757,7 +1757,7 @@ export function TerminalDemo() {
             <div className="sbar" id="sbar">
               {empty ? (
                 <>
-                  <span className="mode menu">MENU</span>
+                  <span className="mode menu">BOARD</span>
                   <b>enter</b> type <span>·</span>
                   <b>n</b> project <span>·</span>
                   <b>t</b> tab <span>·</span>
@@ -1767,7 +1767,7 @@ export function TerminalDemo() {
               ) : !sim.inter || other || mine ? (
                 <>
                   <span className="mode">TERMINAL</span>
-                  <b>ctrl+q</b> menu <span>·</span>
+                  <b>ctrl+q</b> board <span>·</span>
                   <b>alt+shift+arrows</b> switch <span>·</span>
                   <b>wheel</b> scroll
                 </>
@@ -1781,7 +1781,7 @@ export function TerminalDemo() {
                 </>
               ) : sim.mode === 'menu' ? (
                 <>
-                  <span className="mode menu">MENU</span>
+                  <span className="mode menu">BOARD</span>
                   {sim.flashMsg || (
                     <>
                       <b>t</b> tab <span>·</span>
@@ -1799,7 +1799,7 @@ export function TerminalDemo() {
                   <span className="mode">TERMINAL</span>
                   {sim.flashMsg || (
                     <>
-                      <b>esc</b> menu <span>·</span>
+                      <b>esc</b> board <span>·</span>
                       <b>alt+shift+←→</b> switch <span>·</span>
                       <b>/exit</b> leave an agent
                     </>

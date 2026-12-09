@@ -224,7 +224,7 @@ export function WorkspaceStatesLegend() {
   );
 }
 
-const WHERE_FILTERS = ['All', 'Menu', 'Both', 'Terminal', 'Limbo list'] as const;
+const WHERE_FILTERS = ['All', 'Board', 'Both', 'Terminal', 'Limbo list'] as const;
 
 export function CliShortcutsExplorer({ rows }: { rows: readonly CliShortcutRow[] }) {
   const [whereFilter, setWhereFilter] = useState<(typeof WHERE_FILTERS)[number]>('All');

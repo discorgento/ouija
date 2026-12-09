@@ -175,7 +175,7 @@ func TestNoToolbarWithNoProject(t *testing.T) {
 		w.collapsed = collapsed
 		rows := strings.Split(text(w), "\n")
 		last := rows[len(rows)-1]
-		if strings.Contains(last, "files") || !strings.Contains(last, "MENU") {
+		if strings.Contains(last, "files") || !strings.Contains(last, "BOARD") {
 			t.Fatalf("collapsed %v: the last line is %q", collapsed, last)
 		}
 	}
