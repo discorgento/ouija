@@ -145,3 +145,115 @@ func TestLimboShowsTheFirstLineOfTheNote(t *testing.T) {
 		t.Errorf("liber off, the note shows: %q", line)
 	}
 }
+
+// bodyOf is what the open question says, on one line.
+func bodyOf(w *workspace) string {
+	if w.dialog == nil {
+		return ""
+	}
+	return strings.Join(w.dialog.body, "\n")
+}
+
+const closeLine = "Its liber page goes with it: T brings it back until you quit."
+
+func TestClosingATabWithANoteSaysSo(t *testing.T) {
+	w, _ := testWorkspace()
+	press(w, keyEnter, keyCtrlQ, keyT)
+	p := w.selected()
+	w.askCloseTab(p, 1)
+	if strings.Contains(bodyOf(w), "liber") {
+		t.Errorf("a tab with no note: %q", bodyOf(w))
+	}
+	w.dialog = nil
+	p.tabs[1].note = "mine"
+	w.askCloseTab(p, 1)
+	if !strings.Contains(bodyOf(w), closeLine) {
+		t.Errorf("a tab with a note: %q", bodyOf(w))
+	}
+}
+
+func TestATabThatEndsWithANoteSaysSo(t *testing.T) {
+	w, _ := testWorkspace()
+	press(w, keyEnter, keyCtrlQ, keyT, keyCtrlQ, keyT)
+	p := w.selected()
+	p.tabs[1].title, p.tabs[1].note = "front", "mine"
+	ended(w, 0, 1, 0)
+	w.Update(redrawMsg{})
+	if want := "front closed, with its liber page. T brings it back until you quit."; w.note != want {
+		t.Errorf("note %q, want %q", w.note, want)
+	}
+	w.note = ""
+	ended(w, 0, 1, 0) // the one that was third, with no note
+	w.Update(redrawMsg{})
+	if strings.Contains(w.note, "liber") {
+		t.Errorf("a tab with no note: %q", w.note)
+	}
+}
+
+func TestForgettingANoteAsks(t *testing.T) {
+	w, _ := testWorkspace()
+	w.limbo = []resting{{tab: savedTab{Name: "a", Note: "mine"}}, {tab: savedTab{Name: "b"}}}
+	w.askForget(0)
+	if !strings.Contains(bodyOf(w), "Its liber page goes with it.") {
+		t.Errorf("with a note: %q", bodyOf(w))
+	}
+	w.askForget(1)
+	if strings.Contains(bodyOf(w), "liber") {
+		t.Errorf("with none: %q", bodyOf(w))
+	}
+}
+
+func TestRemovingAProjectCountsItsNotes(t *testing.T) {
+	w, _ := testWorkspace()
+	press(w, keyEnter, keyCtrlQ, keyT, keyCtrlQ, keyT)
+	p := w.selected()
+	for _, tt := range []struct {
+		notes []string
+		want  string
+	}{
+		{[]string{"", "", ""}, ""},
+		{[]string{"a", "", ""}, "Its liber page goes with it."},
+		{[]string{"a", "", "c"}, "Its 2 liber pages go with it."},
+	} {
+		for i, n := range tt.notes {
+			p.tabs[i].note = n
+		}
+		w.dialog = nil
+		w.askDelete(p)
+		body := bodyOf(w)
+		if tt.want == "" && strings.Contains(body, "liber") || tt.want != "" && !strings.Contains(body, tt.want) {
+			t.Errorf("notes %q: %q", tt.notes, body)
+		}
+	}
+}
+
+func TestWarningsStayWithLiberOff(t *testing.T) {
+	w, l := withLiber()
+	w.setOn(l, false)
+	press(w, keyEnter, keyCtrlQ, keyT)
+	p := w.selected()
+	p.tabs[1].note = "mine"
+	w.askCloseTab(p, 1)
+	if !strings.Contains(bodyOf(w), closeLine) {
+		t.Errorf("liber off: %q", bodyOf(w))
+	}
+}
+
+// A project removed is not kept to bring back: with a page of liber in it, ouija
+// asks even when nothing runs there, as after a restart, when its tabs sleep.
+func TestRemovingAQuietProjectWithANoteAsks(t *testing.T) {
+	w, _ := testWorkspace()
+	press(w, keyEnter, keyCtrlQ, keyT)
+	p := w.selected()
+	for _, tab := range p.tabs {
+		tab.terms[0].pane = asleepPane{}
+	}
+	p.tabs[1].note = "mine"
+	w.askDelete(p)
+	if !strings.Contains(bodyOf(w), "Its liber page goes with it.") || len(w.projects) != 1 {
+		t.Fatalf("removed with no question: %d projects, body %q", len(w.projects), bodyOf(w))
+	}
+	if strings.Contains(bodyOf(w), "Ends") {
+		t.Errorf("says something ends: %q", bodyOf(w))
+	}
+}

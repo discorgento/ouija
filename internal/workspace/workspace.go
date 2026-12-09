@@ -661,7 +661,11 @@ func exitedOnItsOwn(t *terminal) bool {
 
 // closeTab ends p's tab i, kept to bring back; a project goes with its last one.
 func (w *workspace) closeTab(p *project, i int) {
+	t := p.tabs[i]
 	w.remember(p, i)
+	if t.note != "" { // said whether liber is on or not: the page is lost all the same
+		w.note = w.tabName(t) + " closed, with its liber page. T brings it back until you quit."
+	}
 	w.dropTab(p, i)
 }
 
@@ -719,6 +723,23 @@ func (w *workspace) ask(ends []*terminal, title, action string, notes []string, 
 	}
 }
 
+// pagesGo says, if any of tabs has a page of liber, that it goes with them.
+func pagesGo(tabs []*tab) []string {
+	n := 0
+	for _, t := range tabs {
+		if t.note != "" {
+			n++
+		}
+	}
+	switch n {
+	case 0:
+		return nil
+	case 1:
+		return []string{"Its liber page goes with it."}
+	}
+	return []string{fmt.Sprintf("Its %d liber pages go with it.", n)}
+}
+
 func count(n int) string {
 	if n == 1 {
 		return "1 terminal"
@@ -752,7 +773,11 @@ func (w *workspace) askCloseTab(p *project, i int) {
 		w.refusePinned(fmt.Sprintf("Tab %d (%s) is pinned", i+1, w.tabName(t)), func() { w.pinTab(p, t) })
 		return
 	}
-	w.ask(p.tabs[i].terms, fmt.Sprintf("Close tab %d (%s)?", i+1, w.tabName(p.tabs[i])), "Close tab", nil,
+	var notes []string
+	if p.tabs[i].note != "" {
+		notes = []string{"Its liber page goes with it: T brings it back until you quit."}
+	}
+	w.ask(p.tabs[i].terms, fmt.Sprintf("Close tab %d (%s)?", i+1, w.tabName(p.tabs[i])), "Close tab", notes,
 		func() { w.closeTab(p, i) })
 }
 
@@ -761,8 +786,15 @@ func (w *workspace) askDelete(p *project) {
 		w.refusePinned("Project "+w.name(p)+" is pinned", func() { w.pinProject(p) })
 		return
 	}
-	w.ask(p.terms(), "Remove project "+w.name(p)+" from ouija?", "Remove project", []string{"Your files are not touched."},
-		func() { w.deleteProject(p) })
+	title, notes := "Remove project "+w.name(p)+" from ouija?", append([]string{"Your files are not touched."}, pagesGo(p.tabs)...)
+	if pages := pagesGo(p.tabs); pages != nil && running(p.terms()) == 0 {
+		// Nothing ends, but a removed project is not kept to bring back: its
+		// pages would go unannounced.
+		w.dialog = &dialog{title: title, body: pages, action: "Remove project",
+			act: func() tea.Cmd { w.deleteProject(p); return nil }}
+		return
+	}
+	w.ask(p.terms(), title, "Remove project", notes, func() { w.deleteProject(p) })
 }
 
 // askQuit quits, asking first while any terminal runs.
