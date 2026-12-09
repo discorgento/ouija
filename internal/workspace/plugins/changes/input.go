@@ -160,11 +160,15 @@ func (c *Card) onMouse(msg tea.MouseMsg) tea.Cmd {
 		}
 	case tea.MouseMotionMsg:
 		c.plugin.side.Move(m, a.list)
+		if l := c.heldList(); l != nil && m.Button == tea.MouseLeft {
+			c.bar.Drag(l, l.at, m)
+		}
 		if c.dragging && m.Button == tea.MouseLeft {
 			c.filesWant = max(m.Y-c.paneFiles.Y, 2) // the heading of the history follows the mouse
 		}
 	case tea.MouseReleaseMsg:
 		c.dragging = false
+		c.bar.Release()
 		c.plugin.side.Release()
 	case tea.MouseClickMsg:
 		if c.alert.Eat() { // a click reads it away, and does nothing else
@@ -194,6 +198,15 @@ func (c *Card) onMouse(msg tea.MouseMsg) tea.Cmd {
 		if c.pick == nil && c.plugin.side.Take(m, a.list, a.diff) {
 			return nil
 		}
+		// The scrollbar of a block of the list.
+		if c.pick == nil {
+			for _, l := range []*listScroll{&c.scrollFiles, &c.scrollLog} {
+				if c.bar.Grab(l, l.at, m) {
+					c.barOf = l.at.Y
+					return nil
+				}
+			}
+		}
 		// The heading of the history is the handle that resizes the two blocks.
 		if c.pick == nil && c.paneLog.Has(m.X, m.Y) && m.Y == c.paneLog.Y {
 			c.dragging = true
@@ -219,4 +232,17 @@ func (c *Card) Hand(x, y int) bool {
 		return true
 	}
 	return slices.ContainsFunc(c.zones, func(z changesZone) bool { return z.at.Has(x, y) })
+}
+
+// heldList is the block of the list whose scrollbar is held.
+func (c *Card) heldList() *listScroll {
+	switch {
+	case !c.bar.Held():
+		return nil
+	case c.barOf == c.scrollLog.at.Y && c.scrollLog.top != nil:
+		return &c.scrollLog
+	case c.barOf == c.scrollFiles.at.Y && c.scrollFiles.top != nil:
+		return &c.scrollFiles
+	}
+	return nil
 }

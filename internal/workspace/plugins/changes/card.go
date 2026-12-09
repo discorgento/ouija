@@ -44,16 +44,19 @@ type Card struct {
 	sel   int // a file, or a commit after the files
 	hunk  int
 	// Each block of the list, the files and the history, scrolls on its own.
-	filesTop, logTop   int
-	diffGen            int       // counts the diffs read, so that what was made of one is kept until the next
-	rows               []diffRow // the rows of the diff in sight, made once
-	rowsFor            rowsKey
-	paneFiles, paneLog ui.Rect // where each is drawn, for the wheel
-	filesWant          int     // the rows the user dragged the files block to; 0 leaves it to the card
-	dragging           bool    // the divider is held
-	diffTop            int
-	follow             bool // the marked hunk is still to be brought in sight
-	input              textinput.Model
+	filesTop, logTop       int
+	diffGen                int       // counts the diffs read, so that what was made of one is kept until the next
+	rows                   []diffRow // the rows of the diff in sight, made once
+	rowsFor                rowsKey
+	paneFiles, paneLog     ui.Rect    // where each is drawn, for the wheel
+	scrollFiles, scrollLog listScroll // what each scrolls through, for its scrollbar
+	bar                    ui.Scrollbar
+	barOf                  int  // the row the held bar starts at: which block it is
+	filesWant              int  // the rows the user dragged the files block to; 0 leaves it to the card
+	dragging               bool // the divider is held
+	diffTop                int
+	follow                 bool // the marked hunk is still to be brought in sight
+	input                  textinput.Model
 
 	shown    string // the entry the diff is of
 	shownSel int    // the one marked when the list was last drawn

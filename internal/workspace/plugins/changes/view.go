@@ -169,6 +169,7 @@ func (c *Card) drawChanged(at ui.Rect) (lines []string) {
 	text := func(s string) listRow { return listRow{-1, func(color.Color) string { return s }} }
 	view := max(at.H-changesBox, 1)
 	c.paneFiles, c.paneLog = ui.Rect{}, ui.Rect{}
+	c.scrollFiles, c.scrollLog = listScroll{}, listScroll{}
 
 	switch {
 	case c.err != "":
@@ -177,20 +178,20 @@ func (c *Card) drawChanged(at ui.Rect) (lines []string) {
 		for _, part := range strings.Split(ansi.Wrap(c.err, max(at.W-4, 10), ""), "\n") {
 			rows = append(rows, text("  "+ui.Paint(theme.Amber).Render(part)))
 		}
-		lines = c.paintRows(at, 0, view, rows, 0)
+		lines = c.paintRows(at, 0, view, rows, 0, nil)
 	case !c.ready:
-		lines = c.paintRows(at, 0, view, []listRow{text(ui.Paint(theme.Muted).Render("  Reading the repository…"))}, 0)
+		lines = c.paintRows(at, 0, view, []listRow{text(ui.Paint(theme.Muted).Render("  Reading the repository…"))}, 0, nil)
 	default:
 		var files, log []listRow
 		for i, f := range c.repo.Files {
-			files = append(files, listRow{i, func(bg color.Color) string { return c.changedRow(f, at.W-1, bg) }})
+			files = append(files, listRow{i, func(bg color.Color) string { return c.changedRow(f, at.W-2, bg) }})
 		}
 		if len(files) == 0 {
 			files = append(files, text(ui.Paint(theme.Muted).Render("  Nothing to commit.")))
 		}
 		for i, l := range c.repo.Log {
 			log = append(log, listRow{len(c.repo.Files) + i, func(bg color.Color) string {
-				return commitRow(l, c.graphRow(i), i < c.repo.Ahead, at.W-1, bg)
+				return commitRow(l, c.graphRow(i), i < c.repo.Ahead, at.W-2, bg)
 			}})
 		}
 
@@ -225,12 +226,14 @@ func (c *Card) drawChanged(at ui.Rect) (lines []string) {
 
 		c.paneFiles = ui.Rect{X: at.X, Y: at.Y, W: at.W, H: filesH}
 		lines = append(lines, c.blockHead(at.W, "CHANGES", len(c.repo.Files), len(files), &c.filesTop, filesH-1, false))
-		lines = append(lines, c.paintRows(at, 1, filesH-1, files, c.filesTop)...)
+		c.scrollFiles = listScroll{rows: len(files), top: &c.filesTop, at: ui.Rect{X: at.X, Y: at.Y + 1, W: at.W - 1, H: filesH - 1}}
+		lines = append(lines, c.paintRows(at, 1, filesH-1, files, c.filesTop, c.cells(&c.scrollFiles))...)
 		if logH > 0 {
 			c.paneLog = ui.Rect{X: at.X, Y: at.Y + filesH, W: at.W, H: logH}
 			grip := c.dragging || c.host.Look().Hovered(ui.Rect{X: at.X, Y: at.Y + filesH, W: at.W, H: 1})
 			lines = append(lines, c.blockHead(at.W, "HISTORY", len(log), len(log), &c.logTop, logH-1, grip))
-			lines = append(lines, c.paintRows(at, filesH+1, logH-1, log, c.logTop)...)
+			c.scrollLog = listScroll{rows: len(log), top: &c.logTop, at: ui.Rect{X: at.X, Y: at.Y + filesH + 1, W: at.W - 1, H: logH - 1}}
+			lines = append(lines, c.paintRows(at, filesH+1, logH-1, log, c.logTop, c.cells(&c.scrollLog))...)
 		}
 		for len(lines) < view {
 			lines = append(lines, ui.Line("", at.W, nil))
@@ -276,14 +279,51 @@ func (c *Card) blockHead(width int, name string, count, rows int, top *int, room
 	return ui.Line(title+" "+rule+where, width, nil)
 }
 
+// listScroll is a block of the list seen as something to scroll through, for the
+// scrollbar at its right: top is the first row in sight, and at the place of the
+// rows, without the column of the bar.
+type listScroll struct {
+	rows int
+	top  *int
+	at   ui.Rect
+}
+
+func (l *listScroll) Behind() int { return max(l.rows-l.at.H, 0) }
+func (l *listScroll) Scrolled() int {
+	if l.top == nil {
+		return 0
+	}
+	return l.Behind() - max(min(*l.top, l.Behind()), 0)
+}
+func (l *listScroll) Roll(n int) bool {
+	if l.top == nil {
+		return false
+	}
+	before := *l.top
+	*l.top = max(min(before-n, l.Behind()), 0)
+	return *l.top != before
+}
+
+// cells is the scrollbar of a block of the list, one cell for each of its rows.
+func (c *Card) cells(l *listScroll) []string {
+	return ui.ScrollCells(l, l.at.H, c.bar.Held() && c.barOf == l.at.Y)
+}
+
 // paintRows draws h rows from top, at row y of the list, and makes the entries
-// take clicks.
-func (c *Card) paintRows(at ui.Rect, y, h int, rows []listRow, top int) (lines []string) {
+// take clicks. The last column is the scrollbar, drawn from bar, which is blank
+// when it is nil.
+func (c *Card) paintRows(at ui.Rect, y, h int, rows []listRow, top int, bar []string) (lines []string) {
 	top = max(min(top, len(rows)-h), 0)
+	cell := func(n int) string {
+		if n < len(bar) {
+			return bar[n]
+		}
+		return " "
+	}
 	for n := range h {
 		i := top + n
 		if i >= len(rows) {
-			lines = append(lines, ui.Line("", at.W, nil))
+			lines = append(lines, ui.Line("", at.W-1, nil)+cell(n))
 			continue
 		}
 		r, place := rows[i], ui.Rect{X: at.X, Y: at.Y + y + n, W: at.W, H: 1}
@@ -301,7 +341,7 @@ func (c *Card) paintRows(at ui.Rect, y, h int, rows []listRow, top int) (lines [
 			bg = ui.Selected
 			mark = ui.Ink(theme.Text, bg).Render(" ")
 		}
-		lines = append(lines, ui.Line(mark+r.draw(bg), at.W, bg))
+		lines = append(lines, ui.Line(mark+r.draw(bg), at.W-1, bg)+cell(n))
 		if r.entry < 0 {
 			continue
 		}
