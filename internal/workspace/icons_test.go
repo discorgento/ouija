@@ -5,6 +5,7 @@ package workspace
 
 import (
 	"reflect"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -121,5 +122,32 @@ func TestNerdIconsOfWhatEnded(t *testing.T) {
 	w.note = "copied 1 line"
 	if got := ansi.Strip(w.status()); !strings.Contains(got, nerdIcons.done+" copied") {
 		t.Errorf("status %q", got)
+	}
+}
+
+// A terminal is taken for one that draws the Nerd Font icons only if its font has
+// every symbol of the set: so the list it is asked about holds every symbol in
+// nerdIcons, and an icon added to one set cannot be left out of the check.
+func TestNerdCharsAreEverySymbolOfTheSet(t *testing.T) {
+	listed := map[string]bool{}
+	for _, c := range strings.Fields(nerdChars) {
+		listed[c] = true
+	}
+	v := reflect.ValueOf(nerdIcons)
+	for i := range v.NumField() {
+		for _, r := range v.Field(i).String() {
+			if r >= 0xe000 && r <= 0xf8ff && !listed[strconv.FormatInt(int64(r), 16)] {
+				t.Errorf("%s has %U, which the font is not asked for", v.Type().Field(i).Name, r)
+			}
+		}
+	}
+	// And the plain set has no symbol that needs a Nerd Font at all.
+	p := reflect.ValueOf(plainIcons)
+	for i := range p.NumField() {
+		for _, r := range p.Field(i).String() {
+			if r >= 0xe000 && r <= 0xf8ff {
+				t.Errorf("plain %s has %U, a private-use symbol that only a Nerd Font draws", p.Type().Field(i).Name, r)
+			}
+		}
 	}
 }

@@ -256,7 +256,7 @@ func (w *workspace) footer() string {
 	if pad < 0 {
 		return bar
 	}
-	return bar + strings.Repeat(" ", pad) + ui.Credit(w.hovered(r))
+	return bar + strings.Repeat(" ", pad) + ui.Credit(w.look().Icons.Heart, w.hovered(r))
 }
 
 // openCredit opens the link in the browser, as the system does for it.

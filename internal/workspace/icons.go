@@ -29,6 +29,7 @@ type icons struct {
 	// changes opens the card of the repository, and the boxes say what of it the
 	// next commit takes.
 	changes, checked, partial, unchecked string
+	heart                                string // of the credit
 	// envelopeGap is what follows the envelope: many fonts draw the plain one
 	// two cells wide while the terminal counts one, and it needs the cell after
 	// it to spill over.
@@ -42,13 +43,13 @@ var (
 		close: "×", add: "+", hide: "«", show: "»",
 		done: "✓", failed: "✗", restart: "↻", folder: "▾", across: "↔", along: "↕",
 		files: "▤", dir: "▸", doc: "·", back: "‹",
-		changes: "±", checked: "■", partial: "◧", unchecked: "□"}
+		changes: "±", checked: "■", partial: "◧", unchecked: "□", heart: "♥"}
 	nerdIcons = icons{inbox: "\uf0f3", pin: "\uf08d", limbo: "\uf186", find: "\uf002", branch: "\ue0a0",
 		sound: "\uf028", muted: "\uf026", split: "\uf0db", reopen: "\uf0e2", envelopeGap: " ", soundGap: "  ",
 		close: "\uf00d", add: "\uf067", hide: "\uf100", show: "\uf101",
 		done: "\uf00c", failed: "\uf00d", restart: "\uf01e", folder: "\uf0d7", across: "\uf07e", along: "\uf07d",
 		files: "\uf07c", dir: "\uf07b", doc: "\uf15b", back: "‹",
-		changes: "\uf126", checked: "\uf14a", partial: "\uf146", unchecked: "\uf096"}
+		changes: "\uf126", checked: "\uf14a", partial: "\uf146", unchecked: "\uf096", heart: "\uf004"}
 )
 
 // closeLabel is the button that closes, and pairLabel the one that pins with it.
@@ -79,6 +80,11 @@ func iconsFor() icons {
 	return plainIcons
 }
 
+// nerdChars are the Nerd Font symbols of nerdIcons, in hex as fontconfig takes
+// them: a font must have every one to be taken for one that draws them, or an
+// icon would come out as a box. A test keeps it in step with nerdIcons.
+const nerdChars = "f0f3 f08d f186 f002 e0a0 f028 f026 f0db f0e2 f00d f067 f100 f101 f00c f01e f0d7 f07e f07d f07c f07b f15b f126 f14a f146 f096 f004"
+
 // nerdTerminal reports whether the terminal can draw the Nerd Font icons: Ghostty,
 // kitty and WezTerm bring them, and another local Linux terminal takes them from
 // an installed font. OUIJA_ICONS=nerd or plain decides it instead.
@@ -89,7 +95,7 @@ func nerdTerminal() bool {
 	case "plain":
 		return false
 	}
-	return roundTerminal() || fontHas("f0f3 f08d f186 f002 e0a0 f028 f026 f0db f0e2 f00d f067 f100 f101 f00c f01e f0d7 f07e f07d f07c f07b f15b f126 f14a f146 f096")
+	return roundTerminal() || fontHas(nerdChars)
 }
 
 // fontHas reports whether a Nerd Font or Powerline font installed here has every
