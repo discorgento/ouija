@@ -47,6 +47,8 @@ setup: your agents keep their own logins.
 - **Look without leaving.** `files` (or `Alt+Shift+E`) opens a card to find, browse
   and read the project's files, and `Enter` types the file, line or folder you
   picked into your agent's prompt.
+- **Notes for each tab.** `liber` (or `Alt+Shift+L`) keeps a page of your own
+  notes per tab, which rests in Limbo and comes back with it.
 - **Know who needs you.** The sidebar lists every agent by project and says
   whether it is idle, working, done, stuck on an error or waiting for you, with a
   sound when it stops, a bell ✉ with a balloon that takes you to it and an inbox, `i`,
@@ -153,6 +155,7 @@ How to install one on Linux, macOS and Windows: [Sharper icons](docs/how-to/inst
 | `/` (menu) or `Alt+Shift+F` | | Go to a project or tab by name |
 | `f` or `Ctrl+F` (menu) or `Alt+Shift+S` | | Find text in the terminal's output |
 | `e` (menu) or `Alt+Shift+E` | click `files` | Look at the project's files, and send one to the agent |
+| `L` (menu) or `Alt+Shift+L` | click `liber` | Write notes for this tab, only for you. Kept with the tab |
 | `g` (menu) or `Alt+Shift+G` | click `changes` | Review what changed, see the history as a graph, and commit |
 | `w` (menu) or `Alt+Shift+W` | click `plugins` | Turn the plugins of the last line on or off. Kept between runs |
 | `p` / `P` (menu) | `⚑` | Pin the tab / the project: it stays first and asks before it closes |
