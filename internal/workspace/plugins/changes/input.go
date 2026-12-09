@@ -29,6 +29,9 @@ func (c *Card) sendHunk() {
 func (c *Card) onKey(msg tea.KeyPressMsg) tea.Cmd {
 	msg.Mod &^= ui.LockMods
 	key := msg.String()
+	if c.alert.Eat() { // the first key reads it away, and does nothing else
+		return nil
+	}
 	if c.ask != "" {
 		yes := c.yes
 		c.ask, c.yes = "", nil
@@ -38,6 +41,9 @@ func (c *Card) onKey(msg tea.KeyPressMsg) tea.Cmd {
 		return nil
 	}
 	c.said, c.warn = "", ""
+	if c.pick != nil {
+		return c.pickKey(msg)
+	}
 	if c.focus == changesMessage {
 		switch key {
 		case "enter":
@@ -97,6 +103,8 @@ func (c *Card) onKey(msg tea.KeyPressMsg) tea.Cmd {
 		return c.toggleAll()
 	case "c":
 		c.focusOn(changesMessage)
+	case "b":
+		return c.openBranches()
 	case "d":
 		c.askDiscard()
 	case "s":
@@ -105,8 +113,9 @@ func (c *Card) onKey(msg tea.KeyPressMsg) tea.Cmd {
 		return c.doPull()
 	case "P":
 		return c.doPush()
-	case "=": // the blocks of the list go back to the size the card chooses
+	case "=": // the blocks and the lists go back to the size the card chooses
 		c.filesWant = 0
+		c.plugin.side.Reset()
 	case "r":
 		return c.read()
 	case "t":
@@ -117,7 +126,10 @@ func (c *Card) onKey(msg tea.KeyPressMsg) tea.Cmd {
 
 // edit hands a message to the field of the commit.
 func (c *Card) edit(msg tea.Msg) (cmd tea.Cmd) {
-	if c.focus == changesMessage {
+	switch {
+	case c.pick != nil && c.pick.naming:
+		c.pick.name, cmd = c.pick.name.Update(msg)
+	case c.focus == changesMessage:
 		c.input, cmd = c.input.Update(msg)
 	}
 	return cmd
@@ -137,6 +149,8 @@ func (c *Card) onMouse(msg tea.MouseMsg) tea.Cmd {
 			by = 3
 		}
 		switch {
+		case c.pick != nil:
+			c.pickWheel(by)
 		case c.paneLog.Has(m.X, m.Y):
 			c.logTop += by
 		case c.paneFiles.Has(m.X, m.Y):
@@ -145,13 +159,26 @@ func (c *Card) onMouse(msg tea.MouseMsg) tea.Cmd {
 			c.diffTop += by
 		}
 	case tea.MouseMotionMsg:
+		c.plugin.side.Move(m, a.list)
 		if c.dragging && m.Button == tea.MouseLeft {
 			c.filesWant = max(m.Y-c.paneFiles.Y, 2) // the heading of the history follows the mouse
 		}
 	case tea.MouseReleaseMsg:
 		c.dragging = false
+		c.plugin.side.Release()
 	case tea.MouseClickMsg:
+		if c.alert.Eat() { // a click reads it away, and does nothing else
+			return nil
+		}
+		if c.pick != nil && m.Button == tea.MouseRight && c.ask == "" && a.card.Has(m.X, m.Y) {
+			c.pick.menu = nil
+			return c.rightClick(m.X, m.Y)
+		}
 		if m.Button != tea.MouseLeft {
+			return nil
+		}
+		if c.pick != nil && c.pick.menu != nil && !c.pick.menu.at.Has(m.X, m.Y) { // a click away closes the menu
+			c.pick.menu = nil
 			return nil
 		}
 		if !a.card.Has(m.X, m.Y) {
@@ -163,8 +190,12 @@ func (c *Card) onMouse(msg tea.MouseMsg) tea.Cmd {
 			c.ask, c.yes = "", nil
 			return nil
 		}
+		// The line between the lists and the diff moves with the mouse.
+		if c.pick == nil && c.plugin.side.Take(m, a.list, a.diff) {
+			return nil
+		}
 		// The heading of the history is the handle that resizes the two blocks.
-		if c.paneLog.Has(m.X, m.Y) && m.Y == c.paneLog.Y {
+		if c.pick == nil && c.paneLog.Has(m.X, m.Y) && m.Y == c.paneLog.Y {
 			c.dragging = true
 			return nil
 		}
@@ -182,6 +213,9 @@ func (c *Card) onMouse(msg tea.MouseMsg) tea.Cmd {
 // Hand reports whether the cell at x, y is clicked on while it is open.
 func (c *Card) Hand(x, y int) bool {
 	if c.paneLog.Has(x, y) && y == c.paneLog.Y { // the divider
+		return true
+	}
+	if a := c.areas(); c.pick == nil && c.plugin.side.On(a.list, a.diff, x, y) {
 		return true
 	}
 	return slices.ContainsFunc(c.zones, func(z changesZone) bool { return z.at.Has(x, y) })

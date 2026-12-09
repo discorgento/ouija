@@ -36,6 +36,8 @@ type Card struct {
 	err    string               // why there is no repository to show
 	unsafe *gitrepo.UnsafeError // the config of the repository names programs
 
+	pick  *picker  // the branches, while they are shown
+	alert ui.Alert // why something failed, in the middle of the card until a key is pressed
 	ready bool
 	busy  string // what git is doing for the user
 	focus int
@@ -97,6 +99,8 @@ func (c *Card) Update(msg tea.Msg) tea.Cmd {
 	case tea.WindowSizeMsg:
 	case changesReadMsg:
 		return c.take(msg)
+	case branchesMsg:
+		c.takeBranches(msg)
 	case changesDiffMsg:
 		if c.key() == msg.key {
 			if c.shown != msg.key {
@@ -109,17 +113,21 @@ func (c *Card) Update(msg tea.Msg) tea.Cmd {
 	case changesDoneMsg:
 		c.busy, c.said = "", msg.said
 		if msg.err != nil {
-			c.said = ui.OneLine(msg.err.Error())
 			var unsafe *gitrepo.UnsafeError
-			if errors.As(msg.err, &unsafe) {
+			if errors.Is(msg.err, gitrepo.ErrConflicts) {
+				c.said = "Merge stopped on conflicts: solve the files, mark them and commit, or abort the merge."
+			} else if errors.As(msg.err, &unsafe) {
 				c.unsafe = unsafe
-				c.said += " Press t to trust it."
+				c.said = ui.OneLine(msg.err.Error()) + " Press t to trust it."
+			} else {
+				c.said = ""
+				c.alert.Show("Git did not do that", whatFailed(msg.err))
 			}
 		} else if msg.committed {
 			c.input.SetValue("")
 			c.focusOn(changesList)
 		}
-		return c.read()
+		return tea.Batch(c.read(), c.afterDone(msg.err != nil && !errors.Is(msg.err, gitrepo.ErrConflicts)))
 	default:
 		return c.edit(msg)
 	}

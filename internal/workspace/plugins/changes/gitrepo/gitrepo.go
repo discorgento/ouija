@@ -89,7 +89,7 @@ func runRaw(dir, stdin string, act bool, args ...string) (out string, cut bool, 
 		if why == "" {
 			why = err.Error()
 		}
-		return stdout.String(), stdout.over, errors.New(oneLine(why))
+		return stdout.String(), stdout.over, &Refused{line: oneLine(why), full: fullText(why)}
 	}
 	return stdout.String(), stdout.over, nil
 }
@@ -109,6 +109,37 @@ func foreignEnv() []string {
 		env = append(env, kv)
 	}
 	return env
+}
+
+// Refused is what git answered when it did not do what it was asked. Error is the
+// line that tells the most, for one line; Full is all it said, for a box.
+type Refused struct{ line, full string }
+
+func (e *Refused) Error() string { return e.line }
+
+// Full is everything git said, safe to print, as lines.
+func (e *Refused) Full() string { return e.full }
+
+const (
+	fullLines = 14
+	fullBytes = 1500
+)
+
+// fullText is what git said, cleaned line by line and kept to a size a box can show.
+func fullText(s string) string {
+	var out []string
+	for _, l := range strings.Split(strings.TrimSpace(s), "\n") {
+		out = append(out, clean(strings.TrimRight(l, " \t\r")))
+		if len(out) == fullLines {
+			out = append(out, "…")
+			break
+		}
+	}
+	text := strings.Join(out, "\n")
+	if len(text) > fullBytes {
+		text = strings.ToValidUTF8(text[:fullBytes], "") + "…"
+	}
+	return text
 }
 
 // oneLine is the line of what git said that tells the most, safe to print.
@@ -263,6 +294,7 @@ type State struct {
 	Branch        string
 	Upstream      bool
 	Ahead, Behind int
+	Merging       bool // a merge stopped, and waits to be finished or aborted
 	Files         []File
 	Log           []Commit
 }
@@ -280,6 +312,7 @@ func Read(dir string) (s State, err error) {
 	}
 	s.Files = parseStatus(status)
 	s.Branch = branch(s.Root)
+	s.Merging = merging(s.Root)
 	if out, _, err := run(s.Root, "", false, "rev-list", "--left-right", "--count", "@{upstream}...HEAD"); err == nil {
 		if f := strings.Fields(out); len(f) == 2 {
 			s.Behind, _ = strconv.Atoi(f[0])
@@ -549,7 +582,11 @@ func act(root, stdin string, args ...string) error {
 // Mark puts all of a file in the next commit, or takes it all out.
 func Mark(root string, c File, on bool) error {
 	if c.Conflicted() {
-		return errors.New("solve the conflict first")
+		// Solved in the editor: what has no marks left is ready to go in.
+		if !on || hasMarks(root, c.Path) {
+			return errors.New("solve the conflict first: the file still has its <<<<<<< marks")
+		}
+		return act(root, "", "add", "-A", "--", c.Path)
 	}
 	if on {
 		return act(root, "", append([]string{"add", "-A", "--"}, c.paths()...)...)

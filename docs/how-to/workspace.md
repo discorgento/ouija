@@ -265,6 +265,26 @@ marked on the right.
   heading says which rows are in sight (`13–22 of 40`).
 - **Drag the divider.** Hold the heading of **HISTORY** and drag it up or down to
   give more room to one block or the other. `=` gives the sizes back to the card.
+- **Branches.** `b`, or a click on the name of the branch in the heading, shows
+  the branches in place of the changes: the ones of this repository, then those of
+  the remotes, with how far each is from what it follows. `enter` goes to the one
+  marked (one of a remote becomes a local branch that follows it), `n` makes a new
+  one from where you are, `d` deletes a local one after you say `y`, and `f`
+  fetches. The right button on a branch opens its menu: go to it, make a new
+  branch from it, merge it into the one you are on, or delete it. A merge asks
+  first. If the branches clash, the card lists the conflicted files and shows
+  **abort merge** in the heading: solve the files in your editor, mark them with
+  `space` (a file that still has its `<<<<<<<` marks is refused), and commit, or
+  abort to get the branch back as it was. When git refuses, the reason shows in a box in
+  the middle of the card, whole, and the first key reads it away. Git decides what is safe: a switch that would lose your changes is
+  refused, and a branch with commits that are nowhere else is kept, since ouija
+  never forces a delete.
+- **Drag the line between the lists and the diff** to the left or right; it
+  turns thick and pink when the mouse is on it, and a click one cell to either
+  side takes it too. The
+  list in **files** and in **docker** has the same line, and none of them can be
+  dragged so far that the list or what stands beside it is lost. Each card
+  keeps its width when you close it and open it again, until ouija quits.
 
 ## When ouija asks you to trust something
 

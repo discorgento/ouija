@@ -22,6 +22,7 @@ const countAge = 3 * time.Second
 
 // Plugin is the button of changes, with how many files changed.
 type Plugin struct {
+	side  ui.Divider // where the user dragged the line between the lists and the diff; kept while ouija runs
 	count struct {
 		dir     string
 		n       int

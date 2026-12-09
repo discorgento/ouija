@@ -35,7 +35,7 @@ func (c *Card) areas() (a changesAreas) {
 	y, h := a.card.Y+3, ch-6
 	switch {
 	case inner >= ui.Split:
-		list := min(max(inner*34/100, 32), 48)
+		list := c.plugin.side.Width(min(max(inner*34/100, 32), 48), inner)
 		a.list = ui.Rect{X: x, Y: y, W: list, H: h}
 		a.diff = ui.Rect{X: x + list + 1, Y: y, W: inner - list - 1, H: h}
 	case c.focus == changesDiff: // one at a time
@@ -77,6 +77,12 @@ func (c *Card) Draw() []string {
 		}
 		return edge.Render(strings.Repeat("─", a.list.W) + mid + strings.Repeat("─", inner-a.list.W-1))
 	}
+	if c.pick != nil {
+		lines := []string{c.header(ui.Rect{X: a.card.X + 1, Y: a.card.Y + 1, W: inner, H: 1}), edge.Render(strings.Repeat("─", inner))}
+		lines = append(lines, c.drawPick(a)...)
+		lines = append(lines, edge.Render(strings.Repeat("─", inner)), ui.Line(c.footer(inner), inner, nil))
+		return ui.Frame(c.alert.Over(lines, inner, 2, len(lines)-2), a.card.W, 1, a.card.H-4)
+	}
 	var list, diff []string
 	if a.list.W > 0 {
 		list = c.drawChanged(a.list)
@@ -91,7 +97,7 @@ func (c *Card) Draw() []string {
 			s += list[i]
 		}
 		if split {
-			s += edge.Render("│")
+			s += c.plugin.side.Line(a.list, c.host.Look())
 		}
 		if diff != nil {
 			s += diff[i]
@@ -100,15 +106,27 @@ func (c *Card) Draw() []string {
 	}
 	lines = append(lines, rule("┴"), ui.Line(c.footer(inner), inner, nil))
 	// The rules reach the frame.
-	return ui.Frame(lines, a.card.W, 1, a.card.H-4)
+	return ui.Frame(c.alert.Over(lines, inner, 2, len(lines)-2), a.card.W, 1, a.card.H-4)
 }
 
 // header is the branch, with the buttons that reach the remote.
 func (c *Card) header(at ui.Rect) string {
 	title := " " + ui.Paint(theme.Lavender).Bold(true).Render(c.host.Look().Icons.Changes+" Changes")
 	if c.repo.Branch != "" {
+		x := at.X + ansi.StringWidth(title) + 3
+		name := c.host.Look().Icons.Branch + " " + c.repo.Branch + " ▾"
+		if c.ready && c.err == "" {
+			c.zone(ui.Rect{X: x, Y: at.Y, W: min(ansi.StringWidth(name), max(at.W-x-30, 4)), H: 1}, func() tea.Cmd {
+				if c.pick != nil {
+					c.closeBranches()
+					return nil
+				}
+				return c.openBranches()
+			})
+		}
+		hot := c.host.Look().Hovered(ui.Rect{X: x, Y: at.Y, W: ansi.StringWidth(name), H: 1})
 		title += "   " + ui.Paint(theme.Muted).Render(c.host.Look().Icons.Branch+" ") +
-			ui.Paint(theme.Bright).Bold(true).Render(c.repo.Branch)
+			ui.Paint(theme.Bright).Bold(true).Underline(hot).Render(c.repo.Branch) + ui.Paint(theme.Muted).Render(" ▾")
 	}
 	cross := ui.Rect{X: at.X + at.W - ui.CloseWidth, Y: at.Y, W: ui.CloseWidth, H: 1}
 	c.zone(cross, func() tea.Cmd { c.host.Close(); return nil })
@@ -127,6 +145,11 @@ func (c *Card) header(at ui.Rect) string {
 		x := cross.X - ansi.StringWidth(pull) - ansi.StringWidth(sent) - 2
 		buttons = c.button(x, at.Y, pull, theme.Lavender, ui.Selected, c.doPull) + " " +
 			c.button(x+ansi.StringWidth(pull)+1, at.Y, sent, theme.Bright, fill, c.doPush) + " " + buttons
+		if c.repo.Merging {
+			abort := " ✕ abort merge "
+			ax := x - ansi.StringWidth(abort) - 1
+			buttons = c.button(ax, at.Y, abort, theme.Bright, theme.Red, c.askAbortMerge) + " " + buttons
+		}
 	}
 	return ui.Line(title, at.W-ansi.StringWidth(buttons), nil) + buttons
 }
@@ -627,8 +650,11 @@ func (c *Card) footer(width int) string {
 	if c.ask != "" {
 		return ui.Ask(c.ask, width)
 	}
+	if c.pick != nil {
+		return c.pickFooter(width)
+	}
 	keys := [][2]string{{"↑↓", "choose"}, {"→", "diff"}, {"space", "mark"}, {"a", "all"}, {"c", "message"},
-		{"d", "discard"}, {"p/P", "pull/push"}, {"esc", "close"}}
+		{"d", "discard"}, {"b", "branches"}, {"p/P", "pull/push"}, {"esc", "close"}}
 	switch c.focus {
 	case changesDiff:
 		keys = [][2]string{{"↑↓", "part"}, {"←", "back"}, {"space", "mark"}, {"s", "send to agent"},
