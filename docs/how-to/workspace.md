@@ -232,6 +232,90 @@ the lines of the terminal's output that have it, the newest first. Move with `�
 of its screen. A terminal remembers its last 10000 lines; a program that uses the
 whole screen, as Claude Code in fullscreen, keeps its own history, so search in it.
 
+## Turn plugins on or off
+
+The last line starts with **plugins**, and the plugins you use stand beside it.
+Click it, press `w` in the menu, or press `Alt+Shift+W` anywhere. A box lists the
+others with a switch each: move with `↑` `↓`, turn one on or off with `Space` (or
+click it), and press `a` to turn all on, or all off when all are on. It takes
+effect at once.
+
+A plugin that is off has no button and no key, and does nothing in the
+background. What you chose is kept between runs. **plugins** itself is always
+there, so that you can bring one back. A plugin that is on may still show no
+button in a project that has nothing for it, as **changes** outside a git
+repository: the box says so.
+
+## Review and commit changes
+
+Click **changes** (it shows how many files changed), press `g` in the menu, or press
+`Alt+Shift+G` anywhere, in a project that is a git repository. A card opens with
+two blocks on the left, **CHANGES** and **HISTORY**, and the diff of the one
+marked on the right.
+
+- **Mark what to commit.** `Space` marks a file, or a hunk once you are in the diff
+  (`→`); `a` marks all. Type a message with `c`, and `Enter` commits.
+  `p` pulls (only where it takes no merge), `P` pushes, `d` discards the file or
+  hunk after asking, and `s` types where it is into the agent of the tab.
+- **The history is a graph.** Each commit has its place on the lines that join
+  them, each line in a color of its own, so that branches and merges can be
+  followed. The branch you are on, the other branches, the remotes and the
+  tags show as badges: blue, green, gray and yellow. A commit not sent yet is `○`.
+- **Each block scrolls on its own.** The wheel moves the block it is over, and the
+  heading says which rows are in sight (`13–22 of 40`).
+- **Drag the divider.** Hold the heading of **HISTORY** and drag it up or down to
+  give more room to one block or the other. `=` gives the sizes back to the card.
+- **Branches.** `b`, or a click on the name of the branch in the heading, shows
+  the branches in place of the changes: the ones of this repository, then those of
+  the remotes, with how far each is from what it follows. `enter` goes to the one
+  marked (one of a remote becomes a local branch that follows it), `n` makes a new
+  one from where you are, `d` deletes a local one after you say `y`, and `f`
+  fetches. The right button on a branch opens its menu: go to it, make a new
+  branch from it, merge it into the one you are on, or delete it. A merge asks
+  first. If the branches clash, the card lists the conflicted files and shows
+  **abort merge** in the heading: solve the files in your editor, mark them with
+  `space` (a file that still has its `<<<<<<<` marks is refused), and commit, or
+  abort to get the branch back as it was. When git refuses, the reason shows in a box in
+  the middle of the card, whole, and the first key reads it away. Git decides what is safe: a switch that would lose your changes is
+  refused, and a branch with commits that are nowhere else is kept, since ouija
+  never forces a delete.
+- **Drag the line between the lists and the diff** to the left or right; it
+  turns thick and pink when the mouse is on it, and a click one cell to either
+  side takes it too. The
+  list in **files** and in **docker** has the same line, and none of them can be
+  dragged so far that the list or what stands beside it is lost. Each card
+  keeps its width when you close it and open it again, until ouija quits.
+
+## When ouija asks you to trust something
+
+The **changes** and **docker** plugins run `git` and `docker` for you. Both can be
+pointed, by a setting that is not in ouija, at something that is not yours, so
+ouija asks before it uses them there. It asks once for each, and only when
+there is something to ask about: a normal repository and a Docker on your own
+machine never ask.
+
+**A repository whose config runs programs.** A repository's own `.git/config`
+can name programs that git runs: to filter a file, to send, to sign. A folder
+copied from somewhere else (a zip, `cp`, `rsync`; not `git clone`, which does
+not carry the config) may hold one that is not yours. If the config names one
+that ouija cannot tell is yours, the card of **changes** says which setting it
+is, and uses no git there until you press `t` and then `y`. The ones ouija knows
+as yours do not ask: `git-lfs`, a plain `ssh` with options, a credential helper
+by name. A hook in `.git/hooks` (a file that is not a `.sample`) stops only what
+runs it, which is to commit or push; looking at the changes still works. If the
+programs or a hook change afterwards, ouija asks again.
+
+**A Docker on another machine.** Docker goes to the machine that `DOCKER_HOST`
+names, or else the one of the context in use (`docker context ls`). ouija reads
+that, and nothing else. If it is not on your machine, the **docker** card says so,
+and sends nothing there until you press `t` and then `y`. A Docker reached with
+`ssh://`, or with TLS (`DOCKER_TLS_VERIFY=1`), asks. One reached with `tcp://` and
+no encryption is never used: anyone on the way could answer in its place. Use
+`ssh://` or TLS.
+
+Your answer lasts until ouija closes, and covers only that repository, with the
+config it has now, or that address. It is not saved: the next run asks again.
+
 ## Look at files
 
 To read a file or point your agent at it, click **files** on the tab bar, press
@@ -449,7 +533,9 @@ The status line says where your keys go:
 The mouse works in both. In a small window the sidebar cannot show every project
 or agent: `↑2 ↓3` beside a heading counts those above and below, and the wheel
 over the list scrolls to them. The wheel scrolls back through a terminal's output;
-programs that ask for the mouse receive it instead.
+programs that ask for the mouse receive it instead. A terminal with a history shows
+a bar at the right of its text: click it to scroll there, or drag it. It works for
+any program, and so do `Shift+PgUp` / `Shift+PgDn` and `Shift+wheel`.
 
 ## Copy text
 

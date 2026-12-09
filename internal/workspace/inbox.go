@@ -281,8 +281,8 @@ func accent(n *note) color.Color {
 // suggestButtons are the Rest and Keep of a suggestion whose lines start at
 // at: on its second line, at its right.
 func suggestButtons(at Rect) (rest, keep Rect) {
-	keep = Rect{at.X + at.W - 1 - len(" Keep "), at.Y + 1, len(" Keep "), 1}
-	return Rect{keep.X - 1 - len(" Rest "), keep.Y, len(" Rest "), 1}, keep
+	keep = Rect{X: at.X + at.W - 1 - len(" Keep "), Y: at.Y + 1, W: len(" Keep "), H: 1}
+	return Rect{X: keep.X - 1 - len(" Rest "), Y: keep.Y, W: len(" Rest "), H: 1}, keep
 }
 
 // detailRoom is how wide the second line of a suggestion whose lines start at
@@ -325,7 +325,7 @@ func (w *workspace) bellRect() Rect {
 	if t.W < 40 {
 		return Rect{}
 	}
-	return Rect{t.X + t.W - 1 - n, t.Y, n, 1}
+	return Rect{X: t.X + t.W - 1 - n, Y: t.Y, W: n, H: 1}
 }
 
 func (w *workspace) overlayBell(rows []string) {
@@ -363,18 +363,18 @@ func (w *workspace) bannerAt() (b bar) {
 		return b
 	}
 	behind := (bannerFrames - min(w.bannerFrame, bannerFrames)) * (width/bannerFrames + 1)
-	b.whole = Rect{bell.X + bell.W - width + behind, a.tabs.Y + 1, width, balloonH}
+	b.whole = Rect{X: bell.X + bell.W - width + behind, Y: a.tabs.Y + 1, W: width, H: balloonH}
 	if b.whole.X >= max(w.width, 0) {
 		return bar{}
 	}
 	b.cross = headerButton(b.whole)
 	if n := len(w.inbox) - 1; n > 0 {
 		label := fmt.Sprintf(" +%d more ", n)
-		b.more = Rect{b.whole.X + b.whole.W - 1 - len(label), b.whole.Y + 2, len(label), 1}
+		b.more = Rect{X: b.whole.X + b.whole.W - 1 - len(label), Y: b.whole.Y + 2, W: len(label), H: 1}
 	}
 	if w.banner.idle != nil {
 		// The buttons take the second line, and the count goes up beside the ×.
-		b.rest, b.keep = suggestButtons(Rect{b.whole.X + 1, b.whole.Y + 1, b.whole.W - 2, 2})
+		b.rest, b.keep = suggestButtons(Rect{X: b.whole.X + 1, Y: b.whole.Y + 1, W: b.whole.W - 2, H: 2})
 		if b.more.W > 0 {
 			b.more.X, b.more.Y = b.cross.X-b.more.W, b.cross.Y
 		}
@@ -391,7 +391,7 @@ func (w *workspace) overlayBanner(rows []string) {
 	side := paint(accent(n)).Render("▎")
 	room, wide := max(r.W-8-closeWidth, 0), max(r.W-8-b.more.W, 0)
 	if n.idle != nil {
-		room, wide = max(room-b.more.W, 0), detailRoom(Rect{r.X + 1, r.Y + 1, r.W - 2, 2})
+		room, wide = max(room-b.more.W, 0), detailRoom(Rect{X: r.X + 1, Y: r.Y + 1, W: r.W - 2, H: 2})
 	}
 	head, detail := w.noteText(n, paint(theme.Bright).Bold(true), room, wide)
 	w.overlay(rows, r, []string{
@@ -442,7 +442,7 @@ func (w *workspace) inboxRect() Rect {
 	if width < inboxMin || a.status.Y-y < 8 {
 		return Rect{}
 	}
-	return Rect{max(w.width, 0) - width - 1, y, width, a.status.Y - y}
+	return Rect{X: max(w.width, 0) - width - 1, Y: y, W: width, H: a.status.Y - y}
 }
 
 // listed is the inbox from the newest.
@@ -464,7 +464,7 @@ func (w *workspace) entries() (list []*note, places []Rect) {
 	first := min(w.inboxTop, max(len(all)-1, 0))
 	for i, n := range all[first:min(first+room, len(all))] {
 		list = append(list, n)
-		places = append(places, Rect{r.X + 1, r.Y + 3 + i*noteRows, r.W - 2, noteRows})
+		places = append(places, Rect{X: r.X + 1, Y: r.Y + 3 + i*noteRows, W: r.W - 2, H: noteRows})
 	}
 	return list, places
 }
@@ -473,11 +473,11 @@ func (w *workspace) entries() (list []*note, places []Rect) {
 func inboxButtons(r Rect) (shut, wipe Rect) {
 	shut = headerButton(r)
 	const label = " clear all "
-	return shut, Rect{shut.X - len(label), shut.Y, len(label), 1}
+	return shut, Rect{X: shut.X - len(label), Y: shut.Y, W: len(label), H: 1}
 }
 
 // entryCross is the × of an entry.
-func entryCross(at Rect) Rect { return Rect{at.X + at.W - closeWidth, at.Y, closeWidth, 1} }
+func entryCross(at Rect) Rect { return Rect{X: at.X + at.W - closeWidth, Y: at.Y, W: closeWidth, H: 1} }
 
 func (w *workspace) openInbox() {
 	if w.inboxRect().W == 0 {
@@ -637,7 +637,7 @@ func (w *workspace) noticeClick(msg tea.MouseMsg) bool {
 	m := msg.Mouse()
 	_, click := msg.(tea.MouseClickMsg)
 	_, wheel := msg.(tea.MouseWheelMsg)
-	if bell := w.bellRect(); click && m.Button == tea.MouseLeft && bell.has(m.X, m.Y) {
+	if bell := w.bellRect(); click && m.Button == tea.MouseLeft && bell.Has(m.X, m.Y) {
 		if w.inboxOpen {
 			w.inboxOpen = false
 		} else {
@@ -651,7 +651,7 @@ func (w *workspace) noticeClick(msg tea.MouseMsg) bool {
 		case r.W == 0:
 			w.inboxOpen = false
 			return false
-		case wheel && r.has(m.X, m.Y):
+		case wheel && r.Has(m.X, m.Y):
 			if m.Button == tea.MouseWheelUp {
 				w.inboxTop = max(w.inboxTop-1, 0)
 			} else {
@@ -660,30 +660,30 @@ func (w *workspace) noticeClick(msg tea.MouseMsg) bool {
 			return true
 		case !click:
 			return false
-		case !r.has(m.X, m.Y):
+		case !r.Has(m.X, m.Y):
 			w.inboxOpen = false
 			// A click on the moon goes on to open Limbo in its place.
-			return !w.limboRect().has(m.X, m.Y)
+			return !w.limboRect().Has(m.X, m.Y)
 		}
 		shut, wipe := inboxButtons(r)
-		if m.Button == tea.MouseLeft && shut.has(m.X, m.Y) {
+		if m.Button == tea.MouseLeft && shut.Has(m.X, m.Y) {
 			w.inboxOpen = false
-		} else if m.Button == tea.MouseLeft && wipe.has(m.X, m.Y) && len(w.inbox) > 0 {
+		} else if m.Button == tea.MouseLeft && wipe.Has(m.X, m.Y) && len(w.inbox) > 0 {
 			w.clearInbox()
 		}
 		list, places := w.entries()
 		for i, at := range places {
-			if !at.has(m.X, m.Y) {
+			if !at.Has(m.X, m.Y) {
 				continue
 			}
 			rest, keep := suggestButtons(at)
 			idle := list[i].idle != nil
 			switch {
-			case m.Button == tea.MouseRight || m.Button == tea.MouseLeft && entryCross(at).has(m.X, m.Y):
+			case m.Button == tea.MouseRight || m.Button == tea.MouseLeft && entryCross(at).Has(m.X, m.Y):
 				w.dismiss(list[i])
-			case m.Button == tea.MouseLeft && idle && rest.has(m.X, m.Y):
+			case m.Button == tea.MouseLeft && idle && rest.Has(m.X, m.Y):
 				w.restIdle(list[i])
-			case m.Button == tea.MouseLeft && idle && keep.has(m.X, m.Y):
+			case m.Button == tea.MouseLeft && idle && keep.Has(m.X, m.Y):
 				w.dismiss(list[i])
 			case m.Button == tea.MouseLeft:
 				w.inboxOpen = false
@@ -693,17 +693,17 @@ func (w *workspace) noticeClick(msg tea.MouseMsg) bool {
 		return true
 	}
 	b := w.bannerAt()
-	if !click || b.whole.W == 0 || w.bannerFrame < bannerFrames || !b.whole.has(m.X, m.Y) {
+	if !click || b.whole.W == 0 || w.bannerFrame < bannerFrames || !b.whole.Has(m.X, m.Y) {
 		return false
 	}
 	switch {
-	case m.Button == tea.MouseRight || m.Button == tea.MouseLeft && b.cross.has(m.X, m.Y):
+	case m.Button == tea.MouseRight || m.Button == tea.MouseLeft && b.cross.Has(m.X, m.Y):
 		w.banner = nil
-	case m.Button == tea.MouseLeft && b.more.W > 0 && b.more.has(m.X, m.Y):
+	case m.Button == tea.MouseLeft && b.more.W > 0 && b.more.Has(m.X, m.Y):
 		w.openInbox()
-	case m.Button == tea.MouseLeft && b.rest.has(m.X, m.Y):
+	case m.Button == tea.MouseLeft && b.rest.Has(m.X, m.Y):
 		w.restIdle(w.banner)
-	case m.Button == tea.MouseLeft && b.keep.has(m.X, m.Y):
+	case m.Button == tea.MouseLeft && b.keep.Has(m.X, m.Y):
 		w.dismiss(w.banner)
 	case m.Button == tea.MouseLeft:
 		w.openNote(w.banner)
@@ -714,18 +714,18 @@ func (w *workspace) noticeClick(msg tea.MouseMsg) bool {
 // noticeHand reports whether the cell at x, y is clicked on in the bell, the
 // balloon or the inbox.
 func (w *workspace) noticeHand(x, y int) bool {
-	if w.bellRect().has(x, y) {
+	if w.bellRect().Has(x, y) {
 		return true
 	}
 	if w.inboxOpen {
 		r := w.inboxRect()
 		shut, wipe := inboxButtons(r)
-		if shut.has(x, y) || len(w.inbox) > 0 && wipe.has(x, y) {
+		if shut.Has(x, y) || len(w.inbox) > 0 && wipe.Has(x, y) {
 			return true
 		}
 		_, places := w.entries()
-		return slices.ContainsFunc(places, func(at Rect) bool { return at.has(x, y) })
+		return slices.ContainsFunc(places, func(at Rect) bool { return at.Has(x, y) })
 	}
 	b := w.bannerAt()
-	return b.whole.W > 0 && w.bannerFrame >= bannerFrames && b.whole.has(x, y)
+	return b.whole.W > 0 && w.bannerFrame >= bannerFrames && b.whole.Has(x, y)
 }

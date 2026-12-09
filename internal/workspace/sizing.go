@@ -102,7 +102,7 @@ func (w *workspace) dividerAt(x, y int) *sizing {
 	t := p.current()
 	c := w.cuts(t)
 	panes := w.layout().panes
-	if !c.ok || !panes.has(x, y) {
+	if !c.ok || !panes.Has(x, y) {
 		return nil
 	}
 	n := len(t.terms)

@@ -7,6 +7,7 @@ import (
 	"cmp"
 	"fmt"
 	"os"
+	"os/exec"
 	"runtime"
 	"time"
 
@@ -47,6 +48,9 @@ func run(u *update.Updater) (again bool, err error) {
 	}
 	w := newWorkspace(userShell(), dir, startTerminal)
 	w.moves.every = motionEvery
+	if _, err := exec.LookPath("git"); err == nil {
+		w.gitOn = true
+	}
 	w.rounded = roundEnds()
 	w.background = ownBackground()
 	w.copies = roundTerminal() // the terminals that draw those also copy

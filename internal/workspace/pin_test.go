@@ -148,7 +148,7 @@ func TestPinByClicking(t *testing.T) {
 
 func TestFlagChangesColorUnderTheMouse(t *testing.T) {
 	w, _ := testWorkspace()
-	r := Rect{10, 3, 1, 1}
+	r := Rect{X: 10, Y: 3, W: 1, H: 1}
 	for _, pinned := range []bool{false, true} {
 		w.mouseAt = Rect{}
 		idle := w.pinMark(r, nil, pinned)

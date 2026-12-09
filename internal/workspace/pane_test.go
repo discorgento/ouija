@@ -88,13 +88,29 @@ func TestPaneShowsTheOutput(t *testing.T) {
 	}
 }
 
+// The lifetime follows how long the program ran, and stops once it ends. A
+// program that runs longer lives longer by about that much, which holds however
+// the clock of the pane and the start of the program line up; and it does not
+// grow after the end.
 func TestPaneLifetimeStopsWhenTheProgramEnds(t *testing.T) {
-	p := startPane(t, "sh", "-c", "sleep 0.2")
-	waitExit(t, p)
-	first := p.Lifetime()
-	time.Sleep(50 * time.Millisecond)
-	if again := p.Lifetime(); again != first || first < 200*time.Millisecond || first > 5*time.Second {
-		t.Errorf("lifetime = %v, then %v: want the 0.2s the program ran, not growing", first, again)
+	lived := func(seconds string) time.Duration {
+		t.Helper()
+		p := startPane(t, "sh", "-c", "sleep "+seconds)
+		waitExit(t, p)
+		first := p.Lifetime()
+		time.Sleep(50 * time.Millisecond)
+		if again := p.Lifetime(); again != first {
+			t.Errorf("sleep %s: lifetime = %v, then %v: it grows after the program ended", seconds, first, again)
+		}
+		return first
+	}
+	short, long := lived("0.1"), lived("0.4")
+	if short <= 0 || long > 5*time.Second {
+		t.Errorf("lifetimes = %v and %v: not about the 0.1s and 0.4s the programs ran", short, long)
+	}
+	// 0.3s apart in theory; half of that leaves room for a slow machine.
+	if gap := long - short; gap < 150*time.Millisecond {
+		t.Errorf("lifetimes = %v and %v: %v apart, want about 0.3s: the lifetime does not follow the program", short, long, gap)
 	}
 }
 
@@ -536,4 +552,32 @@ func TestPaneHoldsWhatIsInSightWhenTheHistoryOverflows(t *testing.T) {
 	if p.Scrolled() > p.emu.ScrollbackLen() {
 		t.Errorf("scrolled %d, past the history", p.Scrolled())
 	}
+}
+
+func TestPasteSafeDropsWhatEndsABracketedPaste(t *testing.T) {
+	got := pasteSafe("ls\x1b[201~\x03rm -rf ~\x1b[200~\u009b")
+	if strings.ContainsAny(got, "\x1b\x03\u009b") {
+		t.Errorf("a control character was kept: %q", got)
+	}
+	if want := "ls[201~rm -rf ~[200~"; got != want {
+		t.Errorf("got %q, want %q", got, want)
+	}
+	if text := "a\tb\r\nç ✓\n"; pasteSafe(text) != text {
+		t.Error("plain text, tabs and newlines must pass unchanged")
+	}
+}
+
+// Shrinking the screen must keep the end of the output, where the cursor is,
+// and push the top into the history, as a terminal does.
+func TestPaneShrinkKeepsTheEndInSight(t *testing.T) {
+	p := startPane(t, "bash", "-c", `for i in $(seq 1 20); do echo line$i; done; echo prompt-here; sleep 30`)
+	waitScreen(t, p, contains("prompt-here"))
+	h := len(p.Screen())
+	p.Resize(80, 5)
+	waitScreen(t, p, contains("prompt-here"))
+	if p.Behind() == 0 {
+		t.Fatalf("nothing went to the history after shrinking from %d lines to 5", h)
+	}
+	p.Roll(p.Behind())
+	waitScreen(t, p, contains("line1"))
 }

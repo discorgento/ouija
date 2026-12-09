@@ -153,6 +153,8 @@ How to install one on Linux, macOS and Windows: [Sharper icons](docs/how-to/inst
 | `/` (menu) or `Alt+Shift+F` | | Go to a project or tab by name |
 | `f` or `Ctrl+F` (menu) or `Alt+Shift+S` | | Find text in the terminal's output |
 | `e` (menu) or `Alt+Shift+E` | click `files` | Look at the project's files, and send one to the agent |
+| `g` (menu) or `Alt+Shift+G` | click `changes` | Review what changed, see the history as a graph, and commit |
+| `w` (menu) or `Alt+Shift+W` | click `plugins` | Turn the plugins of the last line on or off. Kept between runs |
 | `p` / `P` (menu) | `⚑` | Pin the tab / the project: it stays first and asks before it closes |
 | `i` (menu) or `Alt+Shift+I` | click the ✉ | Open what the agents told you |
 | `m` (menu) | | Mute or unmute the bell and the sound of the agents |
@@ -183,6 +185,10 @@ The full guide: [Use the workspace](docs/how-to/workspace.md).
   run; a task they were in the middle of, and other programs, are not.
 - **Agent states are read from the screen**, so they can be wrong, unless the
   agent's hooks report them with `ouija status`.
+- **It asks before it trusts git or Docker it did not expect.** A repository
+  whose config runs programs, and a Docker on another machine, wait for a `t`
+  and a `y` first; see
+  [When ouija asks you to trust something](docs/how-to/workspace.md#when-ouija-asks-you-to-trust-something).
 - **Linux is where it is tested.** The workspace on macOS and Windows is untried
   with real agents.
 

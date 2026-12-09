@@ -94,6 +94,7 @@ followed and no agent is listed.
 | Both | `/` (menu) or `Alt+Shift+F` | | Go to a project or tab by name: type to filter, ↑ ↓ to move, enter to go |
 | Both | `f` or `Ctrl+F` (menu) or `Alt+Shift+S` | | Find text in the output of the terminal: type to filter its lines, ↑ ↓ to move, enter to scroll to the line. The last 10000 lines are kept |
 | Both | `e` (menu) or `Alt+Shift+E` | click `files` | Open or close the file card: type to find by name, `→` `←` to move among folders, `Enter` to type the file, marked line or folder into the tab's agent without submitting it, `Ctrl+O` to open it in another app, `Esc` to close ([how](../how-to/workspace.md#look-at-files)) |
+| Both | `w` (menu) or `Alt+Shift+W` | click `plugins` | Open the box that turns the plugins on or off: `↑` `↓` to choose, `Space` to turn one on or off, `a` for all, `Esc` to close. A plugin that is off has no button and no keys, and runs nothing. Kept between runs ([how](../how-to/workspace.md#turn-plugins-on-or-off)) |
 | Menu | `m` | | Mute or unmute the bell and the sound when an agent is done, fails or waits; also the `♪ on` / `♪ off` button in the AGENTS heading. Kept between runs |
 | Menu | `[` / `]` | | Lower or raise the volume of the tones, from 0 (silent) to 4; also the `-` / `+` buttons and the staircase in the AGENTS heading, beside `on` / `off`, where a click on a step sets the level. The terminal's bell has no volume and stays with `m`. Plays a sample (not at 0), and unmutes. Kept between runs |
 | Menu | `r` | | Rename the active tab |
@@ -122,7 +123,12 @@ followed and no agent is listed.
 
 Clicks and the wheel over a terminal reach the programs that ask for the mouse.
 For the others the wheel scrolls back through the output (typing returns to the
-present), or sends arrow keys while they use the whole screen.
+present), or sends arrow keys while they use the whole screen. A terminal with a
+history shows a bar at the right of its text, amber while scrolled back: click it
+to go to that place, or drag it, whatever the program asked for. `Shift+PgUp` and
+`Shift+PgDn` scroll the focused terminal back and forward by a page, and
+`Shift+wheel` scrolls the one under the mouse, whatever the program asked for: a
+terminal that has the mouse, or all the screen, still has its history that way.
 
 Dragging over a terminal selects its text, and releasing copies it, through the
 system's clipboard and the terminal (OSC 52). Only what is on the screen can be

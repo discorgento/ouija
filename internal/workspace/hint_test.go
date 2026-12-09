@@ -4,6 +4,8 @@
 package workspace
 
 import (
+	"github.com/discorgento/ouija/internal/workspace/ui"
+
 	"strings"
 	"testing"
 
@@ -303,14 +305,14 @@ func TestRoundEndsOfTheHintNotTheBellNorTheCount(t *testing.T) {
 	w.typing = false
 	bell := w.bellRect()
 	hover(w, bell.X+2, bell.Y)
-	if got := textIn(w, bell); strings.Contains(got, leftCap) || strings.Contains(got, rightCap) {
+	if got := textIn(w, bell); strings.Contains(got, ui.LeftCap) || strings.Contains(got, ui.RightCap) {
 		t.Errorf("the bell under the mouse reads %q", got)
 	}
-	if row := hintRow(w); !strings.Contains(row, leftCap) || !strings.Contains(row, rightCap) {
+	if row := hintRow(w); !strings.Contains(row, ui.LeftCap) || !strings.Contains(row, ui.RightCap) {
 		t.Errorf("hint row %q", row)
 	}
 	w.openLimbo()
-	if got := textIn(w, w.limboListRect()); strings.Contains(got, leftCap+"1"+rightCap) {
+	if got := textIn(w, w.limboListRect()); strings.Contains(got, ui.LeftCap+"1"+ui.RightCap) {
 		t.Errorf("the count of the list:\n%s", got)
 	}
 }
@@ -321,7 +323,7 @@ func TestRoundEndsOfThePickedRow(t *testing.T) {
 	w.rounded = true
 	w.askSwitch()
 	box, _, _ := w.dialogLayout()
-	if got := textIn(w, box); !strings.Contains(got, leftCap) || !strings.Contains(got, rightCap) {
+	if got := textIn(w, box); !strings.Contains(got, ui.LeftCap) || !strings.Contains(got, ui.RightCap) {
 		t.Errorf("no round ends on the picked row:\n%s", got)
 	}
 }

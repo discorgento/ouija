@@ -25,8 +25,14 @@ func (w *workspace) onIcon(x, y int) bool {
 	if w.dialog != nil { // under a dialog, nothing is clicked on but its own
 		return w.onDialogButton(x, y)
 	}
-	if w.peek != nil {
-		return w.peekHand(x, y)
+	if _, ok := w.pluginAt(x, y); ok && w.tabMenu == nil {
+		return true
+	}
+	if w.tabMenu == nil && w.creditRect().Has(x, y) {
+		return true
+	}
+	if w.openCard != nil {
+		return w.openCard.Hand(x, y)
 	}
 	if w.tabMenu != nil { // nor under the menu of a tab: a click away only closes it
 		return w.onMenuItem(x, y)
@@ -36,31 +42,31 @@ func (w *workspace) onIcon(x, y int) bool {
 	}
 	a := w.layout()
 	switch p := w.selected(); {
-	case a.side.has(x, y):
-		if y == buttonRow || y == logoRow && x >= a.side.W-closeWidth-1 {
+	case a.side.Has(x, y):
+		if y == buttonRow || y == w.logoRow() && x >= a.side.W-closeWidth-1 {
 			return true
 		}
 		s := w.sidebarRows()
 		project := s.first + (y-listRow)/cardRows
-		if w.searchButton(a.side.W).has(x, y) || w.muteButton(a.side.W).has(x, y) || w.soundHit(a.side.W, x, y) {
+		if w.searchButton(a.side.W).Has(x, y) || w.muteButton(a.side.W).Has(x, y) || w.soundHit(a.side.W, x, y) {
 			return true
 		}
 		if y < listRow || project >= s.first+s.count {
 			return false
 		}
 		top := listRow + (project-s.first)*cardRows
-		return pinButton(a.side.W, top).has(x, y) || deleteButton(a.side.W, top).has(x, y)
-	case w.collapsed && y == a.tabs.Y && x >= a.tabs.X && x <= a.tabs.X+w.expanderWidth():
+		return pinButton(a.side.W, top).Has(x, y) || deleteButton(a.side.W, top).Has(x, y)
+	case w.collapsed && y == w.logoRow() && x < w.expanderWidth():
 		return true
 	case p == nil:
 		_, button, agents := w.welcome()
-		return button.has(x, y) || slices.ContainsFunc(agents, func(a agentButton) bool { return a.place.has(x, y) })
-	case a.tabs.has(x, y):
+		return button.Has(x, y) || slices.ContainsFunc(agents, func(a agentButton) bool { return a.place.Has(x, y) })
+	case a.tabs.Has(x, y):
 		for _, l := range w.tabLabels(p) {
 			end := l.x + l.width()
 			onPair := l.tab >= 0 && y == a.tabs.Y && (x == end-4 || x == end-2)
-			button := l.tab == addTab || l.tab == addSplit || l.tab == reopenTab || l.tab == moreLeft || l.tab == moreRight || l.tab == filesButton
-			onButton := button && (Rect{l.x, a.tabs.Y, l.width(), 1}).has(x, y)
+			button := l.tab == addTab || l.tab == addSplit || l.tab == reopenTab || l.tab == moreLeft || l.tab == moreRight
+			onButton := button && (Rect{X: l.x, Y: a.tabs.Y, W: l.width(), H: 1}).Has(x, y)
 			if onPair || onButton {
 				return true
 			}
@@ -69,7 +75,7 @@ func (w *workspace) onIcon(x, y int) bool {
 	// The × in the header of a terminal closes it.
 	if p := w.selected(); p != nil && p.current() != nil {
 		for _, box := range w.boxes(p.current()) {
-			if headerButton(box).has(x, y) {
+			if headerButton(box).Has(x, y) {
 				return true
 			}
 		}
@@ -81,7 +87,7 @@ func (w *workspace) onIcon(x, y int) bool {
 // a row of the list it picks from.
 func (w *workspace) onDialogButton(x, y int) bool {
 	box, yes, no := w.dialogLayout()
-	if yes.has(x, y) || no.has(x, y) {
+	if yes.Has(x, y) || no.Has(x, y) {
 		return true
 	}
 	p := w.dialog.pick
@@ -102,7 +108,7 @@ func (w *workspace) pointer(m tea.Mouse) tea.Cmd {
 	case w.help || w.held != nil:
 	case w.onIcon(m.X, m.Y):
 		shape = handPointer
-	case w.dialog == nil && w.tabMenu == nil && w.peek == nil:
+	case w.dialog == nil && w.tabMenu == nil && !w.cardOpen():
 		if d := w.dividerAt(m.X, m.Y); d != nil {
 			shape = d.shape()
 		}

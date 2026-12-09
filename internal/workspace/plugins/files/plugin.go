@@ -1,0 +1,61 @@
+// Copyright (c) 2026 discorgento (https://discorgento.com/)
+// SPDX-License-Identifier: MIT
+
+// Package files is the plugin of the toolbar to look at a file and leave.
+package files
+
+import (
+	"charm.land/bubbles/v2/textinput"
+	tea "charm.land/bubbletea/v2"
+
+	"github.com/discorgento/ouija/internal/theme"
+	"github.com/discorgento/ouija/internal/workspace/plugins"
+	"github.com/discorgento/ouija/internal/workspace/ui"
+)
+
+// Plugin is the button of files, which opens Peek: a card to look at a file and
+// leave.
+type Plugin struct {
+	side ui.Divider // where the user dragged the line between the list and the file; kept while ouija runs
+	// The editors outlive the card.
+	editors map[string]*editing // by file
+	showing *editing            // the one the card is on
+}
+
+// New is the plugin.
+func New() *Plugin { return &Plugin{editors: map[string]*editing{}} }
+
+// Info names it.
+func (*Plugin) Info() plugins.Info {
+	return plugins.Info{
+		Name:   "files",
+		Icon:   func(i ui.Icons) string { return i.Files },
+		Letter: "e",
+		Chord:  "alt+shift+e",
+		Hint:   "Peek at a file",
+		Help:   "peek at a file",
+	}
+}
+
+// Available is always so: any folder has files.
+func (*Plugin) Available(plugins.Project) bool { return true }
+
+// Open opens the card over the project.
+func (t *Plugin) Open(host plugins.Host) (plugins.Card, tea.Cmd) {
+	root := host.Dir()
+	dir, output := host.Terminal(scanLines)
+	input := textinput.New()
+	input.Prompt = host.Look().Icons.Find + " "
+	input.Placeholder = "file name, or folder/ to browse"
+	styles := input.Styles()
+	styles.Focused.Prompt = ui.Paint(theme.Lavender)
+	styles.Focused.Text = ui.Paint(theme.Bright)
+	styles.Focused.Placeholder = ui.Paint(theme.Muted)
+	styles.Cursor.Color = theme.Lavender
+	input.SetStyles(styles)
+	p := &Card{plugin: t, host: host, input: input, root: root, dir: dir, output: output}
+	p.fit()
+	focus := p.input.Focus()
+	p.list()
+	return p, tea.Batch(focus, plugins.Reply(p, indexFiles(root)))
+}

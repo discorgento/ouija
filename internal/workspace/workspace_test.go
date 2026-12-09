@@ -4,6 +4,11 @@
 package workspace
 
 import (
+	"github.com/discorgento/ouija/internal/workspace/plugins"
+	"github.com/discorgento/ouija/internal/workspace/plugins/changes"
+	"github.com/discorgento/ouija/internal/workspace/plugins/files"
+	"github.com/discorgento/ouija/internal/workspace/ui"
+
 	"fmt"
 	"path/filepath"
 	"slices"
@@ -68,7 +73,8 @@ func testWorkspace() (*workspace, *[]*terminalFake) {
 		return p
 	})
 	w.home = "/home/someone"
-	w.installed, w.find = nil, nil // what the machine has is not for the tests to see
+	w.installed, w.find = nil, nil                                         // what the machine has is not for the tests to see
+	w.plugins = []plugins.Plugin{w.plugins[0], files.New(), changes.New()} // the manager stays first
 	w.Update(tea.WindowSizeMsg{Width: 100, Height: 31})
 	return w, opened
 }
@@ -236,7 +242,7 @@ func TestWorkspaceSplitsATab(t *testing.T) {
 	shows(t, w, "left screen", "right screen", "● claude", "● codex", "1 ● codex +1 ⚑ ×")
 	// Both shrink to share the width.
 	last := func(i int) [2]int { s := (*opened)[i].sizes; return s[len(s)-1] }
-	if last(0) != [2]int{28, 22} || last(1) != [2]int{30, 22} {
+	if last(0) != [2]int{28, 20} || last(1) != [2]int{30, 20} {
 		t.Errorf("sizes = %v and %v", (*opened)[0].sizes, (*opened)[1].sizes)
 	}
 	// Tab moves the focus from the menu, and keys follow it.
@@ -333,10 +339,13 @@ func TestWorkspaceHidesTheSidebar(t *testing.T) {
 		t.Fatalf("screen:\n%s", text(w))
 	}
 	sizes := (*opened)[0].sizes
-	if got := sizes[len(sizes)-1]; got != [2]int{94, 22} {
+	if got := sizes[len(sizes)-1]; got != [2]int{94, 20} {
 		t.Errorf("size = %v", got)
 	}
 	shows(t, w, "1 sh ⚑ ×")
+	if _, y := find(t, w, "»"); y != w.logoRow() {
+		t.Errorf("the button that shows it is at row %d", y)
+	}
 	clickOn(t, w, "»", 0)
 	if w.collapsed {
 		t.Fatal("still hidden")
@@ -553,7 +562,11 @@ func TestWorkspaceWelcomeButton(t *testing.T) {
 func TestWorkspaceClicksTheTabBar(t *testing.T) {
 	w, opened := testWorkspace()
 	press(w, keyEnter)
-	clickOn(t, w, " + ", 1)
+	for _, l := range w.tabLabels(w.projects[0]) { // the sidebar has a + too
+		if l.tab == addTab {
+			click(w, l.x+1, tabRow)
+		}
+	}
 	if len(*opened) != 2 || len(w.projects) != 1 || w.projects[0].active != 1 {
 		t.Fatalf("%d terminals, %d projects", len(*opened), len(w.projects))
 	}
@@ -601,7 +614,7 @@ func TestWorkspaceResizesEveryTab(t *testing.T) {
 	press(w, keyEnter, keyCtrlQ, keyT)
 	w.Update(tea.WindowSizeMsg{Width: 150, Height: 41})
 	for i, p := range *opened {
-		if got := p.sizes[len(p.sizes)-1]; got != [2]int{113, 32} {
+		if got := p.sizes[len(p.sizes)-1]; got != [2]int{113, 30} {
 			t.Errorf("tab %d size = %v", i, got)
 		}
 	}
@@ -658,7 +671,7 @@ func TestWorkspaceViewFillsTheScreen(t *testing.T) {
 
 func TestWorkspaceShowsTheKeys(t *testing.T) {
 	w, opened := testWorkspace()
-	w.Update(tea.WindowSizeMsg{Width: 100, Height: 40}) // room for every key
+	w.Update(tea.WindowSizeMsg{Width: 100, Height: 50}) // room for every key, and the mode under them
 	press(w, keyEnter, keyCtrlQ, tea.KeyPressMsg{Code: '?', Text: "?"})
 	shows(t, w, "Keys", "remove the project", "scroll back", "HELP",
 		"rename the tab (or right-click it)", "rename the project (or right-click)")
@@ -776,10 +789,10 @@ func TestWorkspaceRoundPills(t *testing.T) {
 	square := text(w)
 	w.rounded = true
 	round := text(w)
-	if !strings.Contains(round, leftCap) || strings.Contains(square, leftCap) {
+	if !strings.Contains(round, ui.LeftCap) || strings.Contains(square, ui.LeftCap) {
 		t.Fatal("the ends are round only where asked")
 	}
-	if got := strings.NewReplacer(leftCap, " ", rightCap, " ").Replace(round); got != square {
+	if got := strings.NewReplacer(ui.LeftCap, " ", ui.RightCap, " ").Replace(round); got != square {
 		t.Errorf("the rounded screen moved things:\n%s\n%s", square, round)
 	}
 	press(w, keyD)

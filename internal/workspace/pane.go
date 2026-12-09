@@ -10,6 +10,7 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"fmt"
 	"io"
 	"os"
 	"os/exec"
@@ -231,6 +232,7 @@ func (p *Pane) Quiet() time.Duration {
 // hears each one draws its text again at widths that are gone a moment later.
 // It is not told of a size it already has.
 func (p *Pane) Resize(w, h int) {
+	p.keepEnd(h)
 	p.emu.Resize(w, h)
 	p.sizeMu.Lock()
 	defer p.sizeMu.Unlock()
@@ -245,6 +247,19 @@ func (p *Pane) Resize(w, h int) {
 			_ = p.pty.Resize(w, h) // fails only once the terminal is gone
 		}
 	})
+}
+
+// keepEnd makes room for a screen h lines tall the way xterm does: lines that
+// will not fit above the cursor go to the history, so the end of the output
+// stays in sight. The emulator alone cuts the bottom off, and a program that
+// is waiting for input, such as mysql, does not draw it again.
+func (p *Pane) keepEnd(h int) {
+	if p.Exited() || p.emu.IsAltScreen() || h < 1 {
+		return
+	}
+	if k := p.emu.CursorPosition().Y - h + 1; k > 0 {
+		_, _ = p.emu.Write([]byte(fmt.Sprintf("\x1b[%dS\x1b[%dA", k, k)))
+	}
 }
 
 // SendKey types a key into the program.
@@ -266,8 +281,27 @@ func (p *Pane) SendKey(k tea.KeyPressMsg) {
 func (p *Pane) Paste(s string) {
 	p.back = 0
 	if !p.Exited() {
-		p.emu.Paste(s)
+		p.emu.Paste(pasteSafe(s))
 	}
+}
+
+// pasteSafe is text to paste with the control characters dropped, as xterm and
+// Windows Terminal do. A paste that holds ESC [ 2 0 1 ~ would end the bracketed
+// paste early, and what follows would reach the program as typed keys.
+func pasteSafe(s string) string {
+	if !strings.ContainsFunc(s, unsafePaste) {
+		return s
+	}
+	return strings.Map(func(r rune) rune {
+		if unsafePaste(r) {
+			return -1
+		}
+		return r
+	}, s)
+}
+
+func unsafePaste(r rune) bool {
+	return r < 0x20 && r != '\t' && r != '\n' && r != '\r' || r == 0x7f || r >= 0x80 && r <= 0x9f
 }
 
 // SendMouse passes a mouse event, placed relative to the screen's top left
@@ -309,6 +343,16 @@ func (p *Pane) Wheel(m uv.MouseWheelEvent) {
 	default:
 		p.scrollTo(p.Scrolled() + direction*wheelLines)
 	}
+}
+
+// Behind is how many lines the screen can be scrolled back through: none on the
+// alternate screen, which keeps no lines.
+func (p *Pane) Behind() int {
+	if p.emu.IsAltScreen() {
+		return 0
+	}
+	n, _ := p.history()
+	return n
 }
 
 // Roll scrolls the screen n lines up, or down when n is negative, through what

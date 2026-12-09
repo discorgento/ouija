@@ -17,6 +17,9 @@ import (
 	"time"
 
 	tea "charm.land/bubbletea/v2"
+
+	"github.com/discorgento/ouija/internal/workspace/plugins"
+	"github.com/discorgento/ouija/internal/workspace/ui"
 )
 
 // The apps a file can be opened with are asked of the system, not listed here:
@@ -98,7 +101,7 @@ func (w *workspace) openers(path string) (list []opener) {
 		if err != nil {
 			continue
 		}
-		list = append(list, opener{id: envID, name: "$" + variable + " (" + diskName(filepath.Base(fields[0])) + ")",
+		list = append(list, opener{id: envID, name: "$" + variable + " (" + ui.OneLine(filepath.Base(fields[0])) + ")",
 			terminal: true, argv: func(path string, line int) []string {
 				return append(append([]string{program}, fields[1:]...), atLine(program, path, line)...)
 			}})
@@ -113,7 +116,7 @@ func (w *workspace) openers(path string) (list []opener) {
 // macApp opens with an app of macOS: by its own command where it has one, as
 // the editors made like VS Code do, which can start at a line.
 func macApp(app string) opener {
-	return opener{id: appID + app, name: diskName(strings.TrimSuffix(filepath.Base(app), ".app")),
+	return opener{id: appID + app, name: ui.OneLine(strings.TrimSuffix(filepath.Base(app), ".app")),
 		argv: func(path string, line int) []string {
 			commands, _ := filepath.Glob(filepath.Join(app, "Contents", "Resources", "app", "bin", "*"))
 			for _, command := range commands {
@@ -182,7 +185,7 @@ func desktopApps(folders []string, preferred string, lookPath func(string) (stri
 			if _, err := lookPath(cmp.Or(entry["TryExec"], words[0])); err != nil {
 				continue
 			}
-			name := diskName(cmp.Or(entry["Name"], strings.TrimSuffix(id, ".desktop")))
+			name := ui.OneLine(cmp.Or(entry["Name"], strings.TrimSuffix(id, ".desktop")))
 			switch {
 			case id == preferred:
 				rank[id], name = 0, name+" (default)"
@@ -201,10 +204,13 @@ func desktopApps(folders []string, preferred string, lookPath func(string) (stri
 	return list
 }
 
+// maxDesktop is the largest description of an app that is read.
+const maxDesktop = 256 << 10
+
 // readDesktop is the text of a description of an app, or "".
 func readDesktop(path string) string {
 	// Anything but a file, a pipe for one, could block the screen.
-	if info, err := os.Stat(path); err != nil || !info.Mode().IsRegular() || info.Size() > maxColored {
+	if info, err := os.Stat(path); err != nil || !info.Mode().IsRegular() || info.Size() > maxDesktop {
 		return ""
 	}
 	data, err := os.ReadFile(path)
@@ -284,15 +290,11 @@ func fill(words []string, path string, line int) (argv []string) {
 	return argv
 }
 
-// askEditor lets the user choose what to open the file marked with, each time:
-// which app is wanted is not to be guessed. The last one comes first, so that
-// Enter takes it again.
-func (w *workspace) askEditor() tea.Cmd {
-	r, ok := w.peek.current()
-	if !ok || r.dir {
-		return nil
-	}
-	list := w.openers(r.path)
+// askEditor lets the user choose what to open a file with, each time: which app
+// is wanted is not to be guessed. The last one comes first, so that Enter takes
+// it again. An editor of the terminal starts in root.
+func (w *workspace) askEditor(file string, line int, root string) tea.Cmd {
+	list := w.openers(file)
 	if i := slices.IndexFunc(list, func(o opener) bool { return o.id == w.editor }); i > 0 {
 		list = slices.Concat(list[i:i+1], list[:i], list[i+1:])
 	}
@@ -304,7 +306,7 @@ func (w *workspace) askEditor() tea.Cmd {
 			if !o.ask && o.id != chooseID {
 				w.editor = o.id
 			}
-			then = w.openWith(o, r.path, r.line)
+			then = w.openWith(o, file, line, root)
 		}})
 	}
 	cmd := w.choose("Open files with", "Open", "No app found.", all)
@@ -317,16 +319,18 @@ func (w *workspace) askEditor() tea.Cmd {
 type appChosenMsg struct {
 	app, path string
 	line      int
+	root      string
+	from      plugins.Card // the one that asked
 }
 
-func chooseMacApp(path string, line int) tea.Cmd {
+func chooseMacApp(path string, line int, root string, from plugins.Card) tea.Cmd {
 	return func() tea.Msg {
 		out, err := exec.Command("osascript", "-e", "POSIX path of (choose application as alias)").Output()
 		app := strings.TrimSuffix(strings.TrimSpace(string(out)), "/")
 		if err != nil || !strings.HasSuffix(app, ".app") {
 			app = ""
 		}
-		return appChosenMsg{app, path, line}
+		return appChosenMsg{app, path, line, root, from}
 	}
 }
 
@@ -335,50 +339,65 @@ func (w *workspace) appChosen(msg appChosenMsg) tea.Cmd {
 		return nil
 	}
 	w.editor = appID + msg.app
-	if w.peek == nil {
+	if w.openCard == nil || w.openCard != msg.from {
 		return nil
 	}
-	return w.openWith(macApp(msg.app), msg.path, msg.line)
+	return w.openWith(macApp(msg.app), msg.path, msg.line, msg.root)
 }
 
 // openWith opens the file: in a new tab for a program of the terminal, and on
 // its own for the others.
-func (w *workspace) openWith(o opener, path string, line int) tea.Cmd {
+func (w *workspace) openWith(o opener, path string, line int, root string) tea.Cmd {
 	switch {
 	case o.ask:
-		return chooseMacApp(path, line)
+		return chooseMacApp(path, line, root, w.openCard)
 	case o.id == systemID:
-		w.openPicked(false)
+		w.say(w.openWithSystem(path))
 		return nil
 	}
 	argv := o.argv(path, line)
 	// A script of cmd.exe reads these in a name as commands of its own.
 	if runtime.GOOS == "windows" && strings.ContainsAny(path, "&|<>^%!\"") &&
 		slices.Contains([]string{".cmd", ".bat"}, strings.ToLower(filepath.Ext(argv[0]))) {
-		w.peek.said = "This name cannot be given to it safely."
+		w.say("This name cannot be given to it safely.")
 		return nil
 	}
 	name := strings.TrimSuffix(o.name, " (default)")
 	if !o.terminal {
 		if err := w.launch(argv); err != nil {
-			w.peek.said = name + " did not start."
+			w.say(name + " did not start.")
 			return nil
 		}
-		w.peek.said = "Opened in " + name + "."
+		w.say("Opened in " + name + ".")
 		return nil
 	}
-	dir := w.peek.root
-	w.closePeek()
+	if c, ok := w.openCard.(plugins.Embedder); ok {
+		c.Embed(argv, root, path)
+		return nil
+	}
+	w.runInTab(argv, root, filepath.Base(path))
+	return nil
+}
+
+// runInTab starts argv in a new tab of the selected project, and has the keys go
+// there.
+func (w *workspace) runInTab(argv []string, dir, title string) {
+	width, height := inside(w.splitBoxes(1, Split{})[0]).Size()
+	w.addPaneTab(w.start(argv, dir, width, height, w.changed), dir, title)
+}
+
+// addPaneTab puts a running program in a new tab of the selected project.
+func (w *workspace) addPaneTab(pane paneView, dir, title string) {
 	p := w.selected()
 	if p == nil {
 		w.newProject()
 		p = w.selected()
 	}
-	width, height := inside(w.splitBoxes(1, Split{})[0]).size()
-	t := summon(&terminal{dir: dir, pane: w.start(argv, dir, width, height, w.changed)})
-	p.tabs = append(p.tabs, &tab{terms: []*terminal{t}, title: cleanTitle(filepath.Base(path))})
+	width, height := inside(w.splitBoxes(1, Split{})[0]).Size()
+	pane.Resize(width, height)
+	t := summon(&terminal{dir: dir, pane: pane})
+	p.tabs = append(p.tabs, &tab{terms: []*terminal{t}, title: cleanTitle(title)})
 	p.active, w.typing = len(p.tabs)-1, true
-	return nil
 }
 
 // runDetached starts a program that has a window of its own. One that fails

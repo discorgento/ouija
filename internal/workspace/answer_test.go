@@ -126,7 +126,7 @@ func TestAnswerFitsANarrowHeader(t *testing.T) {
 	w.View()
 	w.noteSessions(true)
 	row := func(width int) string {
-		return ansi.Strip(w.paneBox(w.projects[0].tabs[0], 0, Rect{0, 0, width, 10})[1])
+		return ansi.Strip(w.paneBox(w.projects[0].tabs[0], 0, Rect{W: width, H: 10})[1])
 	}
 	if got := row(35); !strings.Contains(got, "claude (opus 5.5 · high)") {
 		t.Errorf("narrow header %q", got)

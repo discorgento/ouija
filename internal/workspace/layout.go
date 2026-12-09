@@ -3,6 +3,8 @@
 
 package workspace
 
+import "github.com/discorgento/ouija/internal/workspace/ui"
+
 import "math"
 
 // maxPanes is how many panes the screen is split into at most.
@@ -16,7 +18,7 @@ const (
 )
 
 // Rect is a place on the screen.
-type Rect struct{ X, Y, W, H int }
+type Rect = ui.Rect
 
 // Split is where the dividers of a split tab stand: Col is the share of the
 // width the left pane of the top row takes, Low that of the bottom row's, and
@@ -60,15 +62,15 @@ func SplitLayout(w, h, n int, s Split) []Rect {
 	left := cut(w, s.Col, minPaneCols)
 	switch n {
 	case 1:
-		return []Rect{{0, 0, w, h}}
+		return []Rect{{X: 0, Y: 0, W: w, H: h}}
 	case 2:
-		return []Rect{{0, 0, left, h}, {left, 0, w - left, h}}
+		return []Rect{{X: 0, Y: 0, W: left, H: h}, {X: left, Y: 0, W: w - left, H: h}}
 	}
 	top := cut(h, s.Row, minPaneRows)
 	low := cut(w, s.low(), minPaneCols)
 	rects := []Rect{
-		{0, 0, left, top}, {left, 0, w - left, top},
-		{0, top, low, h - top}, {low, top, w - low, h - top},
+		{X: 0, Y: 0, W: left, H: top}, {X: left, Y: 0, W: w - left, H: top},
+		{X: 0, Y: top, W: low, H: h - top}, {X: low, Y: top, W: w - low, H: h - top},
 	}
 	if n == 3 {
 		rects[2].W = w

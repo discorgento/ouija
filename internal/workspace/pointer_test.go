@@ -88,18 +88,17 @@ func TestPointerIsAHandOverTheButtons(t *testing.T) {
 	side := w.layout().side.W
 	for name, at := range map[string]cell{
 		"new project":  {3, buttonRow},
-		"hide sidebar": {side - closeWidth, logoRow},
+		"hide sidebar": {side - closeWidth, w.logoRow()},
 	} {
 		if !w.onIcon(at.x, at.y) {
 			t.Errorf("%s at %v is not a hand", name, at)
 		}
 	}
-	if w.onIcon(3, buttonRow+1) || w.onIcon(3, logoRow) {
+	if w.onIcon(3, buttonRow+1) || w.onIcon(3, w.logoRow()) {
 		t.Error("beside the buttons is a hand")
 	}
 	w.toggleSidebar()
-	a := w.layout()
-	if !w.onIcon(a.tabs.X+1, a.tabs.Y) {
+	if !w.onIcon(1, w.logoRow()) {
 		t.Error("show sidebar is not a hand")
 	}
 }
@@ -190,7 +189,7 @@ func TestPointerIsAHandOverTheButtonsOfADialog(t *testing.T) {
 		if !w.onIcon(b.X+1, b.Y) {
 			t.Errorf("no hand over %q", name)
 		}
-		if w.onIcon(b.X-1, b.Y) && !yes.has(b.X-1, b.Y) && !no.has(b.X-1, b.Y) {
+		if w.onIcon(b.X-1, b.Y) && !yes.Has(b.X-1, b.Y) && !no.Has(b.X-1, b.Y) {
 			t.Errorf("a hand beside %q", name)
 		}
 	}

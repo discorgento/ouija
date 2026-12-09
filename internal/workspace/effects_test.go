@@ -56,17 +56,18 @@ func TestTheFireBurnsUnderTheWelcome(t *testing.T) {
 		w.Update(fireMsg{w.flames.run})
 	}
 	rows := strings.Split(text(w), "\n")
-	fire := strings.Join(rows[len(rows)-2-fireRows:len(rows)-2], "\n")
+	bottom := len(rows) - 2 // over the rule and the status line
+	fire := strings.Join(rows[bottom-fireRows:bottom], "\n")
 	if !strings.ContainsAny(fire, "▀▄") {
 		t.Fatalf("no fire over the status line:\n%s", text(w))
 	}
-	for _, r := range rows[:len(rows)-2-fireRows] {
+	for _, r := range rows[:bottom-fireRows] {
 		if strings.ContainsAny(r, "▀▄") {
 			t.Fatalf("the fire reaches the welcome: %q", r)
 		}
 	}
 	// Its flames end before the top of its place, not cut there.
-	if top := rows[len(rows)-2-fireRows]; strings.Count(top, "▀")+strings.Count(top, "▄") > 10 {
+	if top := rows[bottom-fireRows]; strings.Count(top, "▀")+strings.Count(top, "▄") > 10 {
 		t.Errorf("the fire is cut at the top: %q", top)
 	}
 	// In a project it goes out.
