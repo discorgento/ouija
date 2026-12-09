@@ -209,3 +209,11 @@ func TestSoundControlsDoNothingUnderADialogOrOnARightClick(t *testing.T) {
 		t.Error("a click under a dialog changed the volume")
 	}
 }
+
+// A workspace that never set the volume starts at 3, one below the loudest.
+func TestAFreshWorkspaceStartsAtThree(t *testing.T) {
+	w, _ := testWorkspace()
+	if w.volume != 3 {
+		t.Errorf("starts at %d, want 3", w.volume)
+	}
+}

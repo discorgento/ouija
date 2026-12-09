@@ -476,7 +476,7 @@ If the sound is too loud, turn it down without silencing it. In the AGENTS
 heading, beside `on` / `off`, `-` and `+` (or `[` and `]` in the menu) lower and raise the volume of
 the tones, and the staircase next to them lights up as it rises; click a step to
 go straight to it. The levels run from 0 (no tones) to 4, the one where the tones
-were before there was a volume; a workspace that never set it starts at 2. Each
+were before there was a volume; a workspace that never set it starts at 3. Each
 change to a level above 0 plays a sample. The terminal's bell has no volume,
 because the terminal rings it, so it stays with `m`. The controls are left out when
 the heading has no room for them, as with "waiting" on a narrow sidebar, and the
