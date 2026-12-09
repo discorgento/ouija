@@ -35,7 +35,12 @@ export function DocsHeader() {
               <use href="#i-menu" />
             </svg>
           </button>
-          <Link className="brand" href="/">
+          <Link
+            className="brand"
+            href="/"
+            scroll={false}
+            onClick={() => window.scrollTo({ top: 0, behavior: 'instant' })}
+          >
             <img src={`${ASSET_BASE}/logo.svg`} alt="" width={24} height={24} />
             <WordmarkSvg variant="nav" />
           </Link>
