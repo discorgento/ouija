@@ -35,7 +35,7 @@ export function DocsHeader() {
               <use href="#i-menu" />
             </svg>
           </button>
-          <Link className="brand" href="/">
+          <Link className="brand" href="/#top">
             <img src={`${ASSET_BASE}/logo.svg`} alt="" width={24} height={24} />
             <WordmarkSvg variant="nav" />
           </Link>
@@ -62,7 +62,7 @@ export function DocsHeader() {
 
         <div className="docs-header-right">
           <nav className="docs-header-links" aria-label="Global">
-            <Link href="/">Home</Link>
+            <Link href="/#top">Home</Link>
             <a href={REPO_URL} target="_blank" rel="noopener noreferrer">
               GitHub
             </a>

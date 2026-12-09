@@ -15,11 +15,10 @@ export function DocsAppBar() {
   return (
     <nav className="appbar docs-appbar" aria-label="Documentation navigation">
       <div className="docs-progress docs-progress--appbar" aria-hidden="true" />
-      <Link href="/" className="docs-appbar-back" aria-label="Back to home">
+      <Link href="/#top" className="docs-appbar-back" aria-label="Back to home">
         <svg className="ic" aria-hidden="true">
           <use href="#i-arrow-left" />
         </svg>
-        Back
       </Link>
 
       <button

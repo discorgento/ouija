@@ -39,7 +39,7 @@ export default async function DocsHubPage() {
       <div className="docs-article-wrap">
         <header className="docs-article-header">
           <div className="docs-breadcrumb">
-            <Link href="/">Home</Link>
+            <Link href="/#top">Home</Link>
             <span aria-hidden="true">/</span>
             <span>Docs</span>
           </div>
