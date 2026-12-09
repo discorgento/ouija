@@ -86,7 +86,7 @@ func iconsFor() icons {
 // nerdChars are the Nerd Font symbols of nerdIcons, in hex as fontconfig takes
 // them: a font must have every one to be taken for one that draws them, or an
 // icon would come out as a box. A test keeps it in step with nerdIcons.
-const nerdChars = "f0f3 f08d f186 f002 e0a0 f028 f026 f0db f0e2 f00d f067 f100 f101 f00c f01e f0d7 f07e f07d f07c f07b f15b f126 f14a f146 f096 f004"
+const nerdChars = "f0f3 f08d f186 f002 e0a0 f028 f026 f0db f0e2 f00d f067 f100 f101 f00c f01e f0d7 f07e f07d f07c f07b f15b f126 f14a f146 f096 f004 f02d"
 
 // nerdTerminal reports whether the terminal can draw the Nerd Font icons: Ghostty,
 // kitty and WezTerm bring them, and another local Linux terminal takes them from
