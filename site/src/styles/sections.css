@@ -1741,8 +1741,8 @@ kbd {
 
 .cv-spark {
   fill: var(--accent);
-  stroke: #fff;
-  stroke-width: 1.5;
+  stroke: var(--text);
+  stroke-width: 1.2;
   vector-effect: non-scaling-stroke;
   filter: drop-shadow(0 0 6px var(--accent)) drop-shadow(0 0 12px var(--accent));
 }

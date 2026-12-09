@@ -198,11 +198,11 @@ function Mote({
 // four-point star followed by fading embers. It leaves the chosen terminal, crosses the
 // planchette and reaches the chosen agent.
 const EMBERS = [
-  { r: 3.2, peak: 0.55 },
-  { r: 2.6, peak: 0.42 },
-  { r: 2.1, peak: 0.3 },
-  { r: 1.6, peak: 0.2 },
-  { r: 1.1, peak: 0.12 },
+  { r: 4, peak: 0.55 },
+  { r: 3.3, peak: 0.42 },
+  { r: 2.6, peak: 0.3 },
+  { r: 2, peak: 0.2 },
+  { r: 1.4, peak: 0.12 },
 ];
 
 function Spark({ layout, cls, t, a }: { layout: Layout; cls: 'd' | 'm'; t: number; a: number }) {
@@ -224,7 +224,7 @@ function Spark({ layout, cls, t, a }: { layout: Layout; cls: 'd' | 'm'; t: numbe
         </Mote>
       ))}
       <Mote className="cv-spark" path={path} dur={dur} end={end} delay={0} peak={1}>
-        <path d="M0 -7 L1.9 -1.9 L7 0 L1.9 1.9 L0 7 L-1.9 1.9 L-7 0 L-1.9 -1.9Z">
+        <path d="M0 -10 L2.7 -2.7 L10 0 L2.7 2.7 L0 10 L-2.7 2.7 L-10 0 L-2.7 -2.7Z">
           <animateTransform
             attributeName="transform"
             type="rotate"
