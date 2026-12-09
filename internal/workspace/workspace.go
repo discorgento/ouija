@@ -312,16 +312,19 @@ type workspace struct {
 	top           int // the first project in sight, while the cursor allows
 	// The lists of the sidebar, where the wheel left them: they stay there while
 	// the selection and the focus are the ones they were then.
-	listHand  *handScroll
-	agentHand *handScroll
-	agentFrom int     // the first line of the agents the wheel asked for
-	held      *drag   // what the left button is dragging, if anything
-	sizing    *sizing // the divider the left button is dragging, if any
-	grabbed   grab    // the last divider taken, to tell a double click
-	selecting *selection
-	passing   *passing // a drag that a program has, until the button is let go
-	bar       *barDrag // the scrollbar of a terminal, held until the button is let go
-	note      string   // what was just done, on the status line until the next key or click
+	listHand   *handScroll
+	agentHand  *handScroll
+	agentFrom  int     // the first line of the agents the wheel asked for
+	held       *drag   // what the left button is dragging, if anything
+	sizing     *sizing // the divider the left button is dragging, if any
+	grabbed    grab    // the last divider taken, to tell a double click
+	selecting  *selection
+	creditOn   bool      // the mouse is over the credit
+	creditAt   time.Time // since when
+	creditSeed uint32    // of the symbols of the effect, new at each time
+	passing    *passing  // a drag that a program has, until the button is let go
+	bar        *barDrag  // the scrollbar of a terminal, held until the button is let go
+	note       string    // what was just done, on the status line until the next key or click
 	// clipboard writes to the system's clipboard; nil leaves it to the terminal.
 	clipboard  func(string) error
 	copies     bool          // the terminal is known to take what is copied through it
@@ -1042,7 +1045,7 @@ func (w *workspace) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		w.wake()
 	}
 	switch msg.(type) {
-	case animMsg, blinkMsg, statusMsg, updateMsg, checkDueMsg, motionMsg, moonMsg, barEdgeMsg, summonMsg, fireMsg, spellMsg, tea.MouseMotionMsg: // nothing to remember
+	case animMsg, blinkMsg, scrambleMsg, statusMsg, updateMsg, checkDueMsg, motionMsg, moonMsg, barEdgeMsg, summonMsg, fireMsg, spellMsg, tea.MouseMotionMsg: // nothing to remember
 	case redrawMsg:
 		if time.Since(w.savedAt) >= saveEvery {
 			w.savedAt = time.Now()
@@ -1148,6 +1151,8 @@ func (w *workspace) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return w, cmd
 	case barEdgeMsg:
 		return w, w.stepEnd(msg.held)
+	case scrambleMsg:
+		return w, w.scrambleStep()
 	case blinkMsg:
 		return w, blinkTick() // the screen is drawn again after each message
 	case statusMsg:
@@ -1192,7 +1197,7 @@ func (w *workspace) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 	case tea.MouseMsg:
 		cmd := w.mouse(msg)
-		return w, tea.Batch(cmd, w.pointer(msg.Mouse()))
+		return w, tea.Batch(cmd, w.pointer(msg.Mouse()), w.creditMouse(msg.Mouse()))
 	case tea.KeyPressMsg:
 		w.held, w.sizing, w.selecting, w.passing, w.bar, w.note = nil, nil, nil, nil, nil, ""
 		if w.inboxOpen && ouijaKey(msg) {

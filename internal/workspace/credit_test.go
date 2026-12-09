@@ -6,6 +6,7 @@ package workspace
 import (
 	"strings"
 	"testing"
+	"time"
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/x/ansi"
@@ -59,6 +60,7 @@ func TestCreditIsALinkAtTheEndOfTheToolbar(t *testing.T) {
 	}
 	// With a card over the terminals the toolbar is still there, and so is the credit.
 	runCmd(w, w.openPlugin(w.pluginFor(func(i plugins.Info) bool { return i.Name == "files" })))
+	w.creditAt = time.Time{} // the clicks above played the effect on the name; it is over
 	if !strings.Contains(text(w), "♥  by discorgento") {
 		t.Fatalf("no credit under a card\n%s", text(w))
 	}
