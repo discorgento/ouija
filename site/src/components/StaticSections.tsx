@@ -278,15 +278,34 @@ export function KeysSection() {
           </div>
           <div className="key">
             <div className="caps">
+              <kbd>o</kbd>
+              <kbd>O</kbd>
+            </div>
+            <p>Rest a tab in Limbo, then invoke it back</p>
+          </div>
+          <div className="key">
+            <div className="caps">
               <kbd>/</kbd>
             </div>
             <p>Go to a project or tab by name</p>
           </div>
           <div className="key">
             <div className="caps">
+              <kbd>f</kbd>
+            </div>
+            <p>Find text in the terminal&apos;s output</p>
+          </div>
+          <div className="key">
+            <div className="caps">
               <kbd>e</kbd>
             </div>
             <p>Look at a file and send it to the agent</p>
+          </div>
+          <div className="key">
+            <div className="caps">
+              <kbd>g</kbd>
+            </div>
+            <p>See what changed, and commit</p>
           </div>
           <div className="key">
             <div className="caps">
