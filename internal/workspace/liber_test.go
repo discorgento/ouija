@@ -60,3 +60,28 @@ func TestNoteComesBackWithAClosedTab(t *testing.T) {
 		t.Fatalf("%d tabs, note %q", len(p.tabs), p.tabs[len(p.tabs)-1].note)
 	}
 }
+
+// A card reaches the tab in sight through the host, and none on the welcome.
+func TestHostGivesTheTabInSight(t *testing.T) {
+	w, _ := testWorkspace()
+	if h := (host{w}).Tab(); h != nil {
+		t.Fatalf("tab on the welcome screen: %v", h)
+	}
+	press(w, keyEnter)
+	p := w.selected()
+	first := (host{w}).Tab()
+	if first == nil || first.Name() != w.tabName(p.current()) {
+		t.Fatalf("tab %v, want one named %q", first, w.tabName(p.current()))
+	}
+	first.SetNote("x\x1b")
+	if p.current().note != "x" {
+		t.Errorf("note = %q, want it cleaned", p.current().note)
+	}
+	if (host{w}).Tab() != first {
+		t.Error("the same tab is not the same")
+	}
+	press(w, keyCtrlQ, keyT)
+	if (host{w}).Tab() == first {
+		t.Error("another tab is the same")
+	}
+}

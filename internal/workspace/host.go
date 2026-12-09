@@ -31,6 +31,24 @@ func (h host) Short(path string) string { return h.w.path(path) }
 func (h host) CanSend() bool            { return h.w.agentNear() }
 func (h host) Close()                   { h.w.closeCard() }
 
+func (h host) Tab() plugins.Tab {
+	p := h.w.selected()
+	if p == nil {
+		return nil
+	}
+	return tabPage{h.w, p.current()}
+}
+
+// tabPage is a tab as a card sees it.
+type tabPage struct {
+	w *workspace
+	t *tab
+}
+
+func (p tabPage) Name() string     { return p.w.tabName(p.t) }
+func (p tabPage) Note() string     { return p.t.note }
+func (p tabPage) SetNote(s string) { p.t.note = cleanNote(s) }
+
 func (h host) Terminal(lines int) (dir string, output []string) {
 	w := h.w
 	if w.selected() == nil {

@@ -30,6 +30,14 @@ type Project struct {
 	Branch string // of its repository; "" without one, or without git
 }
 
+// Tab is the tab a card works on.
+type Tab interface {
+	Name() string // as on the tab bar
+	// Note is the user's page of notes for the tab, which SetNote replaces.
+	Note() string
+	SetNote(string)
+}
+
 // Plugin is a button of the toolbar.
 type Plugin interface {
 	Info() Info
@@ -84,6 +92,9 @@ type Host interface {
 	Home() string
 	// Short is a path as shown to the user.
 	Short(path string) string
+	// Tab is the tab in sight, or nil with none, as on the welcome screen. The
+	// same tab is the same value each time.
+	Tab() Tab
 	// Terminal is the folder of the terminal in focus and the last lines it
 	// showed.
 	Terminal(lines int) (dir string, output []string)
