@@ -28,6 +28,9 @@ func (w *workspace) onIcon(x, y int) bool {
 	if _, ok := w.pluginAt(x, y); ok && w.tabMenu == nil {
 		return true
 	}
+	if w.tabMenu == nil && w.creditRect().Has(x, y) {
+		return true
+	}
 	if w.openCard != nil {
 		return w.openCard.Hand(x, y)
 	}

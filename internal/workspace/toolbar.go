@@ -222,3 +222,48 @@ func (w *workspace) overlayCard(rows []string) {
 		ui.PasteCard(rows, at, w.openCard.Draw(), w.width)
 	}
 }
+
+// creditRect is where the credit is on the screen, or empty when there is no
+// toolbar or no room for it beside the buttons.
+func (w *workspace) creditRect() Rect {
+	if w.selected() == nil || w.height < 4 {
+		return Rect{}
+	}
+	status := w.layout().status
+	n := ui.CreditWidth()
+	x := status.X + status.W - n - 1
+	end := status.X + 1
+	if w.collapsed {
+		end += w.expanderWidth()
+	}
+	for _, b := range w.pluginButtons() {
+		end = b.at.X + b.at.W
+	}
+	if x < end+2 {
+		return Rect{}
+	}
+	return Rect{X: x, Y: w.logoRow(), W: n, H: 1}
+}
+
+// footer is the toolbar with the credit at its right end.
+func (w *workspace) footer() string {
+	bar := w.toolbar()
+	r, status := w.creditRect(), w.layout().status
+	if r.W == 0 {
+		return bar
+	}
+	pad := r.X - status.X - ansi.StringWidth(bar)
+	if pad < 0 {
+		return bar
+	}
+	return bar + strings.Repeat(" ", pad) + ui.Credit(w.hovered(r))
+}
+
+// openCredit opens the link in the browser, as the system does for it.
+func (w *workspace) openCredit() tea.Cmd {
+	open := w.openOutside
+	return func() tea.Msg {
+		_ = open(ui.CreditURL)
+		return nil
+	}
+}

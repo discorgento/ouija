@@ -1010,13 +1010,13 @@ func (w *workspace) content() []string {
 	switch n := len(rows); {
 	case n < 4:
 	case w.cardOpen() && p != nil:
-		rows[n-4], rows[n-3], rows[n-2], rows[n-1] = "", "", rule, w.toolbar()
+		rows[n-4], rows[n-3], rows[n-2], rows[n-1] = "", "", rule, w.footer()
 	case p == nil && w.collapsed:
 		rows[n-2], rows[n-1] = rule, w.expander()+w.status()
 	case p == nil:
 		rows[n-2], rows[n-1] = rule, w.status()
 	default:
-		rows[n-4], rows[n-3], rows[n-2], rows[n-1] = rule, w.status(), rule, w.toolbar()
+		rows[n-4], rows[n-3], rows[n-2], rows[n-1] = rule, w.status(), rule, w.footer()
 	}
 	return rows
 }

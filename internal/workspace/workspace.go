@@ -1501,6 +1501,9 @@ func (w *workspace) mouse(msg tea.MouseMsg) tea.Cmd {
 		if t, ok := w.pluginAt(msg.Mouse().X, msg.Mouse().Y); ok {
 			return w.clickPlugin(t)
 		}
+		if w.creditRect().Has(msg.Mouse().X, msg.Mouse().Y) {
+			return w.openCredit()
+		}
 	}
 	if w.openCard != nil && w.dialog == nil {
 		return w.openCard.Update(msg)
