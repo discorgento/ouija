@@ -1,0 +1,224 @@
+// Copyright (c) 2026 discorgento (https://discorgento.com/)
+// SPDX-License-Identifier: MIT
+
+package workspace
+
+import (
+	"image/color"
+	"strings"
+
+	tea "charm.land/bubbletea/v2"
+	"github.com/charmbracelet/x/ansi"
+
+	"github.com/discorgento/ouija/internal/theme"
+	"github.com/discorgento/ouija/internal/workspace/plugins"
+	"github.com/discorgento/ouija/internal/workspace/ui"
+)
+
+// The toolbar is the last line, beside the logo: what ouija has beyond the
+// terminals. Each plugin shows nothing until it is clicked. The plugins are listed
+// in plugins/all; nothing here knows them by name.
+
+// footRows are the rows of the toolbar and the rule over it, which in the
+// sidebar are those of the logo.
+const footRows = 2
+
+// logoRow is the row of the sidebar with the logo and the button that hides it.
+// With the sidebar hidden, the button that shows it is there.
+func (w *workspace) logoRow() int { return max(w.height-1, 0) }
+
+// footButton is the one that hides or shows the sidebar, which lights up under
+// the mouse.
+func (w *workspace) footButton(sign string, over bool) string {
+	fg, fill := color.Color(theme.Lavender), highlight
+	if over {
+		fg, fill = theme.Bright, theme.Purple
+	}
+	return w.pill(" "+sign+" ", fg, fill)
+}
+
+// toolbarRows are those the toolbar takes under the keys: none with no project,
+// as it has nothing to work on.
+func (w *workspace) toolbarRows() int {
+	if w.selected() == nil {
+		return 0
+	}
+	return footRows
+}
+
+// projectDir is the folder the plugins work on.
+func (w *workspace) projectDir() string {
+	if p := w.selected(); p != nil {
+		return p.dir()
+	}
+	return w.dir
+}
+
+func (w *workspace) project() plugins.Project {
+	p := plugins.Project{Dir: w.projectDir()}
+	if w.gitOn {
+		p.Branch = w.branch(p.Dir)
+	}
+	return p
+}
+
+// pluginButton is a button of the toolbar, at its column of the screen.
+type pluginButton struct {
+	at     Rect
+	label  string
+	plugin plugins.Plugin
+}
+
+// pluginButtons are those at hand for the selected project.
+func (w *workspace) pluginButtons() (all []pluginButton) {
+	if w.selected() == nil {
+		return nil
+	}
+	project := w.project()
+	status := w.layout().status
+	x := status.X + 1
+	if w.collapsed {
+		x += w.expanderWidth() // it is where the logo was
+	}
+	icons := w.look().Icons
+	for _, t := range w.active() {
+		if !t.Available(project) {
+			continue
+		}
+		info := t.Info()
+		label := " " + info.Icon(icons) + " " + info.Name + " "
+		if b, ok := t.(plugins.Badger); ok {
+			if badge := b.Badge(project); badge != "" {
+				label += badge + " "
+			}
+		}
+		n := ansi.StringWidth(label)
+		if x+n <= status.X+status.W {
+			all = append(all, pluginButton{Rect{X: x, Y: w.logoRow(), W: n, H: 1}, label, t})
+			x += n
+		}
+	}
+	return all
+}
+
+// toolbar draws the plugins.
+func (w *workspace) toolbar() string {
+	var s strings.Builder
+	if w.collapsed {
+		s.WriteString(w.expander())
+	}
+	for _, b := range w.pluginButtons() {
+		if w.cardOpen() && w.openedBy == b.plugin {
+			s.WriteString(w.pill(b.label, theme.Bright, highlight))
+			continue
+		}
+		s.WriteString(w.bare(b.label, w.hovered(b.at)))
+	}
+	return " " + s.String()
+}
+
+// pluginAt is the button at the cell x, y.
+func (w *workspace) pluginAt(x, y int) (pluginButton, bool) {
+	for _, b := range w.pluginButtons() {
+		if b.at.Has(x, y) {
+			return b, true
+		}
+	}
+	return pluginButton{}, false
+}
+
+// openPlugin opens the card of a plugin over the selected project.
+func (w *workspace) openPlugin(t plugins.Plugin) tea.Cmd {
+	w.closeCard()
+	card, cmd := t.Open(host{w})
+	w.openCard, w.openedBy = card, t
+	return cmd
+}
+
+// closeCard takes the open card away, if there is one.
+func (w *workspace) closeCard() {
+	card := w.openCard
+	w.openCard, w.openedBy = nil, nil
+	if c, ok := card.(plugins.Closer); ok {
+		c.Closed()
+	}
+}
+
+// clickPlugin opens the card of a button in place of the one open, or closes it if
+// it is its own.
+func (w *workspace) clickPlugin(b pluginButton) tea.Cmd {
+	if w.cardOpen() && w.openedBy == b.plugin {
+		w.closeCard()
+		return nil
+	}
+	return w.openPlugin(b.plugin)
+}
+
+// pluginFor is the tool whose key matches.
+func (w *workspace) pluginFor(match func(plugins.Info) bool) plugins.Plugin {
+	for _, t := range w.active() {
+		if match(t.Info()) {
+			return t
+		}
+	}
+	return nil
+}
+
+// deliver hands an answer to whoever asked for it, if it is still there.
+func (w *workspace) deliver(msg plugins.Msg) tea.Cmd {
+	if w.openCard != nil && msg.To == w.openCard {
+		return w.openCard.Update(msg.Body)
+	}
+	for _, t := range w.plugins {
+		if b, ok := t.(plugins.Badger); ok && msg.To == b {
+			return b.Update(msg.Body)
+		}
+	}
+	return nil
+}
+
+// afterPlugins starts what the plugins have to do once a message has been taken.
+func (w *workspace) afterPlugins() tea.Cmd {
+	var cmds []tea.Cmd
+	if s, ok := w.openCard.(plugins.Settler); ok {
+		cmds = append(cmds, s.Settle())
+	}
+	if w.selected() != nil {
+		for _, t := range w.active() { // one that is off has nothing to refresh
+			if b, ok := t.(plugins.Badger); ok {
+				cmds = append(cmds, b.Refresh(w.project()))
+			}
+		}
+	}
+	return tea.Batch(cmds...)
+}
+
+// pluginCard is where the card of a plugin goes: the very place of the terminals,
+// down over the line of keys, as the card has its own. A narrow window gives it
+// the whole width, and a short one the whole screen.
+func (w *workspace) pluginCard() Rect {
+	width, height := max(w.width, 0), max(w.height, 0)
+	a := w.layout()
+	if height < 20 {
+		return Rect{X: 0, Y: 0, W: width, H: height}
+	}
+	r := Rect{X: a.panes.X, Y: a.panes.Y, W: a.panes.W, H: a.status.Y + 1 - a.panes.Y}
+	if r.W < ui.Split {
+		r.X, r.W = 0, width
+	}
+	return r
+}
+
+// cardOpen reports whether the card of a plugin is over the terminals.
+func (w *workspace) cardOpen() bool { return w.openCard != nil }
+
+// overlayCard draws the open card over the screen.
+func (w *workspace) overlayCard(rows []string) {
+	if w.openCard != nil {
+		at := w.pluginCard()
+		if p, ok := w.openCard.(plugins.Placer); ok {
+			at = p.Place(at)
+		}
+		ui.PasteCard(rows, at, w.openCard.Draw(), w.width)
+	}
+}

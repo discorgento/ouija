@@ -107,7 +107,7 @@ func TestWorkspaceUpdateCardLeavesRoomForTheRest(t *testing.T) {
 	w.locate()
 	w.Update(installed)
 	card := w.updatePlace()
-	if card.H != updateRows || card.Y+card.H != updateCardFrom {
+	if card.H != updateRows || card.Y+card.H != updateCardFrom-footRows {
 		t.Fatalf("card at %+v; want at the foot", card)
 	}
 	if s := w.sidebarRows(); s.agentTop+s.agents >= card.Y {

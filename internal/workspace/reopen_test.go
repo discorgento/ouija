@@ -36,6 +36,7 @@ func savedWorkspace(path, claude string) (*workspace, *[]*frontFake) {
 		*opened = append(*opened, p)
 		return p
 	})
+	w.plugins = nil // none of this is about them, nor should it ask Docker
 	w.statePath, w.claude = path, claude
 	w.home = filepath.Dir(path) // not the real one, with its records
 	return w, opened

@@ -121,7 +121,7 @@ func TestCardsShareTheRowsBetweenThem(t *testing.T) {
 	// The mouse over a neighbor of the selected one joins their borders, above it
 	// and below.
 	for over, shared := range map[int]int{0: 1, 2: 2} {
-		w.mouseAt = Rect{3, listRow + over*cardRows + 1, 1, 1}
+		w.mouseAt = Rect{X: 3, Y: listRow + over*cardRows + 1, W: 1, H: 1}
 		got := strings.Split(text(w), "\n")
 		if row := got[listRow+shared*cardRows]; !strings.Contains(row, "├") || !strings.Contains(row, "┤") {
 			t.Errorf("over %d, shared row %q", over, row)
@@ -160,7 +160,7 @@ func TestHoveredCardHasAGrayBorder(t *testing.T) {
 	const width = 30
 	y := listRow + cardRows
 	plain := w.card(1, y, width)
-	w.mouseAt = Rect{3, y + 1, 1, 1}
+	w.mouseAt = Rect{X: 3, Y: y + 1, W: 1, H: 1}
 	over := w.card(1, y, width)
 	if top := edgeOf(theme.Muted, width); !strings.Contains(over[0], top) {
 		t.Errorf("top %q", over[0])
@@ -175,7 +175,7 @@ func TestHoveredCardHasAGrayBorder(t *testing.T) {
 		}
 	}
 	// The selected card keeps its own border under the mouse.
-	w.mouseAt = Rect{3, listRow + 1, 1, 1}
+	w.mouseAt = Rect{X: 3, Y: listRow + 1, W: 1, H: 1}
 	if got := w.card(0, listRow, width)[0]; got == "" || strings.Contains(got, edgeOf(theme.Muted, width)) {
 		t.Errorf("selected: %q", got)
 	}

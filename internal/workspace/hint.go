@@ -10,6 +10,7 @@ import (
 	"github.com/charmbracelet/x/ansi"
 
 	"github.com/discorgento/ouija/internal/theme"
+	"github.com/discorgento/ouija/internal/workspace/ui"
 )
 
 // While the mouse is over a button of the tab bar, a line under it says what
@@ -27,26 +28,33 @@ import (
 func (w *workspace) hint() (text string, at Rect) {
 	p := w.selected()
 	busy := w.held != nil || w.sizing != nil || w.selecting != nil || w.passing != nil || w.dialog != nil || w.help || w.inboxOpen ||
-		w.limboOpen || w.tabMenu != nil || w.peek != nil
+		w.limboOpen || w.tabMenu != nil || w.cardOpen()
 	if w.mouseAt.W == 0 || p == nil || busy {
 		return "", Rect{}
 	}
 	a := w.layout()
 	bar := a.tabs
 	x, y := w.mouseAt.X, w.mouseAt.Y
+	// A tool of the last line is told of on the rule over it.
+	if t, ok := w.pluginAt(x, y); ok && y > 0 {
+		info := t.plugin.Info()
+		hint := info.Hint + w.key(info.Letter, info.Chord)
+		n := ansi.StringWidth(hint) + 2
+		return hint, Rect{X: max(min(t.at.X, w.width-n), 0), Y: y - 1, W: min(n, w.width), H: 1}
+	}
 	// On a screen this low the rule under the bar is the status line's.
 	if y != bar.Y || bar.Y+1 >= a.status.Y-1 {
 		return "", Rect{}
 	}
 	from := -1
-	if bell := w.bellRect(); bell.has(x, y) {
+	if bell := w.bellRect(); bell.Has(x, y) {
 		text, from = "Notifications"+w.key("i", "alt+shift+i"), bell.X
 	}
-	if moon := w.limboRect(); moon.has(x, y) {
+	if moon := w.limboRect(); moon.Has(x, y) {
 		text, from = "Limbo: invoke resting tabs"+w.key("O", "alt+shift+o"), moon.X
 	}
 	for _, l := range w.tabLabels(p) {
-		if !(Rect{l.x, bar.Y, l.width(), 1}).has(x, y) {
+		if !(Rect{X: l.x, Y: bar.Y, W: l.width(), H: 1}).Has(x, y) {
 			continue
 		}
 		end := l.x + l.width()
@@ -55,8 +63,6 @@ func (w *workspace) hint() (text string, at Rect) {
 			text, from = "New tab"+w.key("t", ""), l.x
 		case l.tab == addSplit:
 			text, from = "Split"+w.key("s", ""), l.x
-		case l.tab == filesButton:
-			text, from = "Peek at a file"+w.key("e", "alt+shift+e"), l.x
 		case l.tab == reopenTab:
 			text, from = w.reopenHint(), l.x
 		case l.tab == moreLeft || l.tab == moreRight:
@@ -80,7 +86,7 @@ func (w *workspace) hint() (text string, at Rect) {
 		text = ansi.Truncate(text, room, "…")
 		width = ansi.StringWidth(text) + 2
 	}
-	return text, Rect{left, bar.Y + 1, width, 1}
+	return text, Rect{X: left, Y: bar.Y + 1, W: width, H: 1}
 }
 
 // minHint is the narrowest a hint is cut to; with less room it says nothing.
@@ -132,14 +138,14 @@ func (w *workspace) closeHint(p *project, i int) string {
 // overlayHint draws the hint, unless the balloon is where it would go.
 func (w *workspace) overlayHint(rows []string) {
 	text, at := w.hint()
-	if text == "" || at.overlaps(w.bannerAt().whole) {
+	if text == "" || at.Overlaps(w.bannerAt().whole) {
 		return
 	}
 	does, key, _ := strings.Cut(text, " · ")
 	left := ink(theme.Bright, highlight).Render(" ")
 	right := left
 	if w.rounded { // round ends in place of the spaces, as a button's
-		left, right = paint(highlight).Render(leftCap), paint(highlight).Render(rightCap)
+		left, right = paint(highlight).Render(ui.LeftCap), paint(highlight).Render(ui.RightCap)
 	}
 	s := left + ink(theme.Bright, highlight).Render(does)
 	if key != "" {

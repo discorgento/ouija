@@ -30,12 +30,14 @@ type savedState struct {
 	Muted     bool `json:"muted,omitempty"`
 	// Volume is the level of the tones, 0 to volumeMax; absent is volumeDefault.
 	// A pointer, so that 0 (silent) is told from never set.
-	Volume    *int           `json:"volume,omitempty"`
-	RestAfter string         `json:"restAfter,omitempty"` // as restLabel says it; absent is 2h
-	Selected  int            `json:"selected,omitempty"`  // as the cursor
-	Editor    string         `json:"editor,omitempty"`    // the one files are opened with
-	Projects  []savedProject `json:"projects"`
-	Limbo     []savedRest    `json:"limbo,omitempty"`
+	Volume    *int   `json:"volume,omitempty"`
+	RestAfter string `json:"restAfter,omitempty"` // as restLabel says it; absent is 2h
+	Selected  int    `json:"selected,omitempty"`  // as the cursor
+	Editor    string `json:"editor,omitempty"`    // the one files are opened with
+	// PluginsOff are the names of the plugins the user turned off.
+	PluginsOff []string       `json:"pluginsOff,omitempty"`
+	Projects   []savedProject `json:"projects"`
+	Limbo      []savedRest    `json:"limbo,omitempty"`
 }
 
 type savedProject struct {
@@ -115,7 +117,7 @@ func (w *workspace) open(t *terminal, box Rect) {
 	if !isDir(t.dir) {
 		t.dir, t.reopen = w.dir, nil
 	}
-	width, height := inside(box).size()
+	width, height := inside(box).Size()
 	t.pane = w.start(w.shell, t.dir, width, height, w.changed)
 }
 
@@ -189,7 +191,7 @@ func restoredTab(st savedTab) (t *tab, first *terminal) {
 // snapshot is the workspace as it is saved.
 func (w *workspace) snapshot() savedState {
 	s := savedState{Version: stateVersion, Collapsed: w.collapsed, Muted: w.muted, Selected: w.cursor,
-		Editor: w.editor, Projects: []savedProject{}}
+		Editor: w.editor, PluginsOff: w.offNames(), Projects: []savedProject{}}
 	if w.volume != volumeDefault {
 		level := w.volume
 		s.Volume = &level
@@ -263,6 +265,10 @@ func (w *workspace) restore() {
 		w.volume = min(max(*s.Volume, 0), volumeMax)
 	}
 	w.editor = s.Editor
+	w.pluginsOff = map[string]bool{}
+	for _, name := range s.PluginsOff {
+		w.pluginsOff[name] = true
+	}
 	places := make([]*project, len(s.Projects)) // by their place in the file, as Limbo points to them
 	for k, saved := range s.Projects {
 		p := &project{title: cleanTitle(saved.Name), pinned: saved.Pinned}

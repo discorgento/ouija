@@ -207,7 +207,7 @@ func TestDemo(t *testing.T) {
 	}
 	w.moving = false
 	_, button, _ := w.welcome()
-	w.mouseAt = Rect{button.X + 6, button.Y, 1, 1}
+	w.mouseAt = Rect{X: button.X + 6, Y: button.Y, W: 1, H: 1}
 	shoot(700)
 	w.mouseAt = Rect{}
 

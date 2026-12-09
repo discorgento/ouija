@@ -117,7 +117,7 @@ func (w *workspace) dragTo(x, y int) {
 	w.held.edge = 0
 	switch {
 	case !slices.Contains(w.projects, p): // gone since it was taken
-	case w.limboRect().has(x, y):
+	case w.limboRect().Has(x, y):
 		if slices.Contains(p.tabs, t) {
 			w.moveTab(p, t, w.held.from)
 		}

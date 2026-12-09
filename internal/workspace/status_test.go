@@ -49,7 +49,9 @@ func testRules(t *testing.T) {
 
 // listed are the lines of the agents list, with single spaces.
 func listed(w *workspace) (lines []string) {
-	_, after, _ := strings.Cut(text(w), "AGENTS")
+	rows := strings.Split(text(w), "\n")
+	above := strings.Join(rows[:max(len(rows)-footRows, 0)], "\n") // the logo is under the list
+	_, after, _ := strings.Cut(above, "AGENTS")
 	for _, l := range strings.Split(after, "\n")[1:] {
 		if side := ansi.Truncate(l, w.layout().side.W, ""); strings.TrimSpace(side) != "" {
 			lines = append(lines, strings.Join(strings.Fields(side), " "))

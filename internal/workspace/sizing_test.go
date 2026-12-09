@@ -18,10 +18,10 @@ func TestSplitLayout(t *testing.T) {
 		s       Split
 		want    []Rect
 	}{
-		{"wider left", 100, 30, 2, Split{Col: 0.7}, []Rect{{0, 0, 70, 30}, {70, 0, 30, 30}}},
-		{"kept from the edge", 100, 30, 2, Split{Col: 0.99}, []Rect{{0, 0, 84, 30}, {84, 0, 16, 30}}},
-		{"taller top", 100, 30, 3, Split{Row: 0.7}, []Rect{{0, 0, 50, 21}, {50, 0, 50, 21}, {0, 21, 100, 9}}},
-		{"no room to move", 20, 10, 2, Split{Col: 0.9}, []Rect{{0, 0, 10, 10}, {10, 0, 10, 10}}},
+		{"wider left", 100, 30, 2, Split{Col: 0.7}, []Rect{{X: 0, Y: 0, W: 70, H: 30}, {X: 70, Y: 0, W: 30, H: 30}}},
+		{"kept from the edge", 100, 30, 2, Split{Col: 0.99}, []Rect{{X: 0, Y: 0, W: 84, H: 30}, {X: 84, Y: 0, W: 16, H: 30}}},
+		{"taller top", 100, 30, 3, Split{Row: 0.7}, []Rect{{X: 0, Y: 0, W: 50, H: 21}, {X: 50, Y: 0, W: 50, H: 21}, {X: 0, Y: 21, W: 100, H: 9}}},
+		{"no room to move", 20, 10, 2, Split{Col: 0.9}, []Rect{{X: 0, Y: 0, W: 10, H: 10}, {X: 10, Y: 0, W: 10, H: 10}}},
 	}
 	for _, tt := range tests {
 		if got := SplitLayout(tt.w, tt.h, tt.n, tt.s); !slices.Equal(got, tt.want) {
@@ -62,7 +62,7 @@ func TestDragTheDividerBetweenColumns(t *testing.T) {
 		t.Errorf("the bottom pane moved to %v, or the divider is still held", after[2])
 	}
 	size := tb.terms[0].pane.(*terminalFake).sizes
-	w0, h0 := inside(after[0]).size()
+	w0, h0 := inside(after[0]).Size()
 	if got, want := size[len(size)-1], [2]int{w0, h0}; got != want {
 		t.Errorf("the left terminal was resized to %v, want %v", got, want)
 	}
@@ -154,7 +154,7 @@ func TestANewSplitStartsAtItsSize(t *testing.T) {
 		return start(argv, dir, width, height, changed)
 	}
 	press(w, keyCtrlQ, keyS)
-	if x, y := inside(w.boxes(tb)[2]).size(); at != [2]int{x, y} {
+	if x, y := inside(w.boxes(tb)[2]).Size(); at != [2]int{x, y} {
 		t.Errorf("the new terminal started at %v, want %v", at, [2]int{x, y})
 	}
 }

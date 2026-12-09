@@ -98,7 +98,7 @@ func (w *workspace) tabMenuRect() Rect {
 	}
 	for _, l := range w.tabLabels(p) {
 		if l.tab == i {
-			return Rect{max(min(l.x, w.width-width), 0), a.tabs.Y + 1, width, tabMenuRows}
+			return Rect{X: max(min(l.x, w.width-width), 0), Y: a.tabs.Y + 1, W: width, H: tabMenuRows}
 		}
 	}
 	return Rect{}
@@ -183,7 +183,7 @@ func (w *workspace) tabMenuMouse(msg tea.MouseMsg) (tea.Cmd, bool) {
 		return nil, false
 	}
 	m := msg.Mouse()
-	over := w.tabMenuRect().has(m.X, m.Y)
+	over := w.tabMenuRect().Has(m.X, m.Y)
 	if _, wheel := msg.(tea.MouseWheelMsg); wheel {
 		if !over {
 			w.tabMenu = nil

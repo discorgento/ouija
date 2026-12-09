@@ -63,7 +63,7 @@ func (w *workspace) limboRect() Rect {
 		return Rect{}
 	}
 	n := ansi.StringWidth(w.limboLabel())
-	return Rect{bell.X - n, bell.Y, n, 1}
+	return Rect{X: bell.X - n, Y: bell.Y, W: n, H: 1}
 }
 
 func (w *workspace) overlayLimboButton(rows []string) {
@@ -206,7 +206,7 @@ func (w *workspace) limboEntries() (rows []limboRow, places []Rect) {
 	first := min(w.limboTop, max(len(all)-1, 0))
 	for i, row := range all[first:min(first+w.limboRoom(), len(all))] {
 		rows = append(rows, row)
-		places = append(places, Rect{r.X + 1, r.Y + 3 + i, r.W - 2, 1})
+		places = append(places, Rect{X: r.X + 1, Y: r.Y + 3 + i, W: r.W - 2, H: 1})
 	}
 	return rows, places
 }
@@ -242,7 +242,7 @@ func (w *workspace) restArrows() (less, more Rect) {
 		return Rect{}, Rect{}
 	}
 	x, y := r.X+2+ansi.StringWidth(w.restSetting())+1, r.Y+r.H-3
-	return Rect{x, y, 1, 1}, Rect{x + 1, y, 1, 1}
+	return Rect{X: x, Y: y, W: 1, H: 1}, Rect{X: x + 1, Y: y, W: 1, H: 1}
 }
 
 func (w *workspace) openLimbo() {
@@ -426,7 +426,7 @@ func (w *workspace) limboClick(msg tea.MouseMsg) bool {
 	m := msg.Mouse()
 	_, click := msg.(tea.MouseClickMsg)
 	_, wheel := msg.(tea.MouseWheelMsg)
-	if moon := w.limboRect(); click && m.Button == tea.MouseLeft && moon.has(m.X, m.Y) {
+	if moon := w.limboRect(); click && m.Button == tea.MouseLeft && moon.Has(m.X, m.Y) {
 		if w.limboOpen {
 			w.limboOpen = false
 		} else {
@@ -442,7 +442,7 @@ func (w *workspace) limboClick(msg tea.MouseMsg) bool {
 	case r.W == 0:
 		w.limboOpen = false
 		return false
-	case wheel && r.has(m.X, m.Y):
+	case wheel && r.Has(m.X, m.Y):
 		if m.Button == tea.MouseWheelUp {
 			w.limboTop = max(w.limboTop-1, 0)
 		} else {
@@ -451,28 +451,28 @@ func (w *workspace) limboClick(msg tea.MouseMsg) bool {
 		return true
 	case !click:
 		return false
-	case !r.has(m.X, m.Y):
+	case !r.Has(m.X, m.Y):
 		w.limboOpen = false
 		return true
 	}
 	if less, more := w.restArrows(); m.Button == tea.MouseLeft {
 		switch {
-		case headerButton(r).has(m.X, m.Y):
+		case headerButton(r).Has(m.X, m.Y):
 			w.limboOpen = false
-		case less.has(m.X, m.Y):
+		case less.Has(m.X, m.Y):
 			w.cycleRestAfter(-1)
-		case more.has(m.X, m.Y):
+		case more.Has(m.X, m.Y):
 			w.cycleRestAfter(1)
 		}
 	}
 	order := w.limboOrder()
 	rows, places := w.limboEntries()
 	for i, at := range places {
-		if rows[i].at < 0 || !at.has(m.X, m.Y) {
+		if rows[i].at < 0 || !at.Has(m.X, m.Y) {
 			continue
 		}
 		switch k := order[rows[i].at]; {
-		case m.Button == tea.MouseRight || m.Button == tea.MouseLeft && entryCross(at).has(m.X, m.Y):
+		case m.Button == tea.MouseRight || m.Button == tea.MouseLeft && entryCross(at).Has(m.X, m.Y):
 			w.askForget(k)
 		case m.Button == tea.MouseLeft:
 			w.limboOpen = false
@@ -485,21 +485,21 @@ func (w *workspace) limboClick(msg tea.MouseMsg) bool {
 // limboHand reports whether the cell at x, y is clicked on in the moon or the
 // list.
 func (w *workspace) limboHand(x, y int) bool {
-	if w.limboRect().has(x, y) {
+	if w.limboRect().Has(x, y) {
 		return true
 	}
 	if !w.limboOpen {
 		return false
 	}
-	if r := w.limboListRect(); r.W > 0 && headerButton(r).has(x, y) {
+	if r := w.limboListRect(); r.W > 0 && headerButton(r).Has(x, y) {
 		return true
 	}
-	if less, more := w.restArrows(); less.has(x, y) || more.has(x, y) {
+	if less, more := w.restArrows(); less.Has(x, y) || more.Has(x, y) {
 		return true
 	}
 	rows, places := w.limboEntries()
 	for i, at := range places {
-		if rows[i].at >= 0 && at.has(x, y) {
+		if rows[i].at >= 0 && at.Has(x, y) {
 			return true
 		}
 	}

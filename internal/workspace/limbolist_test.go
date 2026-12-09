@@ -167,7 +167,7 @@ func TestLimboListSaysInvokeWhereThePointerIs(t *testing.T) {
 		t.Errorf("under the mouse: %q", row)
 	}
 	r := w.limboListRect()
-	last := textIn(w, Rect{r.X + 1, r.Y + r.H - 2, r.W - 2, 1})
+	last := textIn(w, Rect{X: r.X + 1, Y: r.Y + r.H - 2, W: r.W - 2, H: 1})
 	if strings.TrimSpace(last) != "enter invoke · x forget" {
 		t.Errorf("last line %q", last)
 	}
@@ -311,7 +311,7 @@ func TestTabBarLeavesRoomForLimbo(t *testing.T) {
 			w.Update(tea.WindowSizeMsg{Width: width, Height: 36})
 			moon := w.limboRect()
 			for _, l := range w.tabLabels(p) {
-				if at := (Rect{l.x, moon.Y, l.width(), 1}); at.overlaps(moon) {
+				if at := (Rect{X: l.x, Y: moon.Y, W: l.width(), H: 1}); at.Overlaps(moon) {
 					t.Errorf("width %d, %d resting: %q at %v is over the moon at %v", width, len(w.limbo), l.text, at, moon)
 				}
 			}

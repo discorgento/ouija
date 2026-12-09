@@ -96,7 +96,7 @@ func pitch(width int) string {
 // mouse. texts are the welcome's lines from the logo's first row, with indent
 // before the logo.
 func (w *workspace) planchette(texts []string, indent string, logo Rect) {
-	near := Rect{logo.X - 4, logo.Y - 1, logo.W + 8, logo.H + 2}
+	near := Rect{X: logo.X - 4, Y: logo.Y - 1, W: logo.W + 8, H: logo.H + 2}
 	if !w.hovered(near) || w.dialog != nil || w.help {
 		return
 	}
@@ -179,18 +179,14 @@ func (w *workspace) welcome() ([]string, Rect, []agentButton) {
 	top := max(min((w.height-height)/2, w.height-height-fireLeast-3), under)
 	w.logoAt = Rect{}
 	if big && reveal < 0 {
-		w.logoAt = Rect{a.status.X + len(indent) + 2, top, art.LogoWidth(), len(art.OuijaArt)}
+		w.logoAt = Rect{X: a.status.X + len(indent) + 2, Y: top, W: art.LogoWidth(), H: len(art.OuijaArt)}
 		if w.spelling == nil {
 			w.planchette(texts, indent, w.logoAt)
 		}
 		w.spelled(texts, indent, center)
 	}
-	button := Rect{
-		X: a.status.X + max((a.status.W-ansi.StringWidth(label))/2, 0),
-		Y: top + buttonAt,
-		W: min(ansi.StringWidth(label), a.status.W),
-		H: 1,
-	}
+	button := Rect{X: a.status.X + max((a.status.W-ansi.StringWidth(label))/2, 0), Y: top + buttonAt, W: min(ansi.StringWidth(label), a.status.W), H: 1}
+
 	fill := highlight
 	if w.cursor == 0 && !w.typing || w.hovered(button) {
 		fill = theme.Purple

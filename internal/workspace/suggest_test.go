@@ -437,7 +437,7 @@ func TestLimboFooterChangesTheSetting(t *testing.T) {
 	press(w, keyCtrlQ, keyShiftO)
 	footer := func() string {
 		r := w.limboListRect()
-		return strings.TrimSpace(textIn(w, Rect{r.X + 1, r.Y + r.H - 3, r.W - 2, 1}))
+		return strings.TrimSpace(textIn(w, Rect{X: r.X + 1, Y: r.Y + r.H - 3, W: r.W - 2, H: 1}))
 	}
 	if got := footer(); got != "auto-rest: ask after 2h ‹›" {
 		t.Fatalf("the footer reads %q", got)

@@ -24,6 +24,8 @@ import (
 	"github.com/discorgento/ouija/internal/termsafe"
 	"github.com/discorgento/ouija/internal/theme"
 	"github.com/discorgento/ouija/internal/update"
+	"github.com/discorgento/ouija/internal/workspace/plugins"
+	"github.com/discorgento/ouija/internal/workspace/plugins/all"
 )
 
 // branchAge is how long a project's branch is shown before it is read again.
@@ -317,14 +319,18 @@ type workspace struct {
 	passing   *passing // a drag that a program has, until the button is let go
 	note      string   // what was just done, on the status line until the next key or click
 	// clipboard writes to the system's clipboard; nil leaves it to the terminal.
-	clipboard func(string) error
-	copies    bool          // the terminal is known to take what is copied through it
-	copiedFor time.Duration // how long "copied" shows; zero leaves it to the next key
-	copyCount int           // tells the last copy from the ones before
-	typing    bool          // keys go to the focused terminal of the selected project
-	collapsed bool          // the sidebar is hidden
-	peek      *peek         // the card to look at a file, if open
-	moves     motion        // paces the frames of the mouse moving
+	clipboard  func(string) error
+	copies     bool          // the terminal is known to take what is copied through it
+	copiedFor  time.Duration // how long "copied" shows; zero leaves it to the next key
+	copyCount  int           // tells the last copy from the ones before
+	typing     bool          // keys go to the focused terminal of the selected project
+	collapsed  bool          // the sidebar is hidden
+	plugins    []plugins.Plugin
+	pluginsOff map[string]bool // by name: those the user turned off
+	openCard   plugins.Card    // that of a tool, while open
+	openedBy   plugins.Plugin  // whose it is
+	gitOn      bool            // git is there to run
+	moves      motion          // paces the frames of the mouse moving
 	// openOutside hands a file to the system's app for it.
 	openOutside func(string) error
 	editor      string // the one files are opened with; "" asks
@@ -392,10 +398,17 @@ type workspace struct {
 }
 
 func newWorkspace(shell []string, dir string, start startFunc) *workspace {
+	w := makeWorkspace(shell, dir, start)
+	// The one that turns the others on and off comes first, and is never off.
+	w.plugins = append([]plugins.Plugin{&pluginManager{w: w}}, w.plugins...)
+	return w
+}
+
+func makeWorkspace(shell []string, dir string, start startFunc) *workspace {
 	home, _ := os.UserHomeDir()
 	return &workspace{shell: shell, dir: dir, home: home, claude: claudeDir(), start: start,
 		changed: make(chan struct{}, 1), branches: map[string]branch{}, installed: installedAgents(),
-		find: installedAgents, foundAt: time.Now(), restAfter: restDefault, icons: plainIcons,
+		find: installedAgents, foundAt: time.Now(), restAfter: restDefault, icons: plainIcons, plugins: all.Plugins(),
 		openOutside: openOutside, lookPath: exec.LookPath, goos: runtime.GOOS, defaultApp: defaultApp, launch: func(argv []string) error { return runDetached(argv, 150*time.Millisecond) },
 		volume: volumeDefault}
 }
@@ -498,7 +511,7 @@ func (w *workspace) focused() *terminal {
 // startShell opens a terminal in dir, sized as the last of a tab of that many
 // terminals split as s says.
 func (w *workspace) startShell(dir string, splits int, s Split) *terminal {
-	width, height := inside(w.splitBoxes(splits, s)[splits-1]).size()
+	width, height := inside(w.splitBoxes(splits, s)[splits-1]).Size()
 	return summon(&terminal{dir: dir, pane: w.start(w.shell, dir, width, height, w.changed)})
 }
 
@@ -515,7 +528,7 @@ func (w *workspace) resizeTab(t *tab) {
 	for i, box := range w.boxes(t) {
 		// A terminal out of sight keeps its size.
 		if !t.zoomed() || i == t.focus {
-			t.terms[i].pane.Resize(inside(box).size())
+			t.terms[i].pane.Resize(inside(box).Size())
 		}
 	}
 }
@@ -911,7 +924,7 @@ func (w *workspace) agentOf(t *terminal) (a agent, list []agent, ok bool) {
 // watching reports whether the user is at t: typing into it, in a window that
 // has the focus for all the terminal tells.
 func (w *workspace) watching(t *terminal) bool {
-	return w.typing && !w.blurred && w.dialog == nil && !w.help && w.peek == nil && t == w.focused()
+	return w.typing && !w.blurred && w.dialog == nil && !w.help && !w.cardOpen() && t == w.focused()
 }
 
 // nextRead schedules the next read of the agents' screens.
@@ -1034,7 +1047,7 @@ func (w *workspace) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	default:
 		w.save()
 	}
-	if w.typing && w.dialog == nil && !w.help && w.peek == nil {
+	if w.typing && w.dialog == nil && !w.help && !w.cardOpen() {
 		switch msg.(type) {
 		case tea.KeyPressMsg, tea.PasteMsg, tea.MouseClickMsg:
 			w.focused().done = false // the user is back
@@ -1064,7 +1077,7 @@ func (w *workspace) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		w.summoning = true
 		cmd = tea.Batch(cmd, summonTick())
 	}
-	cmd = tea.Batch(cmd, w.kindle(), w.colorPeek(), w.pace(msg))
+	cmd = tea.Batch(cmd, w.kindle(), w.afterPlugins(), w.pace(msg))
 	if s := w.spelling; s != nil && !w.spellOn {
 		w.spellOn = true
 		cmd = tea.Batch(cmd, s.tick())
@@ -1145,10 +1158,8 @@ func (w *workspace) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return w, tea.Batch(sound, nextRead())
 	case appChosenMsg:
 		return w, w.appChosen(msg)
-	case coloredMsg:
-		w.colored(msg)
-	case peekIndexMsg:
-		w.indexPeek(msg)
+	case plugins.Msg:
+		return w, w.deliver(msg)
 	case tea.WindowSizeMsg:
 		w.width, w.height = msg.Width, msg.Height
 		w.selecting, w.passing = nil, nil // their terminal is not where it was
@@ -1157,16 +1168,16 @@ func (w *workspace) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		if w.editing() {
 			w.fitField()
 		}
-		if w.peek != nil {
-			w.fitPeek()
+		if w.openCard != nil {
+			w.openCard.Update(msg)
 		}
 		w.menuOpen() // the menu of a tab closes with no room left for it
 	case tea.PasteMsg:
 		switch {
 		case w.editing():
 			return w, w.edit(msg)
-		case w.peek != nil:
-			return w, w.editPeek(msg)
+		case w.openCard != nil:
+			return w, w.openCard.Update(msg)
 		case w.typing && w.dialog == nil && !w.help && w.tabMenu == nil:
 			if t := w.focused(); isAgent(t) {
 				t.write(msg.Content)
@@ -1188,9 +1199,11 @@ func (w *workspace) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		if w.tabMenu != nil && (ouijaKey(msg) || isKey(msg, "alt+shift+i")) {
 			w.tabMenu = nil
 		}
-		if w.peek != nil && ouijaKey(msg) && !isKey(msg, "ctrl+q") && !isKey(msg, "alt+shift+e") {
-			w.closePeek()
+		own := w.openCard != nil && isKey(msg, w.openedBy.Info().Chord) // that of the open card
+		if w.openCard != nil && ouijaKey(msg) && !isKey(msg, "ctrl+q") && !own {
+			w.closeCard()
 		}
+		chord := w.pluginFor(func(i plugins.Info) bool { return isKey(msg, i.Chord) })
 		switch {
 		case w.help: // any key closes it
 			w.help = false
@@ -1202,16 +1215,16 @@ func (w *workspace) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			return w, w.inboxKey(msg)
 		case w.limboOpen:
 			return w, w.limboKey(msg)
-		// Peek keeps the keys but the chords of ouija, which close it and do
+		// A card keeps the keys but the chords of ouija, which close it and do
 		// their part.
-		case w.peek != nil && (!ouijaKey(msg) || isKey(msg, "ctrl+q") || isKey(msg, "alt+shift+e")):
-			if isKey(msg, "alt+shift+e") {
-				w.closePeek()
+		case w.openCard != nil && (!ouijaKey(msg) || isKey(msg, "ctrl+q") || own):
+			if own {
+				w.closeCard()
 				break
 			}
-			return w, w.peekKey(msg)
-		case isKey(msg, "alt+shift+e"):
-			return w, w.openPeek()
+			return w, w.openCard.Update(msg)
+		case chord != nil:
+			return w, w.openPlugin(chord)
 		case isKey(msg, "alt+shift+i"):
 			w.openInbox()
 		case isKey(msg, "alt+shift+o"):
@@ -1240,8 +1253,8 @@ func (w *workspace) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 	default:
 		// The field replies to itself, to paste and to blink its cursor.
-		if w.peek != nil && w.dialog == nil {
-			return w, w.editPeek(msg)
+		if w.openCard != nil && w.dialog == nil {
+			return w, w.openCard.Update(msg)
 		}
 		if w.editing() {
 			return w, w.edit(msg)
@@ -1334,6 +1347,9 @@ func (w *workspace) jump(k tea.KeyPressMsg) bool {
 
 func (w *workspace) menuKey(key string) tea.Cmd {
 	p := w.selected()
+	if t := w.pluginFor(func(i plugins.Info) bool { return i.Letter == key }); t != nil {
+		return w.openPlugin(t)
+	}
 	switch key {
 	case "up", "k":
 		w.cursor = max(w.cursor-1, 0)
@@ -1358,8 +1374,6 @@ func (w *workspace) menuKey(key string) tea.Cmd {
 		return nil
 	case "b":
 		w.toggleSidebar()
-	case "e":
-		return w.openPeek()
 	case "m":
 		w.toggleMute()
 	case "[":
@@ -1442,7 +1456,7 @@ func (w *workspace) mouse(msg tea.MouseMsg) tea.Cmd {
 	_, click := msg.(tea.MouseClickMsg)
 	left := click && m.Button == tea.MouseLeft
 	right := click && m.Button == tea.MouseRight
-	w.mouseAt = Rect{m.X, m.Y, 1, 1}
+	w.mouseAt = Rect{X: m.X, Y: m.Y, W: 1, H: 1}
 	if cmd, taken := w.dragMouse(msg); taken {
 		return cmd
 	}
@@ -1481,8 +1495,15 @@ func (w *workspace) mouse(msg tea.MouseMsg) tea.Cmd {
 	if (release || w.dialog == nil) && (w.noticeMouse(msg) || w.limboMouse(msg)) {
 		return nil
 	}
-	if w.peek != nil && w.dialog == nil {
-		return w.peekMouse(msg)
+	// The toolbar is in sight under a card, so it takes its clicks first.
+	if _, click := msg.(tea.MouseClickMsg); click && msg.Mouse().Button == tea.MouseLeft &&
+		w.dialog == nil && w.tabMenu == nil && !w.help {
+		if t, ok := w.pluginAt(msg.Mouse().X, msg.Mouse().Y); ok {
+			return w.clickPlugin(t)
+		}
+	}
+	if w.openCard != nil && w.dialog == nil {
+		return w.openCard.Update(msg)
 	}
 	if w.dialog != nil {
 		box, yes, no := w.dialogLayout()
@@ -1494,30 +1515,30 @@ func (w *workspace) mouse(msg tea.MouseMsg) tea.Cmd {
 			}
 		}
 		switch {
-		case left && yes.has(m.X, m.Y):
+		case left && yes.Has(m.X, m.Y):
 			return w.answer(true)
-		case left && no.has(m.X, m.Y):
+		case left && no.Has(m.X, m.Y):
 			return w.answer(false)
 		}
 		return nil
 	}
 	a := w.layout()
 	switch p := w.selected(); {
-	case a.side.has(m.X, m.Y):
+	case a.side.Has(m.X, m.Y):
 		return w.sidebarMouse(msg)
-	case left && w.collapsed && m.Y == a.tabs.Y && m.X >= a.tabs.X && m.X <= a.tabs.X+w.expanderWidth():
+	case left && w.collapsed && m.Y == w.logoRow() && m.X < w.expanderWidth():
 		w.toggleSidebar()
 	case p == nil:
 		_, button, agents := w.welcome()
 		switch {
 		case !left:
-		case button.has(m.X, m.Y):
+		case button.Has(m.X, m.Y):
 			w.newProject()
-		case w.logoAt.has(m.X, m.Y):
+		case w.logoAt.Has(m.X, m.Y):
 			w.answerClick() // the board answers
 		default:
 			for _, a := range agents {
-				if a.place.has(m.X, m.Y) {
+				if a.place.Has(m.X, m.Y) {
 					name := a.name
 					if !w.spell(strings.ToUpper(name), 0, func() { w.startAgent(name) }) {
 						w.startAgent(name)
@@ -1526,7 +1547,7 @@ func (w *workspace) mouse(msg tea.MouseMsg) tea.Cmd {
 				}
 			}
 		}
-	case a.tabs.has(m.X, m.Y):
+	case a.tabs.Has(m.X, m.Y):
 		if _, wheel := msg.(tea.MouseWheelMsg); wheel {
 			w.wheelBar(p, m.Button)
 		}
@@ -1606,22 +1627,22 @@ func (w *workspace) sidebarMouse(msg tea.MouseMsg) tea.Cmd {
 		return cmd
 	}
 	switch {
-	case w.muteButton(side.W).has(m.X, m.Y):
+	case w.muteButton(side.W).Has(m.X, m.Y):
 		w.toggleMute()
-	case w.searchButton(side.W).has(m.X, m.Y):
+	case w.searchButton(side.W).Has(m.X, m.Y):
 		return w.askSwitch()
-	case m.Y == logoRow && m.X >= side.W-closeWidth-1:
+	case m.Y == w.logoRow() && m.X >= side.W-closeWidth-1:
 		w.toggleSidebar()
-	case (w.canApply() || w.hasProblem()) && w.updatePlace().has(m.X, m.Y):
+	case (w.canApply() || w.hasProblem()) && w.updatePlace().Has(m.X, m.Y):
 		return w.actOnUpdate()
 	case m.Y == buttonRow:
 		w.newProject()
 	case onCard:
 		y := listRow + (project-s.first)*cardRows
 		switch {
-		case pinButton(side.W, y).has(m.X, m.Y):
+		case pinButton(side.W, y).Has(m.X, m.Y):
 			w.pinProject(w.projects[project])
-		case deleteButton(side.W, y).has(m.X, m.Y):
+		case deleteButton(side.W, y).Has(m.X, m.Y):
 			w.askDelete(w.projects[project])
 		default:
 			w.cursor, w.typing = project+1, true
@@ -1654,8 +1675,6 @@ func (w *workspace) barClick(p *project, x int, button tea.MouseButton) tea.Cmd 
 			w.newTab(p, p.current().current().dir)
 		case l.tab == addSplit:
 			w.split(p)
-		case l.tab == filesButton:
-			return w.openPeek()
 		case l.tab == reopenTab:
 			return w.clickReopen()
 		case l.tab == moreLeft:
@@ -1684,31 +1703,31 @@ func (w *workspace) paneMouse(p *project, msg tea.MouseMsg) tea.Cmd {
 	_, click := msg.(tea.MouseClickMsg)
 	_, wheel := msg.(tea.MouseWheelMsg)
 	for i, box := range w.boxes(t) {
-		if !box.has(m.X, m.Y) {
+		if !box.Has(m.X, m.Y) {
 			continue
 		}
 		if click {
-			if m.Button == tea.MouseLeft && headerButton(box).has(m.X, m.Y) {
+			if m.Button == tea.MouseLeft && headerButton(box).Has(m.X, m.Y) {
 				w.askCloseTerm(p, p.active, i)
 				return nil
 			}
 			if m.Button == tea.MouseRight && m.Y == box.Y+1 && m.X > box.X && m.X < box.X+box.W-1 &&
-				!headerButton(box).has(m.X, m.Y) {
+				!headerButton(box).Has(m.X, m.Y) {
 				return w.askRenamePane(p, p.active, i)
 			}
 			t.focus, w.typing = i, true
 		}
 		screen := inside(box)
-		if click && m.Button == tea.MouseLeft && screen.has(m.X, m.Y) && selectable(t.terms[i]) {
+		if click && m.Button == tea.MouseLeft && screen.Has(m.X, m.Y) && selectable(t.terms[i]) {
 			w.selecting = startSelection(t.terms[i], screen, m.X, m.Y)
 			return nil
 		}
-		if click && m.Button == tea.MouseLeft && screen.has(m.X, m.Y) && keepsDrag(t.terms[i]) {
+		if click && m.Button == tea.MouseLeft && screen.Has(m.X, m.Y) && keepsDrag(t.terms[i]) {
 			w.passing = &passing{t.terms[i], screen}
 		}
 		pane, ok := t.terms[i].pane.(mousePane)
 		// Only the wheel reaches a terminal the keys do not go to.
-		if !ok || !screen.has(m.X, m.Y) || !(wheel || w.typing && i == t.focus) {
+		if !ok || !screen.Has(m.X, m.Y) || !(wheel || w.typing && i == t.focus) {
 			return nil
 		}
 		event := uv.Mouse{X: m.X - screen.X, Y: m.Y - screen.Y, Button: m.Button, Mod: m.Mod}

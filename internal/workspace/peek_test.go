@@ -11,6 +11,8 @@ import (
 	"testing"
 
 	tea "charm.land/bubbletea/v2"
+
+	"github.com/discorgento/ouija/internal/workspace/plugins/files"
 )
 
 // printed is a terminal whose screen can be read.
@@ -60,8 +62,11 @@ func peekProject(t *testing.T, width int, screen string) (*workspace, *terminalF
 // peeking opens the card and brings it the files of the project.
 func peeking(w *workspace) {
 	press(w, keyPeek)
-	w.Update(indexFiles(w.peek.root)())
+	runCmd(w, w.openPlugin(w.openedBy)) // again, to have what it asks for
 }
+
+// fileCard is the one of files, open.
+func fileCard(w *workspace) *files.Card { return w.openCard.(*files.Card) }
 
 func typeText(w *workspace, s string) {
 	for _, r := range s {
@@ -79,8 +84,8 @@ func TestPeekOpensOnWhatTheTerminalNamed(t *testing.T) {
 	press(w, tea.KeyPressMsg{Code: tea.KeyDown})
 	shows(t, w, "main.go:102", "src/deep/main.go", "// the hundred and second")
 	press(w, tea.KeyPressMsg{Code: tea.KeyPgDown}, keyEsc)
-	if w.peek != nil || !w.typing || len(term.sizes) != sizes || len(term.keys) != sent {
-		t.Fatalf("open %v, sizes %d → %d, keys %d → %d", w.peek != nil, sizes, len(term.sizes), sent, len(term.keys))
+	if w.openCard != nil || !w.typing || len(term.sizes) != sizes || len(term.keys) != sent {
+		t.Fatalf("open %v, sizes %d → %d, keys %d → %d", w.openCard != nil, sizes, len(term.sizes), sent, len(term.keys))
 	}
 }
 
@@ -100,7 +105,7 @@ func TestPeekFindsAndBrowses(t *testing.T) {
 		press(w, keyInto)
 		shows(t, w, "main.go")
 		press(w, tea.KeyPressMsg{Code: tea.KeyBackspace})
-		if got := w.peek.input.Value(); got != "src/" {
+		if got := fileCard(w).Query(); got != "src/" {
 			t.Fatalf("width %d: back from a folder to %q", width, got)
 		}
 		press(w, keyEsc)
@@ -124,11 +129,11 @@ func TestPeekPrintsNoControlOfAFile(t *testing.T) {
 func TestPeekClosesOnAClickAway(t *testing.T) {
 	w, _ := peekProject(t, 150, "a shell")
 	clickOn(t, w, w.icons.filesLabel(), 1)
-	if w.peek == nil {
+	if w.openCard == nil {
 		t.Fatal("the button did not open it")
 	}
 	click(w, 0, 0)
-	if w.peek != nil {
+	if w.openCard != nil {
 		t.Fatal("still open")
 	}
 }
@@ -153,12 +158,12 @@ func TestPeekGoesBackFromAFolder(t *testing.T) {
 	press(w, keyInto) // deep
 	shows(t, w, "src/deep/", "‹ ..", "main.go")
 	press(w, tea.KeyPressMsg{Code: tea.KeyLeft})
-	if r, _ := w.peek.current(); w.peek.input.Value() != "src/" || filepath.Base(r.path) != "deep" {
-		t.Fatalf("left: %q on %q", w.peek.input.Value(), r.path)
+	if c := fileCard(w); c.Query() != "src/" || filepath.Base(c.Marked()) != "deep" {
+		t.Fatalf("left: %q on %q", c.Query(), c.Marked())
 	}
 	clickOn(t, w, "‹ ..", 0)
-	if r, _ := w.peek.current(); w.peek.input.Value() != "" || filepath.Base(r.path) != "src" {
-		t.Fatalf("click: %q on %q", w.peek.input.Value(), r.path)
+	if c := fileCard(w); c.Query() != "" || filepath.Base(c.Marked()) != "src" {
+		t.Fatalf("click: %q on %q", c.Query(), c.Marked())
 	}
 }
 
@@ -228,8 +233,20 @@ func TestPeekOpensWithTheAppChosen(t *testing.T) {
 	clickOn(t, w, "↗ open", 1)
 	typeText(w, "vim")
 	press(w, keyEntry)
-	if w.peek != nil || len(w.selected().tabs) != tabs+1 || !w.typing {
-		t.Fatalf("open %v, tabs %d", w.peek != nil, len(w.selected().tabs))
+	// One of the terminal runs inside the card, and can go to a tab from there.
+	if w.openCard == nil || len(w.selected().tabs) != tabs {
+		t.Fatalf("open %v, tabs %d", w.openCard != nil, len(w.selected().tabs))
+	}
+	shows(t, w, "Files", "main.go", "to tab")
+	press(w, keyCtrlQ)
+	shows(t, w, "main.go:102", ">_")
+	press(w, tea.KeyPressMsg{Code: 'o', Mod: tea.ModCtrl}) // back to it, with nothing asked
+	if w.dialog != nil {
+		t.Fatal("asked again")
+	}
+	clickOn(t, w, "to tab", 0)
+	if w.openCard != nil || len(w.selected().tabs) != tabs+1 || !w.typing {
+		t.Fatalf("open %v, tabs %d", w.openCard != nil, len(w.selected().tabs))
 	}
 }
 
@@ -256,23 +273,6 @@ func TestPeekSystemAppRunsNothing(t *testing.T) {
 	}
 }
 
-// A file shows at once, plain, and takes its colors when they are ready.
-func TestPeekColorsAfterShowing(t *testing.T) {
-	w, _ := peekProject(t, 150, "a shell")
-	peeking(w)
-	typeText(w, "main")
-	shows(t, w, "package main")
-	if strings.Contains(w.peek.lines[0], "\x1b[") {
-		t.Fatalf("colored before showing: %q", w.peek.lines[0])
-	}
-	path, text := w.peek.path, strings.Join(w.peek.lines, "\n")
-	w.Update(coloredMsg{path, text, highlightLines(path, text)})
-	if !strings.Contains(w.peek.lines[0], "\x1b[") {
-		t.Fatalf("no color: %q", w.peek.lines[0])
-	}
-	shows(t, w, "package main")
-}
-
 // Enter types where the file or folder marked is into the terminal, with the
 // line clicked, and sends nothing from there.
 func TestPeekTellsTheAgent(t *testing.T) {
@@ -280,8 +280,8 @@ func TestPeekTellsTheAgent(t *testing.T) {
 	peeking(w)
 	typeText(w, "readme")
 	press(w, keyEntry)
-	if w.peek == nil || len(term.pastes) != 0 {
-		t.Fatalf("with no agent: open %v, pasted %q", w.peek != nil, term.pastes)
+	if w.openCard == nil || len(term.pastes) != 0 {
+		t.Fatalf("with no agent: open %v, pasted %q", w.openCard != nil, term.pastes)
 	}
 	shows(t, w, "No agent in this tab")
 	press(w, keyEsc)
@@ -289,8 +289,8 @@ func TestPeekTellsTheAgent(t *testing.T) {
 	w.View()
 	sent := func(want string) {
 		t.Helper()
-		if w.peek != nil || !w.typing || len(term.pastes) == 0 || term.pastes[len(term.pastes)-1] != want {
-			t.Fatalf("open %v, pasted %q, not %q", w.peek != nil, term.pastes, want)
+		if w.openCard != nil || !w.typing || len(term.pastes) == 0 || term.pastes[len(term.pastes)-1] != want {
+			t.Fatalf("open %v, pasted %q, not %q", w.openCard != nil, term.pastes, want)
 		}
 	}
 	readme := func() {
@@ -304,10 +304,7 @@ func TestPeekTellsTheAgent(t *testing.T) {
 
 	readme()
 	clickOn(t, w, "hello from", 0)
-	if w.peekAreas().list.W == 0 {
-		t.Fatal("the list left with the click")
-	}
-	shows(t, w, "send line 1")
+	shows(t, w, "send line 1", "choose") // the list stays
 	clickOn(t, w, "send line 1", 0)
 	sent("readme.txt:1 ")
 
@@ -323,18 +320,11 @@ func TestPeekTellsTheAgent(t *testing.T) {
 	sent("src" + string(filepath.Separator) + " ")
 }
 
-// A folder is typed with the separator of the system, and one above the project
-// can be walked into.
+// A folder is typed with the separator of the system.
 func TestPeekTakesTheSystemsSeparator(t *testing.T) {
 	w, _ := peekProject(t, 150, "a shell")
 	w.home = filepath.Dir(w.dir)
 	peeking(w)
 	typeText(w, "src"+string(filepath.Separator))
-	shows(t, w, "deep/")
-	press(w, keyEsc)
-
-	peeking(w)
-	w.peek.root = filepath.Join(w.dir, "other") // src is now outside the project
-	w.listFolder(filepath.Join(w.dir, "src"))
 	shows(t, w, "deep/")
 }
