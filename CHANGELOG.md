@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.23.0](https://github.com/discorgento/ouija/compare/v0.22.0...v0.23.0) (2026-12-09)
+
+
+### Features
+
+* **workspace:** add plugins for files, changes and docker ([#123](https://github.com/discorgento/ouija/issues/123)) ([b275c4a](https://github.com/discorgento/ouija/commit/b275c4aa713a6ce9c31820f462873b0bb96a89eb))
+* **workspace:** blinking underscore and a symbol effect on the credit ([#128](https://github.com/discorgento/ouija/issues/128)) ([5357c58](https://github.com/discorgento/ouija/commit/5357c585e07141de7be1f09481c322ee294d4a43))
+
 ## [0.22.0](https://github.com/discorgento/ouija/compare/v0.21.0...v0.22.0) (2026-12-09)
 
 
