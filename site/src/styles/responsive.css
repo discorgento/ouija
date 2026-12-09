@@ -190,6 +190,7 @@
     left: 14px;
     right: 14px;
     min-height: 44px;
+    transform: none;
   }
 
   .os-tabs {
