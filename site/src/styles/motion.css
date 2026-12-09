@@ -244,7 +244,7 @@
   /* cards, rows and tabs */
   .limit:hover {
     transform: translateY(-4px);
-    border-color: color-mix(in srgb, #d99a1c 60%, var(--line));
+    border-color: color-mix(in srgb, var(--accent) 55%, var(--line));
   }
 
   .limit .ic {
@@ -252,7 +252,7 @@
   }
 
   .limit:hover .ic {
-    transform: rotate(-12deg) scale(1.2);
+    transform: scale(1.1);
   }
 
   .state {

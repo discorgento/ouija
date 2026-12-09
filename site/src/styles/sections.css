@@ -900,14 +900,25 @@ kbd {
 }
 
 .limit {
-  padding: 20px;
-  border: 1px dashed var(--line);
+  padding: 22px;
+  border: 1px solid var(--line);
   border-radius: 14px;
+  background: var(--surface);
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.limit:hover {
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
+  box-shadow: 0 8px 24px color-mix(in srgb, var(--accent) 10%, transparent);
 }
 
 .limit .ic {
-  color: #d99a1c;
-  margin-bottom: 12px;
+  box-sizing: content-box;
+  padding: 8px;
+  margin-bottom: 14px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  color: var(--accent);
 }
 
 .limit b {

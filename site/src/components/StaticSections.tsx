@@ -304,25 +304,41 @@ export function KeysSection() {
 }
 
 export function LimitsSection() {
-  const limits = [
-    { title: 'No sandbox', text: 'Agents run with your own permissions, as in any terminal.' },
-    { title: 'Quit ends work', text: 'Agents restart on the next run, but not a task in progress.' },
-    { title: 'States are guesses', text: 'Unless the agent reports them, they are read from its terminal and can be wrong.' },
-    { title: 'Tested on Linux', text: 'macOS and Windows are untried with real agents.' },
+  const next = [
+    {
+      icon: '#i-folder',
+      title: 'One branch per agent',
+      text: 'Each agent works in its own git worktree, so none steps on another. See every diff and keep the one you like.',
+    },
+    {
+      icon: '#i-split',
+      title: 'Agents race',
+      text: 'Send the same task to claude, codex and gemini side by side, then compare what each one did.',
+    },
+    {
+      icon: '#i-bell',
+      title: 'Answer from your phone',
+      text: 'When an agent needs you, the alert reaches your phone and you approve or reply from there.',
+    },
+    {
+      icon: '#i-restore',
+      title: 'Agents that keep going',
+      text: 'Close ouija and your agents keep working, so a long task survives.',
+    },
   ];
 
   return (
-    <section id="limits">
+    <section id="roadmap">
       <div className="wrap">
         <div className="head-c">
-          <p className="eyebrow">Honest limits</p>
-          <h2>Unfinished business.</h2>
+          <p className="eyebrow">Roadmap</p>
+          <h2>What comes next.</h2>
         </div>
         <div className="limits">
-          {limits.map((l) => (
+          {next.map((l) => (
             <div className="limit" key={l.title}>
               <svg className="ic">
-                <use href="#i-alert" />
+                <use href={l.icon} />
               </svg>
               <b>{l.title}</b>
               <p>{l.text}</p>
