@@ -6,6 +6,7 @@ package workspace
 import (
 	"image/color"
 	"strings"
+	"time"
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/x/ansi"
@@ -256,7 +257,7 @@ func (w *workspace) footer() string {
 	if pad < 0 {
 		return bar
 	}
-	return bar + strings.Repeat(" ", pad) + ui.Credit(w.look().Icons.Heart, w.hovered(r))
+	return bar + strings.Repeat(" ", pad) + ui.Credit(w.look().Icons.Heart, w.hovered(r), blinkOn(time.Now()))
 }
 
 // openCredit opens the link in the browser, as the system does for it.
@@ -266,4 +267,21 @@ func (w *workspace) openCredit() tea.Cmd {
 		_ = open(ui.CreditURL)
 		return nil
 	}
+}
+
+// blinkEvery is how long the underscore of the credit stays lit, and then dark.
+const blinkEvery = 530 * time.Millisecond
+
+// blinkOn says whether a blinking cursor is lit at now. Without motion it stays lit.
+func blinkOn(now time.Time) bool {
+	return theme.NoMotion || now.UnixMilli()/blinkEvery.Milliseconds()%2 == 0
+}
+
+// blinkTick is the clock of the underscore of the credit. It runs always, with or
+// without the focus, since nothing else draws the screen again by itself.
+func blinkTick() tea.Cmd {
+	if theme.NoMotion {
+		return nil
+	}
+	return tea.Tick(blinkEvery, func(time.Time) tea.Msg { return blinkMsg{} })
 }

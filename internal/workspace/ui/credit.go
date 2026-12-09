@@ -20,22 +20,33 @@ const (
 	creditBy  = "by "
 )
 
-// CreditWidth is the cells the credit takes: the heart, two spaces, "by " and the
-// name.
-func CreditWidth() int { return 1 + len(creditGap) + len(creditBy) + len(CreditName) }
+// creditCursor ends the name, like the cursor of a prompt.
+const creditCursor = "_"
 
-// Credit draws "♥ by discorgento": an orange heart, and the name, which is the
-// link, faint like a signature, and bright and underlined while hot, as when the
-// mouse is over it. heart is the icon of the terminal (Icons.Heart), one cell wide, since
-// the ♥ of some fonts is wider than its cell and runs over the next. The screen puts
-// it where it has room and opens CreditURL on a click, as the system does for a link.
-func Credit(heart string, hot bool) string {
+// CreditWidth is the cells the credit takes: the heart, two spaces, "by ", the
+// name and its underscore.
+func CreditWidth() int {
+	return 1 + len(creditGap) + len(creditBy) + len(CreditName) + len(creditCursor)
+}
+
+// Credit draws "♥ by discorgento_": an orange heart, and the name in bold white
+// with an orange underscore, which is the link, underlined while hot, as when the
+// mouse is over it. The underscore blinks, as the cursor of a prompt: cursor says
+// whether it is lit. heart is the icon of the terminal (Icons.Heart), one cell
+// wide, since the ♥ of some fonts is wider than its cell and runs over the next.
+// The screen puts it where it has room and opens CreditURL on a click, as the
+// system does for a link.
+func Credit(heart string, hot, cursor bool) string {
 	if heart == "" {
 		heart = "♥"
 	}
-	name := Paint(theme.Gray).Faint(true)
+	name := Paint(theme.Bright).Bold(true)
 	if hot {
 		name = Paint(theme.Bright).Bold(true).Underline(true)
 	}
-	return Paint(theme.Orange).Render(heart) + creditGap + Paint(theme.Gray).Faint(true).Render(creditBy) + name.Render(CreditName)
+	end := " " // the underscore blinks: off, it leaves its cell blank
+	if cursor {
+		end = Paint(theme.Orange).Bold(true).Render(creditCursor)
+	}
+	return Paint(theme.Orange).Render(heart) + creditGap + Paint(theme.Gray).Faint(true).Render(creditBy) + name.Render(CreditName) + end
 }

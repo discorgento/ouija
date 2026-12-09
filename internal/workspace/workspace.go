@@ -272,6 +272,9 @@ type rollPane interface {
 	Top() int
 }
 
+// blinkMsg says that the underscore of the credit is to change: it is lit, or dark.
+type blinkMsg struct{}
+
 // statusMsg says that it is time to read the agents' screens again.
 type statusMsg struct{ at time.Time }
 
@@ -462,7 +465,7 @@ func (w *workspace) startAgent(name string) {
 // Init starts waiting for the terminals, the welcome's animation and the first
 // look for a new release.
 func (w *workspace) Init() tea.Cmd {
-	return tea.Batch(w.waitForChange(), w.animate(), w.checkUpdate())
+	return tea.Batch(w.waitForChange(), w.animate(), w.checkUpdate(), blinkTick())
 }
 
 func (w *workspace) waitForChange() tea.Cmd {
@@ -1039,7 +1042,7 @@ func (w *workspace) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		w.wake()
 	}
 	switch msg.(type) {
-	case animMsg, statusMsg, updateMsg, checkDueMsg, motionMsg, moonMsg, barEdgeMsg, summonMsg, fireMsg, spellMsg, tea.MouseMotionMsg: // nothing to remember
+	case animMsg, blinkMsg, statusMsg, updateMsg, checkDueMsg, motionMsg, moonMsg, barEdgeMsg, summonMsg, fireMsg, spellMsg, tea.MouseMotionMsg: // nothing to remember
 	case redrawMsg:
 		if time.Since(w.savedAt) >= saveEvery {
 			w.savedAt = time.Now()
@@ -1145,6 +1148,8 @@ func (w *workspace) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return w, cmd
 	case barEdgeMsg:
 		return w, w.stepEnd(msg.held)
+	case blinkMsg:
+		return w, blinkTick() // the screen is drawn again after each message
 	case statusMsg:
 		news, from := w.readNews(msg.at)
 		w.dropStaleNotes()
