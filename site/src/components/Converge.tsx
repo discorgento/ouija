@@ -56,12 +56,14 @@ function Threads({
   cls,
   icons,
   sel,
+  hov,
   side,
 }: {
   layout: Layout;
   cls: string;
   icons: BrandIcon[];
   sel: number;
+  hov: number | null;
   side: 1 | -1;
 }) {
   const pos = icons.map((_, i) => layout.pos(i, icons.length, side));
@@ -69,7 +71,11 @@ function Threads({
     <>
       <path className="cv-arc" d={layout.arc(pos[0], pos[pos.length - 1], side)} />
       {pos.map((p, i) => (
-        <path key={i} className={i === sel ? 'cv-thread on' : 'cv-thread'} d={layout.thread(p, side)} />
+        <path
+          key={i}
+          className={i === sel ? 'cv-thread on' : i === hov ? 'cv-thread hov' : 'cv-thread'}
+          d={layout.thread(p, side)}
+        />
       ))}
       <circle key={`${cls}${sel}`} className="cv-spark" r="4">
         <animateMotion dur="1.1s" repeatCount="indefinite" path={layout.thread(pos[sel], side)} />
@@ -105,12 +111,14 @@ function Tiles({
   icons,
   sel,
   onPick,
+  onHover,
   side,
   pulse,
 }: {
   icons: BrandIcon[];
   sel: number;
   onPick: (i: number) => void;
+  onHover: (i: number | null) => void;
   side: 1 | -1;
   pulse: number;
 }) {
@@ -132,6 +140,10 @@ function Tiles({
             className={i === sel ? 'cv-tile on' : 'cv-tile'}
             style={style}
             onClick={() => onPick(i)}
+            onMouseEnter={() => onHover(i)}
+            onMouseLeave={() => onHover(null)}
+            onFocus={() => onHover(i)}
+            onBlur={() => onHover(null)}
             aria-pressed={i === sel}
             aria-label={icon.name}
             data-name={icon.name}
@@ -150,6 +162,8 @@ export function Converge() {
   const [a, setA] = useState(0);
   const [auto, setAuto] = useState(true);
   const [pulse, setPulse] = useState(0);
+  const [hovT, setHovT] = useState<number | null>(null);
+  const [hovA, setHovA] = useState<number | null>(null);
 
   useEffect(() => {
     if (!auto || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -185,12 +199,12 @@ export function Converge() {
             preserveAspectRatio="none"
             aria-hidden="true"
           >
-            <Threads layout={layout} cls={cls} icons={TERMINAL_ICONS} sel={t} side={-1} />
-            <Threads layout={layout} cls={cls} icons={AGENT_ICONS} sel={a} side={1} />
+            <Threads layout={layout} cls={cls} icons={TERMINAL_ICONS} sel={t} hov={hovT} side={-1} />
+            <Threads layout={layout} cls={cls} icons={AGENT_ICONS} sel={a} hov={hovA} side={1} />
           </svg>
         ))}
-        <Tiles icons={TERMINAL_ICONS} sel={t} onPick={pick(setT)} side={-1} pulse={pulse} />
-        <Tiles icons={AGENT_ICONS} sel={a} onPick={pick(setA)} side={1} pulse={pulse} />
+        <Tiles icons={TERMINAL_ICONS} sel={t} onPick={pick(setT)} onHover={setHovT} side={-1} pulse={pulse} />
+        <Tiles icons={AGENT_ICONS} sel={a} onPick={pick(setA)} onHover={setHovA} side={1} pulse={pulse} />
         <span className="cv-label cv-label-t">any terminal</span>
         <span className="cv-label cv-label-a">any agent</span>
         <span key={`p${pulse}`} className="cv-planchette">

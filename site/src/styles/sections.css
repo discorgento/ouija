@@ -1462,8 +1462,20 @@ kbd {
   height: 48%;
 }
 
-.cv-tile:hover {
-  color: var(--text);
+@media (hover: hover) {
+  .cv-tile:hover,
+  .cv-tile:focus-visible {
+    color: var(--text);
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent);
+    transform: translate(-50%, -50%) scale(1.18);
+  }
+}
+
+.cv-thread.hov {
+  stroke: var(--accent);
+  stroke-dasharray: 3 5;
+  opacity: 0.85;
 }
 
 .cv-tile.on {
