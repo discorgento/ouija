@@ -1844,13 +1844,55 @@ kbd {
   position: absolute;
   top: 0;
   right: 0;
-  padding: 4px 12px;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
   border: 1px solid var(--line);
   border-radius: 999px;
   background: var(--surface);
   color: var(--muted);
-  font: 500 11px var(--mono);
   cursor: pointer;
+}
+
+.cv-pause svg {
+  width: 11px;
+  height: 11px;
+  fill: currentColor;
+}
+
+/* paused: the comet is frozen by the component, the css motion here */
+.cv-board.is-paused .cv-thread.on,
+.cv-board.is-paused .cv-ring,
+.cv-board.is-paused .cv-arrive {
+  animation-play-state: paused;
+}
+
+/* wide: the button sits at the end of the caption line */
+.cv-foot {
+  display: contents;
+}
+
+@media (min-width: 761px) {
+  .cv-foot {
+    position: absolute;
+    left: 50%;
+    top: 94%;
+    transform: translate(-50%, -50%);
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .cv-foot .cv-pick {
+    position: static;
+    transform: none;
+  }
+
+  .cv-pause {
+    position: static;
+  }
 }
 
 .cv-pause:hover {

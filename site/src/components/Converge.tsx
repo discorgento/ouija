@@ -323,12 +323,30 @@ export function Converge() {
   const [hovA, setHovA] = useState<number | null>(null);
   const [paused, setPaused] = useState(false);
   const [hold, setHold] = useState(false); // pointer or focus is on the board
+  const [epoch, setEpoch] = useState(0); // bumped on play, so the comet starts a fresh lap
+  const board = useRef<HTMLDivElement>(null);
 
   // The pair only changes when the comet has finished its lap, so a trip is never cut short.
   const changedAt = useRef(0);
   useEffect(() => {
     changedAt.current = performance.now();
-  }, [t, a]);
+  }, [t, a, epoch]);
+
+  // pausing freezes the comet itself, not only the automatic picks
+  useEffect(() => {
+    board.current?.querySelectorAll('svg').forEach((svg) => {
+      if (paused) svg.pauseAnimations();
+      else svg.unpauseAnimations();
+    });
+  }, [paused, epoch]);
+
+  const toggle = () => {
+    if (paused) {
+      setEpoch((n) => n + 1);
+      setPulse((n) => n + 1);
+    }
+    setPaused((v) => !v);
+  };
 
   useEffect(() => {
     if (!auto || paused || hold || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -362,7 +380,8 @@ export function Converge() {
   return (
     <div className="converge">
       <div
-        className="cv-board"
+        ref={board}
+        className={paused ? 'cv-board is-paused' : 'cv-board'}
         style={clock}
         onMouseEnter={() => setHold(true)}
         onMouseLeave={() => setHold(false)}
@@ -384,7 +403,7 @@ export function Converge() {
           >
             <Threads layout={layout} icons={TERMINAL_ICONS} sel={t} hov={hovT} side={-1} />
             <Threads layout={layout} icons={AGENT_ICONS} sel={a} hov={hovA} side={1} />
-            <Spark key={`${cls}${t}-${a}`} layout={layout} cls={cls} t={t} a={a} />
+            <Spark key={`${cls}${t}-${a}-${epoch}`} layout={layout} cls={cls} t={t} a={a} />
           </svg>
         ))}
         <Tiles
@@ -417,16 +436,23 @@ export function Converge() {
           <img src={`${ASSET_BASE}/logo.svg`} alt="" width={26} height={26} />
           <b>ouija</b>
         </span>
-        {auto ? (
-          <button type="button" className="cv-pause" aria-pressed={paused} onClick={() => setPaused((v) => !v)}>
-            {paused ? 'play' : 'pause'}
-            <span className="sr-only"> the automatic picks</span>
+        <div className="cv-foot">
+          <span className="cv-pick" aria-live={auto ? 'off' : 'polite'}>
+            <Mark icon={TERMINAL_ICONS[t]} /> {TERMINAL_ICONS[t].name} <i>→</i> ouija <i>→</i>{' '}
+            <Mark icon={AGENT_ICONS[a]} /> {AGENT_ICONS[a].name}
+          </span>
+          <button
+            type="button"
+            className="cv-pause"
+            aria-pressed={paused}
+            aria-label={paused ? 'Play the animation' : 'Pause the animation'}
+            onClick={toggle}
+          >
+            <svg viewBox="0 0 12 12" aria-hidden="true">
+              {paused ? <path d="M3 1.8v8.4L10 6z" /> : <path d="M3 2h2v8H3zM7 2h2v8H7z" />}
+            </svg>
           </button>
-        ) : null}
-        <span className="cv-pick" aria-live={auto ? 'off' : 'polite'}>
-          <Mark icon={TERMINAL_ICONS[t]} /> {TERMINAL_ICONS[t].name} <i>→</i> ouija <i>→</i>{' '}
-          <Mark icon={AGENT_ICONS[a]} /> {AGENT_ICONS[a].name}
-        </span>
+        </div>
       </div>
     </div>
   );
