@@ -52,6 +52,8 @@ const (
 	// maxTitle bounds a name the user gives.
 	maxTitle    = 40
 	dialogWidth = 50
+	// helpWidest is how wide the card of the keys may grow, to show a line whole.
+	helpWidest = 90
 	// What a label of the tab bar does when it is not a tab.
 	addTab    = -1
 	addSplit  = -2
@@ -1387,7 +1389,7 @@ func (w *workspace) status() string {
 			if i == 0 {
 				sep = "  "
 			}
-			s += sep + paint(theme.Lavender).Bold(true).Render(k[0]) + paint(theme.Gray).Render(" "+k[1])
+			s += sep + paint(theme.Lavender).Bold(true).Render(w.chords(k[0])) + paint(theme.Gray).Render(" "+w.chords(k[1]))
 		}
 		return s
 	}
@@ -1555,9 +1557,15 @@ func (w *workspace) helpKeys() [][2]string {
 
 func (w *workspace) overlayHelp(rows []string) {
 	content := []string{"", "  " + paint(theme.Bright).Bold(true).Render("Keys"), ""}
+	// The keys column fits "alt+shift", and the card grows to show the longest line
+	// whole, as far as the window lets it: a Mac's "option+shift" is longer.
+	keyW, textW := max(11, ansi.StringWidth(w.chords("alt+shift"))+2), 0
 	for _, k := range w.helpKeys() {
-		content = append(content, "  "+line(paint(theme.Lavender).Bold(true).Render(k[0]), 11, nil)+
-			paint(theme.Silver).Render(k[1]))
+		textW = max(textW, ansi.StringWidth(w.chords(k[1])))
+	}
+	for _, k := range w.helpKeys() {
+		content = append(content, "  "+line(paint(theme.Lavender).Bold(true).Render(w.chords(k[0])), keyW, nil)+
+			paint(theme.Silver).Render(w.chords(k[1])))
 	}
 	content = append(content, "")
 	// The status line stays in sight: a screen too short for every key loses the
@@ -1565,7 +1573,7 @@ func (w *workspace) overlayHelp(rows []string) {
 	if room := w.height - 3; len(content) > room {
 		content = content[:max(room, 0)]
 	}
-	width, height := min(dialogWidth, max(w.width, 0)), len(content)+2
+	width, height := min(max(dialogWidth, keyW+textW+6), helpWidest, max(w.width, 0)), len(content)+2
 	box := Rect{X: (max(w.width, 0) - width) / 2, Y: max((w.height-height)/2, 0), W: width, H: height}
 	w.overlay(rows, box, content)
 }

@@ -556,6 +556,10 @@ The status line says where your keys go:
   | `Alt+Shift+I` | Open what the agents told you |
   | `Alt+Shift+O` | Open Limbo |
 
+  On a Mac, `Alt` is the Option key, and ouija writes the chords that way on its
+  own screens: `Option+Shift+A`, `Option+Shift+Z`, and so on. See
+  [On a Mac](#on-a-mac) if they do nothing.
+
 - **MENU** — to ouija. Move with the arrows, and press `?` for every key.
 
 The mouse works in both. In a small window the sidebar cannot show every project
@@ -564,6 +568,21 @@ over the list scrolls to them. The wheel scrolls back through a terminal's outpu
 programs that ask for the mouse receive it instead. A terminal with a history shows
 a bar at the right of its text: click it to scroll there, or drag it. It works for
 any program, and so do `Shift+PgUp` / `Shift+PgDn` and `Shift+wheel`.
+
+### On a Mac
+
+Linux and Windows send `Alt` to the program as it is. On a Mac the Option key types
+symbols (`Option+Shift+W` types `„`), and a terminal sends it as `Alt` only if you ask it to.
+Until then the `Alt+Shift` chords do nothing; the first time ouija sees Option
+typing a symbol it says so on the status line, with the setting of your terminal.
+The same keys never need it: press `Ctrl+Q`, then the letter of the menu.
+
+| Terminal | Setting |
+|---|---|
+| Ghostty | `macos-option-as-alt = true` (or `left`, to keep the right Option for symbols) |
+| iTerm2 | Profiles › Keys › **Left Option key: Esc+** |
+| Terminal | Settings › Profiles › Keyboard › **Use Option as Meta key** |
+| kitty | `macos_option_as_alt yes` |
 
 ## Copy text
 

@@ -234,7 +234,7 @@ func (c *managerCard) row(t plugins.Plugin, marked, hovered bool, width int, ful
 	}
 	head := mark + " " + ui.Paint(boxColor).Render(box) + "  " +
 		ui.Paint(name).Bold(on || marked).Underline(hovered).Render(info.Icon(look.Icons)+" "+info.Name)
-	right := ui.Paint(theme.Muted).Render(chordLabel(info.Chord)) + "  " + state + " "
+	right := ui.Paint(theme.Muted).Render(chordLabel(c.w.goos, info.Chord)) + "  " + state + " "
 	gap := max(width-ansi.StringWidth(head)-ansi.StringWidth(right), 1)
 	first := ui.Line(head+strings.Repeat(" ", gap)+right, width, nil)
 	if !full {
@@ -259,8 +259,9 @@ func needs(name string) string {
 	return "something this project lacks"
 }
 
-// chordLabel is "alt+shift+d" as "Alt+Shift+D".
-func chordLabel(chord string) string {
+// chordLabel is "alt+shift+d" as "Alt+Shift+D", or as "Option+Shift+D" on a Mac.
+func chordLabel(goos, chord string) string {
+	chord = chordText(goos, chord)
 	parts := strings.Split(chord, "+")
 	for i, p := range parts {
 		parts[i] = capital(p)

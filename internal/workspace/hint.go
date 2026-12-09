@@ -99,7 +99,7 @@ func (w *workspace) key(letter, anywhere string) string {
 	case !w.typing:
 		return " · " + letter
 	case anywhere != "":
-		return " · " + anywhere
+		return " · " + w.chords(anywhere)
 	}
 	return " · ctrl+q " + letter
 }

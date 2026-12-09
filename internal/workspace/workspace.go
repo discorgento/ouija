@@ -346,6 +346,8 @@ type workspace struct {
 	openOutside func(string) error
 	editor      string // the one files are opened with; "" asks
 	goos        string // the system, whose apps are asked for
+	program     string // the terminal ouija runs in, TERM_PROGRAM
+	optionNoted bool   // a Mac's Option key was heard typing symbols, and said so
 	defaultApp  func(path string) string
 	lookPath    func(string) (string, error)
 	launch      func([]string) error // starts a program with a window of its own
@@ -420,7 +422,7 @@ func makeWorkspace(shell []string, dir string, start startFunc) *workspace {
 	return &workspace{shell: shell, dir: dir, home: home, claude: claudeDir(), start: start,
 		changed: make(chan struct{}, 1), branches: map[string]branch{}, installed: installedAgents(),
 		find: installedAgents, foundAt: time.Now(), restAfter: restDefault, icons: plainIcons, plugins: all.Plugins(),
-		openOutside: openOutside, lookPath: exec.LookPath, goos: runtime.GOOS, defaultApp: defaultApp, launch: func(argv []string) error { return runDetached(argv, 150*time.Millisecond) },
+		openOutside: openOutside, lookPath: exec.LookPath, goos: runtime.GOOS, program: os.Getenv("TERM_PROGRAM"), defaultApp: defaultApp, launch: func(argv []string) error { return runDetached(argv, 150*time.Millisecond) },
 		volume: volumeDefault}
 }
 
@@ -1264,6 +1266,7 @@ func (w *workspace) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return w, tea.Batch(cmd, w.pointer(msg.Mouse()), w.creditMouse(msg.Mouse()))
 	case tea.KeyPressMsg:
 		w.held, w.sizing, w.selecting, w.passing, w.bar, w.note = nil, nil, nil, nil, nil, ""
+		w.noteOptionKey(msg)
 		if w.inboxOpen && ouijaKey(msg) {
 			w.inboxOpen = false // the key is for ouija, and goes on to do its part
 		}
