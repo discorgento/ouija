@@ -47,6 +47,19 @@
   color: var(--text);
 }
 
+.nav nav .nav-ext {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.nav nav .nav-ext-ic {
+  width: 12px;
+  height: 12px;
+  opacity: 0.72;
+  flex: 0 0 auto;
+}
+
 .tbtn {
   font: inherit;
   font-size: 14px;
@@ -131,6 +144,15 @@ footer nav {
 
 footer a {
   color: var(--muted);
+}
+
+footer nav a {
+  color: var(--muted);
+  text-decoration: none;
+}
+
+footer nav a:hover {
+  color: var(--text);
 }
 
 footer .made {

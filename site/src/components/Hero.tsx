@@ -11,14 +11,6 @@ export function Hero() {
       <div className="hero-grid">
         <div className="board" aria-hidden="true">
           <PlanchetteDust />
-          <div className="yn">
-            <span>YES</span>
-            <span>NO</span>
-          </div>
-          <p className="letters">
-            A B C D E F G H I J K L M
-            <br />N O P Q R S T U V W X Y Z
-          </p>
         </div>
         <div className="hero-text">
           <h1>

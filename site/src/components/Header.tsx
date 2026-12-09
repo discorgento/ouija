@@ -23,8 +23,11 @@ export function Header() {
           <Link className="keep" href={DOCS_URL}>
             Docs
           </Link>
-          <a className="keep" href={REPO_URL}>
-            GitHub
+          <a className="keep nav-ext" href={REPO_URL} target="_blank" rel="noopener noreferrer">
+            <span>GitHub</span>
+            <svg className="ic nav-ext-ic" aria-hidden="true">
+              <use href="#i-external" />
+            </svg>
           </a>
         </nav>
         <ThemeToggle variant="header" />
