@@ -54,6 +54,9 @@ type savedTab struct {
 	Row     float64  `json:"row,omitempty"`
 	Low     float64  `json:"low,omitempty"` // the bottom row's Col; absent follows Col
 	Folders []string `json:"folders"`       // one for each terminal
+	// Titles are what the user called the terminals, in the order of the
+	// folders; absent when none has a name.
+	Titles []string `json:"titles,omitempty"`
 	// Names says that the first folder names the project, though its tab is no
 	// longer the first.
 	Names bool `json:"names,omitempty"`
@@ -140,9 +143,15 @@ func (w *workspace) wake() {
 func savedTabOf(t *tab) savedTab {
 	tab := savedTab{Name: t.title, Pinned: t.pinned, Focus: t.focus, Col: t.split.Col, Row: t.split.Row, Low: t.split.Low}
 	var agents []savedAgent
+	var named bool
 	for _, term := range t.terms {
 		tab.Folders = append(tab.Folders, term.dir)
+		tab.Titles = append(tab.Titles, term.name)
+		named = named || term.name != ""
 		agents = append(agents, agentOf(term))
+	}
+	if !named {
+		tab.Titles = nil
 	}
 	if slices.ContainsFunc(agents, func(a savedAgent) bool { return a.Name != "" }) {
 		tab.Agents = agents
@@ -159,6 +168,9 @@ func restoredTab(st savedTab) (t *tab, first *terminal) {
 			continue
 		}
 		term := &terminal{dir: dir, pane: asleepPane{}}
+		if i < len(st.Titles) {
+			term.name = cleanTitle(st.Titles[i])
+		}
 		if i < len(st.Agents) && st.Agents[i].command() != "" {
 			term.reopen = &st.Agents[i]
 		}

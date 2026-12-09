@@ -79,6 +79,7 @@ another tab brings the bar back to it.
 |---|---|
 | A tab | Right click it and choose **Rename**, or press `r` in the menu for the active one |
 | A project | Right click its card, or press `R` (`Shift+R`) in the menu for the selected one |
+| A terminal of a split tab | Right click its header, or press `N` (`Shift+N`) in the menu for the focused one |
 
 Type the name, then press `Enter` or click **Save**. `Esc` or **Cancel** keeps
 the old one. Right click does not switch to what you rename. With the sidebar
@@ -93,6 +94,9 @@ A name you give stays, whatever the folder or the command becomes, and comes
 back the next time. A split tab still shows ` +N` after it, and a tab keeps the
 color of what it runs. To go back to the automatic name, save the field empty.
 A name has at most 40 characters.
+
+The name of a terminal replaces the command in its header; the folder stays
+beside it. A tab with no name of its own takes the name of its focused terminal.
 
 ## Order your projects and tabs
 
@@ -305,6 +309,10 @@ the tab, which takes the most pressing one inside it, on the terminal's header
 and on the project's card, one for each agent. A card shows four at most, the
 most pressing first, and how many more there are. With motion turned off, a
 working agent shows a still `⠿`.
+
+The header of a terminal with `claude` also shows the model and the effort of
+its last answer, as `claude (opus 5.5 · high)`. After a `/model` or a `/effort`,
+it changes with the next answer.
 
 While an agent waits for you, or is done and you have not been back, the names
 of its tab and project change color slowly, as if breathing, until you go to

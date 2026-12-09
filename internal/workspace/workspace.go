@@ -74,6 +74,7 @@ type terminal struct {
 	args []string // the flags it was started with; see launchArgs
 
 	title    string    // what its program last called the terminal
+	name     string    // what the user called it; empty is automatic
 	progress bool      // its program says, with OSC 9;4, that it is at work
 	calls    uint64    // how many calls for the user (bells, notifications) were seen
 	said     state     // what the agent said it does, with `ouija status`
@@ -93,6 +94,9 @@ type terminal struct {
 	unseen   bool        // the agent pasted into it something ouija did not get
 	task     string      // the last one sent to it; never saved
 	asked    bool        // the user sent it something it has not finished
+	// answeredBy is the model and effort of the last answer in record's
+	// conversation, where the agent tells.
+	answeredBy string
 }
 
 // isAgent reports whether t runs an agent.
@@ -758,7 +762,13 @@ func (w *workspace) askQuit() tea.Cmd {
 // askRenameTab opens the box that renames p's tab i.
 func (w *workspace) askRenameTab(p *project, i int) tea.Cmd {
 	t := p.tabs[i]
-	return w.askName("Rename tab", w.termName(t.current())+others(t), &t.title)
+	return w.askName("Rename tab", w.paneName(t.current())+others(t), &t.title)
+}
+
+// askRenamePane opens the box that renames terminal j of p's tab i.
+func (w *workspace) askRenamePane(p *project, i, j int) tea.Cmd {
+	term := p.tabs[i].terms[j]
+	return w.askName("Rename terminal", w.termName(term), &term.name)
 }
 
 // askRenameProject opens the box that renames p.
@@ -1420,6 +1430,8 @@ func (w *workspace) menuKey(key string) tea.Cmd {
 		return w.askRenameTab(p, p.active)
 	case "R":
 		return w.askRenameProject(p)
+	case "N":
+		return w.askRenamePane(p, p.active, t.focus)
 	}
 	return nil
 }
@@ -1523,7 +1535,7 @@ func (w *workspace) mouse(msg tea.MouseMsg) tea.Cmd {
 		}
 	case left && w.grabDivider(p.current(), m.X, m.Y):
 	default:
-		w.paneMouse(p, msg)
+		return w.paneMouse(p, msg)
 	}
 	return nil
 }
@@ -1663,8 +1675,10 @@ func (w *workspace) barClick(p *project, x int, button tea.MouseButton) tea.Cmd 
 }
 
 // paneMouse acts on the terminals: a click goes into one, or closes it, a drag
-// may select its text, and what else happens over its screen is passed on.
-func (w *workspace) paneMouse(p *project, msg tea.MouseMsg) {
+// may select its text, and what else happens over its screen is passed on. A
+// right click on a header, short of the ×, asks for the terminal's name, and
+// leaves the focus where it is.
+func (w *workspace) paneMouse(p *project, msg tea.MouseMsg) tea.Cmd {
 	m := msg.Mouse()
 	t := p.current()
 	_, click := msg.(tea.MouseClickMsg)
@@ -1676,14 +1690,18 @@ func (w *workspace) paneMouse(p *project, msg tea.MouseMsg) {
 		if click {
 			if m.Button == tea.MouseLeft && headerButton(box).has(m.X, m.Y) {
 				w.askCloseTerm(p, p.active, i)
-				return
+				return nil
+			}
+			if m.Button == tea.MouseRight && m.Y == box.Y+1 && m.X > box.X && m.X < box.X+box.W-1 &&
+				!headerButton(box).has(m.X, m.Y) {
+				return w.askRenamePane(p, p.active, i)
 			}
 			t.focus, w.typing = i, true
 		}
 		screen := inside(box)
 		if click && m.Button == tea.MouseLeft && screen.has(m.X, m.Y) && selectable(t.terms[i]) {
 			w.selecting = startSelection(t.terms[i], screen, m.X, m.Y)
-			return
+			return nil
 		}
 		if click && m.Button == tea.MouseLeft && screen.has(m.X, m.Y) && keepsDrag(t.terms[i]) {
 			w.passing = &passing{t.terms[i], screen}
@@ -1691,7 +1709,7 @@ func (w *workspace) paneMouse(p *project, msg tea.MouseMsg) {
 		pane, ok := t.terms[i].pane.(mousePane)
 		// Only the wheel reaches a terminal the keys do not go to.
 		if !ok || !screen.has(m.X, m.Y) || !(wheel || w.typing && i == t.focus) {
-			return
+			return nil
 		}
 		event := uv.Mouse{X: m.X - screen.X, Y: m.Y - screen.Y, Button: m.Button, Mod: m.Mod}
 		switch msg.(type) {
@@ -1704,8 +1722,9 @@ func (w *workspace) paneMouse(p *project, msg tea.MouseMsg) {
 		case tea.MouseMotionMsg:
 			pane.SendMouse(uv.MouseMotionEvent(event))
 		}
-		return
+		return nil
 	}
+	return nil
 }
 
 // locate notes where each terminal is now and what it runs.

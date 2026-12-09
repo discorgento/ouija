@@ -27,13 +27,22 @@ type resting struct {
 }
 
 // restName is what Limbo calls the tab: the name the user gave it, or else the
-// agent of its focused terminal, or else the folder of that terminal.
+// name given to its focused terminal, or else the agent of that terminal, or
+// else its folder.
 func restName(r resting) string {
 	folder := ""
 	if f := r.tab.Focus; f >= 0 && f < len(r.tab.Folders) {
 		folder = filepath.Base(r.tab.Folders[f])
 	}
-	return cleanTitle(cmp.Or(r.tab.Name, restAgent(r), folder))
+	return cleanTitle(cmp.Or(r.tab.Name, restTitle(r), restAgent(r), folder))
+}
+
+// restTitle is the name the user gave the focused terminal of the tab, or "".
+func restTitle(r resting) string {
+	if f := r.tab.Focus; f >= 0 && f < len(r.tab.Titles) {
+		return cleanTitle(r.tab.Titles[f])
+	}
+	return ""
 }
 
 // restAgent is the agent of the focused terminal of the tab, or "".
