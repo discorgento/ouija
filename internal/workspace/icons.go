@@ -30,6 +30,7 @@ type icons struct {
 	// next commit takes.
 	changes, checked, partial, unchecked string
 	heart                                string // of the credit
+	liber                                string // opens a tab's page of notes, and marks a tab that has one
 	// envelopeGap is what follows the envelope: many fonts draw the plain one
 	// two cells wide while the terminal counts one, and it needs the cell after
 	// it to spill over.
@@ -43,13 +44,15 @@ var (
 		close: "×", add: "+", hide: "«", show: "»",
 		done: "✓", failed: "✗", restart: "↻", folder: "▾", across: "↔", along: "↕",
 		files: "▤", dir: "▸", doc: "·", back: "‹",
-		changes: "±", checked: "■", partial: "◧", unchecked: "□", heart: "♥"}
+		changes: "±", checked: "■", partial: "◧", unchecked: "□", heart: "♥",
+		liber: "✎"}
 	nerdIcons = icons{inbox: "\uf0f3", pin: "\uf08d", limbo: "\uf186", find: "\uf002", branch: "\ue0a0",
 		sound: "\uf028", muted: "\uf026", split: "\uf0db", reopen: "\uf0e2", envelopeGap: " ", soundGap: "  ",
 		close: "\uf00d", add: "\uf067", hide: "\uf100", show: "\uf101",
 		done: "\uf00c", failed: "\uf00d", restart: "\uf01e", folder: "\uf0d7", across: "\uf07e", along: "\uf07d",
 		files: "\uf07c", dir: "\uf07b", doc: "\uf15b", back: "‹",
-		changes: "\uf126", checked: "\uf14a", partial: "\uf146", unchecked: "\uf096", heart: "\uf004"}
+		changes: "\uf126", checked: "\uf14a", partial: "\uf146", unchecked: "\uf096", heart: "\uf004",
+		liber: "\uf02d"}
 )
 
 // closeLabel is the button that closes, and pairLabel the one that pins with it.

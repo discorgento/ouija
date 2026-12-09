@@ -93,7 +93,7 @@ func (w *workspace) look() ui.Look {
 	return ui.Look{
 		Icons: ui.Icons{Nerd: i == nerdIcons, Close: i.close, Back: i.back, Find: i.find, Branch: i.branch,
 			Files: i.files, Dir: i.dir, Doc: i.doc,
-			Changes: i.changes, Checked: i.checked, Partial: i.partial, Unchecked: i.unchecked, Heart: i.heart},
+			Changes: i.changes, Checked: i.checked, Partial: i.partial, Unchecked: i.unchecked, Heart: i.heart, Liber: i.liber},
 		Round: w.rounded,
 		Mouse: w.mouseAt,
 	}
