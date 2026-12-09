@@ -3,6 +3,7 @@
 
 'use client';
 
+import Link from 'next/link';
 import { INSTALL_PS1_URL, INSTALL_SH_URL, type InstallTab, REPO_URL } from '@/lib/constants';
 import { setInstallTab, useOsStore } from '@/lib/os-store';
 import { CopyButton } from './CopyButton';
@@ -149,7 +150,7 @@ export function InstallTabs() {
         <p className="note">
           <ShieldNoteIcon />
           Without <code>make</code>: <code>go install ./cmd/ouija ./cmd/ouija-mcp</code>.{' '}
-          <a href={`${REPO_URL}/blob/main/docs/how-to/install.md`}>Install guide</a>.
+          <Link href="/docs/install">Install guide</Link>.
         </p>
       </div>
     </div>

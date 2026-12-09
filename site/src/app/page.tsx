@@ -19,7 +19,6 @@ import {
   LimitsSection,
 } from '@/components/StaticSections';
 import { FaqSection } from '@/components/FaqSection';
-import { SvgSprite } from '@/components/SvgSprite';
 import { TerminalDemo } from '@/components/terminal/TerminalDemo';
 
 export default function HomePage() {
@@ -27,7 +26,6 @@ export default function HomePage() {
     <>
       <BootSplash />
       <div className="progress" id="progress" aria-hidden="true" />
-      <SvgSprite />
       <Header />
       <a className="skip-link" href="#features">
         Skip to content

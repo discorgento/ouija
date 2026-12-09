@@ -3,6 +3,7 @@
 
 'use client';
 
+import Link from 'next/link';
 import { useEffect, useRef } from 'react';
 import { INSTALL_PS1_URL, INSTALL_SH_URL, type OsKey, REPO_URL } from '@/lib/constants';
 import { createPlanchetteController, createWordmarkController } from '@/lib/hero-canvas';
@@ -181,7 +182,7 @@ export function HeroMeta() {
       </span>
       <span>MIT</span>
       <span>No account, no API key</span>
-      <a href={`${REPO_URL}/blob/main/docs/tutorial/getting-started.md`}>Getting started →</a>
+      <Link href="/docs/getting-started">Getting started →</Link>
     </div>
   );
 }

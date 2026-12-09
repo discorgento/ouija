@@ -20,13 +20,26 @@ Full documentation in one file: https://ouija.discorgento.com/llms-full.txt
 - From source (Go 1.26+): `git clone https://github.com/discorgento/ouija.git && cd ouija && make install`
 
 ## Docs
-- [Getting started](https://github.com/discorgento/ouija/blob/main/docs/tutorial/getting-started.md): first project and first agent
-- [Workspace guide](https://github.com/discorgento/ouija/blob/main/docs/how-to/workspace.md): projects, tabs, splits, pins, go-to
-- [CLI and keys reference](https://github.com/discorgento/ouija/blob/main/docs/reference/cli.md)
-- [Install guide](https://github.com/discorgento/ouija/blob/main/docs/how-to/install.md)
-- [Security model](https://github.com/discorgento/ouija/blob/main/docs/explanation/security.md)
-- [MCP integration](https://github.com/discorgento/ouija/blob/main/docs/how-to/integrate-mcp.md)
-- [Documentation index](https://github.com/discorgento/ouija/blob/main/docs/index.md)
+- [Getting started](https://ouija.discorgento.com/docs/getting-started): first project and first agent
+- [Workspace guide](https://ouija.discorgento.com/docs/workspace): projects, tabs, splits, pins, go-to
+- [CLI and keys reference](https://ouija.discorgento.com/docs/cli)
+- [Install guide](https://ouija.discorgento.com/docs/install)
+- [Configure](https://ouija.discorgento.com/docs/configure)
+- [Chat TUI](https://ouija.discorgento.com/docs/chat)
+- [Run a totem](https://ouija.discorgento.com/docs/run-totems)
+- [Totems explained](https://ouija.discorgento.com/docs/totems)
+- [MCP integration](https://ouija.discorgento.com/docs/integrate-mcp)
+- [Config schema](https://ouija.discorgento.com/docs/config-schema)
+- [Environment variables](https://ouija.discorgento.com/docs/environment)
+- [Trace schema](https://ouija.discorgento.com/docs/trace-schema)
+- [Security model](https://ouija.discorgento.com/docs/security)
+- [Architecture](https://ouija.discorgento.com/docs/architecture)
+- [Engine](https://ouija.discorgento.com/docs/engine)
+- [Add a totem](https://ouija.discorgento.com/docs/add-totem)
+- [Add a provider](https://ouija.discorgento.com/docs/add-provider)
+- [Contribute](https://ouija.discorgento.com/docs/contribute)
+- [Writing docs](https://ouija.discorgento.com/docs/writing-docs)
+- [Documentation index](https://ouija.discorgento.com/docs)
 
 ## Project
 - [Source code](https://github.com/discorgento/ouija)
