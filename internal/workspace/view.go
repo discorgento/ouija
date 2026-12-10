@@ -967,7 +967,7 @@ func (w *workspace) agentRow(l agentLine, place Rect, width int) string {
 	s := l.project.tabs[l.tab].terms[l.term].shown()
 	glyph, style := w.marker(l.name, s)
 	if bg != nil {
-		style = style.Background(bg)
+		style = ui.Over(style, bg)
 	}
 	branch := "├─ "
 	if l.last {
@@ -999,7 +999,7 @@ func (w *workspace) agentRow(l agentLine, place Rect, width int) string {
 	if !w.rounded {
 		return ink(theme.Text, bg).Render(" ") + body + ink(theme.Text, bg).Render(" ")
 	}
-	return paint(bg).Render(ui.LeftCap) + body + paint(bg).Render(ui.RightCap)
+	return ui.Cap(bg).Render(ui.LeftCap) + body + ui.Cap(bg).Render(ui.RightCap)
 }
 
 // content returns the lines to the right of the sidebar.
@@ -1319,7 +1319,7 @@ func (w *workspace) tabBar(p *project) string {
 		if l.agent != nil {
 			glyph, style := w.marker(l.agent.command, l.agent.shown())
 			if bg != nil {
-				style = style.Background(bg)
+				style = ui.Over(style, bg)
 			}
 			// A narrow bar may have cut the marker off.
 			if after, ok := strings.CutPrefix(rest, " "+glyph); ok {
@@ -1339,8 +1339,8 @@ func (w *workspace) tabBar(p *project) string {
 			s.WriteString(" " + body)
 		case w.rounded:
 			// The × keeps its three cells; the last one rounds the end.
-			s.WriteString(paint(bg).Render(ui.LeftCap) + ansi.Truncate(body, l.width()-2, "") +
-				ansi.ResetStyle + paint(bg).Render(ui.RightCap))
+			s.WriteString(ui.Cap(bg).Render(ui.LeftCap) + ansi.Truncate(body, l.width()-2, "") +
+				ansi.ResetStyle + ui.Cap(bg).Render(ui.RightCap))
 		default:
 			s.WriteString(ink(theme.Text, bg).Render(" ") + body)
 		}

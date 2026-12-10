@@ -50,15 +50,16 @@ const LockMods = tea.ModCapsLock | tea.ModNumLock | tea.ModScrollLock
 // LeftCap and RightCap are the round ends of a pill, from the Powerline symbols.
 const LeftCap, RightCap = "", ""
 
-// Paint is a style of that color.
-func Paint(fg color.Color) lipgloss.Style { return lipgloss.NewStyle().Foreground(fg) }
+// Paint is a style of that color, on the terminal's own background.
+func Paint(fg color.Color) lipgloss.Style { return lipgloss.NewStyle().Foreground(onTerminal(fg)) }
 
 // Ink is a style of that color over bg, if there is one.
 func Ink(fg, bg color.Color) lipgloss.Style {
 	if bg == nil {
 		return Paint(fg)
 	}
-	return Paint(fg).Background(bg)
+	fg, bg = onFill(fg, bg)
+	return lipgloss.NewStyle().Foreground(fg).Background(bg)
 }
 
 // Line pads or cuts s to width cells, painting the padding with bg.

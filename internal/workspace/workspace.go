@@ -18,6 +18,7 @@ import (
 
 	"charm.land/bubbles/v2/textinput"
 	tea "charm.land/bubbletea/v2"
+	"github.com/charmbracelet/colorprofile"
 	uv "github.com/charmbracelet/ultraviolet"
 	"github.com/charmbracelet/x/ansi"
 
@@ -29,6 +30,7 @@ import (
 	"github.com/discorgento/ouija/internal/workspace/plugins"
 	"github.com/discorgento/ouija/internal/workspace/plugins/all"
 	"github.com/discorgento/ouija/internal/workspace/plugins/liber"
+	"github.com/discorgento/ouija/internal/workspace/ui"
 )
 
 // branchAge is how long a project's branch is shown before it is read again.
@@ -482,9 +484,9 @@ func (w *workspace) startAgent(name string) {
 }
 
 // Init starts waiting for the terminals, the welcome's animation and the first
-// look for a new release.
+// look for a new release, and asks the terminal for its background.
 func (w *workspace) Init() tea.Cmd {
-	return tea.Batch(w.waitForChange(), w.animate(), w.checkUpdate(), blinkTick(w.blinkSince))
+	return tea.Batch(w.waitForChange(), w.animate(), w.checkUpdate(), blinkTick(w.blinkSince), tea.RequestBackgroundColor)
 }
 
 func (w *workspace) waitForChange() tea.Cmd {
@@ -1259,6 +1261,13 @@ func (w *workspace) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return w, w.appChosen(msg)
 	case plugins.Msg:
 		return w, w.deliver(msg)
+	case tea.BackgroundColorMsg:
+		// One that does not answer is taken for dark, as most are.
+		ui.Light = w.background == nil && !msg.IsDark()
+		return w, nil
+	case tea.ColorProfileMsg:
+		ui.Few = msg.Profile == colorprofile.ANSI
+		return w, nil
 	case tea.WindowSizeMsg:
 		w.width, w.height = msg.Width, msg.Height
 		w.selecting, w.passing, w.bar = nil, nil, nil // their terminal is not where it was

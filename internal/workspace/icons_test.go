@@ -353,7 +353,7 @@ func TestVariablesOfAnotherTerminalBringNoIcons(t *testing.T) {
 func TestTerminalsAreKnownByTheirProcess(t *testing.T) {
 	for comm, want := range map[string]bool{
 		"gnome-terminal-": true, "kgx": true, "ptyxis-agent": true, "terminator": true, "Terminator": true, "tilix": true,
-		"konsole": false, "alacritty": false, "xterm": false, "python3": false, "tilixer": false, "": false,
+		"konsole": true, "alacritty": true, "foot": false, "yakuake": false, "xterm": false, "python3": false, "tilixer": false, "": false,
 	} {
 		if got := namedAs(comm, fallbackTerminals); got != want {
 			t.Errorf("%q: %v", comm, got)

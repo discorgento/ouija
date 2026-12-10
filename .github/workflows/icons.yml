@@ -26,7 +26,7 @@ jobs:
   linux:
     name: icons (linux terminals)
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -40,7 +40,7 @@ jobs:
       - name: terminals and a virtual display
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends xvfb xdotool imagemagick xterm terminator gnome-terminal dconf-gsettings-backend fonts-dejavu-core dbus-x11 gir1.2-vte-2.91
+          sudo apt-get install -y --no-install-recommends xvfb xdotool imagemagick xterm terminator gnome-terminal alacritty konsole dconf-gsettings-backend fonts-dejavu-core dbus-x11 gir1.2-vte-2.91
 
       - name: build ouija
         run: go build -o ouija ./cmd/ouija
@@ -49,7 +49,7 @@ jobs:
         env:
           OUIJA: ./ouija
           SHOTS: ${{ runner.temp }}/icon-shots
-        run: xvfb-run -a -s "-screen 0 1280x800x24" dbus-run-session -- bash scripts/ci/test-icons.sh terminator gnome-terminal xterm
+        run: xvfb-run -a -s "-screen 0 1280x800x24" dbus-run-session -- bash scripts/ci/test-icons.sh terminator gnome-terminal alacritty konsole xterm
 
       - name: pictures
         if: always()

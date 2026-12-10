@@ -48,7 +48,7 @@ func newCard(host plugins.Host) *card {
 	styles.Focused.CursorLine, styles.Focused.Base = plain, plain
 	styles.Focused.Text = ui.Paint(theme.Bright)
 	styles.Focused.Placeholder = ui.Paint(theme.Muted)
-	styles.Focused.Selection = ui.Paint(theme.Bright).Background(theme.Purple) // as over a terminal
+	styles.Focused.Selection = ui.Ink(theme.Bright, theme.Purple) // as over a terminal
 	styles.Cursor.Color = theme.Lavender
 	input.SetStyles(styles)
 	c := &card{host: host, input: input}

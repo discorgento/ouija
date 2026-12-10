@@ -5,7 +5,7 @@
 # Tests, in real terminals, that ouija never shows a box where an icon should be.
 # A terminal reads the fonts of the machine when it starts: a font installed
 # after it is not drawn, and ouija must keep the plain symbols until the terminal
-# is opened again. For each terminal given (terminator, gnome-terminal, and xterm last), on a virtual
+# is opened again. For each terminal given (terminator, gnome-terminal, alacritty, konsole, and xterm last), on a virtual
 # display with only a plain font:
 #
 #   boxes   OUIJA_ICONS=always with no icon font      what a broken icon looks like
@@ -21,7 +21,7 @@
 # terminal being tested is its own measure and no image is kept in the repository.
 # Then every symbol ouija draws is put on the screen by itself, and the picture of its
 # cell must be neither empty nor the box of before the font (see symbols). Run by icons.yml under xvfb-run, and by hand the same way:
-#   OUIJA=./ouija xvfb-run -a dbus-run-session -- bash scripts/ci/test-icons.sh terminator gnome-terminal xterm
+#   OUIJA=./ouija xvfb-run -a dbus-run-session -- bash scripts/ci/test-icons.sh terminator gnome-terminal alacritty konsole xterm
 set -euo pipefail
 
 : "${OUIJA:?set OUIJA to the ouija binary}"
@@ -109,6 +109,8 @@ open() {
   case $t in
     terminator) crop=$terminator_crop ;;
     gnome-terminal) crop="812x506+0+0" ;;
+    alacritty) crop="880x500+0+0" ;;
+    konsole) crop="880x500+6+44" ;; # under its tool bar
     *) crop="814x536+1+1" ;;
   esac
   case $t in
@@ -129,6 +131,16 @@ open() {
       # not the one of the terminal, and a font put in the machine can change it. The
       # picture is of what ouija draws.
       gnome-terminal --wait --hide-menubar --title=ouija-test --geometry=90x28+0+0 -- "$@" &
+      ;;
+    alacritty)
+      env -u WAYLAND_DISPLAY alacritty -o 'window.position={x=0,y=0}' -o 'window.dimensions={columns=90,lines=28}' \
+        -o 'window.decorations="None"' -o 'font.normal.family="DejaVu Sans Mono"' -e "$@" &
+      ;;
+    konsole)
+      # The font of its tool bar is given too: a font put in the machine must not move it.
+      printf '[General]\nfont=DejaVu Sans Mono,10\ntoolBarFont=DejaVu Sans Mono,10\nmenuFont=DejaVu Sans Mono,10\n' >"$work/home/cfg/kdeglobals"
+      QT_QPA_PLATFORM=xcb konsole --separate --nofork --hide-menubar --hide-tabbar \
+        -p "Font=DejaVu Sans Mono,11" -p ScrollBarPosition=2 --geometry 900x560+0+0 -e "$@" &
       ;;
     *) fail "no way to open $t yet" ;;
   esac
