@@ -306,6 +306,56 @@ func TestNerdIconsGoWhenTheInstalledFontIsGone(t *testing.T) {
 	}
 }
 
+// The installer sets a Nerd Font in the profile of Terminal.app or Windows Terminal and
+// turns OUIJA_ICONS=nerd on for good; the user can pick another font later, and the
+// icons would be boxes. ouija looks at the profile when it starts: no Nerd Font, or
+// no way to tell, and the plain symbols come back, with square ends.
+func TestNerdIconsGoWhenTheFontOfTheTerminalIsChanged(t *testing.T) {
+	oldGone, oldSet, oldWhole := fontGone, fontSet, wholeFont
+	t.Cleanup(func() { fontGone, fontSet, wholeFont = oldGone, oldSet, oldWhole })
+	for _, v := range []string{"OUIJA_ROUND", "TERM_PROGRAM", "WT_SESSION", "ITERM_SESSION_ID", "LC_TERMINAL", "GHOSTTY_RESOURCES_DIR", "KITTY_WINDOW_ID", "WEZTERM_PANE"} {
+		t.Setenv(v, "")
+	}
+	t.Setenv("OUIJA_ICONS", "nerd")
+	fontGone = func() bool { return false }
+	wholeFont = func() bool { return true }
+	fontSet = func() bool { return true }
+	if !nerdTerminal() || !roundEnds() {
+		t.Fatal("the profile has a Nerd Font and the icons or the round ends are not drawn")
+	}
+	fontSet = func() bool { return false }
+	if nerdTerminal() {
+		t.Error("the profile has no Nerd Font any more and the icons are drawn: boxes for the user")
+	}
+	if roundEnds() {
+		t.Error("the profile has no Nerd Font any more and the round ends are drawn: boxes for the user")
+	}
+	// What the user said they see is no answer for a font that is no longer there.
+	t.Setenv("OUIJA_ICONS", "plain")
+	if nerdTerminal() {
+		t.Error("OUIJA_ICONS=plain draws icons")
+	}
+}
+
+// Windows Terminal draws the round ends itself, with the font of the profile: a font
+// without them (Consolas) is a box at each end, so they stay square there.
+func TestRoundEndsOfWindowsTerminalNeedAFontWithThem(t *testing.T) {
+	old := windowsTerminalRound
+	t.Cleanup(func() { windowsTerminalRound = old })
+	for _, v := range []string{"OUIJA_ROUND", "TERM_PROGRAM", "ITERM_SESSION_ID", "LC_TERMINAL", "GHOSTTY_RESOURCES_DIR", "KITTY_WINDOW_ID", "WEZTERM_PANE"} {
+		t.Setenv(v, "")
+	}
+	t.Setenv("WT_SESSION", "x")
+	windowsTerminalRound = func() bool { return true }
+	if !roundEndsFor(false) {
+		t.Error("Windows Terminal with a font that has the ends draws them square")
+	}
+	windowsTerminalRound = func() bool { return false }
+	if roundEndsFor(false) {
+		t.Error("Windows Terminal with Consolas draws the round ends: boxes for the user")
+	}
+}
+
 // The round ends of the buttons are Nerd Font symbols as well: until the user says
 // they see the icons, a guess from the fonts must not draw them.
 func TestRoundEndsWaitForTheUsersAnswerToo(t *testing.T) {

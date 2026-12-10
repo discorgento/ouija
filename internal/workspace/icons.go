@@ -11,6 +11,7 @@ import (
 	"runtime"
 	"sort"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/discorgento/ouija/internal/iconfont"
@@ -98,9 +99,10 @@ const nerdChars = "f0f3 f08d f186 f002 e0a0 f028 f026 f0db f0e2 f00d f067 f100 f
 func nerdTerminal() bool {
 	switch os.Getenv("OUIJA_ICONS") {
 	case "nerd":
-		// The installer turns this on, for good: a font that was removed since is a
-		// box where every icon should be, so the plain symbols come back.
-		return !fontGone()
+		// The installer turns this on, for good: a font that was removed since, or
+		// that the user changed in the profile of the terminal, is a box where every
+		// icon should be, so the plain symbols come back.
+		return !fontGone() && fontSet()
 	case "plain":
 		return false
 	}
@@ -120,6 +122,36 @@ var fontGone = func() bool {
 	home, err := os.UserHomeDir()
 	return err == nil && iconfont.FontGone(runtime.GOOS, home)
 }
+
+// fontSet reports whether the font of the terminal profile (Terminal.app on a Mac,
+// Windows Terminal) is a Nerd Font, which the installer set and the user may have
+// changed since; false too where it cannot be read. It is true for any other
+// terminal: that is what the user set. It looks once per run, since the terminal
+// asks a program for the answer. Tests replace it.
+var fontSet = sync.OnceValue(func() bool {
+	home, err := os.UserHomeDir()
+	if err != nil {
+		return false
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	defer cancel()
+	return iconfont.FontOK(ctx, runtime.GOOS, home, os.Getenv)
+})
+
+// windowsTerminalRound reports whether the ends of the buttons come out round in Windows
+// Terminal: it draws them with the font of the profile, and a font without them, which
+// the user picked after the installer, would show boxes. Once per run. Tests replace it.
+var windowsTerminalRound = func() bool {
+	if os.Getenv("WT_SESSION") == "" {
+		return false
+	}
+	return roundSet()
+}
+
+var roundSet = sync.OnceValue(func() bool {
+	home, err := os.UserHomeDir()
+	return err == nil && iconfont.RoundOK(runtime.GOOS, home, os.Getenv)
+})
 
 // iconsAnswer is what the user said to "do you see icons?": the fingerprint of the
 // terminal and the fonts where they said yes, and where they said no.

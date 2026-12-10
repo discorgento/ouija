@@ -145,7 +145,7 @@ func roundEndsFor(nerd bool) bool {
 		return false
 	}
 	// VS Code and Windows Terminal draw these two themselves as well.
-	if roundTerminal() || os.Getenv("TERM_PROGRAM") == "vscode" || os.Getenv("WT_SESSION") != "" || itermDraws() {
+	if roundTerminal() || os.Getenv("TERM_PROGRAM") == "vscode" || windowsTerminalRound() || itermDraws() {
 		return true
 	}
 	// The round ends are Nerd Font symbols too: guessed at from the fonts, they would
