@@ -81,7 +81,7 @@ function Shot($name) {
 }
 
 # The probe: can the desktop be photographed (a picture that is not one colour), and
-# does a portable Windows Terminal start?
+# does Windows Terminal start?
 $visual = $false
 $wt = $null
 try {
@@ -95,7 +95,8 @@ try {
   $zip = Get-ChildItem $work -Filter 'Microsoft.WindowsTerminal_*_x64.zip' | Select-Object -First 1
   Expand-Archive $zip.FullName -DestinationPath $work -Force
   $wt = Get-ChildItem $work -Recurse -Filter WindowsTerminal.exe | Select-Object -First 1
-  if ($wt) { New-Item -ItemType File -Force -Path (Join-Path $wt.DirectoryName '.portable') | Out-Null }
+  # Not portable (no .portable file): a portable Windows Terminal does not read the profile
+  # fragments, which are how the installer sets the font, so it would test nothing real.
   $visual = $moves -and [bool]$wt
 } catch { Write-Host "probe: $_" }
 if ($visual) {
@@ -171,18 +172,18 @@ if ($visual) {
   Open-Win 'nerd'; Shot 'icons'; Shut
   Open-Win $set;   Shot 'after'; Shut
   # What tells a Windows Terminal that ignores the profile fragment from a font that
-  # is not drawn: a control window with the font set in the portable settings. It
+  # is not drawn: a control window with the font set in the settings of the user. It
   # only reports; the assertions below decide.
   Write-Host '  diagnosis: what Windows Terminal could read'
   Get-ChildItem (Join-Path $env:LOCALAPPDATA 'Microsoft\Windows Terminal\Fragments') -Recurse -ErrorAction SilentlyContinue | ForEach-Object { Write-Host "    fragment: $($_.FullName)" }
-  $dir = Join-Path $wt.DirectoryName 'settings'
+  $dir = Join-Path $env:LOCALAPPDATA 'Microsoft\Windows Terminal'
   New-Item -ItemType Directory -Force -Path $dir | Out-Null
   $mine = Join-Path $dir 'settings.json'
   '{ "profiles": { "defaults": { "font": { "face": "Hack Nerd Font Mono" } } } }' | Set-Content -Path $mine -Encoding ascii
   Open-Win 'nerd'; Shot 'control'; Shut
   Remove-Item $mine -ErrorAction SilentlyContinue
-  Write-Host ("    control (font in the portable settings) vs boxes: {0} pixels apart" -f (Apart 'control' 'boxes'))
-  Write-Host ("    control (font in the portable settings) vs icons: {0} pixels apart" -f (Apart 'control' 'icons'))
+  Write-Host ("    control (font in the user settings) vs boxes: {0} pixels apart" -f (Apart 'control' 'boxes'))
+  Write-Host ("    control (font in the user settings) vs icons: {0} pixels apart" -f (Apart 'control' 'icons'))
   Differ 'icons' 'boxes' 'Windows Terminal draws the icons the same as boxes: the font was not set, or the test proves nothing'
   Differ 'icons' 'plain' 'icons and plain symbols look the same'
   Same 'before' 'plain' 'icons were drawn before the font was there: boxes for the user'
