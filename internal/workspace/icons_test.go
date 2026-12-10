@@ -4,6 +4,8 @@
 package workspace
 
 import (
+	"os"
+	"path/filepath"
 	"reflect"
 	"strconv"
 	"strings"
@@ -16,7 +18,10 @@ func TestOuijaIconsChooses(t *testing.T) {
 	old := fontGone
 	t.Cleanup(func() { fontGone = old })
 	fontGone = func() bool { return false }
-	for value, want := range map[string]bool{"nerd": true, "plain": false} {
+	oldSet := fontSet
+	t.Cleanup(func() { fontSet = oldSet })
+	fontSet = func() bool { return true }
+	for value, want := range map[string]bool{"nerd": true, "plain": false, "always": true} {
 		t.Setenv("OUIJA_ICONS", value)
 		if got := nerdTerminal(); got != want {
 			t.Errorf("OUIJA_ICONS=%s: Nerd Font icons %v", value, got)
@@ -196,105 +201,203 @@ func TestIconsNeedAFontTheTerminalHas(t *testing.T) {
 	}
 }
 
-// guessedFonts makes the machine look like one with a Nerd Font that its terminal
-// would draw by a guess: no answer yet, and none of the terminals that bring icons.
-func guessedFonts(t *testing.T, files ...string) {
+// machineFonts makes ouija run in a terminal that takes the icons from the fonts of the
+// machine, which has these, and that is none of those that bring them.
+func machineFonts(t *testing.T, files ...string) {
 	t.Helper()
 	for _, v := range []string{"OUIJA_ICONS", "KITTY_WINDOW_ID", "GHOSTTY_RESOURCES_DIR", "GHOSTTY_BIN_DIR", "WEZTERM_PANE", "WEZTERM_EXECUTABLE"} {
 		t.Setenv(v, "")
 	}
-	oldFiles, oldAnswer := fontFiles, savedIconsAnswer
-	t.Cleanup(func() { fontFiles, savedIconsAnswer = oldFiles, oldAnswer })
+	oldFiles, oldFallback, oldWhole := fontFiles, fallbackTerminal, wholeFont
+	t.Cleanup(func() { fontFiles, fallbackTerminal, wholeFont = oldFiles, oldFallback, oldWhole })
+	wholeFont = func() bool { return false } // a Linux machine, on whichever this runs
 	fontFiles = func(string) []string { return append([]string{}, files...) }
-	savedIconsAnswer = func() iconsAnswer { return iconsAnswer{} }
+	fallbackTerminal = func() bool { return true }
 }
 
-// A font that a guess finds is not enough: a wrong guess is a box on the screen, so
-// the plain symbols stay until the user says they see the icons, and the answer
-// holds for that terminal with those fonts only.
-func TestGuessedIconsWaitForTheUsersAnswer(t *testing.T) {
-	guessedFonts(t, "/fonts/SymbolsNerdFontMono-Regular.ttf")
-	if nerdTerminal() {
-		t.Fatal("the icons were drawn on a guess, with no answer")
+// The icons of the Symbols Only font spill over the cell after them, so the words keep one
+// more away; those of a whole Nerd Font do not.
+func TestIconsThatSpillKeepAwayFromTheirWord(t *testing.T) {
+	machineFonts(t, "/fonts/SymbolsNerdFontMono-Regular.ttf")
+	if got := iconsFor(); got.newProjectLabel() != "\uf067  New project" || got.searchLabel() != " \uf002  find " {
+		t.Errorf("the icons touch their word: %q %q", got.newProjectLabel(), got.searchLabel())
 	}
-	fp := iconsFingerprint()
-	if fp == "" {
-		t.Fatal("a Nerd Font is there, and there is no fingerprint to ask about")
+	machineFonts(t, "/fonts/SymbolsNerdFontMono-Regular.ttf", "/fonts/HackNerdFontMono-Regular.ttf")
+	if got := iconsFor(); got != nerdIcons {
+		t.Error("a whole Nerd Font has its icons set apart")
+	}
+}
+
+// Nor do they touch each other: the × of a card and of a tab keeps its cell, the pin goes
+// one to the left, and each is still clicked where it is drawn.
+func TestIconsThatSpillKeepThePinFromTheCross(t *testing.T) {
+	machineFonts(t, "/fonts/SymbolsNerdFontMono-Regular.ttf")
+	loose := iconsFor()
+
+	w, opened := testWorkspace()
+	w.icons = loose
+	withProjects(w, opened, "a", "b")
+	width, y := w.layout().side.W, listRow+cardRows
+	pin, cross := w.cardPin(width, y), deleteButton(width, y)
+	row := ansi.Strip(strings.Split(text(w), "\n")[pin.Y])
+	if got := ansi.Cut(row, pin.X, cross.X+1); got != loose.pin+"  "+loose.close {
+		t.Errorf("the card has %q from the pin to the ×", got)
+	}
+	click(w, pin.X, pin.Y)
+	if !w.projects[0].pinned {
+		t.Error("a click on the pin of the card does not pin it")
 	}
 
-	savedIconsAnswer = func() iconsAnswer { return iconsAnswer{Seen: fp} }
+	w, opened = testWorkspace()
+	w.icons = loose
+	p := withTabs(w, opened, "x", "y")
+	l := labelAt(t, w, 1)
+	at := loose.pinAt(l.x + l.width())
+	row = ansi.Strip(strings.Split(text(w), "\n")[tabRow])
+	if got := ansi.Cut(row, at, l.x+l.width()-1); got != loose.pin+"  "+loose.close {
+		t.Errorf("the tab has %q from the pin to the ×", got)
+	}
+	click(w, at, tabRow)
+	if !p.tabs[0].pinned {
+		t.Error("a click on the pin of the tab does not pin it")
+	}
+}
+
+// The icons need both: a font that the terminal had when it started, and a terminal
+// known to take them from it. With one missing the plain symbols stay, since a wrong
+// guess is a box on the screen.
+func TestIconsNeedAKnownTerminalAndAFont(t *testing.T) {
+	machineFonts(t, "/fonts/HackNerdFontMono-Regular.ttf")
 	if !nerdTerminal() {
-		t.Error("the user said they see the icons here, and ouija draws plain symbols")
+		t.Error("the terminal draws the icons of a font it has, and ouija draws plain symbols")
 	}
-
-	savedIconsAnswer = func() iconsAnswer { return iconsAnswer{Denied: fp} }
+	fallbackTerminal = func() bool { return false }
 	if nerdTerminal() {
-		t.Error("the user said they see boxes here, and ouija draws the icons")
+		t.Error("icons in a terminal ouija knows nothing of")
 	}
+	fallbackTerminal = func() bool { return true }
 
-	// Another font, as when a new one is installed: the answer was for the old ones.
-	savedIconsAnswer = func() iconsAnswer { return iconsAnswer{Seen: fp} }
+	// Another font, as when one is installed or removed, changes nothing while one
+	// of them has the icons.
 	fontFiles = func(string) []string { return []string{"/fonts/Other.ttf"} }
-	if nerdTerminal() {
-		t.Error("an answer given for other fonts was taken for these")
+	if !nerdTerminal() {
+		t.Error("another Nerd Font, and the icons went")
 	}
 
-	// And with no font there is nothing to ask and nothing to draw.
+	// And with no font there is nothing to draw.
 	fontFiles = func(string) []string { return nil }
-	if nerdTerminal() || iconsFingerprint() != "" {
+	if nerdTerminal() {
 		t.Error("icons with no Nerd Font on the machine")
 	}
 }
 
-// What the user answers is kept, and the answer no keeps the plain symbols.
-func TestDoYouSeeIconsKeepsTheAnswer(t *testing.T) {
-	guessedFonts(t, "/fonts/HackNerdFontMono-Regular.ttf")
+// Nobody is asked what they see: with the font there or not, the workspace opens with
+// no box, and an answer that an older ouija kept decides nothing.
+func TestIconsAskNothing(t *testing.T) {
+	machineFonts(t, "/fonts/HackNerdFontMono-Regular.ttf")
 	t.Setenv("OUIJA_ROUND", "")
-	fp := iconsFingerprint()
-
-	w := testWS()
-	w.statePath = ""
-	w.askIconsSeen()
-	if w.dialog == nil || w.dialog.title != "Do you see icons?" {
-		t.Fatalf("it did not ask: %+v", w.dialog)
+	t.Setenv("XDG_STATE_HOME", t.TempDir())
+	file := statePath()
+	if err := os.MkdirAll(filepath.Dir(file), 0o700); err != nil {
+		t.Fatal(err)
 	}
-	if w.dialog.onAction {
-		t.Error("Enter answers yes: the safe answer, no, is the one it must give")
+	old := `{"iconsDenied":"terminator|/fonts/HackNerdFontMono-Regular.ttf","projects":[]}`
+	if err := os.WriteFile(file, []byte(old), 0o600); err != nil {
+		t.Fatal(err)
 	}
-	w.answer(false)
-	if w.iconsDenied != fp || w.iconsSeen != "" || w.icons != plainIcons {
-		t.Errorf("after no: denied=%q seen=%q", w.iconsDenied, w.iconsSeen)
-	}
-	w.askIconsSeen()
-	if w.dialog != nil {
-		t.Error("it asked again with the same terminal and fonts")
-	}
-
-	w = testWS()
-	w.statePath = ""
-	w.askIconsSeen()
-	w.answer(true)
-	if w.iconsSeen != fp || w.icons != nerdIcons {
-		t.Errorf("after yes: seen=%q", w.iconsSeen)
-	}
-	if !w.rounded {
-		t.Error("after yes the icons are drawn but the ends of the buttons stay square")
+	for _, known := range []bool{true, false} {
+		fallbackTerminal = func() bool { return known }
+		w := testWS()
+		w.statePath = file
+		w.icons, w.rounded = iconsFor(), roundEnds()
+		w.restore()
+		if w.dialog != nil {
+			t.Errorf("known=%v: it asks %q", known, w.dialog.title)
+		}
+		if got := w.icons == nerdIcons; got != known {
+			t.Errorf("known=%v: icons %v", known, got)
+		}
+		if w.rounded != known {
+			t.Errorf("known=%v: round ends %v", known, w.rounded)
+		}
 	}
 
-	// A terminal that brings the icons, or a choice made by OUIJA_ICONS, is not asked.
+	// A choice made by OUIJA_ICONS wins over what ouija sees.
+	fallbackTerminal = func() bool { return true }
 	t.Setenv("OUIJA_ICONS", "plain")
-	w = testWS()
-	w.askIconsSeen()
-	if w.dialog != nil {
-		t.Error("it asked where OUIJA_ICONS already says")
+	if nerdTerminal() {
+		t.Error("OUIJA_ICONS=plain draws icons")
+	}
+	fallbackTerminal = func() bool { return false }
+	t.Setenv("OUIJA_ICONS", "always")
+	if !nerdTerminal() {
+		t.Error("OUIJA_ICONS=always draws plain symbols")
+	}
+}
+
+// A terminal started from Ghostty or kitty gets their variables, and not their icons.
+func TestVariablesOfAnotherTerminalBringNoIcons(t *testing.T) {
+	machineFonts(t)
+	old := otherTerminal
+	t.Cleanup(func() { otherTerminal = old })
+	t.Setenv("GHOSTTY_RESOURCES_DIR", "/usr/share/ghostty")
+	if !nerdTerminal() {
+		t.Error("Ghostty brings the icons")
+	}
+	otherTerminal = func() bool { return true }
+	if nerdTerminal() || roundTerminal() {
+		t.Error("the variables of Ghostty are taken for Ghostty in another terminal")
+	}
+}
+
+func TestTerminalsAreKnownByTheirProcess(t *testing.T) {
+	for comm, want := range map[string]bool{
+		"gnome-terminal-": true, "kgx": true, "ptyxis-agent": true, "terminator": true, "Terminator": true, "tilix": true,
+		"konsole": false, "alacritty": false, "xterm": false, "python3": false, "tilixer": false, "": false,
+	} {
+		if got := namedAs(comm, fallbackTerminals); got != want {
+			t.Errorf("%q: %v", comm, got)
+		}
+	}
+}
+
+// A symbol that no font of the machine has is a box with its code in it: it alone gets
+// one that every font has, as wide, and the others stay.
+func TestPlainSymbolsNoFontHasAreReplaced(t *testing.T) {
+	all := plainIcons.drawnWith(func(rune) bool { return true })
+	if all != plainIcons {
+		t.Error("symbols changed on a machine that draws them all")
+	}
+	got := plainIcons.drawnWith(parseCharsets("20-7e a0-ff 2039 2190-270d\n270f-27bf\n"))
+	want := plainIcons
+	want.liber = "¶"
+	if got != want {
+		t.Errorf("without the pencil: %+v", got)
+	}
+	none := reflect.ValueOf(plainIcons.drawnWith(parseCharsets("20-7e a0-ff 2039")))
+	for i := range none.NumField() {
+		s := none.Field(i).String()
+		for _, r := range s {
+			if r > 0xff && r != '\u2039' {
+				t.Errorf("%s: %q is in no font here", none.Type().Field(i).Name, s)
+			}
+		}
+		if plain := reflect.ValueOf(plainIcons).Field(i).String(); ansi.StringWidth(s) != ansi.StringWidth(plain) {
+			t.Errorf("%s: %q is not as wide as %q", none.Type().Field(i).Name, s, plain)
+		}
+	}
+	if parseCharsets("\n") != nil {
+		t.Error("no fonts listed, and every symbol is taken for missing")
 	}
 }
 
 // OUIJA_ICONS=nerd is turned on by the installer for good: if the font it installed
 // is gone since, a box shows where each icon is, so the plain symbols come back.
 func TestNerdIconsGoWhenTheInstalledFontIsGone(t *testing.T) {
-	old := fontGone
-	t.Cleanup(func() { fontGone = old })
+	machineFonts(t)
+	old, oldSet := fontGone, fontSet
+	t.Cleanup(func() { fontGone, fontSet = old, oldSet })
+	fontSet = func() bool { return true }
 	t.Setenv("OUIJA_ICONS", "nerd")
 	fontGone = func() bool { return false }
 	if !nerdTerminal() {
@@ -356,23 +459,19 @@ func TestRoundEndsOfWindowsTerminalNeedAFontWithThem(t *testing.T) {
 	}
 }
 
-// The round ends of the buttons are Nerd Font symbols as well: until the user says
-// they see the icons, a guess from the fonts must not draw them.
-func TestRoundEndsWaitForTheUsersAnswerToo(t *testing.T) {
-	guessedFonts(t, "/fonts/HackNerdFontMono-Regular.ttf")
+// The round ends of the buttons are Nerd Font symbols as well: where the icons are not
+// drawn, they must not be.
+func TestRoundEndsFollowTheIcons(t *testing.T) {
+	machineFonts(t, "/fonts/HackNerdFontMono-Regular.ttf")
 	for _, v := range []string{"OUIJA_ROUND", "TERM_PROGRAM", "WT_SESSION", "ITERM_SESSION_ID", "LC_TERMINAL"} {
 		t.Setenv(v, "")
 	}
-	if roundEnds() {
-		t.Fatal("round ends drawn on a guess, with no answer")
-	}
-	savedIconsAnswer = func() iconsAnswer { return iconsAnswer{Seen: iconsFingerprint()} }
 	if !roundEnds() {
-		t.Error("the user sees the icons here, and the ends are square")
+		t.Error("the icons are drawn here, and the ends are square")
 	}
-	savedIconsAnswer = func() iconsAnswer { return iconsAnswer{Denied: iconsFingerprint()} }
+	fallbackTerminal = func() bool { return false }
 	if roundEnds() {
-		t.Error("the user sees boxes here, and the ends are round")
+		t.Error("round ends in a terminal ouija knows nothing of")
 	}
 }
 
@@ -380,8 +479,9 @@ func TestRoundEndsWaitForTheUsersAnswerToo(t *testing.T) {
 // the round ends, but fc-list does not exist there to tell it: the ends must not
 // stay square. With the font gone they go back to square, with the icons.
 func TestRoundEndsWhereOuijaSetTheWholeFont(t *testing.T) {
-	oldWhole, oldGone, oldFiles := wholeFont, fontGone, fontFiles
-	t.Cleanup(func() { wholeFont, fontGone, fontFiles = oldWhole, oldGone, oldFiles })
+	oldWhole, oldGone, oldFiles, oldSet := wholeFont, fontGone, fontFiles, fontSet
+	t.Cleanup(func() { wholeFont, fontGone, fontFiles, fontSet = oldWhole, oldGone, oldFiles, oldSet })
+	fontSet = func() bool { return true }
 	for _, v := range []string{"OUIJA_ROUND", "GHOSTTY_RESOURCES_DIR", "KITTY_WINDOW_ID", "WEZTERM_PANE", "ITERM_PROFILE",
 		"TERM_PROGRAM", "WT_SESSION", "ITERM_SESSION_ID", "LC_TERMINAL"} {
 		t.Setenv(v, "")
@@ -408,14 +508,13 @@ func TestRoundEndsWhereOuijaSetTheWholeFont(t *testing.T) {
 // its glyphs to the cell: the round ends would come out apart from the button. The
 // icons are drawn with it, the ends stay square; a whole Nerd Font gets them round.
 func TestRoundEndsNeedAWholeNerdFont(t *testing.T) {
-	guessedFonts(t, "/fonts/SymbolsNerdFontMono-Regular.ttf")
+	machineFonts(t, "/fonts/SymbolsNerdFontMono-Regular.ttf")
 	for _, v := range []string{"OUIJA_ROUND", "GHOSTTY_RESOURCES_DIR", "KITTY_WINDOW_ID", "WEZTERM_PANE", "ITERM_PROFILE",
 		"TERM_PROGRAM", "WT_SESSION", "ITERM_SESSION_ID", "LC_TERMINAL"} {
 		t.Setenv(v, "")
 	}
-	savedIconsAnswer = func() iconsAnswer { return iconsAnswer{Seen: iconsFingerprint()} }
 	if !nerdTerminal() {
-		t.Fatal("the user sees the icons and they are not drawn")
+		t.Fatal("the terminal has the icons and they are not drawn")
 	}
 	if roundEnds() {
 		t.Error("round ends from the fallback font: they come out apart from the button")
@@ -423,7 +522,6 @@ func TestRoundEndsNeedAWholeNerdFont(t *testing.T) {
 	fontFiles = func(string) []string {
 		return []string{"/fonts/SymbolsNerdFontMono-Regular.ttf", "/fonts/HackNerdFontMono-Regular.ttf"}
 	}
-	savedIconsAnswer = func() iconsAnswer { return iconsAnswer{Seen: iconsFingerprint()} }
 	if !roundEnds() {
 		t.Error("a whole Nerd Font is there and the ends are square")
 	}

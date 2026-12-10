@@ -63,7 +63,7 @@ func winPaths(ctx context.Context) (win, linux string, err error) {
 
 func wslFontFolder(base string) string { return filepath.Join(base, "Microsoft", "Windows", "Fonts") }
 
-// haveWSL reports whether the font is already in the Windows user's folder.
+// haveWSL reports whether a Nerd Font is already in the Windows user's folder.
 func haveWSL() bool {
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
@@ -71,8 +71,7 @@ func haveWSL() bool {
 	if err != nil {
 		return false
 	}
-	_, err = os.Stat(filepath.Join(wslFontFolder(linux), hackFiles[0]))
-	return err == nil
+	return HasNerdFont(wslFontFolder(linux))
 }
 
 const fontsKey = `HKCU\Software\Microsoft\Windows NT\CurrentVersion\Fonts`
@@ -127,9 +126,9 @@ func setupWSL(ctx context.Context, home, shell string, onBytes func(done, total 
 		return "", err
 	}
 	if _, err := Set(shell, home, "linux", "nerd", nil); err != nil {
-		return "Font installed for Windows Terminal: close all its windows and open it again, then set OUIJA_ICONS=nerd.", nil
+		return "Font installed for Windows Terminal: close all its windows and open it again. ouija keeps the plain symbols: your shell's file could not be changed.", nil
 	}
-	return "Font installed for Windows Terminal: close all its windows and open it again. Still squares? Sign out of Windows once.", nil
+	return "Font installed for Windows Terminal: close all its windows and open it again.", nil
 }
 
 // wslProfiles are the GUIDs of the profiles Windows Terminal makes for the WSL

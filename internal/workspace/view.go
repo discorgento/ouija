@@ -42,10 +42,6 @@ const (
 	// The rows of the tab bar and of the first terminal.
 	tabRow  = 1
 	paneRow = 3
-	// pairWidth is the width of " ⚑ × " on a tab or a card: the flag that pins it,
-	// muted, lavender under the mouse and orchid once pinned, and the × that closes
-	// it. Each is clicked on its own cell, and nowhere else.
-	pairWidth = 5
 	// maxDots is how many agents a project card shows one by one.
 	maxDots = 4
 	// maxTabName keeps one long name from taking the tab bar.
@@ -124,10 +120,11 @@ func foremost(terms []*terminal) (found *terminal) {
 }
 
 // roundTerminal reports whether the terminal draws the Powerline symbols by
-// itself, whatever the font.
+// itself, whatever the font. Its variables reach the programs started from it, another
+// terminal among them, so they count only where ouija does not see it runs in one.
 func roundTerminal() bool {
-	return os.Getenv("GHOSTTY_RESOURCES_DIR") != "" || os.Getenv("KITTY_WINDOW_ID") != "" ||
-		os.Getenv("WEZTERM_PANE") != ""
+	return (os.Getenv("GHOSTTY_RESOURCES_DIR") != "" || os.Getenv("KITTY_WINDOW_ID") != "" ||
+		os.Getenv("WEZTERM_PANE") != "") && !otherTerminal()
 }
 
 // roundEnds reports whether the pills can have round ends: in a terminal that
@@ -136,7 +133,7 @@ func roundTerminal() bool {
 func roundEnds() bool { return roundEndsFor(nerdTerminal()) }
 
 // roundEndsFor is roundEnds for a terminal that does (or does not) draw the icons:
-// after the user says they see them, the ends follow without asking again.
+// the ends follow the icons.
 func roundEndsFor(nerd bool) bool {
 	switch os.Getenv("OUIJA_ROUND") {
 	case "1":
@@ -148,8 +145,8 @@ func roundEndsFor(nerd bool) bool {
 	if roundTerminal() || os.Getenv("TERM_PROGRAM") == "vscode" || windowsTerminalRound() || itermDraws() {
 		return true
 	}
-	// The round ends are Nerd Font symbols too: guessed at from the fonts, they would
-	// be boxes where the guess is wrong, so they wait for the icons to be confirmed.
+	// The round ends are Nerd Font symbols too: they need a font
+	// that has them, as the icons do.
 	return nerd && (wholeFont() || roundFont())
 }
 
@@ -167,12 +164,10 @@ func roundFont() bool {
 	return false
 }
 
-// wholeFont reports whether ouija itself put the whole Nerd Font in the terminal
-// profile, as it does on macOS and Windows: that font has the round ends, and
+// wholeFont reports whether the icons, where they are drawn, come from the font of the
+// terminal itself, as they do on macOS and Windows: a whole Nerd Font, with the round ends.
 // fc-list, which tells it on Linux, does not exist there. Tests replace it.
-var wholeFont = func() bool {
-	return os.Getenv("OUIJA_ICONS") == "nerd" && runtime.GOOS != "linux"
-}
+var wholeFont = func() bool { return runtime.GOOS != "linux" }
 
 // ownBackground is the background ouija paints in place of the terminal's, or
 // nil to keep that one: OUIJA_BACKGROUND=1 for ouija's, or a color as #rrggbb.
@@ -196,7 +191,6 @@ type dialog struct {
 	action   string // the label of the button that goes ahead
 	onAction bool   // that button is selected, rather than Cancel
 	act      func() tea.Cmd
-	onNo     func() // run when it is answered no (or closed), if set
 	warning  string // a line after the body that must not be missed
 	safe     bool   // going ahead ends nothing
 	notice   bool   // it only tells: one button, which closes it
@@ -309,11 +303,11 @@ func (w *workspace) bare(label string, over bool) string {
 func (w *workspace) pinMark(r Rect, bg color.Color, pinned bool) string {
 	switch {
 	case w.hovered(r): // the color of the flag alone says where the mouse is
-		return ink(theme.Bright, bg).Bold(true).Render(" " + w.icons.pin)
+		return ink(theme.Bright, bg).Bold(true).Render(" " + w.icons.pin + w.icons.wordGap)
 	case pinned:
-		return ink(theme.Pink, bg).Bold(true).Render(" " + w.icons.pin)
+		return ink(theme.Pink, bg).Bold(true).Render(" " + w.icons.pin + w.icons.wordGap)
 	}
-	return ink(theme.Muted, bg).Render(" " + w.icons.pin)
+	return ink(theme.Muted, bg).Render(" " + w.icons.pin + w.icons.wordGap)
 }
 
 // searchButton is where the heading of the projects goes to a tab by name. Its
@@ -471,6 +465,13 @@ func (w *workspace) soundLine(r soundRow) string {
 // pinButton is where the card at y pins its project; the tab bar has its own.
 func pinButton(width, y int) Rect { return Rect{X: width - 6, Y: y + 1, W: 1, H: 1} }
 
+// cardPin is pinButton where the icons need more room: one cell to the left then.
+func (w *workspace) cardPin(width, y int) Rect {
+	r := pinButton(width, y)
+	r.X -= len(w.icons.wordGap)
+	return r
+}
+
 // closeMark draws the × of the cell r, with a space either side: red under the
 // mouse.
 func (w *workspace) closeMark(r Rect, bg color.Color) string {
@@ -518,7 +519,11 @@ func (w *workspace) View() tea.View {
 	case w.dialog != nil:
 		w.overlayDialog(rows)
 	}
-	v := tea.NewView(strings.Join(rows, "\n"))
+	screen := strings.Join(rows, "\n")
+	if w.drawable != nil {
+		screen = w.drawable.Replace(screen)
+	}
+	v := tea.NewView(screen)
 	v.AltScreen = true
 	if w.background != nil { // the terminal has its colors back on leaving
 		v.BackgroundColor, v.ForegroundColor = w.background, theme.Bright
@@ -855,7 +860,7 @@ func (w *workspace) card(n, y, width int) []string {
 	if running(p.terms()) == 0 {
 		dot, name = paint(theme.Gray).Render("○"), theme.Gray
 	}
-	room := max(inner-pairWidth-3, 0) // beside a space, the dot and a space
+	room := max(inner-w.icons.pairWidth()-3, 0) // beside a space, the dot and a space
 	text := ansi.Truncate(w.name(p), room, "…")
 	shown := paint(name).Bold(selected).Render(text)
 	switch left := summoningIn(p.terms()); {
@@ -876,8 +881,8 @@ func (w *workspace) card(n, y, width int) []string {
 			tabs = ""
 		}
 	}
-	title = line(title, inner-pairWidth-len(tabs), nil) + paint(theme.Muted).Render(tabs) +
-		w.pinMark(pinButton(width, y), nil, p.pinned) +
+	title = line(title, inner-w.icons.pairWidth()-len(tabs), nil) + paint(theme.Muted).Render(tabs) +
+		w.pinMark(w.cardPin(width, y), nil, p.pinned) +
 		w.closeMark(deleteButton(width, y), nil)
 
 	dots := w.agentDots(p.terms())
@@ -1191,7 +1196,7 @@ func (w *workspace) tabLabels(p *project) []tabLabel {
 	texts := make([]string, len(p.tabs))
 	cut := func(room int) {
 		for i, t := range p.tabs {
-			name := ansi.Truncate(w.tabName(t), max(min(room-ansi.StringWidth(heads[i])-pairWidth, maxTabName), 0), "…")
+			name := ansi.Truncate(w.tabName(t), max(min(room-ansi.StringWidth(heads[i])-w.icons.pairWidth(), maxTabName), 0), "…")
 			texts[i] = heads[i] + name + w.icons.pairLabel()
 		}
 	}
@@ -1214,7 +1219,7 @@ func (w *workspace) tabLabels(p *project) []tabLabel {
 		if p.byHand() {
 			shown = min(p.top, len(texts)-1)
 		}
-		for markers > 0 && room-markers*reserve < ansi.StringWidth(heads[shown])+1+pairWidth {
+		for markers > 0 && room-markers*reserve < ansi.StringWidth(heads[shown])+1+w.icons.pairWidth() {
 			markers--
 		}
 		cut(room - markers*reserve)
@@ -1282,9 +1287,9 @@ func (w *workspace) tabBar(p *project) string {
 		if p.tabs[l.tab] == w.carried().tab {
 			// The one being dragged is filled, with the ways it can go, or over
 			// the moon that takes it the moon, as it goes to rest there.
-			mark := " " + w.icons.across + "   "
+			mark := " " + w.icons.across + "   " + w.icons.wordGap
 			if _, _, refused, ok := w.carriedTab(); ok && refused == "" && w.hovered(w.limboRect()) {
-				mark = " " + w.icons.limbo + "   "
+				mark = " " + w.icons.limbo + "   " + w.icons.wordGap
 			}
 			s.WriteString(w.pill(strings.TrimSuffix(l.text, w.icons.pairLabel())+mark, theme.Bright, theme.Purple))
 			continue
@@ -1327,7 +1332,7 @@ func (w *workspace) tabBar(p *project) string {
 		} else {
 			body += name.Render(rest)
 		}
-		body += w.pinMark(Rect{X: at - 4, Y: bar.Y, W: 1, H: 1}, bg, p.tabs[l.tab].pinned) +
+		body += w.pinMark(Rect{X: w.icons.pinAt(at), Y: bar.Y, W: 1, H: 1}, bg, p.tabs[l.tab].pinned) +
 			w.closeMark(Rect{X: at - 2, Y: bar.Y, W: 1, H: 1}, bg)
 		switch {
 		case bg == nil:

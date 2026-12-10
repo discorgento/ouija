@@ -146,7 +146,7 @@ The screen keeps your terminal's background, unless
 ends on Ghostty, kitty, WezTerm and VS Code, which draw them with any font; on
 Windows Terminal when the font of the profile has them (a Nerd Font or a Cascadia); on iTerm2 when the profile has `Draw Powerline Glyphs` on; and on
 other local Linux terminals when a whole Nerd Font or Powerline font is installed
-and you have answered that you see the icons. `OUIJA_ROUND=1` or `OUIJA_ROUND=0` turns them on or off.
+that the terminal had loaded when it started. `OUIJA_ROUND=1` or `OUIJA_ROUND=0` turns them on or off.
 
 The icons of the buttons are the Nerd Font ones where the terminal can draw
 them, and Unicode symbols any terminal shows elsewhere:
@@ -173,7 +173,7 @@ add `DIR` to your `PATH` (a line in the shell's rc file, or the user `PATH` in
 the registry on Windows), whether to install the
 [icon font](../how-to/install.md#sharper-icons-optional), and whether to set up ouija's
 own chat, which runs `ouija setup`. Without a terminal it asks nothing and says
-what to do next. Run it again with `--with-font` to install the font later.
+what to do next. [`ouija font install`](#ouija-font-install--remove) installs the font later.
 
 | Flag | Default | Description |
 |---|---|---|
@@ -182,8 +182,20 @@ what to do next. Run it again with `--with-font` to install the font later.
 | `--no-chat` | `false` | Only the workspace: do not ask about the chat. Not with `--with-chat` |
 | `--with-font` | `false` | Install the icon font, without asking |
 | `--no-font` | `false` | Do not ask about the icon font. Not with `--with-font` |
-| `--remove-font` | `false` | Undo the icon font: its files, the fontconfig file, the Windows Terminal file and its line in `settings.json`, and `OUIJA_ICONS`. Goes alone. Terminal on macOS keeps its font: pick another in its settings |
+| `--remove-font` | `false` | Undo the icon font: its files, the fontconfig file, the Windows Terminal file and its line in `settings.json`, and `OUIJA_ICONS`. Goes alone |
 | `--no-path` | `false` | Do not touch the `PATH` |
+
+### `ouija font install | remove`
+
+Installs the [icon font](../how-to/install.md#sharper-icons-optional), or undoes
+it, on Linux, macOS and Windows. `install` sets the terminal up as well, and where
+ouija cannot be sure that the icons would show it installs nothing and says so:
+the plain symbols stay. `remove` takes away only what ouija installed.
+
+```sh
+ouija font install
+ouija font remove
+```
 
 ### `ouija update [--check] [--rollback]`
 
@@ -322,7 +334,7 @@ Checks the local setup and prints one line per check:
 | one line per harness | Whether `ouija mcp` is registered with OpenCode, Claude Code and Cursor |
 | `agent <name>` | Each command added with [`ouija agents`](#ouija-agents-list--add-name--remove-name), and whether it is on `PATH` (an alias of your shell is not) |
 | `look` | How the workspace looks in this terminal: round ends or not, and whose background, with the variables that change each |
-| `icons` | Why the workspace draws the icons it does, and where it shows the plain symbols, the command that fixes it (`ouija install --with-font`) that the font is installed but the terminal does not draw it yet, or that the font of the terminal's profile is no longer a Nerd Font |
+| `icons` | Why the workspace draws the icons it does, and where it shows the plain symbols, the command that fixes it (`ouija font install`), that the font is installed but the terminal does not draw it yet, or that the font of the terminal's profile is no longer a Nerd Font |
 | `ouija status` | Run in a terminal of the workspace: whether what an agent's hooks say reaches it. It writes a file of its own, so no agent's state changes |
 
 ```sh

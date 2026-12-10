@@ -33,6 +33,11 @@ func TestMain(m *testing.M) {
 		summonLength = 0 // the tests read the screens at once
 		// Nor do they make a sound: the audio of the system is never opened.
 		audioOnce.Do(func() {})
+		// The terminal the tests are run from decides nothing.
+		fallbackTerminal = func() bool { return false }
+		otherTerminal = func() bool { return false }
+		ownFont = func() bool { return false }
+		machineGlyphs = func() func(rune) bool { return nil }
 		os.Exit(m.Run())
 	}
 	os.Exit(0)

@@ -5,14 +5,16 @@ package workspace
 
 import (
 	"context"
-	"encoding/json"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"runtime"
-	"sort"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/charmbracelet/x/ansi"
 
 	"github.com/discorgento/ouija/internal/iconfont"
 )
@@ -41,6 +43,9 @@ type icons struct {
 	// it to spill over.
 	envelopeGap string
 	soundGap    string // what follows the sound's icon, drawn wider in some fonts
+	// wordGap is one more space between an icon and its word, or the pin and the ×, where the icons come two cells
+	// wide and would touch it (see looseIcons).
+	wordGap string
 }
 
 var (
@@ -62,30 +67,75 @@ var (
 
 // closeLabel is the button that closes, and pairLabel the one that pins with it.
 func (i icons) closeLabel() string { return " " + i.close + " " }
-func (i icons) pairLabel() string  { return " " + i.pin + i.closeLabel() }
+func (i icons) pairLabel() string  { return " " + i.pin + i.wordGap + i.closeLabel() }
+
+// pairWidth is the width of pairLabel, and pinAt the column of its pin, for a label that
+// ends before the column end.
+func (i icons) pairWidth() int    { return ansi.StringWidth(i.pairLabel()) }
+func (i icons) pinAt(end int) int { return end - i.pairWidth() + 1 }
 
 // newTabLabel and newProjectLabel are the buttons that open one.
 func (i icons) newTabLabel() string     { return " " + i.add + " " }
-func (i icons) newProjectLabel() string { return i.add + " New project" }
+func (i icons) newProjectLabel() string { return i.add + i.wordGap + " New project" }
 
 // filesLabel is the button that opens Peek, named as the split is.
-func (i icons) filesLabel() string { return " " + i.files + " files " }
+func (i icons) filesLabel() string { return " " + i.files + i.wordGap + " files " }
 
 // splitLabel is the button that splits the tab.
-func (i icons) splitLabel() string { return " " + i.split + " split " }
+func (i icons) splitLabel() string { return " " + i.split + i.wordGap + " split " }
 
 // reopenLabel brings a closed tab back; it shows only while there is one.
 func (i icons) reopenLabel() string { return " " + i.reopen + " " }
 
 // searchLabel is the sign of the button that goes to a tab by name.
-func (i icons) searchLabel() string { return " " + i.find + " find " }
+func (i icons) searchLabel() string { return " " + i.find + i.wordGap + " find " }
 
 // iconsFor is the icons the terminal can draw.
 func iconsFor() icons {
 	if nerdTerminal() {
+		if looseIcons() {
+			wide := nerdIcons
+			wide.wordGap = " "
+			return wide
+		}
 		return nerdIcons
 	}
+	if covered := machineGlyphs(); covered != nil {
+		return plainIcons.drawnWith(covered)
+	}
 	return plainIcons
+}
+
+// looseIcons reports whether the icons come only from the small Symbols Only font, taken as
+// a fallback: the terminal does not fit its glyphs to the cell, and they spill over the
+// next one. A whole Nerd Font has them of the size of its cells.
+func looseIcons() bool {
+	return fallbackTerminal() && !roundTerminal() && !wholeFont() && !roundFont()
+}
+
+// drawnWith is the set with a symbol that every font has in the place of each one
+// that no font of the machine does, which would be a box with its code in it. It
+// changes nothing where the symbols can be drawn.
+func (i icons) drawnWith(covered func(rune) bool) icons {
+	for _, s := range []struct {
+		icon  *string
+		basic string
+	}{
+		{&i.inbox, "@"}, {&i.pin, "^"}, {&i.limbo, "("}, {&i.find, "?"}, {&i.branch, "#"},
+		{&i.sound, "~"}, {&i.muted, "~"}, {&i.split, "|"}, {&i.reopen, "<"},
+		{&i.done, "v"}, {&i.failed, "x"}, {&i.restart, "*"}, {&i.folder, "v"}, {&i.across, "="}, {&i.along, ":"},
+		{&i.files, "="}, {&i.dir, ">"}, {&i.back, "<"},
+		{&i.checked, "x"}, {&i.partial, "-"}, {&i.unchecked, "."}, {&i.heart, "*"},
+		{&i.liber, "¶"},
+	} {
+		for _, r := range *s.icon {
+			if !covered(r) {
+				*s.icon = s.basic
+				break
+			}
+		}
+	}
+	return i
 }
 
 // nerdChars are the Nerd Font symbols of nerdIcons, in hex as fontconfig takes
@@ -93,27 +143,89 @@ func iconsFor() icons {
 // icon would come out as a box. A test keeps it in step with nerdIcons.
 const nerdChars = "f0f3 f08d f186 f002 e0a0 f028 f026 f0db f0e2 f00d f067 f100 f101 f00c f01e f0d7 f07e f07d f07c f07b f15b f126 f14a f146 f096 f004 f02d"
 
-// nerdTerminal reports whether the terminal can draw the Nerd Font icons: Ghostty,
-// kitty and WezTerm bring them, and another local Linux terminal takes them from
-// an installed font. OUIJA_ICONS=nerd or plain decides it instead.
+// nerdTerminal reports whether the terminal draws the Nerd Font icons. It is yes
+// only where ouija knows it, and nobody is asked: an icon the terminal lacks is a
+// box, or nothing at all, and the plain symbols are always there instead.
+//
+//   - Ghostty, kitty and WezTerm bring the icons.
+//   - Windows Terminal and Terminal.app say which font they use, and have it if it was
+//     there when they started. A Mac also says whether the font works and has the icons.
+//   - The Linux terminals of fallbackTerminals take them from any font of the
+//     machine that was there when they started.
+//
+// OUIJA_ICONS=plain turns them off, and always draws them without looking.
 func nerdTerminal() bool {
-	switch os.Getenv("OUIJA_ICONS") {
-	case "nerd":
-		// The installer turns this on, for good: a font that was removed since, or
-		// that the user changed in the profile of the terminal, is a box where every
-		// icon should be, so the plain symbols come back.
-		return !fontGone() && fontSet()
+	set := os.Getenv("OUIJA_ICONS")
+	switch set {
 	case "plain":
 		return false
+	case "always":
+		return true
 	}
 	if roundTerminal() {
 		return true
 	}
-	// Any other terminal is only guessed at from the fonts of the machine, and a
-	// guess that is wrong is a box where an icon should be: the icons wait for the
-	// user to say that, in this terminal with these fonts, they see them.
-	fp := iconsFingerprint()
-	return fp != "" && fp == savedIconsAnswer().Seen
+	if set == "nerd" {
+		// The installer turns this on, for good: a font that was removed since, or
+		// that the user changed in the profile of the terminal, is a box where every
+		// icon should be, so the plain symbols come back.
+		return !fontGone() && fontSet()
+	}
+	if ownFont() {
+		return fontSet() // a Nerd Font the user set in the terminal, whichever it is
+	}
+	return fallbackTerminal() && len(fontFiles(nerdChars)) > 0
+}
+
+// fallbackTerminals are the Linux terminals known to look in the other fonts of the
+// machine for a symbol theirs lacks, the private ones of the icons included, by the
+// name of their process (which Linux cuts at 15 letters). They all draw with VTE, whose
+// icons scripts/ci/test-icons.sh looks at on a real screen: one that draws by itself
+// (Konsole, Alacritty, foot) joins the list when that test does the same for it.
+var fallbackTerminals = []string{"gnome-terminal", "kgx", "ptyxis", "terminator", "tilix", "xfce4-terminal",
+	"mate-terminal", "lxterminal", "guake", "tilda"}
+
+// otherTerminals are, with those, the ones that can be started from a terminal that
+// brings the icons, and get its variables without its icons.
+var otherTerminals = []string{"konsole", "yakuake", "qterminal", "xterm", "uxterm", "urxvt", "rxvt", "st", "alacritty", "foot", "code", "codium",
+	// on a Mac
+	"terminal", "iterm2", "itermserver", "code helper", "cursor helper", "hyper", "tabby", "warp", "stable"}
+
+// fallbackTerminal reports whether ouija runs in one of fallbackTerminals. Under a
+// multiplexer it cannot tell, and it is no. Tests replace it.
+var fallbackTerminal = func() bool {
+	_, comm, ok := terminalProc()
+	return ok && namedAs(comm, fallbackTerminals)
+}
+
+// otherTerminal reports whether ouija runs in a terminal that does not bring the
+// icons, whatever the variables it was started with say. Tests replace it.
+var otherTerminal = func() bool {
+	_, comm, ok := terminalProc()
+	return ok && (namedAs(comm, fallbackTerminals) || namedAs(comm, otherTerminals))
+}
+
+// namedAs reports whether a process is one of names: the name itself, or with
+// something after a dash (gnome-terminal-server, ptyxis-agent).
+func namedAs(comm string, names []string) bool {
+	comm = strings.ToLower(comm)
+	for _, n := range names {
+		if comm == n || strings.HasPrefix(comm, n+"-") {
+			return true
+		}
+	}
+	return false
+}
+
+// IconKind is how ouija can get the icons for the terminal it runs in. A Linux
+// terminal that ouija does not know to take them from the machine's fonts has no
+// way: a font would change nothing there.
+func IconKind() iconfont.Kind {
+	kind := iconfont.Detect(runtime.GOOS, os.Getenv)
+	if kind == iconfont.Symbols && !fallbackTerminal() {
+		return iconfont.None
+	}
+	return kind
 }
 
 // fontGone reports whether the font that ouija installed for OUIJA_ICONS=nerd is no
@@ -123,20 +235,64 @@ var fontGone = func() bool {
 	return err == nil && iconfont.FontGone(runtime.GOOS, home)
 }
 
+// ownFont reports whether ouija runs where the terminal says which font it uses, so that a
+// Nerd Font of the user's own is seen with nothing set. Tests replace it.
+var ownFont = func() bool {
+	return runtime.GOOS == "darwin" && os.Getenv("TERM_PROGRAM") == "Apple_Terminal" ||
+		runtime.GOOS == "windows" && os.Getenv("WT_SESSION") != ""
+}
+
 // fontSet reports whether the font of the terminal profile (Terminal.app on a Mac,
-// Windows Terminal) is a Nerd Font, which the installer set and the user may have
-// changed since; false too where it cannot be read. It is true for any other
-// terminal: that is what the user set. It looks once per run, since the terminal
-// asks a program for the answer. Tests replace it.
+// Windows Terminal) is a Nerd Font, which the installer set and the user may have changed
+// since, and the terminal has loaded it; false too where it cannot be read, or the
+// terminal is another one. On Linux it is true: OUIJA_ICONS=nerd is the user's own word
+// there. It looks once per run. Tests replace it.
 var fontSet = sync.OnceValue(func() bool {
 	home, err := os.UserHomeDir()
 	if err != nil {
 		return false
 	}
+	if runtime.GOOS == "darwin" || runtime.GOOS == "windows" {
+		if started, ok := fontTerminal(); !ok || !nerdFontsLoaded(iconfont.Folders(runtime.GOOS, home), started) {
+			return false
+		}
+	}
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 	defer cancel()
-	return iconfont.FontOK(ctx, runtime.GOOS, home, os.Getenv)
+	return iconfont.FontOK(ctx, runtime.GOOS, home, nerdChars+" e0b4 e0b6", os.Getenv)
 })
+
+// FontWaits reports whether a Nerd Font is there that came after the terminal started, which will draw it the next time it starts (Terminal.app, Windows Terminal).
+func FontWaits() bool {
+	home, err := os.UserHomeDir()
+	if err != nil {
+		return false
+	}
+	started, ok := fontTerminal()
+	return ok && !nerdFontsLoaded(iconfont.Folders(runtime.GOOS, home), started)
+}
+
+// nerdFontsLoaded reports whether the terminal that started at started has the Nerd Fonts
+// of dirs: one that came after it may be the font of its profile and still not be drawn.
+// Which file is the one of the profile is not known, so a single new one is a no.
+func nerdFontsLoaded(dirs []string, started time.Time) bool {
+	for _, dir := range dirs {
+		entries, err := os.ReadDir(dir)
+		if err != nil {
+			continue // no such folder: no font in it
+		}
+		for _, e := range entries {
+			name := strings.TrimSuffix(e.Name(), filepath.Ext(e.Name()))
+			if !iconfont.IsNerdName(name) {
+				continue
+			}
+			if fi, err := e.Info(); err != nil || fileTime(fi).After(started) {
+				return false
+			}
+		}
+	}
+	return true
+}
 
 // windowsTerminalRound reports whether the ends of the buttons come out round in Windows
 // Terminal: it draws them with the font of the profile, and a font without them, which
@@ -153,32 +309,6 @@ var roundSet = sync.OnceValue(func() bool {
 	return err == nil && iconfont.RoundOK(runtime.GOOS, home, os.Getenv)
 })
 
-// iconsAnswer is what the user said to "do you see icons?": the fingerprint of the
-// terminal and the fonts where they said yes, and where they said no.
-type iconsAnswer struct{ Seen, Denied string }
-
-// savedIconsAnswer reads the answer from the state file.
-var savedIconsAnswer = func() iconsAnswer {
-	var s savedState
-	if data, err := os.ReadFile(statePath()); err != nil || json.Unmarshal(data, &s) != nil {
-		return iconsAnswer{}
-	}
-	return iconsAnswer{Seen: s.IconsSeen, Denied: s.IconsDenied}
-}
-
-// iconsFingerprint says which terminal, with which icon fonts, ouija guesses can
-// draw the icons: "" when it has no guess to make. An answer holds for that and
-// no other, so a new terminal or another font asks again.
-func iconsFingerprint() string {
-	files := fontFiles(nerdChars)
-	if len(files) == 0 {
-		return ""
-	}
-	_, comm, _ := terminalProc()
-	sort.Strings(files)
-	return comm + "|" + strings.Join(files, ",")
-}
-
 // fontFiles are the files of the fonts that have every one of chars and that the
 // terminal can draw. Over SSH the fonts here are not the ones on screen, and the
 // Linux console takes no font but its own: none then. Tests replace it.
@@ -189,13 +319,31 @@ var fontFiles = func(chars string) []string {
 	if lacksFallback() {
 		return nil
 	}
+	return filesDrawn(fontList(chars), loadedBy)
+}
+
+// fontList is the fonts of the machine that have every one of chars, as fontsDrawn
+// reads them, or "" where they cannot be listed.
+func fontList(chars string) string {
 	ctx, cancel := context.WithTimeout(context.Background(), time.Second)
 	defer cancel()
 	out, err := exec.CommandContext(ctx, "fc-list", "-f", "%{file}\t%{family}\n", ":charset="+chars).Output()
 	if err != nil {
-		return nil
+		return ""
 	}
-	return filesDrawn(string(out), loadedBy)
+	return string(out)
+}
+
+// HaveFont reports whether the machine has a font with the icons already, so that
+// nobody is asked to install one: the font that ouija installs or one the user put there. It may be too new for the terminal that is open,
+// which will draw it the next time it starts.
+func HaveFont(kind iconfont.Kind, home string) bool {
+	return iconfont.Have(kind, runtime.GOOS, home) || kind == iconfont.Symbols && anyFont()
+}
+
+// anyFont is whether some font of this Linux machine has the icons. Tests replace it.
+var anyFont = func() bool {
+	return runtime.GOOS == "linux" && fontsDrawn(fontList(nerdChars), func(string) bool { return true })
 }
 
 // fontsDrawn reports whether one of the fonts that fc-list gave, a "file<TAB>family"
@@ -232,4 +380,57 @@ func Look() (nerd, round bool, background string) {
 		background = "its own"
 	}
 	return nerdTerminal(), roundEnds(), background
+}
+
+// fontGlyphs tells which characters the fonts of the machine have that were there when
+// the terminal started, or is nil where they cannot be listed.
+func fontGlyphs() func(rune) bool {
+	ctx, cancel := context.WithTimeout(context.Background(), time.Second)
+	defer cancel()
+	out, err := exec.CommandContext(ctx, "fc-list", "-f", "%{file}\t%{charset}\n").Output()
+	if err != nil {
+		return nil
+	}
+	return parseCharsets(charsetsLoaded(string(out), loadedBy))
+}
+
+// charsetsLoaded are the characters of the fonts that were there when the terminal
+// started, out of a "file<TAB>charset" line for each: it draws nothing of the others.
+func charsetsLoaded(list string, loaded func(file string) bool) string {
+	var b strings.Builder
+	for _, l := range strings.Split(list, "\n") {
+		if file, chars, ok := strings.Cut(l, "\t"); ok && loaded(file) {
+			b.WriteString(chars + "\n")
+		}
+	}
+	return b.String()
+}
+
+// parseCharsets reads the characters of the fonts as fontconfig writes them, ranges
+// in hex ("20-7e a0 2190-21ff"), a font a line; nil when there are none.
+func parseCharsets(list string) func(rune) bool {
+	type span struct{ from, to rune }
+	seen := map[span]bool{}
+	for _, f := range strings.Fields(list) {
+		from, to, isRange := strings.Cut(f, "-")
+		if !isRange {
+			to = from
+		}
+		a, errA := strconv.ParseInt(from, 16, 32)
+		b, errB := strconv.ParseInt(to, 16, 32)
+		if errA == nil && errB == nil {
+			seen[span{rune(a), rune(b)}] = true
+		}
+	}
+	if len(seen) == 0 {
+		return nil
+	}
+	return func(r rune) bool {
+		for s := range seen {
+			if s.from <= r && r <= s.to {
+				return true
+			}
+		}
+		return false
+	}
 }

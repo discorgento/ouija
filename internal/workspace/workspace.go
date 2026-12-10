@@ -396,7 +396,9 @@ type workspace struct {
 	bannerFrame int                  // of its slide in
 	noting      bool                 // the clock of the bar runs
 	noteDelay   time.Duration        // how long the turn of the clock that runs lasts
-	spin        int                  // how far the spinner of the working agents went
+	// drawable swaps the symbols no font here has for plainer ones; nil when none is missing.
+	drawable *strings.Replacer
+	spin     int // how far the spinner of the working agents went
 
 	statePath string // where the workspace is saved; "" saves nothing
 	saved     []byte // what the file holds
@@ -416,9 +418,6 @@ type workspace struct {
 	installIcons func() (string, error)
 	iconKind     iconfont.Kind // how, and so what the offer says
 	iconsAsked   bool
-	// iconsSeen and iconsDenied are the answers to "do you see icons?" (see
-	// iconsFingerprint); iconsFor reads the first.
-	iconsSeen, iconsDenied string
 }
 
 func newWorkspace(shell []string, dir string, start startFunc) *workspace {
@@ -931,9 +930,6 @@ func (w *workspace) answer(yes bool) tea.Cmd {
 	w.dialog = nil
 	if yes {
 		return d.act()
-	}
-	if d.onNo != nil {
-		d.onNo()
 	}
 	return nil
 }
@@ -1751,7 +1747,7 @@ func (w *workspace) sidebarMouse(msg tea.MouseMsg) tea.Cmd {
 	case onCard:
 		y := listRow + (project-s.first)*cardRows
 		switch {
-		case pinButton(side.W, y).Has(m.X, m.Y):
+		case w.cardPin(side.W, y).Has(m.X, m.Y):
 			w.pinProject(w.projects[project])
 		case deleteButton(side.W, y).Has(m.X, m.Y):
 			w.askDelete(w.projects[project])
@@ -1794,7 +1790,7 @@ func (w *workspace) barClick(p *project, x int, button tea.MouseButton) tea.Cmd 
 			w.scrollBar(p, 1)
 		case x == end-2:
 			w.askCloseTab(p, l.tab)
-		case x == end-4:
+		case x == w.icons.pinAt(end):
 			w.pinTab(p, p.tabs[l.tab])
 		default:
 			p.active, w.typing = l.tab, true

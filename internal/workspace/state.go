@@ -36,11 +36,6 @@ type savedState struct {
 	Editor    string `json:"editor,omitempty"`    // the one files are opened with
 	// IconsAsked says the icon font was offered, so that it is not again.
 	IconsAsked bool `json:"iconsAsked,omitempty"`
-	// IconsSeen and IconsDenied are the fingerprint (iconsFingerprint) of the
-	// terminal and fonts where the user said they see the icons, and where they
-	// said they see boxes.
-	IconsSeen   string `json:"iconsSeen,omitempty"`
-	IconsDenied string `json:"iconsDenied,omitempty"`
 	// PluginsOff are the names of the plugins the user turned off.
 	PluginsOff []string       `json:"pluginsOff,omitempty"`
 	Projects   []savedProject `json:"projects"`
@@ -200,7 +195,7 @@ func restoredTab(st savedTab) (t *tab, first *terminal) {
 // snapshot is the workspace as it is saved.
 func (w *workspace) snapshot() savedState {
 	s := savedState{Version: stateVersion, Collapsed: w.collapsed, Muted: w.muted, Selected: w.cursor,
-		Editor: w.editor, IconsAsked: w.iconsAsked, IconsSeen: w.iconsSeen, IconsDenied: w.iconsDenied, PluginsOff: w.offNames(), Projects: []savedProject{}}
+		Editor: w.editor, IconsAsked: w.iconsAsked, PluginsOff: w.offNames(), Projects: []savedProject{}}
 	if w.volume != volumeDefault {
 		level := w.volume
 		s.Volume = &level
@@ -270,7 +265,6 @@ func (w *workspace) restore() {
 	}
 	w.saved, w.collapsed, w.muted, w.restAfter = data, s.Collapsed, s.Muted, restStep(s.RestAfter)
 	w.iconsAsked = s.IconsAsked
-	w.iconsSeen, w.iconsDenied = s.IconsSeen, s.IconsDenied
 	w.volume = volumeDefault
 	if s.Volume != nil {
 		w.volume = min(max(*s.Volume, 0), volumeMax)

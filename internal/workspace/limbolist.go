@@ -50,9 +50,9 @@ func (w *workspace) stepMoon() tea.Cmd {
 // how many tabs rest.
 func (w *workspace) limboLabel() string {
 	if n := len(w.limbo); n > 0 {
-		return fmt.Sprintf(" %s limbo %d ", w.icons.limbo, n)
+		return fmt.Sprintf(" %s limbo %d ", w.icons.limbo+w.icons.wordGap, n)
 	}
-	return " " + w.icons.limbo + " limbo "
+	return " " + w.icons.limbo + w.icons.wordGap + " limbo "
 }
 
 // limboRect is where the moon is: after the split and before the bell, always in

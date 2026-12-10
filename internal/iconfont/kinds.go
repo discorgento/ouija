@@ -65,13 +65,48 @@ func Detect(goos string, getenv func(string) string) Kind {
 }
 
 // Have reports whether the font that kind installs is already in the user's font
-// folder, so that it is not offered again.
+// folder, or on a Mac and on Windows any Nerd Font, so that none is offered: whoever has
+// one chose it, and ouija does not put another in its place unasked.
 func Have(k Kind, goos, home string) bool {
-	if k == WSLTerminal {
+	switch k {
+	case WSLTerminal:
 		return haveWSL()
+	case AppleTerminal, WindowsTerminal:
+		return HasNerdFont(Folders(goos, home)...)
 	}
 	_, err := os.Stat(filepath.Join(Folder(goos, home, os.Getenv("LOCALAPPDATA")), hackFiles[0]))
 	return err == nil
+}
+
+// HasNerdFont reports whether one of the folders has the file of a Nerd Font.
+func HasNerdFont(dirs ...string) bool {
+	for _, dir := range dirs {
+		entries, err := os.ReadDir(dir)
+		if err != nil {
+			continue // no such folder: no font in it
+		}
+		for _, e := range entries {
+			if IsNerdName(strings.TrimSuffix(e.Name(), filepath.Ext(e.Name()))) {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// Folders are where the fonts of a Mac or of Windows are: the user's own and the ones for
+// everybody.
+func Folders(goos, home string) []string {
+	dirs := []string{Folder(goos, home, os.Getenv("LOCALAPPDATA"))}
+	switch goos {
+	case "darwin":
+		dirs = append(dirs, "/Library/Fonts")
+	case "windows":
+		if root := os.Getenv("SystemRoot"); root != "" {
+			dirs = append(dirs, filepath.Join(root, "Fonts"))
+		}
+	}
+	return dirs
 }
 
 // Terminal is how the terminal is called.
@@ -96,19 +131,18 @@ func (k Kind) Describe() []string {
 			"Installs Hack Nerd Font (" + k.Size() + ", for you only) and sets it as the font of the",
 			"PowerShell, Command Prompt, Git Bash and WSL profiles of Windows Terminal, in a",
 			"file of ouija's: your settings.json is not touched. To undo, run",
-			"ouija install --remove-font.",
+			"ouija font remove.",
 		}
 	case WSLTerminal:
 		return []string{
 			"Installs Hack Nerd Font (" + k.Size() + ", for you only) on Windows and sets it as the",
 			"font of Windows Terminal, which draws this screen, in a file of ouija's:",
-			"your settings.json is not touched. To undo, run ouija install --remove-font.",
+			"your settings.json is not touched. To undo, run ouija font remove.",
 		}
 	case AppleTerminal:
 		return []string{
 			"Installs Hack Nerd Font (" + k.Size() + ", for you only) and sets it as the font of",
-			"Terminal's default profile, for new windows. To undo, pick another",
-			"font in Terminal > Settings > Profiles > Text.",
+			"Terminal's default profile. To undo, run ouija font remove.",
 		}
 	}
 	return []string{
@@ -183,7 +217,7 @@ func Setup(ctx context.Context, k Kind, goos, home, shell string, onBytes func(d
 		if err := installHack(ctx, goos, home, onBytes); err != nil {
 			return "", err
 		}
-		return "Icon font installed: close the terminal completely, every window, and open it again (it reads fonts only when it starts). Squares? Set OUIJA_ICONS=plain.", nil
+		return "The icons come by themselves the next time you start your terminal (it reads fonts only when it starts).", nil
 	case WindowsTerminal, AppleTerminal:
 		return setupFull(ctx, k, goos, home, shell, onBytes)
 	case WSLTerminal:
@@ -265,9 +299,13 @@ func setupFull(ctx context.Context, k Kind, goos, home, shell string, onBytes fu
 	}
 	set := func(name, value string) error { return SetUserEnv(name, value) }
 	if _, err := Set(shell, home, goos, "nerd", set); err != nil {
-		return "Font installed and set: open a new " + k.Terminal() + " window, then set OUIJA_ICONS=nerd.", nil
+		return "Font installed and set: open a new " + k.Terminal() + " window. ouija keeps the plain symbols: your settings could not be changed.", nil
 	}
-	return "Font installed and set: open a new " + k.Terminal() + " window, then ouija there. Squares? Set OUIJA_ICONS=plain.", nil
+	how := "close every window of it"
+	if k == AppleTerminal {
+		how = "quit it (Cmd+Q)" // closing the windows leaves it running
+	}
+	return "Font installed and set. The icons come by themselves the next time you start " + k.Terminal() + ": " + how + " and open it again.", nil
 }
 
 // FontReadScript is the AppleScript that asks Terminal which font its default profile has.

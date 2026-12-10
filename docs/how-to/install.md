@@ -90,7 +90,8 @@ look (steps 4 to 6), drawn like `ouija setup`:
    `~/.config/fish/conf.d/ouija.fish`), so that `ouija` works in any new
    terminal.
 5. **Icons.** Whether to install the [icon font](#sharper-icons-optional), where
-   ouija can set up your terminal (Linux, Windows Terminal, Terminal on macOS).
+   ouija is sure that your terminal will show them (Windows Terminal, Terminal on macOS, and GNOME
+   Terminal, Terminator and the others listed there on Linux).
    It defaults to yes, and is skipped when your terminal already draws the
    icons or the font is already installed. Other terminals keep the plain
    symbols, which every terminal shows.
@@ -302,28 +303,44 @@ all of a size:
 |---|---|
 | ![The workspace with the Nerd Font icons: a bell, a pin, a moon, a magnifier, a branch, a speaker](../../assets/screens/workspace-icons-nerd.png) | ![The same workspace with the plain symbols: an envelope, a flag, a crescent, a branch sign, a note](../../assets/screens/workspace-icons-plain.png) |
 
-ouija is safe by default: it draws the plain symbols unless it is sure the icons
-will show. Ghostty, kitty and WezTerm bring the icons themselves, so ouija uses
-them there. Where it can set up the terminal, ouija offers to (a question that
-defaults to yes, asked once, by the installer or, for an ouija installed before
-it existed, by the workspace, and never when the font is already installed):
+ouija is safe by default: it draws the icons only where it knows they show, and
+the plain symbols everywhere else. It never asks you whether you see them, and
+there is nothing to set by hand:
+
+| Where | Icons |
+|---|---|
+| Ghostty, kitty, WezTerm | Always: they bring the icons |
+| GNOME Terminal, Console, Ptyxis, Terminator, Tilix, and the terminals of Xfce, MATE and LXDE, Guake and Tilda | With the icon font, or any other Nerd Font, on the machine |
+| Terminal on macOS | With a Nerd Font in the profile: yours, or the one the command below sets. ouija asks the Mac whether that font works and has every icon |
+| Windows Terminal | With a Nerd Font in the profile: yours, or the one the command below sets |
+| ouija in WSL, inside Windows Terminal | With the icon font, which the command below sets in the profile |
+| Any other terminal, iTerm2 on macOS, tmux, SSH | The plain symbols |
+
+One command installs the font and one removes it, the same on every system:
+
+```sh
+ouija font install
+ouija font remove
+```
+
+Where the font would change nothing, the first one says so and installs nothing.
+The installer offers the same thing, and so does the workspace, once, for an ouija
+installed before that. Neither asks when a Nerd Font is there already, whichever it is.
+On macOS and Windows the terminal draws the icons only with the font of its profile: where
+that is a Nerd Font, ouija uses it with nothing to set, and where it is another, ouija keeps
+the plain symbols.
 
 | Terminal | What it installs and changes | To undo |
 |---|---|---|
-| Linux | Hack Nerd Font Mono (19 MB) in `~/.local/share/fonts/ouija`, and a fontconfig file so that terminals take the icons from it. Your terminal's font stays, and so does the font fontconfig calls `monospace` | Delete that folder and `~/.config/fontconfig/conf.d/10-ouija-nerd-font.conf`, or run `ouija install --remove-font` |
-| Windows Terminal | Hack Nerd Font (19 MB) for your user, set as the font of the PowerShell, Command Prompt, Git Bash and WSL profiles through a file of ouija's, and as the font of `profiles.defaults` in your `settings.json`, since some builds of Windows Terminal (the zip one) ignore that file. ouija changes one line there, marked `/* ouija */`, keeps your comments, reads the file back and puts it back as it was if the font did not take. A font you set there yourself is never replaced, and each `settings.json` is copied once to `settings.json.ouija-bak` first | `ouija install --remove-font`, or delete `%LOCALAPPDATA%\Microsoft\Windows Terminal\Fragments\ouija` and the line marked `/* ouija */` |
-| Windows Terminal, ouija inside WSL | The same font and file, installed on the Windows side from WSL (`reg.exe` and `/mnt/c`). Close all the Windows Terminal windows and open it again to see it | `ouija install --remove-font`, run in WSL |
-| Terminal on macOS | Hack Nerd Font (19 MB) in `~/Library/Fonts`, set as the font of the default profile, for new windows | Pick another font in Terminal > Settings > Profiles > Text |
+| Linux | Hack Nerd Font Mono (19 MB) in `~/.local/share/fonts/ouija`, and a fontconfig file so that terminals take the icons from it. Your terminal's font stays, and so does the font fontconfig calls `monospace` | Delete that folder and `~/.config/fontconfig/conf.d/10-ouija-nerd-font.conf`, or run `ouija font remove` |
+| Terminal (macOS) | Hack Nerd Font (19 MB) in `~/Library/Fonts`, set as the font of the default profile, and `OUIJA_ICONS=nerd` in your shell's file | `ouija font remove`, then pick the font you had in Terminal > Settings > Profiles |
+| Windows Terminal | Hack Nerd Font (19 MB) for your user, set as the font of the PowerShell, Command Prompt, Git Bash and WSL profiles through a file of ouija's, and as the font of `profiles.defaults` in your `settings.json`, since some builds of Windows Terminal (the zip one) ignore that file. ouija changes one line there, marked `/* ouija */`, keeps your comments, reads the file back and puts it back as it was if the font did not take. A font you set there yourself is never replaced, and each `settings.json` is copied once to `settings.json.ouija-bak` first | `ouija font remove`, or delete `%LOCALAPPDATA%\Microsoft\Windows Terminal\Fragments\ouija` and the line marked `/* ouija */` |
+| Windows Terminal, ouija inside WSL | The same font and file, installed on the Windows side from WSL (`reg.exe` and `/mnt/c`). Close all the Windows Terminal windows and open it again to see it | `ouija font remove`, run in WSL |
 
-To undo all of it at once, `ouija install --remove-font` removes the fonts, the
-fontconfig file, the Windows Terminal file and its line in `settings.json`, and
-`OUIJA_ICONS`; Terminal on macOS keeps its font until you pick another. Both
-download from the Nerd Fonts release, pinned to one version and checksum. To
-install later:
-
-```sh
-ouija install --with-font --no-path --no-chat
-```
+`ouija font remove` undoes all of it: the fonts, the fontconfig file, the Windows
+Terminal file and its line in `settings.json`, and `OUIJA_ICONS`. A font you
+installed yourself stays. The download is the Nerd Fonts release, pinned to one
+version and checksum.
 
 ### After installing the font
 
@@ -333,120 +350,28 @@ should be. ouija knows this and keeps the plain symbols there until the terminal
 has been restarted. Close the terminal, **every window of it**, and open it again.
 Terminator is the one that surprises: it keeps a single process for all its
 windows, so closing a window does not restart it. Quit it (`pkill terminator`)
-or open a fresh one with `terminator --no-dbus`.
+or open a fresh one with `terminator --no-dbus`. On a Mac, quit Terminal with
+Cmd+Q: closing its windows leaves it running.
 
-### What ouija asks
+### If the icons do not come
 
-Where ouija can only guess from the fonts of the machine (a local Linux
-terminal), it shows a few icons the first time and asks **Do you see icons?**.
-The answer is kept for that terminal with those fonts; another terminal, or other
-fonts, ask again.
+Run `ouija doctor` and read the line **icons**: it says why ouija draws what it
+does and, when there is one, the command that fixes it.
 
-- **yes**: the icons come, and so do the round ends of the buttons, which are
-  symbols of the same font.
-- **no**, or Enter: the plain symbols stay, as they were before. Nothing
-  comes out as a square.
+In Windows Terminal, and in Terminal on a Mac, ouija looks at the font of your profile each time it starts.
+If you pick another one that is not a Nerd Font (Consolas, Menlo), the plain symbols come
+back by themselves, and `ouija font install` sets the Nerd Font again. The round
+ends need a Nerd Font or a Cascadia as well.
 
 xterm and rxvt draw only the one font they were given, so ouija keeps the plain
-symbols there whatever is installed. Inside tmux or screen the question is not
-asked either.
+symbols there whatever is installed.
 
-### Changing the font later
-
-On Terminal on macOS and Windows Terminal, where the installer sets the font
-for you, ouija looks at the font of your profile each time it starts. If you
-pick another one that is not a Nerd Font (Menlo, Consolas), or ouija cannot read
-it, the plain symbols come back by themselves, and `ouija doctor` says so in the
-line **icons**. In Windows Terminal the round ends need a Nerd Font or a Cascadia
-as well. `ouija install --with-font` sets the Nerd Font again.
-
-Other terminals (iTerm2, Alacritty, xterm and more) cannot be set up from here:
-ouija keeps the plain symbols there, and nothing can come out as a square. To have
-the icons, install a Nerd Font, choose it in the terminal's settings (in iTerm2,
-Profiles > Text > *Use a different font for non-ASCII text*) and set
-`OUIJA_ICONS=nerd`, as below. `ouija install --with-font` works there too: it
-installs the whole icon font, shows a few icons and asks whether you see them, and
-turns them on only if you do.
+[`OUIJA_ICONS`](../reference/environment.md) decides instead of ouija:
+`OUIJA_ICONS=plain` keeps the plain symbols, and `OUIJA_ICONS=always` draws the
+icons without looking, for a terminal you know has them. With `always`, a terminal
+that lacks them shows squares.
 
 JetBrains Mono is the font these pictures use.
-
-### Linux
-
-```sh
-# Arch
-sudo pacman -S ttf-jetbrains-mono-nerd
-
-# Any distribution (needs curl and xz)
-mkdir -p ~/.local/share/fonts
-curl -fL https://github.com/ryanoasis/nerd-fonts/releases/latest/download/JetBrainsMono.tar.xz \
-  | tar -xJ -C ~/.local/share/fonts
-fc-cache -f
-```
-
-That is all: GNOME's terminals, Konsole, Terminator, Alacritty and foot take the
-icons from any installed font, and ouija sees the font is there. Open ouija
-again.
-
-### macOS
-
-```sh
-brew install --cask font-jetbrains-mono-nerd-font
-```
-
-Without Homebrew, download `JetBrainsMono.zip` from
-[nerdfonts.com](https://www.nerdfonts.com/font-downloads) and open its `.ttf`
-files: Font Book installs them.
-
-Choose **JetBrainsMono Nerd Font** as the font of your terminal (in Terminal or
-iTerm2, the settings of the profile), then tell ouija, in `~/.zshrc` (or
-`~/.bash_profile` for bash):
-
-```sh
-export OUIJA_ICONS=nerd
-```
-
-### Windows
-
-Download `JetBrainsMono.zip` from
-[nerdfonts.com](https://www.nerdfonts.com/font-downloads), extract it, select
-the `.ttf` files and choose **Install** in their right-click menu. With
-[Scoop](https://scoop.sh/), instead:
-
-```powershell
-scoop bucket add nerd-fonts
-scoop install JetBrainsMono-NF
-```
-
-Choose **JetBrainsMono Nerd Font** in Windows Terminal (the profile's
-**Appearance**, **Font face**), then tell ouija and open a new terminal:
-
-```powershell
-setx OUIJA_ICONS nerd
-```
-
-### WSL and SSH
-
-The icons are drawn by the terminal on your own computer, not by the machine
-ouija runs on. Install the font there and choose it in that terminal, then set
-`OUIJA_ICONS=nerd` where ouija runs: in WSL's or the server's shell config,
-`export OUIJA_ICONS=nerd`.
-
-### If you see squares
-
-ouija keeps the plain symbols unless it is sure the icons show, so squares mean
-the terminal does not have the font yet, or draws another one:
-
-1. Close the terminal completely, every window, and open it again: it reads the
-   fonts only when it starts (Terminator: `pkill terminator`).
-2. Run `ouija doctor` and read the line **icons**: it says why ouija draws what it
-   does and the command that fixes it.
-3. To go back to the plain symbols right away, `OUIJA_ICONS=plain ouija`, or set it
-   for good in your shell config.
-
-[`OUIJA_ICONS`](../reference/environment.md) decides it instead of ouija:
-`OUIJA_ICONS=plain` goes back to the plain symbols, and `OUIJA_ICONS=nerd` turns
-the icons on. A few Linux terminals, such as xterm, never take them from another
-font.
 
 ## Verify
 

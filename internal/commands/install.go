@@ -77,7 +77,7 @@ func Install(args []string) error {
 	}
 	out := colorprofile.NewWriter(os.Stdout, os.Environ())
 	err := runInstall(out, installPlan{
-		dir: *dir, withChat: *withChat, noChat: *noChat, noPath: *noPath, withFont: *withFont, noFont: *noFont, interactive: installInteractive(), term: detectTerminal(), kind: iconfont.Detect(runtime.GOOS, os.Getenv),
+		dir: *dir, withChat: *withChat, noChat: *noChat, noPath: *noPath, withFont: *withFont, noFont: *noFont, interactive: installInteractive(), kind: workspace.IconKind(),
 		path: os.Getenv("PATH"), shell: os.Getenv("SHELL"), goos: runtime.GOOS,
 	})
 	if errors.Is(err, huh.ErrUserAborted) {
@@ -124,8 +124,6 @@ type installPlan struct {
 	addWinPath        func(dir string) error // the Windows user PATH
 	askChat           func() (bool, error)
 	askFont           func(iconfont.Kind) (bool, error)
-	askSeen           func() (bool, error) // whether the icons show, not squares
-	term              terminalKind
 	hasIcons          func() bool              // whether this terminal already draws the icons
 	kind              iconfont.Kind            // how the icons can be had here
 	have              func(iconfont.Kind) bool // the font is installed already
@@ -164,9 +162,6 @@ func runInstall(out *colorprofile.Writer, p installPlan) error {
 	if p.askFont == nil {
 		p.askFont = askFont
 	}
-	if p.askSeen == nil {
-		p.askSeen = askSeen
-	}
 	if p.hasIcons == nil {
 		p.hasIcons = func() bool { nerd, _, _ := workspace.Look(); return nerd }
 	}
@@ -177,7 +172,7 @@ func runInstall(out *colorprofile.Writer, p installPlan) error {
 		p.home, _ = os.UserHomeDir()
 	}
 	if p.have == nil {
-		p.have = func(k iconfont.Kind) bool { return iconfont.Have(k, p.goos, p.home) }
+		p.have = func(k iconfont.Kind) bool { return workspace.HaveFont(k, p.home) }
 	}
 	if p.setupIcons == nil {
 		p.setupIcons = func(k iconfont.Kind, onBytes func(done, total int64)) (string, error) {
@@ -406,20 +401,20 @@ func (p installPlan) fontStep(out *colorprofile.Writer) error {
 		return nil
 	}
 	hint := func() {
-		fmt.Fprintln(out, "  "+docDim.Render("icon font skipped. To install it later: ouija install --with-font"))
+		fmt.Fprintln(out, "  "+docDim.Render("icon font skipped. To install it later: ouija font install"))
+	}
+	if p.hasIcons() && (!p.withFont || p.kind == iconfont.None) {
+		tick(out, "icons: your terminal already shows them, nothing to install")
+		return nil
 	}
 	kind := p.kind
+	if kind == iconfont.None {
+		// Where ouija cannot be sure that the icons show, a font would change nothing,
+		// and there is nothing for the user to do by hand either.
+		fmt.Fprintln(out, "  "+docDim.Render("icons: the plain symbols, which every terminal shows. Nothing to install here"))
+		return nil
+	}
 	if !p.withFont {
-		if p.hasIcons() {
-			tick(out, "icons: your terminal already shows them, nothing to install")
-			return nil
-		}
-		if kind == iconfont.None {
-			// The plain symbols stay: they show in every terminal. A Nerd Font in
-			// the terminal's own settings turns the icons on (OUIJA_ICONS=nerd).
-			fmt.Fprintln(out, "  "+docDim.Render("icons: the plain symbols, which every terminal shows. With a Nerd Font set in your terminal: OUIJA_ICONS=nerd"))
-			return nil
-		}
 		if p.have(kind) {
 			tick(out, "icon font: already installed")
 			return nil
@@ -437,130 +432,17 @@ func (p installPlan) fontStep(out *colorprofile.Writer) error {
 			return nil
 		}
 	}
-	if kind == iconfont.None {
-		kind = iconfont.Symbols // asked for by hand: the small font, and a look at it
-	}
 	bar := newFontBar(out, "icon font")
 	note, err := p.setupIcons(kind, bar.update)
 	bar.finish()
 	if err != nil {
 		fmt.Fprintln(out, "  "+docDim.Render("the icon font was not installed: "+err.Error()))
-		fmt.Fprintln(out, "  "+docDim.Render("ouija works without it; try again with `ouija install --with-font`"))
+		fmt.Fprintln(out, "  "+docDim.Render("ouija works without it; try again with `ouija font install`"))
 		return nil
 	}
 	*p.changes = append(*p.changes, "the icon font ("+kind.Size()+")")
 	tick(out, "icon font installed  "+bar.full()+"  "+docDim.Render(bar.size()))
 	fmt.Fprintln(out, "  "+docDim.Render(note))
-	if kind == iconfont.Symbols && p.goos != "linux" {
-		return p.checkIcons(out) // ouija cannot see what such a terminal draws
-	}
-	return nil
-}
-
-// iconSample is a few of the icons, drawn for the user to see with their own
-// eyes whether this terminal shows them: ouija cannot tell from outside.
-const iconSample = "\uf0f3   \uf08d   \uf186   \uf002   \ue0a0   \uf028"
-
-// checkIcons asks the user whether the sample shows icons or squares, and does
-// what follows. Icons: they are turned on where ouija cannot see for itself.
-// Squares: nothing is turned on (on Linux, which looks at the fonts, it is
-// turned off), and the user is told what their terminal needs.
-func (p installPlan) checkIcons(out *colorprofile.Writer) error {
-	if !p.interactive {
-		if p.goos != "linux" {
-			fmt.Fprintln(out, "  "+docDim.Render("when your terminal shows the icons, set OUIJA_ICONS=nerd"))
-		}
-		return nil
-	}
-	fmt.Fprintln(out)
-	fmt.Fprintln(out, "  "+pink.Render(iconSample))
-	saw, err := p.askSeen()
-	if err != nil {
-		return err
-	}
-	if saw {
-		if p.goos != "linux" {
-			if err := p.turnIconsOn(out); err != nil {
-				fmt.Fprintln(out, "  "+docDim.Render("could not turn the icons on: set OUIJA_ICONS=nerd yourself ("+err.Error()+")"))
-			}
-		}
-		tick(out, "icons on: new ouija windows will show them")
-		return nil
-	}
-	if p.goos == "linux" {
-		if _, err := p.setIcons("plain"); err == nil {
-			fmt.Fprintln(out, "  "+docDim.Render("ouija will keep the plain symbols here (OUIJA_ICONS=plain)"))
-		}
-	}
-	fmt.Fprintln(out, "  "+docDim.Render("Squares mean your terminal does not use the font yet. To fix that:"))
-	for _, line := range p.term.tips() {
-		fmt.Fprintln(out, "    "+line)
-	}
-	fmt.Fprintln(out, "  "+docDim.Render("Then set OUIJA_ICONS=nerd. Until then ouija keeps the plain symbols."))
-	return nil
-}
-
-// setIcons writes OUIJA_ICONS=value for new terminals.
-func (p installPlan) setIcons(value string) (string, error) {
-	return iconfont.Set(p.shell, p.home, p.goos, value, p.setWinEnv)
-}
-
-// terminalKind is the terminal the installer runs in, from what it sets.
-type terminalKind struct {
-	program         string
-	windowsTerminal bool
-}
-
-func detectTerminal() terminalKind {
-	return terminalKind{program: os.Getenv("TERM_PROGRAM"), windowsTerminal: os.Getenv("WT_SESSION") != ""}
-}
-
-// tips are the steps that make this terminal draw the icons.
-func (t terminalKind) tips() []string {
-	switch {
-	case t.program == "iTerm.app":
-		return []string{"iTerm2: Settings > Profiles > Text > tick \"Use a different font for non-ASCII text\"", "and pick \"Symbols Nerd Font Mono\"."}
-	case t.program == "Apple_Terminal":
-		return []string{"Terminal: Settings > Profiles > Text > Font > Change, and pick a Nerd Font (the one just", "installed has only the icons). `brew install --cask font-jetbrains-mono-nerd-font` adds one."}
-	case t.windowsTerminal:
-		return []string{"Windows Terminal: Settings > Defaults > Appearance > Font face: \"Cascadia Code NF\"", "(it comes with Windows Terminal) or a Nerd Font such as JetBrainsMono Nerd Font."}
-	}
-	return []string{"Pick a Nerd Font (for example JetBrainsMono Nerd Font) as your terminal's font,", "or make the icon font its fallback font, in the terminal's settings."}
-}
-
-// askSeen asks whether the sample above shows icons.
-func askSeen() (bool, error) {
-	yes := true
-	err := huh.NewForm(huh.NewGroup(
-		huh.NewConfirm().
-			Title("Do you see icons above, and not empty squares?").
-			Description("This is how ouija can tell whether your terminal draws them.").
-			Affirmative("Yes, icons").Negative("Squares").Value(&yes),
-	).Title(installStep(5))).WithTheme(ouijaTheme{}).WithWidth(formWidth).Run()
-	return yes, err
-}
-
-// turnIconsOn sets OUIJA_ICONS=nerd for the terminals opened from now on: the
-// user's environment on Windows, a line in the shell's rc file elsewhere.
-func (p installPlan) turnIconsOn(out *colorprofile.Writer) error {
-	undo := docDim.Render("  squares instead of icons? set OUIJA_ICONS=plain, or pick a Nerd Font in your terminal")
-	if p.goos == "windows" {
-		if err := p.setWinEnv("OUIJA_ICONS", "nerd"); err != nil {
-			return err
-		}
-		tick(out, "OUIJA_ICONS=nerd set for new terminals")
-		fmt.Fprintln(out, undo)
-		return nil
-	}
-	rc, _, ok := shellRC(p.shell, p.home, p.goos, p.dir)
-	if !ok {
-		return errors.New("which shell file?")
-	}
-	if _, err := addLine(rc, iconfont.EnvLine(p.shell, "nerd")); err != nil {
-		return err
-	}
-	tick(out, "OUIJA_ICONS=nerd added to "+displayPath(rc)+": new terminals will draw the icons")
-	fmt.Fprintln(out, undo)
 	return nil
 }
 

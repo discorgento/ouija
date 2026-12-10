@@ -4,7 +4,6 @@
 package workspace
 
 import (
-	"os"
 	"strings"
 
 	tea "charm.land/bubbletea/v2"
@@ -23,20 +22,18 @@ type iconsDoneMsg struct {
 // ouija without it: the installer asks too, but an ouija that was installed
 // before it did, or whose question was answered no, never would. It asks only
 // where the terminal does not draw the icons already, and never again after the
-// first time, whichever the answer: ouija install --with-font does it later.
+// first time, whichever the answer: ouija font install does it later.
 func (w *workspace) offerIcons() {
 	if w.iconsAsked || w.installIcons == nil || w.dialog != nil {
 		return
 	}
 	w.iconsAsked = true
-	body := append([]string{
-		"ouija's buttons are icons from a Nerd Font.",
+	body := wrapDialog("ouija's buttons are icons from a Nerd Font.",
 		"Without one, they show as plain symbols.",
-		"",
-	}, w.iconKind.Describe()...)
+		"", strings.Join(w.iconKind.Describe(), " "), "")
 	w.dialog = &dialog{
 		title:    "Sharper icons?",
-		body:     append(body, "Later: ouija install --with-font"),
+		body:     append(body, "Later: ouija font install"),
 		action:   "Install the font",
 		onAction: true, // yes is the answer that is wanted: Enter gives it
 		safe:     true,
@@ -59,11 +56,7 @@ func (w *workspace) installIconFont() tea.Cmd {
 
 // tell opens a box that only tells something, with the lines wrapped to fit it.
 func (w *workspace) tell(title string, lines ...string) {
-	var body []string
-	for _, l := range lines {
-		body = append(body, strings.Split(ansi.Wrap(l, dialogWidth-8, ""), "\n")...)
-	}
-	w.dialog = &dialog{title: title, body: body, action: "OK", notice: true, onAction: true, act: func() tea.Cmd { return nil }}
+	w.dialog = &dialog{title: title, body: wrapDialog(lines...), action: "OK", notice: true, onAction: true, act: func() tea.Cmd { return nil }}
 }
 
 // iconsDone shows how the installation of the font ended.
@@ -72,9 +65,9 @@ func (w *workspace) iconsDone(msg iconsDoneMsg) {
 	// status line says it then.
 	box := w.dialog == nil || w.dialog.notice
 	if msg.err != nil {
-		w.note = "The icon font was not installed. Later: ouija install --with-font"
+		w.note = "The icon font was not installed. Later: ouija font install"
 		if box {
-			w.tell("Icon font not installed", cleanLine(msg.err.Error()), "", "ouija works without it. To try again later:", "ouija install --with-font")
+			w.tell("Icon font not installed", cleanLine(msg.err.Error()), "", "ouija works without it. To try again later:", "ouija font install")
 		}
 		return
 	}
@@ -89,49 +82,16 @@ func (w *workspace) iconsDone(msg iconsDoneMsg) {
 	if w.iconKind == iconfont.Symbols {
 		w.tell("Icon font installed", msg.note, "",
 			"Close this terminal completely, every window, and open it again:",
-			"it reads the fonts only when it starts. Until then ouija keeps the plain symbols.")
+			"it reads the fonts only when it starts. The icons come by themselves then.")
 		return
 	}
 	w.tell("Icon font installed", msg.note, "", "Not sure it worked? ouija doctor says what is in place.")
 }
 
-// askIconsSeen asks, where ouija only guesses that the terminal can draw the icons
-// (a Nerd Font on the machine), whether the user sees them. A guess that is wrong is
-// a box where an icon should be, so until the answer is yes the plain symbols stay:
-// the box is shown with the icons drawn in it, for the user to see what they get.
-// The answer holds for this terminal with these fonts; another asks again.
-func (w *workspace) askIconsSeen() {
-	if os.Getenv("OUIJA_ICONS") != "" || roundTerminal() || w.dialog != nil {
-		return
+// wrapDialog are the lines as a dialog shows them, none cut at its border.
+func wrapDialog(lines ...string) (body []string) {
+	for _, l := range lines {
+		body = append(body, strings.Split(ansi.Wrap(l, dialogWidth-8, ""), "\n")...)
 	}
-	fp := iconsFingerprint()
-	if fp == "" || fp == w.iconsSeen || fp == w.iconsDenied {
-		return
-	}
-	sample := nerdIcons.add + "   " + nerdIcons.find + "   " + nerdIcons.split + "   " + nerdIcons.files + "   " + nerdIcons.changes
-	w.dialog = &dialog{
-		title: "Do you see icons?",
-		body: []string{
-			"These should be small drawings:",
-			"",
-			"      " + sample,
-			"",
-			"If you see boxes or question marks instead, answer no:",
-			"ouija keeps the plain symbols, which every terminal shows.",
-		},
-		action:   "Yes, icons",
-		onAction: false, // the safe answer is the one Enter gives
-		safe:     true,
-		act: func() tea.Cmd {
-			w.iconsSeen = fp
-			w.icons = nerdIcons
-			w.rounded = roundEndsFor(true) // the ends were square while it was a guess
-			w.save()
-			return nil
-		},
-		onNo: func() {
-			w.iconsDenied = fp
-			w.save()
-		},
-	}
+	return body
 }

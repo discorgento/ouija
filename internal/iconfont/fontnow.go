@@ -16,7 +16,8 @@ import (
 // and turns OUIJA_ICONS=nerd on for good. The user can change that font later, and
 // the icons are then boxes on the screen: ouija looks at the font of the profile when
 // it starts, and keeps the plain symbols where it is not a Nerd Font, or where it
-// cannot tell. Other terminals are not looked at; they are what the user set.
+// cannot tell. The variable reaches every terminal of the user, so in one that cannot
+// be looked at it says nothing.
 
 // IsNerdName reports whether the name of a font, its family or PostScript name, is
 // that of a Nerd Font: "Hack Nerd Font Mono", "HackNerdFontMono-Regular",
@@ -46,19 +47,18 @@ func IsNerdName(name string) bool {
 }
 
 // FontOK reports whether the terminal's font can draw the icons where ouija can look
-// at it: Terminal.app on a Mac and Windows Terminal. It is false when the font is not a
-// Nerd Font and when it cannot be read, since a guess that is wrong is a box where an
-// icon should be. For any other terminal it is true: nothing to look at.
-func FontOK(ctx context.Context, goos, home string, getenv func(string) string) bool {
+// at it: Terminal.app on a Mac and Windows Terminal. It is false when the
+// font is not a Nerd Font, when it cannot be read and in any other terminal there, since
+// a guess that is wrong is a box, or nothing, where an icon should be. On other systems
+// it is true: there ouija does not set OUIJA_ICONS=nerd, the user does. chars are the
+// icons, in hex with spaces between, which a Mac is asked for one by one.
+func FontOK(ctx context.Context, goos, home, chars string, getenv func(string) string) bool {
 	switch goos {
 	case "darwin":
-		if getenv("TERM_PROGRAM") != "Apple_Terminal" {
-			return true
-		}
-		return appleTerminalFontOK(ctx)
+		return getenv("TERM_PROGRAM") == "Apple_Terminal" && appleTerminalFontOK(ctx, chars)
 	case "windows":
 		if getenv("WT_SESSION") == "" {
-			return true
+			return false
 		}
 		return windowsTerminalFontOK(localAppData(home), getenv("WT_PROFILE_ID"))
 	}
@@ -89,14 +89,50 @@ end tell
 return ""`
 }
 
-func appleTerminalFontOK(ctx context.Context) bool {
+// appleTerminalFontOK is whether the font of this window of Terminal is a Nerd Font that
+// the Mac has, with every one of chars in it.
+func appleTerminalFontOK(ctx context.Context, chars string) bool {
+	name := ""
 	if tty := ttyName(); strings.HasPrefix(tty, "/dev/") {
-		if got, err := osascript(ctx, windowFontScript(tty)); err == nil && got != "" {
-			return IsNerdName(got)
+		if got, err := osascript(ctx, windowFontScript(tty)); err == nil {
+			name = got
 		}
 	}
-	got, err := osascript(ctx, FontReadScript)
-	return err == nil && IsNerdName(got)
+	if name == "" {
+		got, err := osascript(ctx, FontReadScript)
+		if err != nil {
+			return false
+		}
+		name = got
+	}
+	if !IsNerdName(name) {
+		return false
+	}
+	// The profile keeps the name of a font that is gone, off in Font Book or damaged, and
+	// Terminal then draws nothing, or boxes, where the icons are: the system is asked.
+	got, err := fontScript(ctx, fontCheckScript(name, chars))
+	return err == nil && got == "yes"
+}
+
+// fontScript runs a script of JavaScript for Automation, which comes with every Mac and
+// reaches its font system, and returns what it printed; tests replace it.
+var fontScript = func(ctx context.Context, script string) (string, error) {
+	out, err := exec.CommandContext(ctx, "osascript", "-l", "JavaScript", "-e", script).Output()
+	return strings.TrimSpace(string(out)), err
+}
+
+// fontCheckScript prints "yes" when the Mac has the font of that name working, and the
+// font has every one of chars (in hex, with spaces between).
+func fontCheckScript(name, chars string) string {
+	quoted, _ := json.Marshal(name)
+	return `ObjC.import("AppKit");
+(() => {
+  const font = $.NSFont.fontWithNameSize(` + string(quoted) + `, 12);
+  if (font.isNil()) return "no such font";
+  const has = font.coveredCharacterSet;
+  const lacks = "` + chars + `".split(" ").filter(c => !has.longCharacterIsMember(parseInt(c, 16)));
+  return lacks.length ? "lacks " + lacks.join(" ") : "yes";
+})()`
 }
 
 // windowsTerminalFontOK is whether the font of the profile of this window is a Nerd

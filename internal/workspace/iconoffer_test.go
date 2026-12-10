@@ -49,7 +49,7 @@ func TestOfferIconsFailureSaysHowToRetry(t *testing.T) {
 	w.dialog = nil
 	w.iconsDone(msg)
 	if w.dialog == nil || !w.dialog.notice || !strings.Contains(strings.Join(w.dialog.body, " "), "offline") ||
-		!strings.Contains(strings.Join(w.dialog.body, " "), "ouija install --with-font") {
+		!strings.Contains(strings.Join(w.dialog.body, " "), "ouija font install") {
 		t.Errorf("box: %+v", w.dialog)
 	}
 }
@@ -115,5 +115,24 @@ func TestIconsDoneTellsToCloseTheTerminalOnLinux(t *testing.T) {
 	w.iconsDone(iconsDoneMsg{note: "open a new window"})
 	if w.dialog == nil || !w.dialog.notice {
 		t.Errorf("a restart would not help here: %+v", w.dialog)
+	}
+}
+
+// Whoever has a font with the icons, from anywhere, is not asked to install one, even
+// if the terminal that is open has not loaded it yet.
+func TestAnyFontWithTheIconsIsEnough(t *testing.T) {
+	old := anyFont
+	t.Cleanup(func() { anyFont = old })
+	home := t.TempDir() // without the font of ouija
+	for _, there := range []bool{true, false} {
+		anyFont = func() bool { return there }
+		if got := HaveFont(iconfont.Symbols, home); got != there {
+			t.Errorf("a font on the machine: %v, and HaveFont says %v", there, got)
+		}
+	}
+	// Windows Terminal draws only the font of its profile: another one is no use there.
+	anyFont = func() bool { return true }
+	if HaveFont(iconfont.WindowsTerminal, home) {
+		t.Error("a font that Windows Terminal does not use was taken for enough")
 	}
 }

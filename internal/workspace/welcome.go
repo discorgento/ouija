@@ -193,7 +193,7 @@ func (w *workspace) welcome() ([]string, Rect, []agentButton) {
 	}
 	texts = append(texts,
 		"",
-		center(paint(theme.Silver).Render(pitch(a.status.W))),
+		center(paint(theme.Text).Render(pitch(a.status.W))),
 		"",
 		center(w.pill(label, theme.Bright, fill)),
 		"",
