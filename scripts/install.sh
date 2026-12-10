@@ -14,6 +14,8 @@
 #   --dir DIR         where the binaries go (default ~/.local/bin)
 #   --with-chat       also set up ouija's own chat (runs `ouija setup`)
 #   --no-chat         only the workspace: do not ask about the chat
+#   --with-font       also install the icon font, without asking
+#   --no-font         do not ask about the icon font
 #   --no-prompt       ask nothing: no PATH change, no setup
 #   --require-provenance  refuse to install unless the archive's build
 #                     provenance is verified (needs gh, logged in)
@@ -32,6 +34,7 @@ prompt=yes
 require_provenance=no
 prerelease=no
 chat=ask # ask, yes (--with-chat) or no (--no-chat)
+font=ask # ask, yes (--with-font) or no (--no-font)
 
 while [ $# -gt 0 ]; do
     case "$1" in
@@ -41,22 +44,36 @@ while [ $# -gt 0 ]; do
         --dir=*) dir="${1#*=}"; shift ;;
         --with-chat) chat=yes; shift ;;
         --no-chat) chat=no; shift ;;
+        --with-font) font=yes; shift ;;
+        --no-font) font=no; shift ;;
         --no-prompt) prompt=no; shift ;;
         --prerelease) prerelease=yes; shift ;;
         --require-provenance) require_provenance=yes; shift ;;
-        -h|--help) sed -n '2,22p' "$0" 2>/dev/null | sed 's/^# \{0,1\}//'; exit 0 ;;
+        -h|--help) sed -n '2,24p' "$0" 2>/dev/null | sed 's/^# \{0,1\}//'; exit 0 ;;
         *) echo "install.sh: unknown option $1 (try --help)" >&2; exit 2 ;;
     esac
 done
 
 say() { printf '%s\n' "$*"; }
-# The steps of the whole install, numbered the same way in ouija install.
+# The steps of the whole install, drawn the same way as in `ouija install`:
+# the ones done checked, the current one marked, the ones to come dim.
 if [ -t 1 ] && [ -z "${NO_COLOR:-}" ]; then
-    c_step=$(printf '\033[1;38;5;141m'); c_off=$(printf '\033[0m')
+    c_cur=$(printf '\033[1;38;5;212m'); c_ok=$(printf '\033[38;5;114m'); c_dim=$(printf '\033[2m'); c_off=$(printf '\033[0m')
 else
-    c_step=''; c_off=''
+    c_cur=''; c_ok=''; c_dim=''; c_off=''
 fi
-step() { printf '\n%s[%s/5] %s%s\n' "$c_step" "$1" "$2" "$c_off"; }
+step() {
+    printf '\n'
+    i=1
+    for name in Download Verify Install PATH Icons Chat; do
+        [ "$i" -gt 1 ] && printf '%s  ›  %s' "$c_dim" "$c_off"
+        if [ "$i" -lt "$1" ]; then printf '%s✓ %s%s' "$c_ok" "$name" "$c_off"
+        elif [ "$i" -eq "$1" ]; then printf '%s%s %s%s' "$c_cur" "$i" "$name" "$c_off"
+        else printf '%s%s %s%s' "$c_dim" "$i" "$name" "$c_off"; fi
+        i=$((i + 1))
+    done
+    printf '\n'
+}
 die() { printf 'install.sh: %s\n' "$*" >&2; exit 1; }
 
 # The folder goes into a shell rc file inside double quotes, where $, `, \
@@ -83,9 +100,12 @@ esac
 if command -v curl >/dev/null 2>&1; then
     get() { curl -fsSL ${GITHUB_TOKEN:+-H "Authorization: Bearer $GITHUB_TOKEN"} "$1"; }
     fetch() { curl -fsSL -o "$2" "$1"; }
+    # The archive is large: a bar says it is not stuck.
+    fetch_big() { if [ -t 2 ]; then curl -fL --progress-bar -o "$2" "$1"; else curl -fsSL -o "$2" "$1"; fi; }
 elif command -v wget >/dev/null 2>&1; then
     get() { wget -qO- ${GITHUB_TOKEN:+--header="Authorization: Bearer $GITHUB_TOKEN"} "$1"; }
     fetch() { wget -qO "$2" "$1"; }
+    fetch_big() { if [ -t 2 ]; then wget -q --show-progress -O "$2" "$1"; else wget -qO "$2" "$1"; fi; }
 else
     die "needs curl or wget."
 fi
@@ -148,15 +168,15 @@ fi
 archive_url=${found% *}
 sums_url=${found#* }
 name=${archive_url##*/}
-step 1 "Download"
+step 1
 say "ouija $(printf '%s' "$archive_url" | sed 's#.*/download/\([^/]*\)/.*#\1#') - ${name}"
 
 tmp=$(mktemp -d 2>/dev/null || mktemp -d -t ouija-install)
 trap 'rm -rf "$tmp"' EXIT INT TERM
-fetch "$archive_url" "$tmp/$name" || die "could not download ${name}."
+fetch_big "$archive_url" "$tmp/$name" || die "could not download ${name}."
 fetch "$sums_url" "$tmp/SHA256SUMS" || die "could not download SHA256SUMS."
 
-step 2 "Verify"
+step 2
 want=$(awk -v n="$name" '{ f = $2; sub(/^\*/, "", f); if (f == n) { print tolower($1); exit } }' "$tmp/SHA256SUMS")
 [ -n "$want" ] || die "${name} is not listed in SHA256SUMS."
 got=$(sha "$tmp/$name" | tr 'A-F' 'a-f')
@@ -184,12 +204,10 @@ if command -v gh >/dev/null 2>&1 && { [ -n "${GH_TOKEN:-}${GITHUB_TOKEN:-}" ] ||
 elif [ "$require_provenance" = yes ]; then
     die "--require-provenance: the GitHub CLI (gh), logged in, is needed to verify the build provenance - not installed."
 else
-    say "WARNING: provenance NOT verified - only the checksum was checked, and it comes from the same release as the archive."
-    say "         Install the GitHub CLI and log in (gh auth login) to have it verified, or check by hand:"
-    say "         gh attestation verify ${name} --repo ${repo} --signer-workflow ${workflow} --source-ref ${source_ref}"
+    say "provenance not verified (checksum only). To verify it, log in with the GitHub CLI: gh auth login"
 fi
 
-step 3 "Install"
+step 3
 mkdir -p "$tmp/x"
 tar -xzf "$tmp/$name" -C "$tmp/x" || die "could not extract ${name}."
 bin=$(find "$tmp/x" -type f -name ouija | head -n 1)
@@ -253,13 +271,15 @@ if [ "$interactive" = yes ] && "$dir/ouija" install --help >/dev/null 2>&1; then
     set -- --dir "$dir"
     [ "$chat" = yes ] && set -- "$@" --with-chat
     [ "$chat" = no ] && set -- "$@" --no-chat
+    [ "$font" = yes ] && set -- "$@" --with-font
+    [ "$font" = no ] && set -- "$@" --no-font
     if "$dir/ouija" install "$@" </dev/tty >/dev/tty 2>&1; then
         exit 0
     fi
     say "the install screen did not finish: asking here instead"
 fi
 
-step 4 "PATH"
+step 4
 on_path=yes
 case ":${PATH}:" in *":${dir}:"*) ;; *) on_path=no ;; esac
 if [ "$on_path" = no ]; then
@@ -279,7 +299,7 @@ if [ "$on_path" = no ]; then
     PATH="${dir}:${PATH}" # this script's own calls below
 fi
 
-step 5 "What to use"
+step 6
 if [ "$chat" = ask ] && [ "$interactive" = yes ] && wants_chat; then
     chat=yes
 fi

@@ -24,6 +24,8 @@ param(
     [switch]$AddToPath, # add the folder to your PATH without asking
     [switch]$WithChat, # also set up ouija's own chat, without asking
     [switch]$NoChat, # only the workspace: do not ask about the chat
+    [switch]$WithFont, # also install the icon font, without asking
+    [switch]$NoFont, # do not ask about the icon font
     [switch]$NoPrompt, # ask nothing (no PATH change unless -AddToPath, no setup); CI never asks
     [switch]$Prerelease, # let "latest" be a pre-release too (default: stable only)
     [switch]$RequireProvenance # refuse to install unless the build provenance is verified (needs gh)
@@ -33,13 +35,34 @@ $ErrorActionPreference = "Stop"
 $ProgressPreference = "SilentlyContinue" # the progress bar slows downloads a lot
 $repo = "discorgento/ouija"
 if ($WithChat -and $NoChat) { throw "-WithChat and -NoChat do not go together." }
+if ($WithFont -and $NoFont) { throw "-WithFont and -NoFont do not go together." }
 
-# The steps of the whole install, numbered the same way in `ouija install`.
+# The steps of the whole install, drawn the same way as in `ouija install`:
+# the ones done checked, the current one marked, the ones to come dim.
 $color = $Host.UI.SupportsVirtualTerminal -and -not $env:NO_COLOR
-function Step($n, $name) {
+function Step($n) {
     $e = [char]27
-    if ($color) { Write-Host ""; Write-Host "$e[1;38;5;141m[$n/5] $name$e[0m" }
-    else { Write-Host ""; Write-Host "[$n/5] $name" }
+    $names = "Download", "Verify", "Install", "PATH", "Icons", "Chat"
+    $parts = for ($i = 1; $i -le 6; $i++) {
+        $name = $names[$i - 1]
+        if (-not $color) { if ($i -lt $n) { "v $name" } else { "$i $name" } }
+        elseif ($i -lt $n) { "$e[38;5;114m$([char]0x2713) $name$e[0m" }
+        elseif ($i -eq $n) { "$e[1;38;5;212m$i $name$e[0m" }
+        else { "$e[2m$i $name$e[0m" }
+    }
+    Write-Host ""
+    Write-Host ($parts -join "  >  ")
+}
+
+# Download shows curl.exe's bar for the large archive (Windows 10 and later
+# ship it); Invoke-WebRequest's own is far too slow to leave on.
+function Get-File($url, $to, [switch]$Big) {
+    $curl = Get-Command curl.exe -ErrorAction SilentlyContinue
+    if ($Big -and $curl -and -not [Console]::IsErrorRedirected) {
+        & $curl.Source -fL --progress-bar -o $to $url
+        if ($LASTEXITCODE -eq 0) { return }
+    }
+    Invoke-WebRequest -Uri $url -OutFile $to -UseBasicParsing
 }
 
 # A relative folder on PATH is looked up from whatever directory a shell is
@@ -90,7 +113,7 @@ if ($Version -eq "latest") {
     if (-not $found) { throw "release $tag has no Windows archive or no SHA256SUMS (if it was cut minutes ago, CI may still be building it)." }
 }
 $asset, $sums = $found
-Step 1 "Download"
+Step 1
 Write-Host "ouija $($release.tag_name) - $($asset.name)"
 
 # Download and verify.
@@ -98,11 +121,11 @@ $tmp = Join-Path ([System.IO.Path]::GetTempPath()) ("ouija-install-" + [guid]::N
 New-Item -ItemType Directory -Path $tmp | Out-Null
 try {
     $archive = Join-Path $tmp $asset.name
-    Invoke-WebRequest -Uri $asset.browser_download_url -OutFile $archive -UseBasicParsing
+    Get-File $asset.browser_download_url $archive -Big
     $sumsFile = Join-Path $tmp "SHA256SUMS"
     Invoke-WebRequest -Uri $sums.browser_download_url -OutFile $sumsFile -UseBasicParsing
 
-    Step 2 "Verify"
+    Step 2
     $line = Get-Content $sumsFile | Where-Object { $_ -match ("\s\*?" + [regex]::Escape($asset.name) + '$') } | Select-Object -First 1
     if (-not $line) { throw "$($asset.name) is not listed in SHA256SUMS." }
     $want = ($line -split '\s+')[0].ToLowerInvariant()
@@ -144,12 +167,10 @@ try {
     } elseif ($RequireProvenance) {
         throw "-RequireProvenance: the GitHub CLI (gh), logged in, is needed to verify the build provenance - not installed."
     } else {
-        Write-Warning "provenance NOT verified - only the checksum was checked, and it comes from the same release as the zip."
-        Write-Warning "Install the GitHub CLI and log in (gh auth login) to have it verified, or check by hand:"
-        Write-Warning "gh attestation verify $($asset.name) --repo $repo --signer-workflow $workflow --source-ref $sourceRef"
+        Write-Host "provenance not verified (checksum only). To verify it, log in with the GitHub CLI: gh auth login"
     }
 
-    Step 3 "Install"
+    Step 3
     # Extract (tar ships with Windows 10+ for the old .tar.gz).
     $out = Join-Path $tmp "x"
     New-Item -ItemType Directory -Path $out | Out-Null
@@ -200,6 +221,8 @@ if ($interactive -and -not $AddToPath) {
         if ($NoPath) { $installArgs += "--no-path" }
         if ($WithChat) { $installArgs += "--with-chat" }
         if ($NoChat) { $installArgs += "--no-chat" }
+        if ($WithFont) { $installArgs += "--with-font" }
+        if ($NoFont) { $installArgs += "--no-font" }
         & $ouija @installArgs
         $handed = ($LASTEXITCODE -eq 0)
     }
@@ -208,7 +231,7 @@ if ($interactive -and -not $AddToPath) {
     Write-Host "the install screen did not finish: asking here instead"
 }
 
-Step 4 "PATH"
+Step 4
 # The user's PATH (no admin) changes only when you say so: in a console the
 # installer asks (default no), elsewhere -AddToPath does it. This session's
 # PATH gets the folder either way, for the calls below.
@@ -233,7 +256,7 @@ if (-not $NoPath) {
 }
 
 & $ouija version
-Step 5 "What to use"
+Step 6
 $chat = [bool]$WithChat
 if (-not $WithChat -and -not $NoChat -and $interactive) {
     Write-Host ""
