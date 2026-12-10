@@ -6,6 +6,8 @@ package ui
 import (
 	"image/color"
 
+	"charm.land/lipgloss/v2"
+
 	"github.com/discorgento/ouija/internal/theme"
 )
 
@@ -39,9 +41,15 @@ func (l Look) Hovered(r Rect) bool { return l.Mouse.W > 0 && r.Has(l.Mouse.X, l.
 // can, those two cells round its ends.
 func (l Look) Pill(s string, fg, bg color.Color) string {
 	if !l.Round || len(s) < 2 {
-		return Ink(fg, bg).Bold(true).Render(s)
+		return strong(Ink(fg, bg)).Render(s)
 	}
-	return Cap(bg).Render(LeftCap) + Ink(fg, bg).Bold(true).Render(s[1:len(s)-1]) + Cap(bg).Render(RightCap)
+	return Cap(bg).Render(LeftCap) + strong(Ink(fg, bg)).Render(s[1:len(s)-1]) + Cap(bg).Render(RightCap)
+}
+
+// strong is style in bold, unless it is black on a terminal of few colors, which takes
+// bold black for gray.
+func strong(style lipgloss.Style) lipgloss.Style {
+	return style.Bold(!Few || style.GetForeground() != lipgloss.Black)
 }
 
 // Cross draws the × at r, red under the mouse.

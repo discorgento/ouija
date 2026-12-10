@@ -16,6 +16,7 @@ import (
 
 	"github.com/discorgento/ouija/engine"
 	"github.com/discorgento/ouija/internal/app"
+	"github.com/discorgento/ouija/internal/theme"
 	"github.com/discorgento/ouija/registry"
 )
 
@@ -41,7 +42,11 @@ func Run(eng *engine.Engine, buildProvider ProviderFactory, system, configPath s
 	if opts.Continue {
 		m.continueLatest()
 	}
-	p := tea.NewProgram(m)
+	var progOpts []tea.ProgramOption
+	if c, ok := theme.XtermColors(os.Environ()); ok {
+		progOpts = append(progOpts, tea.WithColorProfile(c))
+	}
+	p := tea.NewProgram(m, progOpts...)
 
 	// Token streaming: bridge the engine's streaming callback to the Bubble Tea
 	// event loop so tokens appear in real time.

@@ -76,3 +76,18 @@ func TestFillsWithFewColors(t *testing.T) {
 		t.Errorf("dark letters over an accent are %v over %v", s.GetForeground(), s.GetBackground())
 	}
 }
+
+// Bold black is gray on a terminal of few colors, which does not read over a fill.
+func TestDarkLettersOfAPillStayBlackWithFewColors(t *testing.T) {
+	onA(t, false, true)
+	if strong(Ink(theme.Surface, theme.Lavender)).GetBold() {
+		t.Error("black letters are bold")
+	}
+	if !strong(Ink(theme.Bright, theme.Purple)).GetBold() {
+		t.Error("bright letters are not bold")
+	}
+	Few = false
+	if !strong(Ink(theme.Surface, theme.Lavender)).GetBold() {
+		t.Error("dark letters are not bold with many colors")
+	}
+}

@@ -10,7 +10,6 @@ import (
 	"time"
 
 	tea "charm.land/bubbletea/v2"
-	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/x/ansi"
 
 	"github.com/discorgento/ouija/internal/art"
@@ -150,7 +149,7 @@ func (w *workspace) welcome() ([]string, Rect, []agentButton) {
 	}
 	if reveal < 0 || !big {
 		spark := paint(theme.Rainbow[shift%len(theme.Rainbow)]).Bold(true).Render(sparkles[shift%len(sparkles)])
-		tagline := lipgloss.NewStyle().Italic(true).Foreground(theme.Lavender).Render(slogan)
+		tagline := paint(theme.Lavender).Italic(true).Render(slogan)
 		texts[len(texts)-1] = center(spark + "  " + tagline + "  " + spark)
 	}
 

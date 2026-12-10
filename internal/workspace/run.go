@@ -18,6 +18,7 @@ import (
 
 	"github.com/discorgento/ouija/internal/iconfont"
 	"github.com/discorgento/ouija/internal/ouijaconfig"
+	"github.com/discorgento/ouija/internal/theme"
 	"github.com/discorgento/ouija/internal/update"
 )
 
@@ -84,7 +85,11 @@ func run(u *update.Updater) (again bool, err error) {
 	w.check, stop = u.Watch()
 	defer stop() // after close: an installation under way is waited for
 	defer w.close()
-	_, err = tea.NewProgram(w).Run()
+	var opts []tea.ProgramOption
+	if p, ok := theme.XtermColors(os.Environ()); ok {
+		opts = append(opts, tea.WithColorProfile(p))
+	}
+	_, err = tea.NewProgram(w, opts...).Run()
 	if w.shape == handPointer { // the terminal keeps the hand otherwise
 		fmt.Fprint(os.Stdout, ansi.SetPointerShape(defaultPointer))
 	}
