@@ -92,6 +92,8 @@ type Updater struct {
 	verify func(ctx context.Context, archive string) (bool, error)
 	// versionOf is the version the ouija at path says it is.
 	versionOf func(ctx context.Context, path string) (string, error)
+	// progress is told how much of the archive has come down.
+	progress func(done, total int64)
 }
 
 // New is the updater of the running binary. Call it at startup: the path of a
@@ -263,24 +265,30 @@ func (u *Updater) since(changes map[string][]string, to string) string {
 
 // get requests an HTTPS URL and returns the body of a successful answer.
 func (u *Updater) get(ctx context.Context, url, accept string) (io.ReadCloser, error) {
+	body, _, err := u.getSized(ctx, url, accept)
+	return body, err
+}
+
+// getSized is get that also says how long the body is (-1 when not told).
+func (u *Updater) getSized(ctx context.Context, url, accept string) (io.ReadCloser, int64, error) {
 	if !strings.HasPrefix(url, "https://") {
-		return nil, fmt.Errorf("refusing %q: not an HTTPS URL", url)
+		return nil, 0, fmt.Errorf("refusing %q: not an HTTPS URL", url)
 	}
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
 	if err != nil {
-		return nil, err
+		return nil, 0, err
 	}
 	req.Header.Set("User-Agent", "ouija/"+u.current)
 	req.Header.Set("Accept", accept)
 	resp, err := u.client.Do(req)
 	if err != nil {
-		return nil, err
+		return nil, 0, err
 	}
 	if resp.StatusCode != http.StatusOK {
 		_ = resp.Body.Close()
-		return nil, fmt.Errorf("%s answered %s", req.URL.Host, resp.Status)
+		return nil, 0, fmt.Errorf("%s answered %s", req.URL.Host, resp.Status)
 	}
-	return resp.Body, nil
+	return resp.Body, resp.ContentLength, nil
 }
 
 // parseVersion reads a plain release version, "X.Y.Z". A build from source or

@@ -11,10 +11,15 @@ import (
 	"io"
 	"os"
 	"os/signal"
+	"runtime"
 	"syscall"
 
+	"github.com/charmbracelet/colorprofile"
+
 	"github.com/discorgento/ouija/internal/app"
+	"github.com/discorgento/ouija/internal/iconfont"
 	"github.com/discorgento/ouija/internal/update"
+	"github.com/discorgento/ouija/internal/workspace"
 )
 
 // updater is what `ouija update` asks of internal/update; tests replace it.
@@ -60,7 +65,21 @@ func runRollback(ctx context.Context, u updater, w io.Writer) error {
 	fmt.Fprintf(w, "✓ back to ouija %s (was %s)\n", to, from)
 	fmt.Fprintf(w, "%s is not installed on its own again, a later release is; `ouija update` installs the latest now\n", from)
 	fmt.Fprintln(w, "an ouija that is open keeps its version until you start it again")
+	if hint := iconsHint(); hint != "" {
+		fmt.Fprintln(w, hint)
+	}
 	return nil
+}
+
+// iconsHint is a line about the icon font for an ouija that draws the plain
+// symbols where it could set the icons up, or "". Tests replace it.
+var iconsHint = func() string {
+	home, _ := os.UserHomeDir()
+	kind := iconfont.Detect(runtime.GOOS, os.Getenv)
+	if nerd, _, _ := workspace.Look(); nerd || kind == iconfont.None || os.Getenv("OUIJA_ICONS") != "" || iconfont.Have(kind, runtime.GOOS, home) {
+		return ""
+	}
+	return "new: sharper icons for " + kind.Terminal() + " (" + kind.Size() + "): run `ouija install --with-font --no-path --no-chat`"
 }
 
 func runUpdate(ctx context.Context, u updater, check bool, w io.Writer) error {
@@ -95,7 +114,15 @@ func runUpdate(ctx context.Context, u updater, check bool, w io.Writer) error {
 		return nil
 	}
 	fmt.Fprintf(w, "updating ouija %s → %s…\n", have, latest.Version)
+	var bar *fontBar
+	if p, ok := u.(interface{ OnProgress(func(done, total int64)) }); ok {
+		bar = newFontBar(colorprofile.NewWriter(w, os.Environ()), "downloading")
+		p.OnProgress(bar.update)
+	}
 	verified, err := u.Install(ctx, latest)
+	if bar != nil {
+		bar.finish()
+	}
 	if err != nil {
 		return err
 	}

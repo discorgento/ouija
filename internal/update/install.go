@@ -118,7 +118,7 @@ func (u *Updater) Install(ctx context.Context, r Release) (verified bool, err er
 
 // download writes what url holds to the file at to.
 func (u *Updater) download(ctx context.Context, url, to string) error {
-	body, err := u.get(ctx, url, "application/octet-stream")
+	body, total, err := u.getSized(ctx, url, "application/octet-stream")
 	if err != nil {
 		return err
 	}
@@ -127,7 +127,11 @@ func (u *Updater) download(ctx context.Context, url, to string) error {
 	if err != nil {
 		return err
 	}
-	return errors.Join(copyAtMost(f, body, maxArchive), f.Close())
+	var dst io.Writer = f
+	if u.progress != nil {
+		dst = &counting{w: f, total: total, on: u.progress}
+	}
+	return errors.Join(copyAtMost(dst, body, maxArchive), f.Close())
 }
 
 // copyAtMost copies src to dst, failing on one longer than limit.
@@ -359,4 +363,23 @@ func ghProvenance(ctx context.Context, archive string) (bool, error) {
 			err, strings.Join(lines[max(len(lines)-3, 0):], " "))
 	}
 	return true, nil
+}
+
+// OnProgress sets what is told how much of the archive has come down, and of
+// how much (total is -1 when the server does not say).
+func (u *Updater) OnProgress(f func(done, total int64)) { u.progress = f }
+
+// counting is a writer that reports how much went through it.
+type counting struct {
+	w     io.Writer
+	done  int64
+	total int64
+	on    func(done, total int64)
+}
+
+func (c *counting) Write(p []byte) (int, error) {
+	n, err := c.w.Write(p)
+	c.done += int64(n)
+	c.on(c.done, c.total)
+	return n, err
 }
