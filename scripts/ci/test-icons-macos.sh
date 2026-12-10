@@ -1,0 +1,152 @@
+#!/usr/bin/env bash
+# Copyright (c) 2026 discorgento (https://discorgento.com/)
+# SPDX-License-Identifier: MIT
+
+# Tests, for Terminal.app, that ouija never shows a box where an icon should be, and
+# that `ouija install --with-font` makes the icons show. ouija cannot see what
+# Terminal draws, so it keeps the plain symbols until the installer has set the
+# font of Terminal and turned OUIJA_ICONS=nerd on.
+#
+# Two parts. The first always runs: the state the installer leaves (the font, the
+# font of Terminal's default profile, OUIJA_ICONS in the shell's rc file), what
+# `ouija doctor` says before and after, and that --remove-font undoes it all. The
+# second draws: Terminal in the corner of the screen, with shots of the first
+# button of the board, each compared with another taken in the same Terminal, so no
+# picture is kept in the repository. A hosted Mac asks leave to record the screen,
+# which nobody is there to give, so a probe tries a capture first and the second
+# part runs only if it works: the job says so in its log, never in silence.
+#
+#   boxes    OUIJA_ICONS=nerd before the font: what a broken icon looks like
+#   plain    OUIJA_ICONS=plain
+#   before   ouija as it is, before the font: must look like "plain", never "boxes"
+#   after    ouija as it is, in a window opened after `ouija install --with-font`:
+#            must look like "icons"
+#   icons    OUIJA_ICONS=nerd after the font: the real icons
+#
+# Run by icons.yml on macos-latest, and by hand: OUIJA=./ouija bash scripts/ci/test-icons-macos.sh
+# (it changes the font of your Terminal's default profile: run it on a spare Mac).
+set -euo pipefail
+
+: "${OUIJA:?set OUIJA to the ouija binary}"
+OUIJA="$(cd "$(dirname "$OUIJA")" && pwd)/$(basename "$OUIJA")"
+out="${SHOTS:-$(mktemp -d)}"
+mkdir -p "$out"
+unset OUIJA_ICONS OUIJA_ROUND TERM_PROGRAM SSH_CONNECTION
+export SHELL=/bin/zsh
+
+fail() {
+  echo "::error::$1" >&2
+  echo "pictures kept in $out" >&2
+  exit 1
+}
+
+# The question about the font answered, so that no box covers the board.
+mkdir -p "$HOME/.local/state/ouija"
+echo '{"iconsAsked":true}' >"$HOME/.local/state/ouija/workspace.json"
+
+
+# The state of the machine, read without any picture.
+doctor_icons() {
+  zsh -c '[ -f "$HOME/.zshrc" ] && . "$HOME/.zshrc"; "$0" doctor 2>&1' "$OUIJA" | grep ' icons ' || true
+}
+want_icons() { # TEXT
+  local got
+  got=$(doctor_icons)
+  echo "  doctor: $got"
+  case "$got" in *"$1"*) ;; *) fail "ouija doctor says '$got', want '$1'" ;; esac
+}
+
+# open COMMAND: a Terminal window in the corner of the screen running the command.
+open_win() {
+  osascript <<APPLESCRIPT
+tell application "Terminal"
+  activate
+  do script "$1"
+  set bounds of front window to {0, 40, 900, 600}
+end tell
+APPLESCRIPT
+}
+shut() {
+  pkill -f "$OUIJA" 2>/dev/null || true
+  osascript -e 'tell application "Terminal" to close every window' >/dev/null 2>&1 || true
+  sleep 2
+}
+shot() {
+  sleep 10
+  screencapture -x -R0,40,480,80 "$1"
+}
+
+apart() {
+  local n sa sb
+  # compare takes pictures of two sizes for the same, and says 0: look at the size.
+  sa=$(magick identify -format '%wx%h' "$1" 2>/dev/null || echo "?")
+  sb=$(magick identify -format '%wx%h' "$2" 2>/dev/null || echo "?")
+  [ "$sa" = "$sb" ] && [ "$sa" != "?" ] || fail "pictures of another size ($1 is $sa, $2 is $sb)"
+  n=$(compare -metric AE -fuzz 12% "$1" "$2" null: 2>&1 || true)
+  n="${n%% *}"
+  case $n in
+    '' | *[!0-9]*) fail "pictures that cannot be compared ($1, $2): $n" ;;
+  esac
+  echo "$n"
+}
+same() {
+  local n
+  n=$(apart "$out/$1.png" "$out/$2.png")
+  echo "  $1 vs $2: $n pixels apart (want few)"
+  [ "$n" -le 300 ] || fail "$3 ($1 differs from $2 by $n pixels)"
+}
+differ() {
+  local n
+  n=$(apart "$out/$1.png" "$out/$2.png")
+  echo "  $1 vs $2: $n pixels apart (want many)"
+  [ "$n" -gt 300 ] || fail "$3 ($1 and $2 look the same: $n pixels apart)"
+}
+
+# The probe: can this machine take a picture of its screen, and is it a picture?
+visual=0
+if screencapture -x -R0,40,480,80 "$out/probe.png" 2>/dev/null && [ -s "$out/probe.png" ] &&
+  [ "$(magick "$out/probe.png" -format '%[fx:minima!=maxima?1:0]' info: 2>/dev/null)" = 1 ]; then
+  visual=1
+  echo "screen capture works here: the pictures part runs"
+else
+  echo "::warning::screen capture does not work on this machine (no leave to record the screen): only the state of the install is tested, not what Terminal draws"
+fi
+
+echo "-> before the font"
+want_icons "plain symbols"
+if [ "$visual" = 1 ]; then
+  open_win "env OUIJA_ICONS=nerd '$OUIJA'"; shot "$out/boxes.png"; shut
+  open_win "env OUIJA_ICONS=plain '$OUIJA'"; shot "$out/plain.png"; shut
+  open_win "'$OUIJA'"; shot "$out/before.png"; shut
+fi
+
+echo "-> ouija install --with-font"
+TERM_PROGRAM=Apple_Terminal "$OUIJA" install --with-font --no-path --no-chat
+[ -f "$HOME/Library/Fonts/HackNerdFontMono-Regular.ttf" ] || fail "the font is not in ~/Library/Fonts"
+grep -q "OUIJA_ICONS=nerd" "$HOME/.zshrc" || fail "the installer did not turn OUIJA_ICONS=nerd on in ~/.zshrc"
+face=$(osascript -e 'tell application "Terminal" to get font name of default settings' 2>&1 || true)
+echo "  the font of Terminal's default profile: $face"
+case "$face" in *Hack*) ;; *) fail "the font of Terminal's default profile is '$face', not Hack" ;; esac
+want_icons "Nerd Font icons"
+if [ "$visual" = 1 ]; then
+  sleep 3
+  open_win "'$OUIJA'"; shot "$out/after.png"; shut
+  open_win "env OUIJA_ICONS=nerd '$OUIJA'"; shot "$out/icons.png"; shut
+  args=()
+  for k in boxes plain before after icons; do args+=(-label "$k" "$out/$k.png"); done
+  magick montage "${args[@]}" -tile 1x5 -geometry +6+6 -background '#222' -fill white -pointsize 16 "$out/terminal-app-sheet.png" || true
+  if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+    echo '- **Terminal.app**: boxes, plain, before, after, icons: see the artifact `icon-shots-macos`, file `terminal-app-sheet.png`' >>"$GITHUB_STEP_SUMMARY"
+  fi
+  differ icons boxes "Terminal draws the icons the same as boxes: the font was not set, or the test proves nothing"
+  differ icons plain "icons and plain symbols look the same"
+  same before plain "icons were drawn before the font was there: boxes for the user"
+  same after icons "a window opened after the install does not draw the icons"
+fi
+
+echo "-> ouija install --remove-font"
+TERM_PROGRAM=Apple_Terminal "$OUIJA" install --remove-font
+[ ! -f "$HOME/Library/Fonts/HackNerdFontMono-Regular.ttf" ] || fail "--remove-font left the font in ~/Library/Fonts"
+if grep -q "OUIJA_ICONS=nerd" "$HOME/.zshrc" 2>/dev/null; then fail "--remove-font left OUIJA_ICONS=nerd in ~/.zshrc"; fi
+want_icons "plain symbols"
+echo "icons (Terminal.app): ok"

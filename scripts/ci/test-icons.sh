@@ -1,0 +1,204 @@
+#!/usr/bin/env bash
+# Copyright (c) 2026 discorgento (https://discorgento.com/)
+# SPDX-License-Identifier: MIT
+
+# Tests, in real terminals, that ouija never shows a box where an icon should be.
+# A terminal reads the fonts of the machine when it starts: a font installed
+# after it is not drawn, and ouija must keep the plain symbols until the terminal
+# is opened again. For each terminal given (xterm, terminator, gnome-terminal), on a virtual
+# display with only a plain font:
+#
+#   boxes   OUIJA_ICONS=nerd with no icon font      what a broken icon looks like
+#   plain   OUIJA_ICONS=plain                       the symbols every terminal shows
+#   stale   the terminal opened, then the font installed, then ouija run in it:
+#           must look like "plain", never like "boxes"
+#   fresh   the terminal opened after the font: must look like "icons"
+#   icons   OUIJA_ICONS=nerd with the font          the real icons
+#
+# Each shot is the corner of the screen with the first button of the board, so
+# the terminal being tested is its own measure and no image is kept in the
+# repository. Run by icons.yml under xvfb-run, and by hand the same way:
+#   OUIJA=./ouija xvfb-run -a dbus-run-session -- bash scripts/ci/test-icons.sh xterm terminator gnome-terminal
+set -euo pipefail
+
+: "${OUIJA:?set OUIJA to the ouija binary}"
+OUIJA=$(realpath "$OUIJA")
+terms=("$@")
+[ ${#terms[@]} -gt 0 ] || terms=(xterm terminator gnome-terminal)
+: "${DISPLAY:?needs a display: run it under xvfb-run}"
+
+# ImageMagick 7 (brew, Arch) has one command, magick; 6 (Ubuntu 24.04) has the old ones.
+if command -v magick >/dev/null; then
+  identify() { magick identify "$@"; }
+  montage() { magick montage "$@"; }
+fi
+
+work=$(mktemp -d)
+out="${SHOTS:-$work/shots}"
+mkdir -p "$out"
+tpid=""
+gtpid=""
+cleanup() {
+  [ -z "$tpid" ] || kill "$tpid" 2>/dev/null || true
+  [ -z "$gtpid" ] || kill "$gtpid" 2>/dev/null || true
+  rm -rf "$work/home" "$work/base" "$work/cache"
+}
+trap cleanup EXIT
+
+fail() {
+  echo "::error::$1" >&2
+  echo "pictures kept in $out" >&2
+  exit 1
+}
+
+# The machine of a user with no icon font: one plain font, a home of its own, and
+# the question about the font already answered, so that no box covers the board.
+mono=$(fc-list "DejaVu Sans Mono" file | cut -d: -f1 | head -4)
+[ -n "$mono" ] || fail "no DejaVu Sans Mono on this machine"
+mkdir -p "$work/home/data/fonts" "$work/home/state/ouija" "$work/home/cfg" "$work/base" "$work/cache" "$work/proj"
+# shellcheck disable=SC2086
+cp $mono "$work/base/"
+printf '<?xml version="1.0"?><fontconfig><dir>%s</dir><dir>%s</dir><cachedir>%s</cachedir></fontconfig>' \
+  "$work/base" "$work/home/data/fonts" "$work/cache" >"$work/fonts.conf"
+echo '{"iconsAsked":true}' >"$work/home/state/ouija/workspace.json"
+export HOME="$work/home" XDG_STATE_HOME="$work/home/state" XDG_CONFIG_HOME="$work/home/cfg" \
+  XDG_DATA_HOME="$work/home/data" FONTCONFIG_FILE="$work/fonts.conf" SHELL=/bin/bash
+unset TERM_PROGRAM GHOSTTY_RESOURCES_DIR GHOSTTY_BIN_DIR KITTY_WINDOW_ID WEZTERM_PANE \
+  WEZTERM_EXECUTABLE SSH_CONNECTION OUIJA_ICONS OUIJA_ROUND WT_SESSION
+fc-cache -f
+cd "$work/proj"
+
+# open TERMINAL COMMAND...: the terminal in the corner of the screen, running the
+# command; its pid is in $tpid.
+open() {
+  local t=$1
+  shift
+  case $t in
+    xterm) xterm -T ouija-test -geometry 90x28+0+0 -fa "DejaVu Sans Mono" -fs 11 -e "$@" & ;;
+    terminator) terminator --no-dbus -T ouija-test --geometry=900x520+0+0 -x "$@" & ;;
+    gnome-terminal)
+      # One server holds every window, and it reads the fonts when it starts: it
+      # is the terminal that makes the bug, so it is started by hand here and
+      # stopped by shut.
+      server=$(command -v gnome-terminal-server || echo /usr/libexec/gnome-terminal-server)
+      [ -x "$server" ] || fail "no gnome-terminal-server"
+      if [ -z "$gtpid" ]; then
+        "$server" &
+        gtpid=$!
+        sleep 2
+      fi
+      gnome-terminal --wait --title=ouija-test --geometry=90x28+0+0 -- "$@" &
+      ;;
+    *) fail "no way to open $t yet" ;;
+  esac
+  tpid=$!
+}
+
+# shut: closes the terminal opened.
+shut() {
+  kill "$tpid" 2>/dev/null || true
+  wait "$tpid" 2>/dev/null || true
+  tpid=""
+  # A server left running would keep the fonts it read when it started: only the
+  # one this script started is stopped, never one of the person running it.
+  if [ -n "$gtpid" ]; then
+    kill "$gtpid" 2>/dev/null || true
+    wait "$gtpid" 2>/dev/null || true
+    gtpid=""
+  fi
+  sleep 1
+}
+
+# shot FILE: the corner of the screen, once the board has drawn.
+shot() {
+  sleep 8
+  import -window root -crop 480x80+0+0 +repage "$1"
+}
+
+# apart A B: how many pixels differ between two pictures. A picture that cannot be
+# compared (another size, a file that is not there) stops the test: it would read as
+# no difference at all, and the test would pass without proving anything.
+apart() {
+  local n sa sb
+  # compare takes pictures of two sizes for the same, and says 0: look at the size.
+  sa=$(identify -format '%wx%h' "$1" 2>/dev/null || echo "?")
+  sb=$(identify -format '%wx%h' "$2" 2>/dev/null || echo "?")
+  [ "$sa" = "$sb" ] && [ "$sa" != "?" ] || fail "pictures of another size ($1 is $sa, $2 is $sb)"
+  n=$(compare -metric AE -fuzz 12% "$1" "$2" null: 2>&1 || true)
+  n="${n%% *}"
+  case $n in
+    '' | *[!0-9]*) fail "pictures that cannot be compared ($1, $2): $n" ;;
+  esac
+  echo "$n"
+}
+
+# same A B WHAT / differ A B WHAT: the assertions, with the picture names.
+same() {
+  local n
+  n=$(apart "$out/$1.png" "$out/$2.png")
+  echo "  $1 vs $2: $n pixels apart (want few)"
+  [ "$n" -le 150 ] || fail "$TERM_UNDER_TEST: $3 ($1 differs from $2 by $n pixels)"
+}
+differ() {
+  local n
+  n=$(apart "$out/$1.png" "$out/$2.png")
+  echo "  $1 vs $2: $n pixels apart (want many)"
+  [ "$n" -gt 150 ] || fail "$TERM_UNDER_TEST: $3 ($1 and $2 look the same: $n pixels apart)"
+}
+
+# sheet NAME: the five shots of a terminal side by side with their names, one
+# picture to look at, whatever the test says; and a line of the job summary.
+sheet() {
+  local k args=()
+  for k in boxes plain stale fresh icons; do args+=(-label "$k" "$out/$k.png"); done
+  montage "${args[@]}" -tile 1x5 -geometry +6+6 -background '#222' -fill white \
+    -pointsize 16 "$out/$1-sheet.png" || true
+  if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+    echo "- **$1**: boxes, plain, stale, fresh, icons: see the artifact \`icon-shots\`, file \`$1-sheet.png\`" >>"$GITHUB_STEP_SUMMARY"
+  fi
+}
+
+for t in "${terms[@]}"; do
+  TERM_UNDER_TEST=$t
+  echo "→ $t"
+  n=${t}
+  rm -rf "$work/home/data/fonts/ouija" "$work/home/cfg/fontconfig"
+  fc-cache -f
+
+  open "$t" env OUIJA_ICONS=nerd "$OUIJA"
+  shot "$out/$n-boxes.png"
+  shut
+  open "$t" env OUIJA_ICONS=plain "$OUIJA"
+  shot "$out/$n-plain.png"
+  shut
+
+  # The terminal opens before the font exists, as the one of a user who installs it
+  # from inside; it waits for the font, then runs ouija.
+  go="$work/go-$n"
+  rm -f "$go"
+  open "$t" sh -c "while [ ! -e '$go' ]; do sleep 0.2; done; exec '$OUIJA'"
+  sleep 4
+  "$OUIJA" install --with-font --no-path --no-chat >/dev/null
+  fc-cache -f
+  touch "$go"
+  shot "$out/$n-stale.png"
+  shut
+
+  open "$t" "$OUIJA"
+  shot "$out/$n-fresh.png"
+  shut
+  open "$t" env OUIJA_ICONS=nerd "$OUIJA"
+  shot "$out/$n-icons.png"
+  shut
+
+  # The names the assertions read are per terminal.
+  for k in boxes plain stale fresh icons; do mv "$out/$n-$k.png" "$out/$k.png"; done
+  sheet "$n"
+  differ icons boxes "the picture of the terminal does not tell icons from boxes, so the test proves nothing"
+  differ icons plain "icons and plain symbols look the same"
+  same stale plain "icons were drawn that the terminal had not loaded: boxes for the user"
+  same fresh icons "the icons were not drawn in a terminal opened after the font"
+  for k in boxes plain stale fresh icons; do mv "$out/$k.png" "$out/$n-$k.png"; done
+  echo "  $t: ok"
+done
+echo "icons: ok"

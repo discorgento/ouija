@@ -1,0 +1,124 @@
+# Copyright (c) 2026 discorgento (https://discorgento.com/)
+# SPDX-License-Identifier: MIT
+
+name: icons
+
+# Real terminals, on a virtual display: ouija must never show a box where an icon
+# should be, whatever the order of the font and the terminal. The test is
+# scripts/ci/test-icons.sh (and its macOS and Windows siblings), which run by hand
+# the same way. It runs on every pull request and every push to main, with no path
+# filter, so that no change to the icons, the fonts or the installers goes by
+# unchecked; it needs the network (the font is downloaded) and a display.
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: icons-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  linux:
+    name: icons (linux terminals)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false
+
+      - name: terminals and a virtual display
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends xvfb imagemagick xterm terminator gnome-terminal dconf-gsettings-backend fonts-dejavu-core dbus-x11 gir1.2-vte-2.91
+
+      - name: build ouija
+        run: go build -o ouija ./cmd/ouija
+
+      - name: icons in each terminal
+        env:
+          OUIJA: ./ouija
+          SHOTS: ${{ runner.temp }}/icon-shots
+        run: xvfb-run -a -s "-screen 0 1280x800x24" dbus-run-session -- bash scripts/ci/test-icons.sh xterm terminator gnome-terminal
+
+      - name: pictures
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: icon-shots
+          path: ${{ runner.temp }}/icon-shots
+
+  macos:
+    name: icons (macos Terminal)
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false
+
+      - name: ImageMagick, to compare the pictures
+        run: brew install imagemagick
+
+      - name: build ouija
+        run: go build -o ouija ./cmd/ouija
+
+      - name: icons in Terminal
+        env:
+          OUIJA: ./ouija
+          SHOTS: ${{ runner.temp }}/icon-shots
+        run: bash scripts/ci/test-icons-macos.sh
+
+      - name: pictures
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: icon-shots-macos
+          path: ${{ runner.temp }}/icon-shots
+
+  windows:
+    name: icons (windows terminal)
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false
+
+      - name: build ouija
+        shell: bash
+        run: go build -o ouija.exe ./cmd/ouija
+
+      - name: icons in Windows Terminal
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHOTS: ${{ runner.temp }}\icon-shots
+        run: pwsh -NoProfile -File scripts/ci/test-icons.ps1 -Ouija .\ouija.exe
+
+      - name: pictures
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: icon-shots-windows
+          path: ${{ runner.temp }}\icon-shots
