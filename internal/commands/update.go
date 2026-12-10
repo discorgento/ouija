@@ -11,6 +11,7 @@ import (
 	"io"
 	"os"
 	"os/signal"
+	"path/filepath"
 	"runtime"
 	"syscall"
 
@@ -18,6 +19,7 @@ import (
 
 	"github.com/discorgento/ouija/internal/app"
 	"github.com/discorgento/ouija/internal/iconfont"
+	"github.com/discorgento/ouija/internal/ouijaconfig"
 	"github.com/discorgento/ouija/internal/update"
 	"github.com/discorgento/ouija/internal/workspace"
 )
@@ -72,12 +74,24 @@ func runRollback(ctx context.Context, u updater, w io.Writer) error {
 }
 
 // iconsHint is a line about the icon font for an ouija that draws the plain
-// symbols where it could set the icons up, or "". Tests replace it.
+// symbols where it could set the icons up, or "", and only the first time.
+// Tests replace it.
 var iconsHint = func() string {
 	home, _ := os.UserHomeDir()
 	kind := iconfont.Detect(runtime.GOOS, os.Getenv)
 	if nerd, _, _ := workspace.Look(); nerd || kind == iconfont.None || os.Getenv("OUIJA_ICONS") != "" || iconfont.Have(kind, runtime.GOOS, home) {
 		return ""
+	}
+	// Said once: a no to the icons is not asked again by every update.
+	seen := ""
+	if cfg := ouijaconfig.Path(); cfg != "" {
+		seen = filepath.Join(filepath.Dir(cfg), ".icons-hint")
+	}
+	if seen != "" {
+		if _, err := os.Stat(seen); err == nil {
+			return ""
+		}
+		_ = os.WriteFile(seen, nil, 0o600)
 	}
 	return "new: sharper icons for " + kind.Terminal() + " (" + kind.Size() + "): run `ouija install --with-font --no-path --no-chat`"
 }
