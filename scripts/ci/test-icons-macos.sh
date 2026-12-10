@@ -56,26 +56,26 @@ want_icons() { # TEXT
   case "$got" in *"$1"*) ;; *) fail "ouija doctor says '$got', want '$1'" ;; esac
 }
 
-# open COMMAND: a Terminal window in the corner of the screen running the command.
+# open COMMAND: a Terminal window running the command. It is opened as a .command
+# file with `open`, not driven by AppleScript: a hosted Mac leaves Apple Events to
+# Terminal unanswered (they time out), and the test must not depend on them. Every
+# window opens at the same place, and the shots are only compared with each other.
+n_win=0
 open_win() {
-  osascript <<APPLESCRIPT
-with timeout of 120 seconds
-  tell application "Terminal"
-    activate
-    do script "$1"
-    set bounds of front window to {0, 40, 900, 600}
-  end tell
-end timeout
-APPLESCRIPT
+  n_win=$((n_win + 1))
+  local f="$out/win$n_win.command"
+  printf '#!/bin/zsh\n[ -f "$HOME/.zshrc" ] && . "$HOME/.zshrc"\n%s\n' "$1" >"$f"
+  chmod +x "$f"
+  open -a Terminal "$f"
 }
 shut() {
   pkill -f "$OUIJA" 2>/dev/null || true
-  osascript -e 'tell application "Terminal" to close every window' >/dev/null 2>&1 || true
-  sleep 2
+  killall Terminal 2>/dev/null || true
+  sleep 3
 }
 shot() {
   sleep 10
-  screencapture -x -R0,40,480,80 "$1"
+  screencapture -x -R0,0,700,160 "$1"
 }
 
 apart() {
@@ -106,7 +106,7 @@ differ() {
 
 # The probe: can this machine take a picture of its screen, and is it a picture?
 visual=0
-if screencapture -x -R0,40,480,80 "$out/probe.png" 2>/dev/null && [ -s "$out/probe.png" ] &&
+if screencapture -x -R0,0,700,160 "$out/probe.png" 2>/dev/null && [ -s "$out/probe.png" ] &&
   [ "$(magick "$out/probe.png" -format '%[fx:minima!=maxima?1:0]' info: 2>/dev/null)" = 1 ]; then
   visual=1
   echo "screen capture works here: the pictures part runs"
@@ -130,9 +130,18 @@ echo "-> ouija install --with-font"
 TERM_PROGRAM=Apple_Terminal "$OUIJA" install --with-font --no-path --no-chat
 [ -f "$HOME/Library/Fonts/HackNerdFontMono-Regular.ttf" ] || fail "the font is not in ~/Library/Fonts"
 grep -q "OUIJA_ICONS=nerd" "$HOME/.zshrc" || fail "the installer did not turn OUIJA_ICONS=nerd on in ~/.zshrc"
-face=$(osascript -e 'tell application "Terminal" to get font name of default settings' 2>&1 || true)
+# The font stored in Terminal's default profile, read from its preferences file
+# (the font is an archived blob inside), with no Apple Event.
+face=$(python3 -I - <<'PY'
+import plistlib, os
+d = plistlib.load(open(os.path.expanduser("~/Library/Preferences/com.apple.Terminal.plist"), "rb"))
+name = d.get("Default Window Settings", "")
+font = d.get("Window Settings", {}).get(name, {}).get("Font", b"")
+print("Hack" if b"Hack" in font else "other:" + name)
+PY
+)
 echo "  the font of Terminal's default profile: $face"
-case "$face" in *Hack*) ;; *) fail "the font of Terminal's default profile is '$face', not Hack" ;; esac
+case "$face" in Hack*) ;; *) fail "the font of Terminal's default profile is '$face', not Hack" ;; esac
 want_icons "Nerd Font icons"
 if [ "$visual" = 1 ]; then
   sleep 3
