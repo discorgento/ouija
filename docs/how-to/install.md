@@ -173,6 +173,13 @@ add the folder that holds `ouija.exe` to your `PATH` under *Settings → System
 also needs [Git for Windows](https://gitforwindows.org), as the requirements
 above explain.
 
+## Uninstall
+
+`ouija uninstall` removes the `ouija` and `ouija-mcp` programs, the line that put
+their folder on your `PATH` (the user `PATH` entry on Windows) and the icon font.
+It asks first (`--yes` skips the question). Your settings and your projects stay,
+and it says where they are, so you can delete them too.
+
 ## Updates
 
 An ouija installed from a release (by either script, or by hand from an archive)
