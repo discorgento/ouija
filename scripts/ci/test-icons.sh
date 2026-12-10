@@ -121,6 +121,23 @@ shut() {
 shot() {
   sleep 8
   import -window root -crop "$crop" +repage "$1"
+  # A picture of one colour is a terminal that has not drawn yet, or drew nothing: it
+  # would pass every "differs from" below, and prove nothing. The first start of a
+  # terminal is slow, so it gets one more try before the test says so.
+  if blank "$1"; then
+    echo "  $1 is blank: the terminal had not drawn yet? trying once more"
+    sleep 12
+    import -window root -crop "$crop" +repage "$1"
+    blank "$1" && fail "$TERM_UNDER_TEST: nothing was drawn in the terminal ($1 is one colour), so the test proves nothing"
+  fi
+  return 0
+}
+
+# blank FILE: whether the picture is of one colour.
+blank() {
+  local sd
+  sd=$(convert "$1" -colorspace gray -format '%[fx:standard_deviation]' info: 2>/dev/null) || return 1
+  awk -v s="$sd" 'BEGIN { exit !(s < 0.005) }'
 }
 
 # fresh_state: no answer to "do you see icons?" yet, as for someone who has just
@@ -361,6 +378,7 @@ case " ${terms[*]} " in
     differ "$n-icons" "$n-boxes" "the picture does not tell the icons from boxes, so the test proves nothing"
     same "$n-fresh" "$n-icons" "the icons were not drawn in a Terminator opened after the Nerd Font was installed by hand"
     echo "  $n: ok"
+
     ;;
 esac
 echo "icons: ok"
