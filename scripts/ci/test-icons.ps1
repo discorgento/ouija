@@ -209,6 +209,24 @@ if ($visual) {
   Same 'after' 'icons' 'a window opened after the install does not draw the icons'
 }
 
+# The user picks another font in Windows Terminal, and every icon is then a box: ouija
+# reads the font of the profile and goes back to the plain symbols. The font of the
+# installer in settings.json is changed to Consolas, as the settings screen would.
+Write-Host '-> the user picks Consolas in Windows Terminal, OUIJA_ICONS=nerd still on'
+$installed = Get-Content $settings -Raw
+$changed = $installed -replace 'Hack Nerd Font Mono', 'Consolas'
+if ($changed -eq $installed) { Fail 'the font of the installer is not in settings.json: the test proves nothing' }
+Set-Content -Path $settings -Value $changed -Encoding ascii -NoNewline
+Want-Icons 'plain symbols'
+if ($visual) {
+  # Both windows draw Consolas: ouija with OUIJA_ICONS=nerd on must look like the plain symbols.
+  Open-Win 'plain'; Shot 'consolas-plain'; Shut
+  Open-Win $set;    Shot 'consolas';       Shut
+  Same 'consolas' 'consolas-plain' 'ouija drew icons with Consolas as the font of Windows Terminal: boxes for the user'
+}
+Set-Content -Path $settings -Value $installed -Encoding ascii -NoNewline
+Want-Icons 'Nerd Font icons'
+
 # OUIJA_ICONS=nerd stays on for the user: a font removed by hand since must not leave a
 # box where each icon is, so ouija goes back to the plain symbols.
 Write-Host '-> the font is removed by hand, OUIJA_ICONS=nerd still on'

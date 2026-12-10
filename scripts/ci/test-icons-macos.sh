@@ -47,7 +47,9 @@ echo '{"iconsAsked":true}' >"$HOME/.local/state/ouija/workspace.json"
 
 # The state of the machine, read without any picture.
 doctor_icons() {
-  zsh -c '[ -f "$HOME/.zshrc" ] && . "$HOME/.zshrc"; "$0" doctor 2>&1' "$OUIJA" | grep ' icons ' || true
+  # TERM_PROGRAM says this is Terminal, as it does in a real window: ouija then reads the
+  # font of the profile, which is what it must do before it says it draws the icons.
+  TERM_PROGRAM=Apple_Terminal zsh -c '[ -f "$HOME/.zshrc" ] && . "$HOME/.zshrc"; "$0" doctor 2>&1' "$OUIJA" | grep ' icons ' || true
 }
 want_icons() { # TEXT
   local got
@@ -191,6 +193,25 @@ if [ "$visual" = 1 ]; then
   same before plain "icons were drawn before the font was there: boxes for the user"
   same after icons "a window opened after the install does not draw the icons"
 fi
+
+# OUIJA_ICONS=nerd stays in ~/.zshrc: the user can pick another font in Terminal, and
+# every icon is then a box, so ouija reads the font of the profile and goes back to the
+# plain symbols; the installer sets the Nerd Font again.
+echo "-> the user picks Menlo in Terminal, OUIJA_ICONS=nerd still on"
+osascript -e 'with timeout of 30 seconds' -e 'tell application "Terminal" to set font name of default settings to "Menlo-Regular"' -e 'end timeout' >/dev/null 2>&1 || fail "could not set the font of Terminal to Menlo"
+face=$(osascript -e 'with timeout of 30 seconds' -e 'tell application "Terminal" to get font name of default settings' -e 'end timeout' 2>&1 || true)
+echo "  the font of Terminal's default profile: $face"
+case "$face" in *Menlo*) ;; *) fail "the font of Terminal's default profile is '$face', not Menlo: the test proves nothing" ;; esac
+want_icons "plain symbols"
+if [ "$visual" = 1 ]; then
+  # Both windows draw Menlo: ouija with OUIJA_ICONS=nerd on must look like the plain symbols.
+  open_win "env OUIJA_ICONS=plain '$OUIJA'"; shot "$out/menlo-plain.png"; shut
+  open_win "'$OUIJA'"; shot "$out/menlo.png"; shut
+  same menlo menlo-plain "ouija drew icons with Menlo as the font of Terminal: boxes for the user"
+fi
+echo "-> ouija install --with-font sets the Nerd Font again"
+TERM_PROGRAM=Apple_Terminal "$OUIJA" install --with-font --no-path --no-chat
+want_icons "Nerd Font icons"
 
 # OUIJA_ICONS=nerd stays in ~/.zshrc: a font removed by hand since must not leave a
 # box where each icon is, so ouija goes back to the plain symbols.
