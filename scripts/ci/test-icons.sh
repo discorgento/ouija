@@ -379,6 +379,17 @@ case " ${terms[*]} " in
     same "$n-fresh" "$n-icons" "the icons were not drawn in a Terminator opened after the Nerd Font was installed by hand"
     echo "  $n: ok"
 
+    # What is not known yet: with the whole Hack Nerd Font Mono on the machine but the
+    # profile of Terminator left as it is (its own font), does the terminal take the icons
+    # and the round ends from Hack as a fallback, as well as with Hack in the profile? It
+    # only reports, to decide whether ouija must set the font of the profile on Linux.
+    n=terminator-fallback
+    echo "→ $n (reports only)"
+    open terminator env OUIJA_ICONS=nerd "$OUIJA"
+    shot "$out/$n-icons.png"
+    shut
+    echo "  $n-icons vs terminator-nerd-icons: $(apart "$out/$n-icons.png" "$out/terminator-nerd-icons.png") pixels apart (few = the whole font on the machine is enough)"
+    echo "  $n-icons vs terminator-icons: $(apart "$out/$n-icons.png" "$out/terminator-icons.png") pixels apart (the small font of ouija)"
     ;;
 esac
 echo "icons: ok"
