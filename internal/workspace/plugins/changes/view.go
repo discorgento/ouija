@@ -576,7 +576,11 @@ func commitRow(l gitrepo.Commit, graph []gitrepo.Cell, unsent bool, width int, b
 
 // tinted paints bg behind s, across width, through the colors s has of its own.
 func tinted(s string, width int, bg color.Color) string {
-	on := strings.TrimSuffix(lipgloss.NewStyle().Background(bg).Render(" "), " \x1b[m")
+	back := lipgloss.NewStyle().Background(bg)
+	if ui.Light { // where the text with no color of its own is dark, as bg is
+		back = back.Foreground(theme.Bright)
+	}
+	on := strings.TrimSuffix(back.Render(" "), " \x1b[m")
 	s = ansi.Truncate(s, width, "…")
 	pad := strings.Repeat(" ", max(width-ansi.StringWidth(s), 0))
 	s = strings.NewReplacer("\x1b[m", "\x1b[m"+on, "\x1b[0m", "\x1b[0m"+on).Replace(s)

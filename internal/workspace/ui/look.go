@@ -41,7 +41,7 @@ func (l Look) Pill(s string, fg, bg color.Color) string {
 	if !l.Round || len(s) < 2 {
 		return Ink(fg, bg).Bold(true).Render(s)
 	}
-	return Paint(bg).Render(LeftCap) + Ink(fg, bg).Bold(true).Render(s[1:len(s)-1]) + Paint(bg).Render(RightCap)
+	return Cap(bg).Render(LeftCap) + Ink(fg, bg).Bold(true).Render(s[1:len(s)-1]) + Cap(bg).Render(RightCap)
 }
 
 // Cross draws the × at r, red under the mouse.

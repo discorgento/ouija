@@ -145,7 +145,7 @@ func (w *workspace) overlayHint(rows []string) {
 	left := ink(theme.Bright, highlight).Render(" ")
 	right := left
 	if w.rounded { // round ends in place of the spaces, as a button's
-		left, right = paint(highlight).Render(ui.LeftCap), paint(highlight).Render(ui.RightCap)
+		left, right = ui.Cap(highlight).Render(ui.LeftCap), ui.Cap(highlight).Render(ui.RightCap)
 	}
 	s := left + ink(theme.Bright, highlight).Render(does)
 	if key != "" {
