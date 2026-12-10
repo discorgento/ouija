@@ -249,6 +249,7 @@ func TestGuessedIconsWaitForTheUsersAnswer(t *testing.T) {
 // What the user answers is kept, and the answer no keeps the plain symbols.
 func TestDoYouSeeIconsKeepsTheAnswer(t *testing.T) {
 	guessedFonts(t, "/fonts/SymbolsNerdFontMono-Regular.ttf")
+	t.Setenv("OUIJA_ROUND", "")
 	fp := iconsFingerprint()
 
 	w := testWS()
@@ -275,6 +276,9 @@ func TestDoYouSeeIconsKeepsTheAnswer(t *testing.T) {
 	w.answer(true)
 	if w.iconsSeen != fp || w.icons != nerdIcons {
 		t.Errorf("after yes: seen=%q", w.iconsSeen)
+	}
+	if !w.rounded {
+		t.Error("after yes the icons are drawn but the ends of the buttons stay square")
 	}
 
 	// A terminal that brings the icons, or a choice made by OUIJA_ICONS, is not asked.

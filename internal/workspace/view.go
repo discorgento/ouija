@@ -132,7 +132,11 @@ func roundTerminal() bool {
 // roundEnds reports whether the pills can have round ends: in a terminal that
 // draws them by itself, or in one on this machine that can take them from an
 // installed font. OUIJA_ROUND=1 or 0 decides it instead.
-func roundEnds() bool {
+func roundEnds() bool { return roundEndsFor(nerdTerminal()) }
+
+// roundEndsFor is roundEnds for a terminal that does (or does not) draw the icons:
+// after the user says they see them, the ends follow without asking again.
+func roundEndsFor(nerd bool) bool {
 	switch os.Getenv("OUIJA_ROUND") {
 	case "1":
 		return true
@@ -145,7 +149,7 @@ func roundEnds() bool {
 	}
 	// The round ends are Nerd Font symbols too: guessed at from the fonts, they would
 	// be boxes where the guess is wrong, so they wait for the icons to be confirmed.
-	return nerdTerminal() && fontHas("e0b4 e0b6")
+	return nerd && fontHas("e0b4 e0b6")
 }
 
 // ownBackground is the background ouija paints in place of the terminal's, or

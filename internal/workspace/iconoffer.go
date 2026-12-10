@@ -125,6 +125,7 @@ func (w *workspace) askIconsSeen() {
 		act: func() tea.Cmd {
 			w.iconsSeen = fp
 			w.icons = nerdIcons
+			w.rounded = roundEndsFor(true) // the ends were square while it was a guess
 			w.save()
 			return nil
 		},
