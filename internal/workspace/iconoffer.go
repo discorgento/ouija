@@ -28,11 +28,9 @@ func (w *workspace) offerIcons() {
 		return
 	}
 	w.iconsAsked = true
-	body := append([]string{
-		"ouija's buttons are icons from a Nerd Font.",
+	body := wrapDialog("ouija's buttons are icons from a Nerd Font.",
 		"Without one, they show as plain symbols.",
-		"",
-	}, w.iconKind.Describe()...)
+		"", strings.Join(w.iconKind.Describe(), " "), "")
 	w.dialog = &dialog{
 		title:    "Sharper icons?",
 		body:     append(body, "Later: ouija font install"),
@@ -58,11 +56,7 @@ func (w *workspace) installIconFont() tea.Cmd {
 
 // tell opens a box that only tells something, with the lines wrapped to fit it.
 func (w *workspace) tell(title string, lines ...string) {
-	var body []string
-	for _, l := range lines {
-		body = append(body, strings.Split(ansi.Wrap(l, dialogWidth-8, ""), "\n")...)
-	}
-	w.dialog = &dialog{title: title, body: body, action: "OK", notice: true, onAction: true, act: func() tea.Cmd { return nil }}
+	w.dialog = &dialog{title: title, body: wrapDialog(lines...), action: "OK", notice: true, onAction: true, act: func() tea.Cmd { return nil }}
 }
 
 // iconsDone shows how the installation of the font ended.
@@ -92,4 +86,12 @@ func (w *workspace) iconsDone(msg iconsDoneMsg) {
 		return
 	}
 	w.tell("Icon font installed", msg.note, "", "Not sure it worked? ouija doctor says what is in place.")
+}
+
+// wrapDialog are the lines as a dialog shows them, none cut at its border.
+func wrapDialog(lines ...string) (body []string) {
+	for _, l := range lines {
+		body = append(body, strings.Split(ansi.Wrap(l, dialogWidth-8, ""), "\n")...)
+	}
+	return body
 }
