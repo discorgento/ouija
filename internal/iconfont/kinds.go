@@ -151,9 +151,15 @@ func setupFull(ctx context.Context, k Kind, goos, home, shell string, onBytes fu
 	defer os.Remove(archive)
 	var regular string
 	for _, name := range hackFiles {
-		file, err := unpackAs(archive, name, folder, name)
-		if err != nil {
-			return "", fmt.Errorf("install the font: %w", err)
+		_, had := os.Stat(filepath.Join(folder, name))
+		file := filepath.Join(folder, name)
+		if had != nil { // a font the user has already stays as it is
+			if file, err = unpackAs(archive, name, folder, name); err != nil {
+				return "", fmt.Errorf("install the font: %w", err)
+			}
+			if err := claim(folder, name, false); err != nil {
+				return "", err
+			}
 		}
 		family, full, _, err := Names(file)
 		if err != nil {

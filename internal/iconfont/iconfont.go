@@ -46,7 +46,21 @@ func Folder(goos, home, localAppData string) string {
 	case "windows":
 		return filepath.Join(localAppData, "Microsoft", "Windows", "Fonts")
 	}
-	return filepath.Join(home, ".local", "share", "fonts", "ouija")
+	return filepath.Join(xdg("XDG_DATA_HOME", filepath.Join(home, ".local", "share")), "fonts", "ouija")
+}
+
+// xdg is the folder the environment variable names, when it is an absolute one
+// (the rule of the XDG spec), and otherwise fallback.
+func xdg(name, fallback string) string {
+	if v := os.Getenv(name); filepath.IsAbs(v) {
+		return v
+	}
+	return fallback
+}
+
+// confDir is where fontconfig reads the files of the user.
+func confDir(home string) string {
+	return filepath.Join(xdg("XDG_CONFIG_HOME", filepath.Join(home, ".config")), "fontconfig", "conf.d")
 }
 
 // fetch downloads the font archive to a file in dir, calling progress as
@@ -160,9 +174,13 @@ func Install(ctx context.Context, goos, home string, onBytes func(done, total in
 		return "", err
 	}
 	defer os.Remove(archive)
+	_, had := os.Stat(filepath.Join(folder, entry))
 	file, err := unpack(archive, folder)
 	if err != nil {
 		return "", fmt.Errorf("install the font: %w", err)
+	}
+	if err := claim(folder, entry, had == nil); err != nil {
+		return "", err
 	}
 	switch goos {
 	case "windows":
@@ -173,7 +191,7 @@ func Install(ctx context.Context, goos, home string, onBytes func(done, total in
 		// The conf makes fontconfig offer this font for the icons that the
 		// font of a terminal lacks, which a few terminals (Konsole) do not
 		// look for otherwise.
-		if conf := filepath.Join(home, ".config", "fontconfig", "conf.d"); os.MkdirAll(conf, 0o755) == nil {
+		if conf := confDir(home); os.MkdirAll(conf, 0o755) == nil {
 			_, _ = unpackAs(archive, confEntry, conf, confEntry)
 		}
 		_ = exec.CommandContext(ctx, "fc-cache", "-f", folder).Run()

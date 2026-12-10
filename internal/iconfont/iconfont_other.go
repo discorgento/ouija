@@ -21,7 +21,10 @@ func SetUserEnv(string, string) error {
 func BroadcastEnvironment() {}
 
 // unregisterUserFonts and DeleteUserEnv are the Windows registry's.
-func unregisterUserFonts(string) error { return nil }
+func unregisterUserFonts(string, []string) error { return nil }
+
+// hadUserEnv is the Windows environment: nothing here.
+func hadUserEnv(string) bool { return false }
 
 func DeleteUserEnv(string) error {
 	return errors.New("the user environment in the registry is Windows only")

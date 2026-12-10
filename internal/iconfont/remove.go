@@ -6,6 +6,7 @@ package iconfont
 import (
 	"errors"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 )
@@ -31,21 +32,31 @@ func Remove(goos, home, shell string) ([]string, error) {
 	exists := func(path string) bool { _, err := os.Stat(path); return err == nil }
 
 	folder := Folder(goos, home, os.Getenv("LOCALAPPDATA"))
-	for _, name := range append([]string{entry}, hackFiles...) {
+	// Only the fonts ouija wrote: the folder of a Mac or Windows is the user's,
+	// and may hold the same font from somewhere else.
+	owned := ownedFonts(folder)
+	for _, name := range owned {
 		if file := filepath.Join(folder, name); exists(file) {
 			drop(file, "the font "+name)
 		}
 	}
+	_ = os.Remove(filepath.Join(folder, manifest))
 	if goos == "linux" {
 		_ = os.Remove(folder) // the folder of ouija's own, when empty
-		if conf := filepath.Join(home, ".config", "fontconfig", "conf.d", confEntry); exists(conf) {
+		// The cache of fontconfig forgets the font only when told.
+		defer func() {
+			if len(done) > 0 {
+				_ = exec.Command("fc-cache", "-f", filepath.Dir(folder)).Run()
+			}
+		}()
+		if conf := filepath.Join(confDir(home), confEntry); exists(conf) {
 			drop(conf, "the fontconfig file")
 		}
 	}
 	if goos == "windows" {
-		if err := unregisterUserFonts(folder); err != nil {
+		if err := unregisterUserFonts(folder, owned); err != nil {
 			errs = append(errs, err)
-		} else {
+		} else if len(owned) > 0 {
 			done = append(done, "the fonts' registry entries")
 		}
 		base := os.Getenv("LOCALAPPDATA")
@@ -55,8 +66,12 @@ func Remove(goos, home, shell string) ([]string, error) {
 		if dir := filepath.Join(base, "Microsoft", "Windows Terminal", "Fragments", "ouija"); exists(dir) {
 			drop(dir, "the Windows Terminal font file")
 		}
-		if err := DeleteUserEnv("OUIJA_ICONS"); err == nil {
-			done = append(done, "OUIJA_ICONS from your environment")
+		if hadUserEnv("OUIJA_ICONS") {
+			if err := DeleteUserEnv("OUIJA_ICONS"); err != nil {
+				errs = append(errs, err)
+			} else {
+				done = append(done, "OUIJA_ICONS from your environment")
+			}
 		}
 		return done, errors.Join(errs...)
 	}
@@ -116,4 +131,41 @@ func DropLines(file string, lines ...string) (int, error) {
 		return 0, nil
 	}
 	return removed, os.WriteFile(file, []byte(strings.Join(kept, "\n")), 0o644)
+}
+
+// manifest is the file, in the font folder, that lists the fonts ouija wrote
+// there, one a line.
+const manifest = ".ouija-fonts"
+
+// ownedFonts are the fonts ouija wrote in folder. Its own folder on Linux holds
+// nothing else, so there the font is ouija's even without the list.
+func ownedFonts(folder string) []string {
+	data, err := os.ReadFile(filepath.Join(folder, manifest))
+	if err != nil {
+		if filepath.Base(folder) == "ouija" {
+			return []string{entry}
+		}
+		return nil
+	}
+	var names []string
+	for _, l := range strings.Split(string(data), "\n") {
+		if l = strings.TrimSpace(l); l != "" && l == filepath.Base(l) {
+			names = append(names, l)
+		}
+	}
+	return names
+}
+
+// claim records that ouija wrote the font name in folder, unless it was there
+// before ouija came: that one is the user's, and stays so.
+func claim(folder, name string, existed bool) error {
+	if existed {
+		return nil
+	}
+	f, err := os.OpenFile(filepath.Join(folder, manifest), os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o644)
+	if err != nil {
+		return err
+	}
+	_, err = f.WriteString(name + "\n")
+	return errors.Join(err, f.Close())
 }

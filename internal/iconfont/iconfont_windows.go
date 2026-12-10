@@ -7,6 +7,7 @@ package iconfont
 
 import (
 	"path/filepath"
+	"slices"
 	"strings"
 	"unsafe"
 
@@ -74,7 +75,7 @@ func BroadcastEnvironment() {
 }
 
 // unregisterUserFonts removes the registry entries of the fonts in folder.
-func unregisterUserFonts(folder string) error {
+func unregisterUserFonts(folder string, owned []string) error {
 	k, err := registry.OpenKey(registry.CURRENT_USER, `Software\Microsoft\Windows NT\CurrentVersion\Fonts`, registry.QUERY_VALUE|registry.SET_VALUE)
 	if err != nil {
 		return nil
@@ -85,13 +86,24 @@ func unregisterUserFonts(folder string) error {
 		return err
 	}
 	for _, name := range names {
-		if path, _, err := k.GetStringValue(name); err == nil && strings.EqualFold(filepath.Dir(path), folder) {
+		if path, _, err := k.GetStringValue(name); err == nil && strings.EqualFold(filepath.Dir(path), folder) && slices.ContainsFunc(owned, func(o string) bool { return strings.EqualFold(o, filepath.Base(path)) }) {
 			if err := k.DeleteValue(name); err != nil {
 				return err
 			}
 		}
 	}
 	return nil
+}
+
+// hadUserEnv reports whether the user's environment has the variable.
+func hadUserEnv(name string) bool {
+	k, err := registry.OpenKey(registry.CURRENT_USER, `Environment`, registry.QUERY_VALUE)
+	if err != nil {
+		return false
+	}
+	defer k.Close()
+	_, _, err = k.GetStringValue(name)
+	return err == nil
 }
 
 // DeleteUserEnv removes a variable of the user's environment.

@@ -29,7 +29,7 @@ func TestDropLinesTouchesOnlyOurs(t *testing.T) {
 func TestRemoveUndoesTheLinuxSetup(t *testing.T) {
 	home := t.TempDir()
 	folder := Folder("linux", home, "")
-	conf := filepath.Join(home, ".config", "fontconfig", "conf.d", confEntry)
+	conf := filepath.Join(confDir(home), confEntry)
 	for _, f := range []string{filepath.Join(folder, entry), conf} {
 		_ = os.MkdirAll(filepath.Dir(f), 0o755)
 		_ = os.WriteFile(f, []byte("x"), 0o644)
@@ -51,5 +51,39 @@ func TestRemoveUndoesTheLinuxSetup(t *testing.T) {
 	// With nothing there it says so and is not an error.
 	if done, err := Remove("linux", t.TempDir(), "/bin/zsh"); err != nil || len(done) != 0 {
 		t.Errorf("empty: %v %v", done, err)
+	}
+}
+
+// The font folder of a Mac is the user's: a Hack font that came from elsewhere
+// must survive the undo, and the one ouija wrote must go.
+func TestRemoveKeepsAFontThatWasNotOurs(t *testing.T) {
+	home := t.TempDir()
+	folder := Folder("darwin", home, "")
+	_ = os.MkdirAll(folder, 0o755)
+	theirs, ours := filepath.Join(folder, hackFiles[0]), filepath.Join(folder, hackFiles[1])
+	for _, f := range []string{theirs, ours, filepath.Join(folder, "Other.ttf")} {
+		_ = os.WriteFile(f, []byte("x"), 0o644)
+	}
+	// Setup found the first one there, and wrote the second.
+	if err := claim(folder, hackFiles[0], true); err != nil {
+		t.Fatal(err)
+	}
+	if err := claim(folder, hackFiles[1], false); err != nil {
+		t.Fatal(err)
+	}
+	done, err := Remove("darwin", home, "/bin/zsh")
+	if err != nil || len(done) != 1 {
+		t.Fatalf("%v %v", done, err)
+	}
+	if _, err := os.Stat(ours); err == nil {
+		t.Error("kept the font ouija wrote")
+	}
+	for _, f := range []string{theirs, filepath.Join(folder, "Other.ttf")} {
+		if _, err := os.Stat(f); err != nil {
+			t.Errorf("removed %s, which is not ouija's", f)
+		}
+	}
+	if _, err := os.Stat(filepath.Join(folder, manifest)); err == nil {
+		t.Error("the list stays after the undo")
 	}
 }
