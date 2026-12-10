@@ -217,4 +217,47 @@ for t in "${terms[@]}"; do
   for k in boxes plain stale fresh icons; do mv "$out/$k.png" "$out/$n-$k.png"; done
   echo "  $t: ok"
 done
+
+# The case of a Terminator that is already running, as it is for most people: it is
+# one process, every window is opened inside it, and closing a window does not stop
+# it. It read the fonts when it started, so a font installed afterwards is not
+# drawn in any window it opens later, and ouija must keep the plain symbols there.
+# The loop above starts a new Terminator each time (--no-dbus), so it cannot see this.
+case " ${terms[*]} " in
+  *" terminator "*)
+    TERM_UNDER_TEST=terminator-running
+    n=terminator-running
+    echo "→ $n"
+    crop="480x80+0+26"
+    rm -rf "$work/home/data/fonts/ouija" "$work/home/cfg/fontconfig"
+    fc-cache -f
+
+    # window: a window of the running Terminator, which hands the command to it and
+    # leaves; it is closed by ending the command.
+    window() { # FILE COMMAND...
+      local f=$1
+      shift
+      terminator -T ouija-test --geometry=900x520+0+0 -x "$@" &
+      shot "$f"
+      pkill -f "$OUIJA" 2>/dev/null || true
+      sleep 2
+    }
+
+    # The Terminator opens before the font exists, and stays open with a window of its own.
+    terminator -T keeper --geometry=300x150+1000+500 -x sleep 600 &
+    tpid=$!
+    sleep 5
+    "$OUIJA" install --with-font --no-path --no-chat >/dev/null
+    fc-cache -f
+
+    window "$out/$n-boxes.png" env OUIJA_ICONS=nerd "$OUIJA"
+    window "$out/$n-plain.png" env OUIJA_ICONS=plain "$OUIJA"
+    window "$out/$n-stale.png" "$OUIJA"
+    shut
+
+    differ "$n-boxes" "$n-plain" "forcing the icons in a running Terminator shows no boxes, so the test proves nothing"
+    same "$n-stale" "$n-plain" "icons were drawn in a Terminator that was already running when the font was installed: boxes for the user"
+    echo "  $n: ok"
+    ;;
+esac
 echo "icons: ok"
