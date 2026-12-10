@@ -138,7 +138,15 @@ var hackFiles = []string{"HackNerdFontMono-Regular.ttf", "HackNerdFontMono-Bold.
 
 // osascript runs an AppleScript; tests replace it.
 var osascript = func(ctx context.Context, script string) error {
-	return exec.CommandContext(ctx, "osascript", "-e", script).Run()
+	out, err := exec.CommandContext(ctx, "osascript", "-e", script).CombinedOutput()
+	if err != nil {
+		// What osascript says (not allowed to control Terminal, a timeout) is the
+		// only clue to why it failed.
+		if said := strings.TrimSpace(string(out)); said != "" {
+			return fmt.Errorf("%w: %s", err, said)
+		}
+	}
+	return err
 }
 
 // Setup does everything for the icons in a terminal of kind k, and returns what
