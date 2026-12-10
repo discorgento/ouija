@@ -12,6 +12,8 @@ import (
 	"sort"
 	"strings"
 	"time"
+
+	"github.com/discorgento/ouija/internal/iconfont"
 )
 
 // icons are the symbols of the buttons and marks. plainIcons, Unicode symbols,
@@ -96,7 +98,9 @@ const nerdChars = "f0f3 f08d f186 f002 e0a0 f028 f026 f0db f0e2 f00d f067 f100 f
 func nerdTerminal() bool {
 	switch os.Getenv("OUIJA_ICONS") {
 	case "nerd":
-		return true
+		// The installer turns this on, for good: a font that was removed since is a
+		// box where every icon should be, so the plain symbols come back.
+		return !fontGone()
 	case "plain":
 		return false
 	}
@@ -108,6 +112,13 @@ func nerdTerminal() bool {
 	// user to say that, in this terminal with these fonts, they see them.
 	fp := iconsFingerprint()
 	return fp != "" && fp == savedIconsAnswer().Seen
+}
+
+// fontGone reports whether the font that ouija installed for OUIJA_ICONS=nerd is no
+// longer there (Mac and Windows). Tests replace it.
+var fontGone = func() bool {
+	home, err := os.UserHomeDir()
+	return err == nil && iconfont.FontGone(runtime.GOOS, home)
 }
 
 // iconsAnswer is what the user said to "do you see icons?": the fingerprint of the

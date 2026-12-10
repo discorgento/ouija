@@ -436,6 +436,11 @@ func (r *report) icons(nerd bool) {
 	switch {
 	case nerd:
 		r.ok("icons", "Nerd Font icons")
+	case os.Getenv("OUIJA_ICONS") == "nerd":
+		// nerd is false although it is asked for: the font ouija installed is gone.
+		r.info("icons", "plain symbols: OUIJA_ICONS=nerd is on, but the icon font is gone")
+		r.detail("to have the icons again, run:")
+		r.fix(install)
 	case os.Getenv("OUIJA_ICONS") == "plain":
 		r.info("icons", "plain symbols, as OUIJA_ICONS=plain says")
 		r.detail("for the Nerd Font ones, unset it")

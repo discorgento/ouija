@@ -204,6 +204,12 @@ if ($visual) {
   Same 'after' 'icons' 'a window opened after the install does not draw the icons'
 }
 
+# OUIJA_ICONS=nerd stays on for the user: a font removed by hand since must not leave a
+# box where each icon is, so ouija goes back to the plain symbols.
+Write-Host '-> the font is removed by hand, OUIJA_ICONS=nerd still on'
+Remove-Item (Join-Path $fonts 'HackNerdFontMono-Regular.ttf') -ErrorAction SilentlyContinue
+Want-Icons 'plain symbols'
+
 Write-Host '-> ouija install --remove-font'
 & $Ouija install --remove-font
 if (Test-Path (Join-Path $fonts 'HackNerdFontMono-Regular.ttf')) { Fail '--remove-font left the font' }

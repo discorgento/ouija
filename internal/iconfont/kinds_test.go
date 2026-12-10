@@ -8,6 +8,8 @@ import (
 	"encoding/binary"
 	"encoding/json"
 	"errors"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -156,5 +158,32 @@ func TestTerminalFontThatIsNeverTakenIsAnError(t *testing.T) {
 	err := setTerminalFont(context.Background(), "HackNFM-Regular")
 	if err == nil || !strings.Contains(err.Error(), "SFMonoTerminal-Regular") {
 		t.Errorf("want an error that says what Terminal has, got %v", err)
+	}
+}
+
+func TestFontGoneOnlyWhenOuijaInstalledItAndItIsMissing(t *testing.T) {
+	home := t.TempDir()
+	folder := Folder("darwin", home, "")
+	if err := os.MkdirAll(folder, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if FontGone("darwin", home) {
+		t.Error("gone, with no font of ouija ever installed")
+	}
+	if err := claim(folder, hackFiles[0], false); err != nil {
+		t.Fatal(err)
+	}
+	if !FontGone("darwin", home) {
+		t.Error("the font ouija wrote is not in the folder, and it is not said gone")
+	}
+	if err := os.WriteFile(filepath.Join(folder, hackFiles[0]), []byte("x"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if FontGone("darwin", home) {
+		t.Error("gone, with the font in the folder")
+	}
+	_ = os.Remove(filepath.Join(folder, hackFiles[0]))
+	if FontGone("linux", home) {
+		t.Error("Linux has the font of its own kind, and is never asked")
 	}
 }

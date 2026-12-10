@@ -180,3 +180,21 @@ func claim(folder, name string, existed bool) error {
 	_, err = f.WriteString(name + "\n")
 	return errors.Join(err, f.Close())
 }
+
+// FontGone reports whether ouija installed the Hack font on this Mac or Windows
+// (the manifest of the font folder says so) and the file is not there any more: the
+// terminal then draws boxes where the icons of OUIJA_ICONS=nerd should be. A font
+// that was the user's own, or any other system, is never reported gone.
+func FontGone(goos, home string) bool {
+	if goos != "darwin" && goos != "windows" {
+		return false
+	}
+	folder := Folder(goos, home, os.Getenv("LOCALAPPDATA"))
+	for _, name := range ownedFonts(folder) {
+		if name == hackFiles[0] {
+			_, err := os.Stat(filepath.Join(folder, name))
+			return err != nil
+		}
+	}
+	return false
+}

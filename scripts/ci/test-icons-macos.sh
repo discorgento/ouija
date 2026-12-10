@@ -189,6 +189,12 @@ if [ "$visual" = 1 ]; then
   same after icons "a window opened after the install does not draw the icons"
 fi
 
+# OUIJA_ICONS=nerd stays in ~/.zshrc: a font removed by hand since must not leave a
+# box where each icon is, so ouija goes back to the plain symbols.
+echo "-> the font is removed by hand, OUIJA_ICONS=nerd still on"
+rm -f "$HOME/Library/Fonts/HackNerdFontMono-Regular.ttf"
+want_icons "plain symbols"
+
 echo "-> ouija install --remove-font"
 TERM_PROGRAM=Apple_Terminal "$OUIJA" install --remove-font
 [ ! -f "$HOME/Library/Fonts/HackNerdFontMono-Regular.ttf" ] || fail "--remove-font left the font in ~/Library/Fonts"

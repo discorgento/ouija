@@ -13,6 +13,9 @@ import (
 )
 
 func TestOuijaIconsChooses(t *testing.T) {
+	old := fontGone
+	t.Cleanup(func() { fontGone = old })
+	fontGone = func() bool { return false }
 	for value, want := range map[string]bool{"nerd": true, "plain": false} {
 		t.Setenv("OUIJA_ICONS", value)
 		if got := nerdTerminal(); got != want {
@@ -280,5 +283,21 @@ func TestDoYouSeeIconsKeepsTheAnswer(t *testing.T) {
 	w.askIconsSeen()
 	if w.dialog != nil {
 		t.Error("it asked where OUIJA_ICONS already says")
+	}
+}
+
+// OUIJA_ICONS=nerd is turned on by the installer for good: if the font it installed
+// is gone since, a box shows where each icon is, so the plain symbols come back.
+func TestNerdIconsGoWhenTheInstalledFontIsGone(t *testing.T) {
+	old := fontGone
+	t.Cleanup(func() { fontGone = old })
+	t.Setenv("OUIJA_ICONS", "nerd")
+	fontGone = func() bool { return false }
+	if !nerdTerminal() {
+		t.Fatal("the font is there and the icons are not drawn")
+	}
+	fontGone = func() bool { return true }
+	if nerdTerminal() {
+		t.Error("the icons are drawn with the font gone: boxes for the user")
 	}
 }
