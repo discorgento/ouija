@@ -1188,7 +1188,7 @@ func (w *workspace) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case updateMsg:
 		return w, w.noteUpdate(msg)
 	case iconsDoneMsg:
-		w.note = msg.note
+		w.iconsDone(msg)
 	case checkDueMsg:
 		return w, w.checkIfDue(msg.seq)
 	case uncopiedMsg:

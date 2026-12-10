@@ -7,6 +7,8 @@ import (
 	"errors"
 	"strings"
 	"testing"
+
+	"github.com/discorgento/ouija/internal/iconfont"
 )
 
 func TestOfferIconsOnce(t *testing.T) {
@@ -39,9 +41,42 @@ func TestOfferIconsFailureSaysHowToRetry(t *testing.T) {
 	w := testWS()
 	w.installIcons = func() (string, error) { return "", errors.New("offline") }
 	w.offerIcons()
-	got := w.dialog.act()().(iconsDoneMsg).note
-	if !strings.Contains(got, "offline") || !strings.Contains(got, "ouija install --with-font") {
-		t.Errorf("note: %q", got)
+	msg := w.dialog.act()().(iconsDoneMsg)
+	if msg.err == nil || !strings.Contains(msg.err.Error(), "offline") {
+		t.Fatalf("msg: %+v", msg)
+	}
+	// The end is told in a box, which has the reason and the way to try again.
+	w.dialog = nil
+	w.iconsDone(msg)
+	if w.dialog == nil || !w.dialog.notice || !strings.Contains(strings.Join(w.dialog.body, " "), "offline") ||
+		!strings.Contains(strings.Join(w.dialog.body, " "), "ouija install --with-font") {
+		t.Errorf("box: %+v", w.dialog)
+	}
+}
+
+// Going ahead opens a box that says it is under way, and the end replaces it with
+// one that says how it went: the status line alone went unseen.
+func TestOfferIconsTellsInABox(t *testing.T) {
+	w := testWS()
+	w.installIcons = func() (string, error) { return "Icon font installed: open ouija again.", nil }
+	w.offerIcons()
+	if !w.dialog.onAction {
+		t.Error("Enter does not give the wanted answer, yes")
+	}
+	w.answer(true)
+	if w.dialog == nil || !w.dialog.notice || !strings.Contains(w.dialog.title, "Installing") {
+		t.Fatalf("no box while it installs: %+v", w.dialog)
+	}
+	w.iconsDone(iconsDoneMsg{note: "Icon font installed: open ouija again."})
+	if w.dialog == nil || !strings.Contains(w.dialog.title, "installed") ||
+		!strings.Contains(strings.Join(w.dialog.body, " "), "open ouija again") {
+		t.Errorf("no box at the end: %+v", w.dialog)
+	}
+	// A box about something else is not covered: the status line says it then.
+	w.dialog = &dialog{title: "Quit?"}
+	w.iconsDone(iconsDoneMsg{note: "done"})
+	if w.dialog.title != "Quit?" || w.note != "done" {
+		t.Errorf("covered another box: %+v note=%q", w.dialog, w.note)
 	}
 }
 
@@ -56,4 +91,27 @@ func TestNoOfferWithoutAnInstaller(t *testing.T) {
 func testWS() *workspace {
 	w, _ := testWorkspace()
 	return w
+}
+
+// Where the font is all it takes, the end offers to start ouija again, which is
+// what shows the icons; where it is not (a window of the terminal is), it only
+// tells.
+func TestIconsDoneOffersARestartOnLinux(t *testing.T) {
+	w := testWS()
+	w.iconKind, w.restartable = iconfont.Symbols, true
+	w.iconsDone(iconsDoneMsg{note: "Icon font installed"})
+	if w.dialog == nil || w.dialog.action != "Restart now" || w.dialog.notice {
+		t.Fatalf("no offer to restart: %+v", w.dialog)
+	}
+	cmd := w.dialog.act()
+	if !w.restarting || cmd == nil {
+		t.Errorf("did not restart: restarting=%v", w.restarting)
+	}
+
+	w = testWS()
+	w.iconKind, w.restartable = iconfont.WindowsTerminal, true
+	w.iconsDone(iconsDoneMsg{note: "open a new window"})
+	if w.dialog == nil || !w.dialog.notice {
+		t.Errorf("a restart would not help here: %+v", w.dialog)
+	}
 }

@@ -170,6 +170,7 @@ type dialog struct {
 	act      func() tea.Cmd
 	warning  string // a line after the body that must not be missed
 	safe     bool   // going ahead ends nothing
+	notice   bool   // it only tells: one button, which closes it
 	// onEdit and onMove, when set, tell a list in the body that the field changed
 	// or that ↑ or ↓ was pressed (-1 or 1).
 	onEdit func()
@@ -1460,10 +1461,12 @@ func (w *workspace) overlayDialog(rows []string) {
 	if d.warning != "" {
 		content = append(content, text(paint(theme.Amber).Bold(true), d.warning))
 	}
-	content = append(content, "",
-		"  "+button(d.button(), d.onAction || w.hovered(yes), accent, resting)+
-			"  "+button("Cancel (esc)", !d.onAction || w.hovered(no), theme.Purple, theme.Silver),
-		"")
+	buttons := "  " + button(d.button(), d.onAction || d.notice || w.hovered(yes), accent, resting) +
+		"  " + button("Cancel (esc)", !d.onAction || w.hovered(no), theme.Purple, theme.Silver)
+	if d.notice { // nothing to cancel: the one button closes it
+		buttons = "  " + button(d.button(), true, theme.Purple, theme.Silver)
+	}
+	content = append(content, "", buttons, "")
 	w.overlay(rows, box, content)
 }
 
