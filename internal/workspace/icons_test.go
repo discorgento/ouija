@@ -248,7 +248,7 @@ func TestGuessedIconsWaitForTheUsersAnswer(t *testing.T) {
 
 // What the user answers is kept, and the answer no keeps the plain symbols.
 func TestDoYouSeeIconsKeepsTheAnswer(t *testing.T) {
-	guessedFonts(t, "/fonts/SymbolsNerdFontMono-Regular.ttf")
+	guessedFonts(t, "/fonts/HackNerdFontMono-Regular.ttf")
 	t.Setenv("OUIJA_ROUND", "")
 	fp := iconsFingerprint()
 
@@ -309,7 +309,7 @@ func TestNerdIconsGoWhenTheInstalledFontIsGone(t *testing.T) {
 // The round ends of the buttons are Nerd Font symbols as well: until the user says
 // they see the icons, a guess from the fonts must not draw them.
 func TestRoundEndsWaitForTheUsersAnswerToo(t *testing.T) {
-	guessedFonts(t, "/fonts/SymbolsNerdFontMono-Regular.ttf")
+	guessedFonts(t, "/fonts/HackNerdFontMono-Regular.ttf")
 	for _, v := range []string{"OUIJA_ROUND", "TERM_PROGRAM", "WT_SESSION", "ITERM_SESSION_ID", "LC_TERMINAL"} {
 		t.Setenv(v, "")
 	}
@@ -351,5 +351,30 @@ func TestRoundEndsWhereOuijaSetTheWholeFont(t *testing.T) {
 	wholeFont = func() bool { return false }
 	if roundEnds() {
 		t.Error("nothing says the font has the ends and they are round")
+	}
+}
+
+// The small Symbols Only font is only a fallback in the terminal, which does not fit
+// its glyphs to the cell: the round ends would come out apart from the button. The
+// icons are drawn with it, the ends stay square; a whole Nerd Font gets them round.
+func TestRoundEndsNeedAWholeNerdFont(t *testing.T) {
+	guessedFonts(t, "/fonts/SymbolsNerdFontMono-Regular.ttf")
+	for _, v := range []string{"OUIJA_ROUND", "GHOSTTY_RESOURCES_DIR", "KITTY_WINDOW_ID", "WEZTERM_PANE", "ITERM_PROFILE",
+		"TERM_PROGRAM", "WT_SESSION", "ITERM_SESSION_ID", "LC_TERMINAL"} {
+		t.Setenv(v, "")
+	}
+	savedIconsAnswer = func() iconsAnswer { return iconsAnswer{Seen: iconsFingerprint()} }
+	if !nerdTerminal() {
+		t.Fatal("the user sees the icons and they are not drawn")
+	}
+	if roundEnds() {
+		t.Error("round ends from the fallback font: they come out apart from the button")
+	}
+	fontFiles = func(string) []string {
+		return []string{"/fonts/SymbolsNerdFontMono-Regular.ttf", "/fonts/HackNerdFontMono-Regular.ttf"}
+	}
+	savedIconsAnswer = func() iconsAnswer { return iconsAnswer{Seen: iconsFingerprint()} }
+	if !roundEnds() {
+		t.Error("a whole Nerd Font is there and the ends are square")
 	}
 }

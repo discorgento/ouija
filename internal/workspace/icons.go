@@ -147,11 +147,6 @@ func iconsFingerprint() string {
 	return comm + "|" + strings.Join(files, ",")
 }
 
-// fontHas reports whether a Nerd Font or Powerline font installed here has every
-// one of chars, given in hex as fontconfig takes them, for a terminal that shows
-// them from this machine's fonts: a local one on Linux.
-func fontHas(chars string) bool { return len(fontFiles(chars)) > 0 }
-
 // fontFiles are the files of the fonts that have every one of chars and that the
 // terminal can draw. Over SSH the fonts here are not the ones on screen, and the
 // Linux console takes no font but its own: none then. Tests replace it.

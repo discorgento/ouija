@@ -150,7 +150,21 @@ func roundEndsFor(nerd bool) bool {
 	}
 	// The round ends are Nerd Font symbols too: guessed at from the fonts, they would
 	// be boxes where the guess is wrong, so they wait for the icons to be confirmed.
-	return nerd && (wholeFont() || fontHas("e0b4 e0b6"))
+	return nerd && (wholeFont() || roundFont())
+}
+
+// roundFont reports whether the machine has a whole Nerd Font with the round ends.
+// The small Symbols Only font, which ouija installs on Linux, has them too, but a
+// terminal takes it as a fallback and does not fit its glyphs to the cell: the ends
+// come out apart from the button and past its border. With only that font the ends
+// stay square.
+func roundFont() bool {
+	for _, f := range fontFiles("e0b4 e0b6") {
+		if !strings.Contains(strings.ToLower(filepath.Base(f)), "symbols") {
+			return true
+		}
+	}
+	return false
 }
 
 // wholeFont reports whether ouija itself put the whole Nerd Font in the terminal
