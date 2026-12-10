@@ -60,8 +60,10 @@ func Remove(goos, home, shell string) ([]string, error) {
 				_ = exec.Command("fc-cache", "-f", filepath.Dir(folder)).Run()
 			}
 		}()
-		if conf := filepath.Join(confDir(home), confEntry); exists(conf) {
-			drop(conf, "the fontconfig file")
+		for _, name := range []string{ouijaConf, confEntry} { // the older file too
+			if conf := filepath.Join(confDir(home), name); exists(conf) {
+				drop(conf, "the fontconfig file")
+			}
 		}
 	}
 	if goos == "windows" {
@@ -159,7 +161,7 @@ func ownedFonts(folder string) []string {
 	data, err := os.ReadFile(filepath.Join(folder, manifest))
 	if err != nil {
 		if filepath.Base(folder) == "ouija" {
-			return []string{entry}
+			return append([]string{symbolsFile}, hackFiles...)
 		}
 		return nil
 	}

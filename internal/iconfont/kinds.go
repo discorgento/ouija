@@ -23,8 +23,8 @@ type Kind int
 const (
 	// None: this terminal cannot be set up from here.
 	None Kind = iota
-	// Symbols: a small font of just the icons, which Linux terminals take the
-	// icons from through fontconfig.
+	// Symbols: the whole Nerd Font put in the folder of fonts, which Linux terminals
+	// take the icons from through fontconfig; the font of the terminal is not changed.
 	Symbols
 	// WindowsTerminal: a whole Nerd Font, set as the font of its default profiles
 	// through a JSON fragment, a file of ouija's own that its settings are not
@@ -70,11 +70,7 @@ func Have(k Kind, goos, home string) bool {
 	if k == WSLTerminal {
 		return haveWSL()
 	}
-	name := entry
-	if k == WindowsTerminal || k == AppleTerminal {
-		name = hackFiles[0]
-	}
-	_, err := os.Stat(filepath.Join(Folder(goos, home, os.Getenv("LOCALAPPDATA")), name))
+	_, err := os.Stat(filepath.Join(Folder(goos, home, os.Getenv("LOCALAPPDATA")), hackFiles[0]))
 	return err == nil
 }
 
@@ -90,12 +86,7 @@ func (k Kind) Terminal() string {
 }
 
 // Size is the download, as the user is told.
-func (k Kind) Size() string {
-	if k == WindowsTerminal || k == AppleTerminal || k == WSLTerminal {
-		return "19 MB"
-	}
-	return "3 MB"
-}
+func (k Kind) Size() string { return "19 MB" }
 
 // Describe is what installing does, for the user to read before saying yes.
 func (k Kind) Describe() []string {
@@ -121,8 +112,8 @@ func (k Kind) Describe() []string {
 		}
 	}
 	return []string{
-		"This adds a " + k.Size() + " font of just the icons, in your own folder (no",
-		"administrator). Your terminal's font does not change.",
+		"Installs Hack Nerd Font (" + k.Size() + ") in your own folder (no administrator),",
+		"for your terminal to take the icons from. Your terminal's font does not change.",
 	}
 }
 
@@ -189,7 +180,7 @@ func setTerminalFont(ctx context.Context, postScriptName string) error {
 func Setup(ctx context.Context, k Kind, goos, home, shell string, onBytes func(done, total int64)) (string, error) {
 	switch k {
 	case Symbols:
-		if _, err := Install(ctx, goos, home, onBytes); err != nil {
+		if err := installHack(ctx, goos, home, onBytes); err != nil {
 			return "", err
 		}
 		return "Icon font installed: close the terminal completely, every window, and open it again (it reads fonts only when it starts). Squares? Set OUIJA_ICONS=plain.", nil
@@ -201,28 +192,45 @@ func Setup(ctx context.Context, k Kind, goos, home, shell string, onBytes func(d
 	return "", errors.New("this terminal cannot be set up from here")
 }
 
+// putHack downloads the Hack Nerd Font Mono, checks it against the pinned checksum
+// and puts the files it lacks in folder. It returns the files, those the user had
+// already included, which stay as they are.
+func putHack(ctx context.Context, folder string, onBytes func(done, total int64)) ([]string, error) {
+	if err := os.MkdirAll(folder, 0o755); err != nil {
+		return nil, err
+	}
+	archive, err := fetch(ctx, hackURL, hackSHA256, os.TempDir(), hackMax, onBytes)
+	if err != nil {
+		return nil, err
+	}
+	defer os.Remove(archive)
+	var files []string
+	for _, name := range hackFiles {
+		file := filepath.Join(folder, name)
+		if _, err := os.Stat(file); err != nil { // a font the user has already stays as it is
+			if file, err = unpackAs(archive, name, folder, name); err != nil {
+				return nil, fmt.Errorf("install the font: %w", err)
+			}
+			if err := claim(folder, name, false); err != nil {
+				return nil, err
+			}
+		}
+		files = append(files, file)
+	}
+	return files, nil
+}
+
 func setupFull(ctx context.Context, k Kind, goos, home, shell string, onBytes func(done, total int64)) (string, error) {
 	folder := Folder(goos, home, os.Getenv("LOCALAPPDATA"))
 	if err := os.MkdirAll(folder, 0o755); err != nil {
 		return "", err
 	}
-	archive, err := fetch(ctx, hackURL, hackSHA256, os.TempDir(), hackMax, onBytes)
+	files, err := putHack(ctx, folder, onBytes)
 	if err != nil {
 		return "", err
 	}
-	defer os.Remove(archive)
 	var regular string
-	for _, name := range hackFiles {
-		_, had := os.Stat(filepath.Join(folder, name))
-		file := filepath.Join(folder, name)
-		if had != nil { // a font the user has already stays as it is
-			if file, err = unpackAs(archive, name, folder, name); err != nil {
-				return "", fmt.Errorf("install the font: %w", err)
-			}
-			if err := claim(folder, name, false); err != nil {
-				return "", err
-			}
-		}
+	for _, file := range files {
 		family, full, _, err := Names(file)
 		if err != nil {
 			return "", fmt.Errorf("install the font: %w", err)
@@ -232,7 +240,7 @@ func setupFull(ctx context.Context, k Kind, goos, home, shell string, onBytes fu
 				return "", err
 			}
 		}
-		if strings.HasSuffix(name, "-Regular.ttf") {
+		if strings.HasSuffix(file, "-Regular.ttf") {
 			regular = family
 		}
 	}
