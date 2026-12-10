@@ -200,6 +200,27 @@ differ() {
   [ "$n" -gt 50 ] || fail "$TERM_UNDER_TEST: $3 ($1 and $2 look the same: $n pixels apart)"
 }
 
+# ends NAME: "round" or "square", by the corner of the purple button of the first row:
+# a square button has the colour of the button in its corner, a round one has the
+# background of the terminal there. The ends are the first icons of the board to turn
+# into boxes or to come out apart from the button, so the test looks at them.
+ends() {
+  local box x y p
+  box=$(convert "$out/$1.png" -fuzz 12% -fill red -opaque '#8700ff' -fill black +opaque red -format '%@' info: 2>/dev/null) || { echo unknown; return; }
+  case "$box" in 0x0*) echo unknown; return ;; esac
+  x=${box#*+}; x=${x%%+*}; y=${box##*+}
+  case "$x$y" in *[!0-9]* | "") echo unknown; return ;; esac
+  p=$(convert "$out/$1.png" -crop "1x1+$x+$y" +repage -format '%[fx:(u.r>0.4 && u.g<0.3 && u.b>0.8)?1:0]' info: 2>/dev/null) || { echo unknown; return; }
+  if [ "$p" = 1 ]; then echo square; else echo round; fi
+}
+# ends_are NAME WANT WHY
+ends_are() {
+  local got
+  got=$(ends "$1")
+  echo "  $1: the ends of the buttons are $got (want $2)"
+  [ "$got" = "$2" ] || fail "$TERM_UNDER_TEST: $3 ($1 has $got ends, want $2)"
+}
+
 # sheet NAME: the five shots of a terminal side by side with their names, one
 # picture to look at, whatever the test says; and a line of the job summary.
 sheet() {
@@ -288,6 +309,16 @@ for t in "${terms[@]}"; do
     differ icons boxes "the picture of the terminal does not tell icons from boxes, so the test proves nothing"
     differ icons plain "icons and plain symbols look the same"
     same fresh icons "the icons were not drawn after the user answered that they see them"
+    # Whole Hack Nerd Font Mono on the machine, the font of the terminal as it was: the
+    # icons come in the size of the text and the ends of the buttons are round, and
+    # until the answer is yes (or when it is no) they are square, as with the symbols.
+    ends_are plain square "the plain symbols have round ends"
+    ends_are stale square "the ends were drawn round before the user said they see the icons"
+    ends_are icons round "the ends of the buttons are not round with the font that ouija installs"
+    ends_are fresh round "the ends of the buttons are not round after the user answered yes"
+    ends_are again round "the ends of the buttons are not round in the next window"
+    ends_are no square "the ends were drawn round after the user answered that they see boxes"
+    ends_are no-again square "the ends were drawn round after the answer no was kept"
     same again icons "the answer of the user was not kept: the next window does not draw the icons"
     same no plain "icons were drawn after the user answered that they see boxes"
     same no-again plain "the answer no was not kept: the next window draws the icons"
@@ -394,17 +425,11 @@ case " ${terms[*]} " in
     same "$n-stale" "$n-plain" "icons were drawn that Terminator had not loaded (a Nerd Font installed by hand after it opened): boxes for the user"
     differ "$n-icons" "$n-boxes" "the picture does not tell the icons from boxes, so the test proves nothing"
     same "$n-fresh" "$n-icons" "the icons were not drawn in a Terminator opened after the Nerd Font was installed by hand"
+    ends_are "$n-plain" square "the plain symbols have round ends"
+    ends_are "$n-stale" square "the ends were drawn round in a Terminator that had not loaded the font"
+    ends_are "$n-icons" round "the ends of the buttons are not round with the Nerd Font in the profile"
     echo "  $n: ok"
 
-    # The font ouija installs on Linux is the whole Hack Nerd Font Mono, and a Terminal
-    # with the profile as it is (its own font) must draw the icons and the round ends as
-    # well as one that has Hack in the profile: that is what makes the buttons right for
-    # whoever installs the font through ouija, in any terminal that takes the fonts of
-    # the machine as a fallback. The shots of the loop above are of that Terminator.
-    echo "→ terminator-fallback"
-    same "terminator-icons" "terminator-nerd-icons" "the font that ouija installs does not draw the icons and the ends of the buttons as the Hack Nerd Font Mono in the profile does"
-    same "terminator-fresh" "terminator-nerd-icons" "after the answer yes the icons are not drawn as with the Hack Nerd Font Mono in the profile"
-    echo "  terminator-fallback: ok"
     ;;
 esac
 echo "icons: ok"
