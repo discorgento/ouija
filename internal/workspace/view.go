@@ -143,7 +143,9 @@ func roundEnds() bool {
 	if roundTerminal() || os.Getenv("TERM_PROGRAM") == "vscode" || os.Getenv("WT_SESSION") != "" || itermDraws() {
 		return true
 	}
-	return fontHas("e0b4 e0b6")
+	// The round ends are Nerd Font symbols too: guessed at from the fonts, they would
+	// be boxes where the guess is wrong, so they wait for the icons to be confirmed.
+	return nerdTerminal() && fontHas("e0b4 e0b6")
 }
 
 // ownBackground is the background ouija paints in place of the terminal's, or

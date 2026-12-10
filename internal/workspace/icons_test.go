@@ -301,3 +301,23 @@ func TestNerdIconsGoWhenTheInstalledFontIsGone(t *testing.T) {
 		t.Error("the icons are drawn with the font gone: boxes for the user")
 	}
 }
+
+// The round ends of the buttons are Nerd Font symbols as well: until the user says
+// they see the icons, a guess from the fonts must not draw them.
+func TestRoundEndsWaitForTheUsersAnswerToo(t *testing.T) {
+	guessedFonts(t, "/fonts/SymbolsNerdFontMono-Regular.ttf")
+	for _, v := range []string{"OUIJA_ROUND", "TERM_PROGRAM", "WT_SESSION", "ITERM_SESSION_ID", "LC_TERMINAL"} {
+		t.Setenv(v, "")
+	}
+	if roundEnds() {
+		t.Fatal("round ends drawn on a guess, with no answer")
+	}
+	savedIconsAnswer = func() iconsAnswer { return iconsAnswer{Seen: iconsFingerprint()} }
+	if !roundEnds() {
+		t.Error("the user sees the icons here, and the ends are square")
+	}
+	savedIconsAnswer = func() iconsAnswer { return iconsAnswer{Denied: iconsFingerprint()} }
+	if roundEnds() {
+		t.Error("the user sees boxes here, and the ends are round")
+	}
+}
