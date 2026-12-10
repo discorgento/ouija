@@ -40,7 +40,7 @@ jobs:
       - name: terminals and a virtual display
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends xvfb imagemagick xterm terminator gnome-terminal dconf-gsettings-backend fonts-dejavu-core dbus-x11 gir1.2-vte-2.91
+          sudo apt-get install -y --no-install-recommends xvfb xdotool imagemagick xterm terminator gnome-terminal dconf-gsettings-backend fonts-dejavu-core dbus-x11 gir1.2-vte-2.91
 
       - name: build ouija
         run: go build -o ouija ./cmd/ouija

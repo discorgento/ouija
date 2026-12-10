@@ -123,6 +123,20 @@ shot() {
   import -window root -crop "$crop" +repage "$1"
 }
 
+# fresh_state: no answer to "do you see icons?" yet, as for someone who has just
+# installed the font.
+fresh_state() { echo '{"iconsAsked":true}' >"$work/home/state/ouija/workspace.json"; }
+
+# answer KEY: types the key in the terminal in the corner. Xvfb has no window manager,
+# so the keys go to the window under the pointer.
+answer() {
+  command -v xdotool >/dev/null || fail "no xdotool to answer the question of ouija"
+  xdotool mousemove 200 150
+  sleep 1
+  xdotool key "$1"
+  sleep 2
+}
+
 # apart A B: how many pixels differ between two pictures. A picture that cannot be
 # compared (another size, a file that is not there) stops the test: it would read as
 # no difference at all, and the test would pass without proving anything.
@@ -192,15 +206,42 @@ for t in "${terms[@]}"; do
   shot "$out/$n-stale.png"
   shut
 
-  open "$t" "$OUIJA"
-  shot "$out/$n-fresh.png"
-  shut
+  if [ "$t" = xterm ]; then
+    open "$t" "$OUIJA"
+    shot "$out/$n-fresh.png"
+    shut
+  else
+    # A guess that a terminal draws the icons is only a guess: ouija asks whether the
+    # user sees them, and keeps the plain symbols until the answer is yes.
+    fresh_state
+    open "$t" "$OUIJA"
+    shot "$out/$n-ask.png"
+    answer y
+    shot "$out/$n-fresh.png"
+    shut
+    # The answer is kept: the next window draws the icons with no question.
+    open "$t" "$OUIJA"
+    shot "$out/$n-again.png"
+    shut
+    # And the answer no keeps the plain symbols, in the same terminal and fonts.
+    fresh_state
+    open "$t" "$OUIJA"
+    sleep 8
+    answer n
+    shot "$out/$n-no.png"
+    shut
+    open "$t" "$OUIJA"
+    shot "$out/$n-no-again.png"
+    shut
+  fi
   open "$t" env OUIJA_ICONS=nerd "$OUIJA"
   shot "$out/$n-icons.png"
   shut
 
   # The names the assertions read are per terminal.
-  for k in boxes plain stale fresh icons; do mv "$out/$n-$k.png" "$out/$k.png"; done
+  extra=()
+  [ "$t" = xterm ] || extra=(ask again no no-again)
+  for k in boxes plain stale fresh icons "${extra[@]}"; do mv "$out/$n-$k.png" "$out/$k.png"; done
   sheet "$n"
   differ boxes plain "forcing the icons with no font on screen shows no boxes, so the test proves nothing"
   same stale plain "icons were drawn that the terminal had not loaded: boxes for the user"
@@ -212,9 +253,12 @@ for t in "${terms[@]}"; do
   else
     differ icons boxes "the picture of the terminal does not tell icons from boxes, so the test proves nothing"
     differ icons plain "icons and plain symbols look the same"
-    same fresh icons "the icons were not drawn in a terminal opened after the font"
+    same fresh icons "the icons were not drawn after the user answered that they see them"
+    same again icons "the answer of the user was not kept: the next window does not draw the icons"
+    same no plain "icons were drawn after the user answered that they see boxes"
+    same no-again plain "the answer no was not kept: the next window draws the icons"
   fi
-  for k in boxes plain stale fresh icons; do mv "$out/$k.png" "$out/$n-$k.png"; done
+  for k in boxes plain stale fresh icons "${extra[@]}"; do mv "$out/$k.png" "$out/$n-$k.png"; done
   echo "  $t: ok"
 done
 
@@ -301,7 +345,10 @@ case " ${terms[*]} " in
     shot "$out/$n-stale.png"
     shut
 
+    fresh_state
     open terminator "$OUIJA"
+    shot "$out/$n-ask.png"
+    answer y
     shot "$out/$n-fresh.png"
     shut
     open terminator env OUIJA_ICONS=nerd "$OUIJA"
