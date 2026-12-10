@@ -105,3 +105,24 @@ func TestRunUpdate(t *testing.T) {
 		})
 	}
 }
+
+func TestUpdateEndsWithTheIconsHint(t *testing.T) {
+	old := iconsHint
+	defer func() { iconsHint = old }()
+	iconsHint = func() string { return "new: sharper icons" }
+
+	var out bytes.Buffer
+	if err := runUpdate(t.Context(), &fakeUpdater{current: "1.0.0", disk: "1.0.0", latest: "1.1.0"}, false, &out); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(out.String(), "new: sharper icons") {
+		t.Errorf("the update does not say it:\n%s", &out)
+	}
+	out.Reset()
+	if err := runRollback(t.Context(), &fakeUpdater{disk: "1.1.0", current: "1.0.0"}, &out); err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(out.String(), "new: sharper icons") {
+		t.Errorf("a rollback says it:\n%s", &out)
+	}
+}

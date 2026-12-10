@@ -67,9 +67,6 @@ func runRollback(ctx context.Context, u updater, w io.Writer) error {
 	fmt.Fprintf(w, "✓ back to ouija %s (was %s)\n", to, from)
 	fmt.Fprintf(w, "%s is not installed on its own again, a later release is; `ouija update` installs the latest now\n", from)
 	fmt.Fprintln(w, "an ouija that is open keeps its version until you start it again")
-	if hint := iconsHint(); hint != "" {
-		fmt.Fprintln(w, hint)
-	}
 	return nil
 }
 
@@ -91,7 +88,9 @@ var iconsHint = func() string {
 		if _, err := os.Stat(seen); err == nil {
 			return ""
 		}
-		_ = os.WriteFile(seen, nil, 0o600)
+		if err := os.MkdirAll(filepath.Dir(seen), 0o700); err == nil {
+			_ = os.WriteFile(seen, nil, 0o600)
+		}
 	}
 	return "new: sharper icons for " + kind.Terminal() + " (" + kind.Size() + "): run `ouija install --with-font --no-path --no-chat`"
 }
@@ -146,5 +145,8 @@ func runUpdate(ctx context.Context, u updater, check bool, w io.Writer) error {
 	}
 	fmt.Fprintf(w, "✓ ouija %s installed in %s (%s)\n", latest.Version, u.Dir(), how)
 	fmt.Fprintln(w, "an ouija that is open keeps its version until you start it again")
+	if hint := iconsHint(); hint != "" {
+		fmt.Fprintln(w, hint)
+	}
 	return nil
 }
