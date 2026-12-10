@@ -114,9 +114,22 @@ else
   echo "::warning::screen capture does not work on this machine (no leave to record the screen): only the state of the install is tested, not what Terminal draws"
 fi
 
-# Terminal started once, and given time, before the first AppleScript talks to it.
-open -a Terminal
-sleep 8
+# terminal_ready: Terminal started and answering Apple Events. One that was just
+# started, or closed and started again by an AppleScript, does not answer for a while,
+# and the AppleScript of the installer would time out. Waits up to two minutes, then
+# stops the test: it never goes on as if it were ready.
+terminal_ready() {
+  local i
+  open -a Terminal
+  for i in $(seq 1 24); do
+    if osascript -e 'with timeout of 10 seconds' -e 'tell application "Terminal" to get name of default settings' -e 'end timeout' >/dev/null 2>&1; then
+      return 0
+    fi
+    sleep 5
+  done
+  fail "Terminal does not answer Apple Events after two minutes"
+}
+terminal_ready
 
 echo "-> before the font"
 want_icons "plain symbols"
@@ -126,6 +139,7 @@ if [ "$visual" = 1 ]; then
   open_win "'$OUIJA'"; shot "$out/before.png"; shut
 fi
 
+terminal_ready
 echo "-> ouija install --with-font"
 TERM_PROGRAM=Apple_Terminal "$OUIJA" install --with-font --no-path --no-chat
 [ -f "$HOME/Library/Fonts/HackNerdFontMono-Regular.ttf" ] || fail "the font is not in ~/Library/Fonts"
