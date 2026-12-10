@@ -447,8 +447,9 @@ func (r *report) icons(nerd bool) {
 		r.detail("then set OUIJA_ICONS=nerd")
 	case iconfont.Have(kind, runtime.GOOS, home):
 		r.info("icons", "the icon font is installed, but "+kind.Terminal()+" does not draw it yet")
-		r.detail("open a new window; if it still shows symbols,")
-		r.detail("OUIJA_ICONS=nerd forces the icons")
+		r.detail("close the terminal completely, every window, and open it")
+		r.detail("again: it reads the fonts only when it starts")
+		r.detail("(if it still shows symbols, OUIJA_ICONS=nerd forces the icons)")
 	default:
 		r.info("icons", "plain symbols: the icon font is not installed")
 		r.detail("for sharper ones, run:")

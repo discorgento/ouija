@@ -111,8 +111,25 @@ func fontHas(chars string) bool {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), time.Second)
 	defer cancel()
-	fonts, err := exec.CommandContext(ctx, "fc-list", ":charset="+chars, "family").Output()
-	return err == nil && drawsThem(string(fonts))
+	out, err := exec.CommandContext(ctx, "fc-list", "-f", "%{file}\t%{family}\n", ":charset="+chars).Output()
+	if err != nil {
+		return false
+	}
+	return fontsDrawn(string(out), loadedBy)
+}
+
+// fontsDrawn reports whether one of the fonts that fc-list gave, a "file<TAB>family"
+// line each, is made for the icons and was there when the terminal started
+// (loaded says it of a file): a font that came after is not drawn by that terminal,
+// and its icons would come out as boxes.
+func fontsDrawn(list string, loaded func(file string) bool) bool {
+	for _, l := range strings.Split(list, "\n") {
+		file, family, _ := strings.Cut(l, "\t")
+		if drawsThem(family) && loaded(file) {
+			return true
+		}
+	}
+	return false
 }
 
 // drawsThem reports whether one of the font families, a line each, is made for

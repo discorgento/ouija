@@ -150,7 +150,7 @@ func Setup(ctx context.Context, k Kind, goos, home, shell string, onBytes func(d
 		if _, err := Install(ctx, goos, home, onBytes); err != nil {
 			return "", err
 		}
-		return "Icon font installed: open ouija again. Squares? Set OUIJA_ICONS=plain.", nil
+		return "Icon font installed: close the terminal completely, every window, and open it again (it reads fonts only when it starts). Squares? Set OUIJA_ICONS=plain.", nil
 	case WindowsTerminal, AppleTerminal:
 		return setupFull(ctx, k, goos, home, shell, onBytes)
 	case WSLTerminal:

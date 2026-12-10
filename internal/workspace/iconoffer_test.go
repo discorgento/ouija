@@ -96,16 +96,18 @@ func testWS() *workspace {
 // Where the font is all it takes, the end offers to start ouija again, which is
 // what shows the icons; where it is not (a window of the terminal is), it only
 // tells.
-func TestIconsDoneOffersARestartOnLinux(t *testing.T) {
+func TestIconsDoneTellsToCloseTheTerminalOnLinux(t *testing.T) {
+	// A terminal that needs the font reads the fonts when it starts: restarting
+	// ouija in it shows nothing, so the box says to close the terminal, and has no
+	// button to restart.
 	w := testWS()
 	w.iconKind, w.restartable = iconfont.Symbols, true
 	w.iconsDone(iconsDoneMsg{note: "Icon font installed"})
-	if w.dialog == nil || w.dialog.action != "Restart now" || w.dialog.notice {
-		t.Fatalf("no offer to restart: %+v", w.dialog)
+	if w.dialog == nil || !w.dialog.notice || !strings.Contains(strings.Join(w.dialog.body, " "), "Close this terminal") {
+		t.Fatalf("a restart of ouija would not help here: %+v", w.dialog)
 	}
-	cmd := w.dialog.act()
-	if !w.restarting || cmd == nil {
-		t.Errorf("did not restart: restarting=%v", w.restarting)
+	if w.dialog.action == "Restart now" {
+		t.Error("it offers to restart ouija, which would draw squares")
 	}
 
 	w = testWS()

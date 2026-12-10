@@ -4,7 +4,6 @@
 package workspace
 
 import (
-	"fmt"
 	"strings"
 
 	tea "charm.land/bubbletea/v2"
@@ -82,36 +81,15 @@ func (w *workspace) iconsDone(msg iconsDoneMsg) {
 	if !box {
 		return
 	}
-	// Where one font is all it takes, ouija starting again is what shows it: it
-	// offers to, with the agents coming back in their conversations.
-	if w.iconKind == iconfont.Symbols && w.restartable {
-		w.offerRestart()
+	// The terminals that need the font (the ones that bring their own icons are
+	// never offered it) read the fonts of the machine only when they start, and
+	// all their windows do (Terminator, GNOME Terminal): ouija starting again in
+	// one would still draw squares, so the box says to close the terminal.
+	if w.iconKind == iconfont.Symbols {
+		w.tell("Icon font installed", msg.note, "",
+			"Close this terminal completely, every window, and open it again:",
+			"it reads the fonts only when it starts. Until then ouija keeps the plain symbols.")
 		return
 	}
 	w.tell("Icon font installed", msg.note, "", "Not sure it worked? ouija doctor says what is in place.")
-}
-
-// offerRestart asks to start ouija again to draw the icons, as the update does
-// to start in its new version.
-func (w *workspace) offerRestart() {
-	restart := func() tea.Cmd {
-		w.restarting = true
-		w.close()
-		return tea.Quit
-	}
-	body := []string{"ouija draws the icons when it starts."}
-	if n := running(w.terms()); n > 0 {
-		body = append(body, fmt.Sprintf("Restarting ends %s and what runs there.", count(n)),
-			"Agents come back in their conversations;", "work under way and other programs do not.")
-	} else {
-		body = append(body, "Squares instead? Set OUIJA_ICONS=plain.")
-	}
-	w.dialog = &dialog{
-		title:    "Icon font installed",
-		body:     body,
-		warning:  busyWarning(w.terms()),
-		action:   "Restart now",
-		onAction: true,
-		act:      restart,
-	}
 }

@@ -151,3 +151,44 @@ func TestNerdCharsAreEverySymbolOfTheSet(t *testing.T) {
 		}
 	}
 }
+
+// The icons are drawn only with a font made for them that the terminal had when it
+// started: one installed after is not drawn by it, and shows as boxes. This is what
+// keeps the boxes away from the user, whatever the terminal.
+func TestIconsNeedAFontTheTerminalHas(t *testing.T) {
+	const (
+		nerd   = "/f/SymbolsNerdFontMono-Regular.ttf\tSymbols Nerd Font Mono,Symbols Nerd Font Mono Regular"
+		other  = "/f/Pretty.ttf\tPretty Icons"
+		power  = "/f/PowerlineSymbols.otf\tPowerline Symbols"
+		before = "/f/old.ttf"
+	)
+	was := func(files ...string) func(string) bool {
+		return func(f string) bool {
+			for _, o := range files {
+				if f == o {
+					return true
+				}
+			}
+			return false
+		}
+	}
+	for _, tt := range []struct {
+		name   string
+		list   string
+		loaded func(string) bool
+		want   bool
+	}{
+		{"no font at all", "", was(), false},
+		{"a Nerd Font the terminal has", nerd, was("/f/SymbolsNerdFontMono-Regular.ttf"), true},
+		{"a Nerd Font that came after the terminal", nerd, was(), false},
+		{"a Powerline font the terminal has", power, was("/f/PowerlineSymbols.otf"), true},
+		{"a Powerline font that came after", power, was(), false},
+		{"a font that draws something else on those codes", other, was("/f/Pretty.ttf"), false},
+		{"one font new and another old", nerd + "\n" + "/f/old.ttf\tJetBrainsMono Nerd Font", was(before), true},
+		{"all of them new", nerd + "\n" + "/f/new.ttf\tJetBrainsMono Nerd Font", was(), false},
+	} {
+		if got := fontsDrawn(tt.list, tt.loaded); got != tt.want {
+			t.Errorf("%s: got %v, want %v", tt.name, got, tt.want)
+		}
+	}
+}
