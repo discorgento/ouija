@@ -148,6 +148,9 @@ Remove-Item Env:OUIJA_ICONS -ErrorAction SilentlyContinue
 Write-Host '-> before the font'
 Want-Icons 'plain symbols'
 if ($visual) {
+  # The first start of a Windows Terminal makes its settings and its window comes out
+  # elsewhere: one start and stop first, so that every shot is of the same place.
+  Open-Win 'plain'; Start-Sleep -Seconds 10; Shut
   Open-Win 'nerd';  Shot 'boxes';  Shut
   Open-Win 'plain'; Shot 'plain';  Shut
   Open-Win $null;   Shot 'before'; Shut
@@ -176,6 +179,8 @@ if ($visual) {
   # only reports; the assertions below decide.
   Write-Host '  diagnosis: what Windows Terminal could read'
   Get-ChildItem (Join-Path $env:LOCALAPPDATA 'Microsoft\Windows Terminal\Fragments') -Recurse -ErrorAction SilentlyContinue | ForEach-Object { Write-Host "    fragment: $($_.FullName)" }
+  Write-Host "    fragment content: $((Get-Content $frag -Raw) -replace '\s+', ' ')"
+  Write-Host "    Windows Terminal: $($wt.FullName) $($wt.VersionInfo.ProductVersion)"
   $dir = Join-Path $env:LOCALAPPDATA 'Microsoft\Windows Terminal'
   New-Item -ItemType Directory -Force -Path $dir | Out-Null
   $mine = Join-Path $dir 'settings.json'
@@ -184,6 +189,8 @@ if ($visual) {
   Remove-Item $mine -ErrorAction SilentlyContinue
   Write-Host ("    control (font in the user settings) vs boxes: {0} pixels apart" -f (Apart 'control' 'boxes'))
   Write-Host ("    control (font in the user settings) vs icons: {0} pixels apart" -f (Apart 'control' 'icons'))
+  Same 'icons' 'control' 'the icons are not drawn as when the font is set by hand: the profile fragment of the installer does not make Windows Terminal use the font'
+  Same 'after' 'control' 'a window opened after the install does not draw the icons as when the font is set by hand'
   Differ 'icons' 'boxes' 'Windows Terminal draws the icons the same as boxes: the font was not set, or the test proves nothing'
   Differ 'icons' 'plain' 'icons and plain symbols look the same'
   Same 'before' 'plain' 'icons were drawn before the font was there: boxes for the user'
