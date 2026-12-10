@@ -58,7 +58,11 @@ mono=$(fc-list "DejaVu Sans Mono" file | cut -d: -f1 | head -4)
 mkdir -p "$work/home/data/fonts" "$work/home/state/ouija" "$work/home/cfg" "$work/base" "$work/cache" "$work/proj"
 # shellcheck disable=SC2086
 cp $mono "$work/base/"
-printf '<?xml version="1.0"?><fontconfig><dir>%s</dir><dir>%s</dir><cachedir>%s</cachedir></fontconfig>' \
+# The rules of the system (the aliases that make "monospace" the DejaVu Sans Mono, and
+# the reading of the fontconfig folder of the user, where ouija's file goes) but not its
+# fonts: without them "monospace" is whatever font comes first, which is not any
+# machine, and the font of the text of the terminal would change with every font put in.
+printf '<?xml version="1.0"?><fontconfig><include ignore_missing="yes">/etc/fonts/conf.d</include><dir>%s</dir><dir>%s</dir><cachedir>%s</cachedir></fontconfig>' \
   "$work/base" "$work/home/data/fonts" "$work/cache" >"$work/fonts.conf"
 echo '{"iconsAsked":true}' >"$work/home/state/ouija/workspace.json"
 export HOME="$work/home" XDG_STATE_HOME="$work/home/state" XDG_CONFIG_HOME="$work/home/cfg" \
@@ -204,40 +208,6 @@ sheet() {
     echo "- **$1**: boxes, plain, stale, fresh, icons: see the artifact \`icon-shots\`, file \`$1-sheet.png\`" >>"$GITHUB_STEP_SUMMARY"
   fi
 }
-
-# fontconfig_lab: only reports. Installing the whole Hack Nerd Font Mono made it the
-# first font of "monospace" here, so the text of every terminal that uses the system
-# monospace font was drawn with it. This tries rules of fontconfig on a copy, to find
-# the one that keeps Hack as a font to take icons from and nothing more.
-fontconfig_lab() {
-  local d="$work/lab" v
-  rm -rf "$d"
-  mkdir -p "$d/fonts" "$d/cache"
-  curl -fsSL --retry 3 -o "$d/Hack.zip" "https://github.com/ryanoasis/nerd-fonts/releases/download/v3.5.1/Hack.zip" || return 0
-  unzip -q -o -j "$d/Hack.zip" 'HackNerdFontMono-*.ttf' -d "$d/fonts" || return 0
-  lab_rules() { # NAME -> the rules of the variant
-    case $1 in
-      none) ;;
-      append) echo '<match target="pattern"><test name="family"><string>monospace</string></test><edit name="family" mode="append"><string>Hack Nerd Font Mono</string></edit></match>' ;;
-      proportional) echo '<match target="scan"><test name="family"><string>Hack Nerd Font Mono</string></test><edit name="spacing" mode="assign"><const>proportional</const></edit></match>' ;;
-      proportional-font) echo '<match target="font"><test name="family"><string>Hack Nerd Font Mono</string></test><edit name="spacing" mode="assign"><const>proportional</const></edit></match>' ;;
-      family) echo '<match target="scan"><test name="family"><string>Hack Nerd Font Mono</string></test><edit name="family" mode="assign"><string>Nerd Icons Fallback</string></edit></match>' ;;
-    esac
-  }
-  for v in none append proportional proportional-font family; do
-    {
-      echo '<?xml version="1.0"?><!DOCTYPE fontconfig SYSTEM "urn:fontconfig:fonts.dtd"><fontconfig>'
-      echo '<include ignore_missing="yes">/etc/fonts/fonts.conf</include>'
-      echo "<dir>$d/fonts</dir><cachedir>$d/cache-$v</cachedir>"
-      lab_rules "$v"
-      echo '</fontconfig>'
-    } >"$d/$v.conf"
-    echo "  lab $v: $(FONTCONFIG_FILE=$d/$v.conf fc-match -s monospace family 2>&1 | head -3 | tr '\n' ',') bold=$(FONTCONFIG_FILE=$d/$v.conf fc-match monospace:bold family 2>&1)"
-  done
-  echo "  lab Hack: $(fc-query "$d/fonts/HackNerdFontMono-Regular.ttf" 2>&1 | grep -E '^\s+(family|spacing|foundry|fontformat|width|weight|lang):' | tr -s ' ' | tr '\n' ';' | cut -c1-600)"
-  echo "  lab DejaVu: $(fc-match -v 'DejaVu Sans Mono' 2>&1 | grep -E '^\s+(family|spacing|foundry|fontformat|width|weight|lang):' | tr -s ' ' | tr '\n' ';' | cut -c1-600)"
-}
-fontconfig_lab || true
 
 for t in "${terms[@]}"; do
   TERM_UNDER_TEST=$t
