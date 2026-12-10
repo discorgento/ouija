@@ -12,6 +12,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
+	"time"
 )
 
 // Kind says how the icons can be had in the terminal ouija runs in. Only where
@@ -136,17 +137,50 @@ const (
 // draws them by smearing the regular.
 var hackFiles = []string{"HackNerdFontMono-Regular.ttf", "HackNerdFontMono-Bold.ttf", "HackNerdFontMono-Italic.ttf", "HackNerdFontMono-BoldItalic.ttf"}
 
-// osascript runs an AppleScript; tests replace it.
-var osascript = func(ctx context.Context, script string) error {
+// osascript runs an AppleScript and returns what it printed; tests replace it.
+var osascript = func(ctx context.Context, script string) (string, error) {
 	out, err := exec.CommandContext(ctx, "osascript", "-e", script).CombinedOutput()
-	if err != nil {
+	said := strings.TrimSpace(string(out))
+	if err != nil && said != "" {
 		// What osascript says (not allowed to control Terminal, a timeout) is the
 		// only clue to why it failed.
-		if said := strings.TrimSpace(string(out)); said != "" {
-			return fmt.Errorf("%w: %s", err, said)
+		return said, fmt.Errorf("%w: %s", err, said)
+	}
+	return said, err
+}
+
+// pause waits between the tries of setTerminalFont; tests replace it.
+var pause = func(ctx context.Context, d time.Duration) {
+	select {
+	case <-ctx.Done():
+	case <-time.After(d):
+	}
+}
+
+// setTerminalFont makes the font the one of Terminal's default profile and checks
+// that Terminal took it: a font that was only just copied to the font folder is not
+// known to the system for a moment, and Terminal then keeps its own without a word.
+func setTerminalFont(ctx context.Context, postScriptName string) error {
+	var got string
+	for try := 0; try < 10; try++ {
+		if try > 0 {
+			pause(ctx, 2*time.Second)
+		}
+		if _, err := osascript(ctx, FontScript(postScriptName)); err != nil {
+			return err
+		}
+		var err error
+		if got, err = osascript(ctx, FontReadScript); err != nil {
+			return err
+		}
+		if strings.EqualFold(got, postScriptName) {
+			return nil
+		}
+		if ctx.Err() != nil {
+			break
 		}
 	}
-	return err
+	return fmt.Errorf("Terminal did not take the font (it says %q)", got)
 }
 
 // Setup does everything for the icons in a terminal of kind k, and returns what
@@ -212,7 +246,7 @@ func setupFull(ctx context.Context, k Kind, goos, home, shell string, onBytes fu
 			return "", err
 		}
 	case AppleTerminal:
-		if err := osascript(ctx, FontScript(ps)); err != nil {
+		if err := setTerminalFont(ctx, ps); err != nil {
 			return "", fmt.Errorf("set the font of Terminal: %w", err)
 		}
 	}
@@ -222,6 +256,9 @@ func setupFull(ctx context.Context, k Kind, goos, home, shell string, onBytes fu
 	}
 	return "Font installed and set: open a new " + k.Terminal() + " window, then ouija there. Squares? Set OUIJA_ICONS=plain.", nil
 }
+
+// FontReadScript is the AppleScript that asks Terminal which font its default profile has.
+const FontReadScript = `tell application "Terminal" to get font name of default settings`
 
 // FontScript is the AppleScript that sets the font of Terminal's default profile.
 func FontScript(postScriptName string) string {
