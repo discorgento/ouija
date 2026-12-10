@@ -260,4 +260,60 @@ case " ${terms[*]} " in
     echo "  $n: ok"
     ;;
 esac
+
+# A Terminator whose profile uses a whole Nerd Font, which the user installed by hand,
+# not the small font of icons that ouija installs: what many people do. Opened after
+# the font, it must draw the icons; opened before, it must show the plain symbols.
+case " ${terms[*]} " in
+  *" terminator "*)
+    TERM_UNDER_TEST=terminator-nerd
+    n=terminator-nerd
+    echo "→ $n"
+    hack_url="https://github.com/ryanoasis/nerd-fonts/releases/download/v3.5.1/Hack.zip"
+    hack_sha="fa24da7de7cefe7766614d27762570b20453c852fc1d5b657111666df9a5e449"
+    curl -fsSL --retry 3 -o "$work/Hack.zip" "$hack_url" || fail "cannot download the Hack Nerd Font"
+    echo "$hack_sha  $work/Hack.zip" | sha256sum -c - >/dev/null || fail "the Hack Nerd Font download is not the one ouija expects"
+    mkdir -p "$work/hack"
+    unzip -q -o -j "$work/Hack.zip" 'HackNerdFontMono-*.ttf' -d "$work/hack"
+    ls "$work"/hack/HackNerdFontMono-Regular.ttf >/dev/null || fail "no HackNerdFontMono-Regular.ttf in the download"
+    mkdir -p "$work/home/cfg/terminator"
+    printf '[global_config]\n[profiles]\n  [[default]]\n    use_system_font = False\n    font = Hack Nerd Font Mono 11\n' \
+      >"$work/home/cfg/terminator/config"
+    rm -rf "$work/home/data/fonts/ouija" "$work/home/cfg/fontconfig" "$work"/home/data/fonts/HackNerdFontMono-*
+    fc-cache -f
+
+    open terminator env OUIJA_ICONS=nerd "$OUIJA"
+    shot "$out/$n-boxes.png"
+    shut
+    open terminator env OUIJA_ICONS=plain "$OUIJA"
+    shot "$out/$n-plain.png"
+    shut
+
+    # Terminator opens before the font, which the user then puts in the folder of
+    # fonts by hand; it waits for it, then runs ouija.
+    go="$work/go-$n"
+    rm -f "$go"
+    open terminator sh -c "while [ ! -e '$go' ]; do sleep 0.2; done; exec '$OUIJA'"
+    sleep 4
+    cp "$work"/hack/HackNerdFontMono-*.ttf "$work/home/data/fonts/"
+    fc-cache -f
+    touch "$go"
+    shot "$out/$n-stale.png"
+    shut
+
+    open terminator "$OUIJA"
+    shot "$out/$n-fresh.png"
+    shut
+    open terminator env OUIJA_ICONS=nerd "$OUIJA"
+    shot "$out/$n-icons.png"
+    shut
+    rm -f "$work/home/cfg/terminator/config"
+
+    differ "$n-boxes" "$n-plain" "forcing the icons with the font missing shows no boxes, so the test proves nothing"
+    same "$n-stale" "$n-plain" "icons were drawn that Terminator had not loaded (a Nerd Font installed by hand after it opened): boxes for the user"
+    differ "$n-icons" "$n-boxes" "the picture does not tell the icons from boxes, so the test proves nothing"
+    same "$n-fresh" "$n-icons" "the icons were not drawn in a Terminator opened after the Nerd Font was installed by hand"
+    echo "  $n: ok"
+    ;;
+esac
 echo "icons: ok"
