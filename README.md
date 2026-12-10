@@ -123,9 +123,10 @@ project never touches your files.
 
 ## Sharper icons (optional)
 
-Nothing to install: ouija's buttons use symbols every terminal shows. With a
+ouija's buttons use symbols every terminal shows, so nothing is needed. With a
 [Nerd Font](https://www.nerdfonts.com/), which Ghostty, kitty and WezTerm already
-bring, the icons are sharper and all of a size:
+bring, the icons are sharper and all of a size. The installer offers to set one up
+for your terminal (`ouija install --with-font` does it later):
 
 <p align="center">
   <img src="assets/screens/workspace-icons-nerd.png" alt="The workspace with the Nerd Font icons: a bell, a pin, a moon, a magnifier, a branch and a speaker" width="800">
@@ -231,6 +232,7 @@ ouija task "describe X"    # one-shot: a verified plan from several independent 
 |---|---|
 | `ouija` | The workspace |
 | `ouija update` | Install the latest release (`--check` only looks, `--rollback` goes back) |
+| `ouija uninstall` | Remove ouija, its `PATH` line and its icon font (asks first) |
 | `ouija version` | Print the version |
 | `ouija agents add <name>` | List another command as an agent in the workspace |
 | `ouija status <state>` | For an agent's hooks: tell the workspace what it does |
