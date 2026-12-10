@@ -32,6 +32,9 @@ const (
 	// AppleTerminal: a whole Nerd Font, set as the font of Terminal's default
 	// profile.
 	AppleTerminal
+	// WSLTerminal: ouija inside WSL, drawn by Windows Terminal: the whole font
+	// is installed on the Windows side, from here.
+	WSLTerminal
 )
 
 // Detect is the kind for a terminal: Linux where the screen is this machine's, the
@@ -39,6 +42,12 @@ const (
 func Detect(goos string, getenv func(string) string) Kind {
 	switch goos {
 	case "linux":
+		if getenv("WSL_DISTRO_NAME") != "" || getenv("WSL_INTEROP") != "" {
+			if getenv("WT_SESSION") != "" {
+				return WSLTerminal
+			}
+			return None // a console of WSL that is not Windows Terminal: not set up from here
+		}
 		if getenv("SSH_CONNECTION") == "" && getenv("TERM") != "linux" {
 			return Symbols
 		}
@@ -57,6 +66,9 @@ func Detect(goos string, getenv func(string) string) Kind {
 // Have reports whether the font that kind installs is already in the user's font
 // folder, so that it is not offered again.
 func Have(k Kind, goos, home string) bool {
+	if k == WSLTerminal {
+		return haveWSL()
+	}
 	name := entry
 	if k == WindowsTerminal || k == AppleTerminal {
 		name = hackFiles[0]
@@ -68,7 +80,7 @@ func Have(k Kind, goos, home string) bool {
 // Terminal is how the terminal is called.
 func (k Kind) Terminal() string {
 	switch k {
-	case WindowsTerminal:
+	case WindowsTerminal, WSLTerminal:
 		return "Windows Terminal"
 	case AppleTerminal:
 		return "Terminal"
@@ -78,7 +90,7 @@ func (k Kind) Terminal() string {
 
 // Size is the download, as the user is told.
 func (k Kind) Size() string {
-	if k == WindowsTerminal || k == AppleTerminal {
+	if k == WindowsTerminal || k == AppleTerminal || k == WSLTerminal {
 		return "19 MB"
 	}
 	return "3 MB"
@@ -90,9 +102,15 @@ func (k Kind) Describe() []string {
 	case WindowsTerminal:
 		return []string{
 			"Installs Hack Nerd Font (" + k.Size() + ", for you only) and sets it as the font of the",
-			"PowerShell and Command Prompt profiles of Windows Terminal, in a file of",
-			"ouija's: your settings.json is not touched. To undo, delete",
-			"%LOCALAPPDATA%\\Microsoft\\Windows Terminal\\Fragments\\ouija.",
+			"PowerShell, Command Prompt, Git Bash and WSL profiles of Windows Terminal, in a",
+			"file of ouija's: your settings.json is not touched. To undo, run",
+			"ouija install --remove-font.",
+		}
+	case WSLTerminal:
+		return []string{
+			"Installs Hack Nerd Font (" + k.Size() + ", for you only) on Windows and sets it as the",
+			"font of Windows Terminal, which draws this screen, in a file of ouija's:",
+			"your settings.json is not touched. To undo, run ouija install --remove-font.",
 		}
 	case AppleTerminal:
 		return []string{
@@ -135,6 +153,8 @@ func Setup(ctx context.Context, k Kind, goos, home, shell string, onBytes func(d
 		return "Icon font installed: open ouija again. Squares? Set OUIJA_ICONS=plain.", nil
 	case WindowsTerminal, AppleTerminal:
 		return setupFull(ctx, k, goos, home, shell, onBytes)
+	case WSLTerminal:
+		return setupWSL(ctx, home, shell, onBytes)
 	}
 	return "", errors.New("this terminal cannot be set up from here")
 }
@@ -180,7 +200,7 @@ func setupFull(ctx context.Context, k Kind, goos, home, shell string, onBytes fu
 	}
 	switch k {
 	case WindowsTerminal:
-		if err := writeFragment(home, family); err != nil {
+		if err := writeFragment(home, family, wslProfiles(ctx)...); err != nil {
 			return "", err
 		}
 	case AppleTerminal:
@@ -201,19 +221,20 @@ func FontScript(postScriptName string) string {
 }
 
 // the profiles Windows Terminal makes itself, by their fixed GUIDs: Windows
-// PowerShell, PowerShell, and Command Prompt.
+// PowerShell, PowerShell, Command Prompt, and Git Bash.
 var wtProfiles = []string{
 	"{61c54bbd-c2c6-5271-96e7-009a87ff44bf}",
 	"{574e775e-4f2a-5b96-ac1e-a2962a402336}",
 	"{0caa0dad-35be-5f56-a8ff-afceeeaa6101}",
+	"{2ece5bfe-50ed-5f3a-ab87-5cd4baafed2b}", // Git Bash, when Git for Windows is there
 }
 
 // Fragment is the JSON file that makes Windows Terminal use face on its default
 // profiles. A setting of the user's own in settings.json wins over it.
-func Fragment(face string) []byte {
+func Fragment(face string, more ...string) []byte {
 	var b strings.Builder
 	b.WriteString("{\n  \"profiles\": [")
-	for i, guid := range wtProfiles {
+	for i, guid := range append(append([]string{}, wtProfiles...), more...) {
 		if i > 0 {
 			b.WriteString(",")
 		}
@@ -223,7 +244,7 @@ func Fragment(face string) []byte {
 	return []byte(b.String())
 }
 
-func writeFragment(home, face string) error {
+func writeFragment(home, face string, more ...string) error {
 	base := os.Getenv("LOCALAPPDATA")
 	if base == "" {
 		base = filepath.Join(home, "AppData", "Local")
@@ -232,7 +253,7 @@ func writeFragment(home, face string) error {
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return err
 	}
-	return os.WriteFile(filepath.Join(dir, "ouija.json"), Fragment(face), 0o644)
+	return os.WriteFile(filepath.Join(dir, "ouija.json"), Fragment(face, more...), 0o644)
 }
 
 // Names reads the names of a TrueType font from its name table: the family, the

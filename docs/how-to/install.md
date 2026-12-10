@@ -311,7 +311,8 @@ it existed, by the workspace, and never when the font is already installed):
 | Terminal | What it installs and changes | To undo |
 |---|---|---|
 | Linux | A small icon font (Nerd Fonts' *Symbols Only*, 3 MB) in `~/.local/share/fonts/ouija`, and a fontconfig file so that terminals use it. Your terminal's font stays | Delete that folder and `~/.config/fontconfig/conf.d/10-nerd-font-symbols.conf` |
-| Windows Terminal | Hack Nerd Font (19 MB) for your user, set as the font of the PowerShell and Command Prompt profiles through a file of ouija's: `settings.json` is not touched, and a font you set there wins | Delete `%LOCALAPPDATA%\Microsoft\Windows Terminal\Fragments\ouija` |
+| Windows Terminal | Hack Nerd Font (19 MB) for your user, set as the font of the PowerShell, Command Prompt, Git Bash and WSL profiles through a file of ouija's: `settings.json` is not touched, and a font you set there wins | `ouija install --remove-font`, or delete `%LOCALAPPDATA%\Microsoft\Windows Terminal\Fragments\ouija` |
+| Windows Terminal, ouija inside WSL | The same font and file, installed on the Windows side from WSL (`reg.exe` and `/mnt/c`). Close all the Windows Terminal windows and open it again to see it | `ouija install --remove-font`, run in WSL |
 | Terminal on macOS | Hack Nerd Font (19 MB) in `~/Library/Fonts`, set as the font of the default profile, for new windows | Pick another font in Terminal > Settings > Profiles > Text |
 
 To undo all of it at once, `ouija install --remove-font` removes the fonts, the

@@ -4,11 +4,13 @@
 package iconfont
 
 import (
+	"context"
 	"errors"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
+	"time"
 )
 
 // Remove undoes what Setup did, as far as ouija can know it: the font files, the
@@ -41,6 +43,15 @@ func Remove(goos, home, shell string) ([]string, error) {
 		}
 	}
 	_ = os.Remove(filepath.Join(folder, manifest))
+	if goos == "linux" && os.Getenv("WSL_DISTRO_NAME") != "" {
+		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+		wsl, err := removeWSL(ctx)
+		cancel()
+		done = append(done, wsl...)
+		if err != nil {
+			errs = append(errs, err)
+		}
+	}
 	if goos == "linux" {
 		_ = os.Remove(folder) // the folder of ouija's own, when empty
 		// The cache of fontconfig forgets the font only when told.
