@@ -101,6 +101,11 @@ jobs:
             done
           done
           sudo chown "$(id -un)" "$user_db" || true
+          # The permission daemons read the databases again.
+          sudo killall tccd 2>/dev/null || true
+          killall tccd 2>/dev/null || true
+          # What the image itself allows for Apple Events, to copy its shape.
+          sudo sqlite3 "$db" "SELECT client, client_type, auth_value, auth_reason, indirect_object_identifier_type, indirect_object_identifier, csreq IS NOT NULL FROM access WHERE service = 'kTCCServiceAppleEvents';" || true
           sudo sqlite3 "$user_db" "SELECT service, client, auth_value FROM access WHERE service = 'kTCCServiceAppleEvents';" || true
           sudo sqlite3 "$db" "SELECT service, client, auth_value FROM access WHERE service IN ('kTCCServiceScreenCapture','kTCCServiceAppleEvents');" || true
 

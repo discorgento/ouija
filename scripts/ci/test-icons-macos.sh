@@ -119,12 +119,13 @@ fi
 # and the AppleScript of the installer would time out. Waits up to two minutes, then
 # stops the test: it never goes on as if it were ready.
 terminal_ready() {
-  local i
+  local i said
   open -a Terminal
   for i in $(seq 1 24); do
-    if osascript -e 'with timeout of 10 seconds' -e 'tell application "Terminal" to get name of default settings' -e 'end timeout' >/dev/null 2>&1; then
+    if said=$(osascript -e 'with timeout of 10 seconds' -e 'tell application "Terminal" to get name of default settings' -e 'end timeout' 2>&1); then
       return 0
     fi
+    echo "  Terminal does not answer yet ($i/24): $said"
     sleep 5
   done
   fail "Terminal does not answer Apple Events after two minutes"
