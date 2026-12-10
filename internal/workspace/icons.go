@@ -5,9 +5,11 @@ package workspace
 
 import (
 	"context"
+	"encoding/json"
 	"os"
 	"os/exec"
 	"runtime"
+	"sort"
 	"strings"
 	"time"
 )
@@ -98,27 +100,64 @@ func nerdTerminal() bool {
 	case "plain":
 		return false
 	}
-	return roundTerminal() || fontHas(nerdChars)
+	if roundTerminal() {
+		return true
+	}
+	// Any other terminal is only guessed at from the fonts of the machine, and a
+	// guess that is wrong is a box where an icon should be: the icons wait for the
+	// user to say that, in this terminal with these fonts, they see them.
+	fp := iconsFingerprint()
+	return fp != "" && fp == savedIconsAnswer().Seen
+}
+
+// iconsAnswer is what the user said to "do you see icons?": the fingerprint of the
+// terminal and the fonts where they said yes, and where they said no.
+type iconsAnswer struct{ Seen, Denied string }
+
+// savedIconsAnswer reads the answer from the state file.
+var savedIconsAnswer = func() iconsAnswer {
+	var s savedState
+	if data, err := os.ReadFile(statePath()); err != nil || json.Unmarshal(data, &s) != nil {
+		return iconsAnswer{}
+	}
+	return iconsAnswer{Seen: s.IconsSeen, Denied: s.IconsDenied}
+}
+
+// iconsFingerprint says which terminal, with which icon fonts, ouija guesses can
+// draw the icons: "" when it has no guess to make. An answer holds for that and
+// no other, so a new terminal or another font asks again.
+func iconsFingerprint() string {
+	files := fontFiles(nerdChars)
+	if len(files) == 0 {
+		return ""
+	}
+	_, comm, _ := terminalProc()
+	sort.Strings(files)
+	return comm + "|" + strings.Join(files, ",")
 }
 
 // fontHas reports whether a Nerd Font or Powerline font installed here has every
 // one of chars, given in hex as fontconfig takes them, for a terminal that shows
-// them from this machine's fonts: a local one on Linux. Over SSH the fonts here
-// are not the ones on screen, and the Linux console takes no font but its own.
-func fontHas(chars string) bool {
+// them from this machine's fonts: a local one on Linux.
+func fontHas(chars string) bool { return len(fontFiles(chars)) > 0 }
+
+// fontFiles are the files of the fonts that have every one of chars and that the
+// terminal can draw. Over SSH the fonts here are not the ones on screen, and the
+// Linux console takes no font but its own: none then. Tests replace it.
+var fontFiles = func(chars string) []string {
 	if runtime.GOOS != "linux" || os.Getenv("SSH_CONNECTION") != "" || os.Getenv("TERM") == "linux" {
-		return false
+		return nil
 	}
 	if lacksFallback() {
-		return false
+		return nil
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), time.Second)
 	defer cancel()
 	out, err := exec.CommandContext(ctx, "fc-list", "-f", "%{file}\t%{family}\n", ":charset="+chars).Output()
 	if err != nil {
-		return false
+		return nil
 	}
-	return fontsDrawn(string(out), loadedBy)
+	return filesDrawn(string(out), loadedBy)
 }
 
 // fontsDrawn reports whether one of the fonts that fc-list gave, a "file<TAB>family"
@@ -126,13 +165,18 @@ func fontHas(chars string) bool {
 // (loaded says it of a file): a font that came after is not drawn by that terminal,
 // and its icons would come out as boxes.
 func fontsDrawn(list string, loaded func(file string) bool) bool {
+	return len(filesDrawn(list, loaded)) > 0
+}
+
+// filesDrawn are those fonts' files.
+func filesDrawn(list string, loaded func(file string) bool) (files []string) {
 	for _, l := range strings.Split(list, "\n") {
 		file, family, _ := strings.Cut(l, "\t")
 		if drawsThem(family) && loaded(file) {
-			return true
+			files = append(files, file)
 		}
 	}
-	return false
+	return files
 }
 
 // drawsThem reports whether one of the font families, a line each, is made for

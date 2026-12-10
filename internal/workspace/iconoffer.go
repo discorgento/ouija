@@ -4,6 +4,7 @@
 package workspace
 
 import (
+	"os"
 	"strings"
 
 	tea "charm.land/bubbletea/v2"
@@ -92,4 +93,44 @@ func (w *workspace) iconsDone(msg iconsDoneMsg) {
 		return
 	}
 	w.tell("Icon font installed", msg.note, "", "Not sure it worked? ouija doctor says what is in place.")
+}
+
+// askIconsSeen asks, where ouija only guesses that the terminal can draw the icons
+// (a Nerd Font on the machine), whether the user sees them. A guess that is wrong is
+// a box where an icon should be, so until the answer is yes the plain symbols stay:
+// the box is shown with the icons drawn in it, for the user to see what they get.
+// The answer holds for this terminal with these fonts; another asks again.
+func (w *workspace) askIconsSeen() {
+	if os.Getenv("OUIJA_ICONS") != "" || roundTerminal() || w.dialog != nil {
+		return
+	}
+	fp := iconsFingerprint()
+	if fp == "" || fp == w.iconsSeen || fp == w.iconsDenied {
+		return
+	}
+	sample := nerdIcons.add + "   " + nerdIcons.find + "   " + nerdIcons.split + "   " + nerdIcons.files + "   " + nerdIcons.changes
+	w.dialog = &dialog{
+		title: "Do you see icons?",
+		body: []string{
+			"These should be small drawings:",
+			"",
+			"      " + sample,
+			"",
+			"If you see boxes or question marks instead, answer no:",
+			"ouija keeps the plain symbols, which every terminal shows.",
+		},
+		action:   "Yes, icons",
+		onAction: false, // the safe answer is the one Enter gives
+		safe:     true,
+		act: func() tea.Cmd {
+			w.iconsSeen = fp
+			w.icons = nerdIcons
+			w.save()
+			return nil
+		},
+		onNo: func() {
+			w.iconsDenied = fp
+			w.save()
+		},
+	}
 }

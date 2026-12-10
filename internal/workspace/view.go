@@ -168,6 +168,7 @@ type dialog struct {
 	action   string // the label of the button that goes ahead
 	onAction bool   // that button is selected, rather than Cancel
 	act      func() tea.Cmd
+	onNo     func() // run when it is answered no (or closed), if set
 	warning  string // a line after the body that must not be missed
 	safe     bool   // going ahead ends nothing
 	notice   bool   // it only tells: one button, which closes it

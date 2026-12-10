@@ -192,3 +192,93 @@ func TestIconsNeedAFontTheTerminalHas(t *testing.T) {
 		}
 	}
 }
+
+// guessedFonts makes the machine look like one with a Nerd Font that its terminal
+// would draw by a guess: no answer yet, and none of the terminals that bring icons.
+func guessedFonts(t *testing.T, files ...string) {
+	t.Helper()
+	for _, v := range []string{"OUIJA_ICONS", "KITTY_WINDOW_ID", "GHOSTTY_RESOURCES_DIR", "GHOSTTY_BIN_DIR", "WEZTERM_PANE", "WEZTERM_EXECUTABLE"} {
+		t.Setenv(v, "")
+	}
+	oldFiles, oldAnswer := fontFiles, savedIconsAnswer
+	t.Cleanup(func() { fontFiles, savedIconsAnswer = oldFiles, oldAnswer })
+	fontFiles = func(string) []string { return append([]string{}, files...) }
+	savedIconsAnswer = func() iconsAnswer { return iconsAnswer{} }
+}
+
+// A font that a guess finds is not enough: a wrong guess is a box on the screen, so
+// the plain symbols stay until the user says they see the icons, and the answer
+// holds for that terminal with those fonts only.
+func TestGuessedIconsWaitForTheUsersAnswer(t *testing.T) {
+	guessedFonts(t, "/fonts/SymbolsNerdFontMono-Regular.ttf")
+	if nerdTerminal() {
+		t.Fatal("the icons were drawn on a guess, with no answer")
+	}
+	fp := iconsFingerprint()
+	if fp == "" {
+		t.Fatal("a Nerd Font is there, and there is no fingerprint to ask about")
+	}
+
+	savedIconsAnswer = func() iconsAnswer { return iconsAnswer{Seen: fp} }
+	if !nerdTerminal() {
+		t.Error("the user said they see the icons here, and ouija draws plain symbols")
+	}
+
+	savedIconsAnswer = func() iconsAnswer { return iconsAnswer{Denied: fp} }
+	if nerdTerminal() {
+		t.Error("the user said they see boxes here, and ouija draws the icons")
+	}
+
+	// Another font, as when a new one is installed: the answer was for the old ones.
+	savedIconsAnswer = func() iconsAnswer { return iconsAnswer{Seen: fp} }
+	fontFiles = func(string) []string { return []string{"/fonts/Other.ttf"} }
+	if nerdTerminal() {
+		t.Error("an answer given for other fonts was taken for these")
+	}
+
+	// And with no font there is nothing to ask and nothing to draw.
+	fontFiles = func(string) []string { return nil }
+	if nerdTerminal() || iconsFingerprint() != "" {
+		t.Error("icons with no Nerd Font on the machine")
+	}
+}
+
+// What the user answers is kept, and the answer no keeps the plain symbols.
+func TestDoYouSeeIconsKeepsTheAnswer(t *testing.T) {
+	guessedFonts(t, "/fonts/SymbolsNerdFontMono-Regular.ttf")
+	fp := iconsFingerprint()
+
+	w := testWS()
+	w.statePath = ""
+	w.askIconsSeen()
+	if w.dialog == nil || w.dialog.title != "Do you see icons?" {
+		t.Fatalf("it did not ask: %+v", w.dialog)
+	}
+	if w.dialog.onAction {
+		t.Error("Enter answers yes: the safe answer, no, is the one it must give")
+	}
+	w.answer(false)
+	if w.iconsDenied != fp || w.iconsSeen != "" || w.icons != plainIcons {
+		t.Errorf("after no: denied=%q seen=%q", w.iconsDenied, w.iconsSeen)
+	}
+	w.askIconsSeen()
+	if w.dialog != nil {
+		t.Error("it asked again with the same terminal and fonts")
+	}
+
+	w = testWS()
+	w.statePath = ""
+	w.askIconsSeen()
+	w.answer(true)
+	if w.iconsSeen != fp || w.icons != nerdIcons {
+		t.Errorf("after yes: seen=%q", w.iconsSeen)
+	}
+
+	// A terminal that brings the icons, or a choice made by OUIJA_ICONS, is not asked.
+	t.Setenv("OUIJA_ICONS", "plain")
+	w = testWS()
+	w.askIconsSeen()
+	if w.dialog != nil {
+		t.Error("it asked where OUIJA_ICONS already says")
+	}
+}
