@@ -96,7 +96,9 @@ jobs:
           user_db="$HOME/Library/Application Support/com.apple.TCC/TCC.db"
           mkdir -p "$(dirname "$user_db")"
           for target in "$db" "$user_db"; do
-            for client in /bin/bash /bin/zsh /usr/bin/osascript; do
+            # The agent of the runner is the process TCC holds responsible for what a job
+            # does, so it is the one the dialog "wants access to control Terminal" names.
+            for client in /bin/bash /bin/zsh /usr/bin/osascript /opt/hca/hosted-compute-agent /opt/hca/start_hca.sh; do
               sudo sqlite3 "$target" "INSERT OR REPLACE INTO access (service, client, client_type, auth_value, auth_reason, auth_version, indirect_object_identifier_type, indirect_object_identifier, flags, last_modified) VALUES ('kTCCServiceAppleEvents', '$client', 1, 2, 4, 1, 0, 'com.apple.Terminal', 0, strftime('%s','now'));" && echo "may drive Terminal: $client ($target)" || echo "may not drive Terminal: $client ($target)"
             done
           done
