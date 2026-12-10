@@ -367,6 +367,11 @@ anywhere. A box opens on the right with the page of the tab in sight; type in it
 `Esc`, or the same key, closes it. What you type is kept as you type it. Go to
 another tab with the box open and it shows that tab's page.
 
+Drag over the page and release to copy, as over a terminal; a line that only
+wraps in the box is copied whole, and holding the mouse above or below the text
+scrolls it. A click puts the cursor there, and your own paste key adds what you
+copied elsewhere.
+
 A tab with a page shows `✎` beside its name, and in **☾ limbo** the first line
 of the page follows the tab's name, to remind you why it rests.
 

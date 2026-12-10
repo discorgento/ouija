@@ -335,6 +335,7 @@ type workspace struct {
 	copies     bool          // the terminal is known to take what is copied through it
 	copiedFor  time.Duration // how long "copied" shows; zero leaves it to the next key
 	copyCount  int           // tells the last copy from the ones before
+	copiedOn   plugins.Card  // the card that last asked to copy
 	typing     bool          // keys go to the focused terminal of the selected project
 	collapsed  bool          // the sidebar is hidden
 	plugins    []plugins.Plugin
@@ -1192,12 +1193,22 @@ func (w *workspace) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case checkDueMsg:
 		return w, w.checkIfDue(msg.seq)
 	case uncopiedMsg:
-		if msg.n == w.copyCount && strings.HasPrefix(w.note, "copied ") {
+		if msg.n != w.copyCount {
+			break
+		}
+		if w.copiedOn == w.openCard {
+			w.say("")
+		}
+		if strings.HasPrefix(w.note, "copied ") {
 			w.note = ""
 		}
 	case copiedMsg:
 		if msg.err != nil && !w.copies {
 			w.note = "not pasting? Shift+drag selects"
+			if w.copiedOn == w.openCard {
+				w.say(w.note)
+			}
+			w.copiedOn = nil // the card keeps a warning until the user goes on
 		}
 	case tea.FocusMsg:
 		w.blurred = false
@@ -1562,6 +1573,9 @@ func (w *workspace) mouse(msg tea.MouseMsg) tea.Cmd {
 	}
 	// The mouse moving on its own only lights what it is over.
 	if _, motion := msg.(tea.MouseMotionMsg); motion && m.Button == tea.MouseNone {
+		if c, ok := w.openCard.(plugins.Dragger); ok {
+			c.LetGo()
+		}
 		return nil
 	}
 	if click {

@@ -74,6 +74,18 @@ func (h host) Edit(path string, line int, root string) tea.Cmd {
 
 func (h host) OpenOutside(path string) string { return h.w.openWithSystem(path) }
 
+// Copy leaves out a last line break, which would run the text in a shell. The
+// card may be over the status line, so it is told what that says.
+func (h host) Copy(text string) tea.Cmd {
+	w := h.w
+	cmd := w.copy(strings.TrimRight(termsafe.Clean(text), " \n"))
+	if cmd != nil {
+		w.copiedOn = w.openCard
+		w.say(w.icons.done + " " + w.note)
+	}
+	return cmd
+}
+
 func (h host) Start(argv []string, dir string, width, height int) plugins.Program {
 	return h.w.start(argv, dir, width, height, h.w.changed)
 }

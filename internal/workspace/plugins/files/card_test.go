@@ -108,3 +108,5 @@ func TestListMovesWithItsDivider(t *testing.T) {
 		t.Fatalf("a new card has the list %d wide, want %d", got, a.list.W+9)
 	}
 }
+
+func (r room) Copy(string) tea.Cmd { return nil }

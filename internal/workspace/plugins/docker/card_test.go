@@ -395,3 +395,5 @@ func TestNoBarForLogsThatFit(t *testing.T) {
 		t.Fatal("a bar was taken with nothing behind")
 	}
 }
+
+func (r *room) Copy(string) tea.Cmd { return nil }
