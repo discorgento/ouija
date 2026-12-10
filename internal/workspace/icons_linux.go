@@ -52,11 +52,29 @@ func terminalProc() (started time.Time, comm string, ok bool) {
 	if boot.IsZero() {
 		return time.Time{}, "", false
 	}
-	return findTerminal(os.Getppid(), func(pid int) (int, time.Time, string, bool) {
+	own := procTTY(os.Getpid())
+	return findTerminal(os.Getppid(), func(pid int) (ancestor, bool) {
 		ppid, start, name, ok := procStat(pid)
 		const ticks = 100 // the clock ticks a second, on every Linux in use
-		return ppid, boot.Add(time.Duration(start) * time.Second / ticks), name, ok
+		return ancestor{
+			parent: ppid, started: boot.Add(time.Duration(start) * time.Second / ticks),
+			name: name, inside: own != "" && procTTY(pid) == own,
+		}, ok
 	})
+}
+
+// procTTY is the terminal device of a process, as /proc numbers it, or "" for none.
+func procTTY(pid int) string {
+	data, err := os.ReadFile("/proc/" + strconv.Itoa(pid) + "/stat")
+	if err != nil {
+		return ""
+	}
+	_, rest, _ := strings.Cut(string(data[strings.LastIndexByte(string(data), ')')+1:]), " ")
+	f := strings.Fields(rest) // from the state, the 3rd field of the file
+	if len(f) < 5 || f[4] == "0" {
+		return ""
+	}
+	return f[4]
 }
 
 // fontTerminal: ouija sets the font of no terminal on Linux. The one of WSL is Windows

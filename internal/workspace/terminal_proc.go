@@ -8,27 +8,35 @@ import (
 	"time"
 )
 
-// shells are the programs between the terminal and ouija: the terminal is the
-// first ancestor that is none of them.
+// shells are programs that are never the terminal, even on a terminal device of their own
+// (sudo and script make one).
 var shells = map[string]bool{
 	"sh": true, "bash": true, "zsh": true, "fish": true, "dash": true, "ksh": true,
 	"tcsh": true, "csh": true, "nu": true, "ouija": true, "sudo": true, "su": true,
 	"env": true, "script": true, "login": true,
 }
 
+// ancestor is what findTerminal looks at of a process above ouija.
+type ancestor struct {
+	parent  int
+	started time.Time
+	name    string
+	inside  bool // it is on the same terminal device as ouija: it runs in the terminal
+}
+
 // findTerminal is the terminal above the process pid: the first of its ancestors that
-// is not a shell, by what stat says of each (its parent, its start and its name). It
+// does not run in it, as a shell does, or a script or any program that started ouija. It
 // cannot be told under a multiplexer, whose server may have started long before.
-func findTerminal(pid int, stat func(pid int) (ppid int, started time.Time, comm string, ok bool)) (time.Time, string, bool) {
-	for depth := 0; depth < 8 && pid > 1; depth++ {
-		ppid, started, name, ok := stat(pid)
-		if !ok || multiplexer(name) {
+func findTerminal(pid int, look func(pid int) (ancestor, bool)) (started time.Time, name string, ok bool) {
+	for depth := 0; depth < 16 && pid > 1; depth++ {
+		p, ok := look(pid)
+		if !ok || multiplexer(p.name) {
 			return time.Time{}, "", false
 		}
-		if !shells[name] {
-			return started, name, true
+		if !p.inside && !shells[p.name] {
+			return p.started, p.name, true
 		}
-		pid = ppid
+		pid = p.parent
 	}
 	return time.Time{}, "", false
 }

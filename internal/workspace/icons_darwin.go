@@ -20,13 +20,21 @@ func lacksFallback() bool { return false }
 // terminalProc is the terminal ouija runs in: when it started and its name, when they
 // can be told (see findTerminal).
 func terminalProc() (started time.Time, comm string, ok bool) {
-	return findTerminal(os.Getppid(), func(pid int) (int, time.Time, string, bool) {
+	const noTTY = -1
+	own := int32(noTTY)
+	if p, err := unix.SysctlKinfoProc("kern.proc.pid", os.Getpid()); err == nil {
+		own = p.Eproc.Tdev
+	}
+	return findTerminal(os.Getppid(), func(pid int) (ancestor, bool) {
 		p, err := unix.SysctlKinfoProc("kern.proc.pid", pid)
 		if err != nil || int(p.Proc.P_pid) != pid {
-			return 0, time.Time{}, "", false
+			return ancestor{}, false
 		}
 		at := p.Proc.P_starttime
-		return int(p.Eproc.Ppid), time.Unix(int64(at.Sec), int64(at.Usec)*1000), unix.ByteSliceToString(p.Proc.P_comm[:]), true
+		return ancestor{
+			parent: int(p.Eproc.Ppid), started: time.Unix(int64(at.Sec), int64(at.Usec)*1000),
+			name: unix.ByteSliceToString(p.Proc.P_comm[:]), inside: own != noTTY && p.Eproc.Tdev == own,
+		}, true
 	})
 }
 

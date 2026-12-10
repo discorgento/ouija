@@ -6,6 +6,7 @@ package workspace
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 )
@@ -15,19 +16,23 @@ import (
 func TestFindTerminal(t *testing.T) {
 	at := time.Unix(1000, 0)
 	for name, c := range map[string]struct {
-		above []string // the names of the ancestors, the nearest first
+		above []string // the names of the ancestors, the nearest first; "+" runs in the terminal
 		want  string
 	}{
 		"Terminal.app":     {[]string{"zsh", "login", "Terminal", "launchd"}, "Terminal"},
 		"shell in a shell": {[]string{"bash", "sudo", "zsh", "gnome-terminal-"}, "gnome-terminal-"},
+		"a script":         {[]string{"+my-ouija.sh", "zsh", "terminator"}, "terminator"},
+		"timeout, node":    {[]string{"+timeout", "+node", "+xonsh", "Terminal"}, "Terminal"},
+		"another terminal": {[]string{"zsh", "xterm", "bash", "terminator"}, "xterm"},
 		"tmux":             {[]string{"zsh", "tmux", "Terminal"}, ""},
 		"unreadable":       {[]string{"zsh"}, ""},
 	} {
-		started, comm, ok := findTerminal(100, func(pid int) (int, time.Time, string, bool) {
+		started, comm, ok := findTerminal(100, func(pid int) (ancestor, bool) {
 			if i := pid - 100; i < len(c.above) {
-				return pid + 1, at, c.above[i], true
+				name, inside := strings.CutPrefix(c.above[i], "+")
+				return ancestor{parent: pid + 1, started: at, name: name, inside: inside}, true
 			}
-			return 0, time.Time{}, "", false
+			return ancestor{}, false
 		})
 		if comm != c.want || ok != (c.want != "") || ok && !started.Equal(at) {
 			t.Errorf("%s: got %q %v %v, want %q", name, comm, started, ok, c.want)
