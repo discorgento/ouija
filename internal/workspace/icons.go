@@ -14,6 +14,8 @@ import (
 	"sync"
 	"time"
 
+	"github.com/charmbracelet/x/ansi"
+
 	"github.com/discorgento/ouija/internal/iconfont"
 )
 
@@ -41,7 +43,7 @@ type icons struct {
 	// it to spill over.
 	envelopeGap string
 	soundGap    string // what follows the sound's icon, drawn wider in some fonts
-	// wordGap is one more space between an icon and its word, where the icons come two cells
+	// wordGap is one more space between an icon and its word, or the pin and the ×, where the icons come two cells
 	// wide and would touch it (see looseIcons).
 	wordGap string
 }
@@ -65,7 +67,12 @@ var (
 
 // closeLabel is the button that closes, and pairLabel the one that pins with it.
 func (i icons) closeLabel() string { return " " + i.close + " " }
-func (i icons) pairLabel() string  { return " " + i.pin + i.closeLabel() }
+func (i icons) pairLabel() string  { return " " + i.pin + i.wordGap + i.closeLabel() }
+
+// pairWidth is the width of pairLabel, and pinAt the column of its pin, for a label that
+// ends before the column end.
+func (i icons) pairWidth() int    { return ansi.StringWidth(i.pairLabel()) }
+func (i icons) pinAt(end int) int { return end - i.pairWidth() + 1 }
 
 // newTabLabel and newProjectLabel are the buttons that open one.
 func (i icons) newTabLabel() string     { return " " + i.add + " " }

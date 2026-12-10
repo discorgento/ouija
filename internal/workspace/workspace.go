@@ -1747,7 +1747,7 @@ func (w *workspace) sidebarMouse(msg tea.MouseMsg) tea.Cmd {
 	case onCard:
 		y := listRow + (project-s.first)*cardRows
 		switch {
-		case pinButton(side.W, y).Has(m.X, m.Y):
+		case w.cardPin(side.W, y).Has(m.X, m.Y):
 			w.pinProject(w.projects[project])
 		case deleteButton(side.W, y).Has(m.X, m.Y):
 			w.askDelete(w.projects[project])
@@ -1790,7 +1790,7 @@ func (w *workspace) barClick(p *project, x int, button tea.MouseButton) tea.Cmd 
 			w.scrollBar(p, 1)
 		case x == end-2:
 			w.askCloseTab(p, l.tab)
-		case x == end-4:
+		case x == w.icons.pinAt(end):
 			w.pinTab(p, p.tabs[l.tab])
 		default:
 			p.active, w.typing = l.tab, true

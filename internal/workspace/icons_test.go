@@ -228,6 +228,41 @@ func TestIconsThatSpillKeepAwayFromTheirWord(t *testing.T) {
 	}
 }
 
+// Nor do they touch each other: the × of a card and of a tab keeps its cell, the pin goes
+// one to the left, and each is still clicked where it is drawn.
+func TestIconsThatSpillKeepThePinFromTheCross(t *testing.T) {
+	machineFonts(t, "/fonts/SymbolsNerdFontMono-Regular.ttf")
+	loose := iconsFor()
+
+	w, opened := testWorkspace()
+	w.icons = loose
+	withProjects(w, opened, "a", "b")
+	width, y := w.layout().side.W, listRow+cardRows
+	pin, cross := w.cardPin(width, y), deleteButton(width, y)
+	row := ansi.Strip(strings.Split(text(w), "\n")[pin.Y])
+	if got := ansi.Cut(row, pin.X, cross.X+1); got != loose.pin+"  "+loose.close {
+		t.Errorf("the card has %q from the pin to the ×", got)
+	}
+	click(w, pin.X, pin.Y)
+	if !w.projects[0].pinned {
+		t.Error("a click on the pin of the card does not pin it")
+	}
+
+	w, opened = testWorkspace()
+	w.icons = loose
+	p := withTabs(w, opened, "x", "y")
+	l := labelAt(t, w, 1)
+	at := loose.pinAt(l.x + l.width())
+	row = ansi.Strip(strings.Split(text(w), "\n")[tabRow])
+	if got := ansi.Cut(row, at, l.x+l.width()-1); got != loose.pin+"  "+loose.close {
+		t.Errorf("the tab has %q from the pin to the ×", got)
+	}
+	click(w, at, tabRow)
+	if !p.tabs[0].pinned {
+		t.Error("a click on the pin of the tab does not pin it")
+	}
+}
+
 // The icons need both: a font that the terminal had when it started, and a terminal
 // known to take them from it. With one missing the plain symbols stay, since a wrong
 // guess is a box on the screen.

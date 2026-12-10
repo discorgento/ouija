@@ -55,7 +55,7 @@ func (w *workspace) onIcon(x, y int) bool {
 			return false
 		}
 		top := listRow + (project-s.first)*cardRows
-		return pinButton(a.side.W, top).Has(x, y) || deleteButton(a.side.W, top).Has(x, y)
+		return w.cardPin(a.side.W, top).Has(x, y) || deleteButton(a.side.W, top).Has(x, y)
 	case w.collapsed && y == w.logoRow() && x < w.expanderWidth():
 		return true
 	case p == nil:
@@ -64,7 +64,7 @@ func (w *workspace) onIcon(x, y int) bool {
 	case a.tabs.Has(x, y):
 		for _, l := range w.tabLabels(p) {
 			end := l.x + l.width()
-			onPair := l.tab >= 0 && y == a.tabs.Y && (x == end-4 || x == end-2)
+			onPair := l.tab >= 0 && y == a.tabs.Y && (x == w.icons.pinAt(end) || x == end-2)
 			button := l.tab == addTab || l.tab == addSplit || l.tab == reopenTab || l.tab == moreLeft || l.tab == moreRight
 			onButton := button && (Rect{X: l.x, Y: a.tabs.Y, W: l.width(), H: 1}).Has(x, y)
 			if onPair || onButton {
