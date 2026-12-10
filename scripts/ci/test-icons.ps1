@@ -130,15 +130,22 @@ function Apart($a, $b) {
   $x.Dispose(); $y.Dispose()
   return $n
 }
+# A comparison that fails is written down and the test goes on, so that one run
+# shows every picture that is wrong; the test still ends with an error (see the end).
+$script:wrong = 0
+function Wrong($msg) {
+  Write-Host "::error::$msg"
+  $script:wrong++
+}
 function Same($a, $b, $why) {
   $n = Apart $a $b
   Write-Host "  $a vs ${b}: $n pixels apart (want few)"
-  if ($n -gt 50) { Fail "$why ($a differs from $b by $n pixels)" }
+  if ($n -gt 50) { Wrong "$why ($a differs from $b by $n pixels)" }
 }
 function Differ($a, $b, $why) {
   $n = Apart $a $b
   Write-Host "  $a vs ${b}: $n pixels apart (want many)"
-  if ($n -le 50) { Fail "$why ($a and $b look the same: $n pixels apart)" }
+  if ($n -le 50) { Wrong "$why ($a and $b look the same: $n pixels apart)" }
 }
 
 $env:WT_SESSION = [guid]::NewGuid().ToString()   # what makes ouija take this for Windows Terminal
@@ -204,4 +211,9 @@ if (Test-Path $frag) { Fail '--remove-font left the profile fragment' }
 if ([Environment]::GetEnvironmentVariable('OUIJA_ICONS', 'User')) { Fail '--remove-font left OUIJA_ICONS for the user' }
 Remove-Item Env:OUIJA_ICONS -ErrorAction SilentlyContinue
 Want-Icons 'plain symbols'
+if ($script:wrong -gt 0) {
+  Write-Host "pictures kept in $out"
+  Write-Host "::error::$($script:wrong) picture comparison(s) failed, see above"
+  exit 1
+}
 Write-Host 'icons (Windows Terminal): ok'

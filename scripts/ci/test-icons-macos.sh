@@ -91,17 +91,24 @@ apart() {
   esac
   echo "$n"
 }
+# A comparison that fails is written down and the test goes on, so that one run
+# shows every picture that is wrong; the test still ends with an error (see the end).
+wrong=0
+wrong_note() {
+  echo "::error::$1" >&2
+  wrong=$((wrong + 1))
+}
 same() {
   local n
   n=$(apart "$out/$1.png" "$out/$2.png")
   echo "  $1 vs $2: $n pixels apart (want few)"
-  [ "$n" -le 50 ] || fail "$3 ($1 differs from $2 by $n pixels)"
+  [ "$n" -le 50 ] || wrong_note "$3 ($1 differs from $2 by $n pixels)"
 }
 differ() {
   local n
   n=$(apart "$out/$1.png" "$out/$2.png")
   echo "  $1 vs $2: $n pixels apart (want many)"
-  [ "$n" -gt 50 ] || fail "$3 ($1 and $2 look the same: $n pixels apart)"
+  [ "$n" -gt 50 ] || wrong_note "$3 ($1 and $2 look the same: $n pixels apart)"
 }
 
 # The probe: can this machine take a picture of its screen, and is it a picture?
@@ -184,4 +191,8 @@ TERM_PROGRAM=Apple_Terminal "$OUIJA" install --remove-font
 [ ! -f "$HOME/Library/Fonts/HackNerdFontMono-Regular.ttf" ] || fail "--remove-font left the font in ~/Library/Fonts"
 if grep -q "OUIJA_ICONS=nerd" "$HOME/.zshrc" 2>/dev/null; then fail "--remove-font left OUIJA_ICONS=nerd in ~/.zshrc"; fi
 want_icons "plain symbols"
+if [ "$wrong" -gt 0 ]; then
+  echo "pictures kept in $out" >&2
+  fail "$wrong picture comparison(s) failed, see above"
+fi
 echo "icons (Terminal.app): ok"
