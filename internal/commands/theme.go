@@ -25,7 +25,6 @@ func (ouijaTheme) Theme(_ bool) *huh.Styles {
 	var (
 		purple  = theme.Lavender
 		hotPink = theme.Pink
-		dim     = theme.Mauve
 		gray    = theme.Muted
 		white   = theme.Blush
 	)
@@ -64,14 +63,17 @@ func (ouijaTheme) Theme(_ bool) *huh.Styles {
 		Foreground(gray).
 		SetString("○ ")
 
+	// The chosen button is filled, the other one only text: the two cannot be
+	// mistaken for each other, even in a dim terminal.
 	t.Focused.FocusedButton = lipgloss.NewStyle().
-		Foreground(purple).
+		Foreground(lipgloss.Color("#16121f")).
+		Background(hotPink).
 		Bold(true).
-		Padding(0, 1)
+		Padding(0, 2)
 
 	t.Focused.BlurredButton = lipgloss.NewStyle().
-		Foreground(dim).
-		Padding(0, 1)
+		Foreground(gray).
+		Padding(0, 2)
 
 	// TextInput
 	t.Focused.TextInput.Cursor = lipgloss.NewStyle().
