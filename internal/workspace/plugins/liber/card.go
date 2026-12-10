@@ -5,10 +5,12 @@ package liber
 
 import (
 	"strings"
+	"time"
 
 	"charm.land/bubbles/v2/textarea"
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
+	"github.com/charmbracelet/x/ansi"
 
 	"github.com/discorgento/ouija/internal/theme"
 	"github.com/discorgento/ouija/internal/workspace/plugins"
@@ -24,7 +26,7 @@ const maxNote = 64 << 10
 
 const (
 	placeholder = "Notes for this tab, only for you. Kept across runs and in Limbo; gone once the tab is closed for good."
-	footer      = "esc close · kept with the tab"
+	footer      = "drag to copy · esc close · kept with tab"
 	noTab       = "No tab here."
 )
 
@@ -33,6 +35,8 @@ type card struct {
 	host  plugins.Host
 	tab   plugins.Tab // the one the page is of; nil with none
 	input textarea.Model
+	drag  *drag  // while the left button is down on the text
+	said  string // what came of a copy, in place of the footer
 }
 
 func newCard(host plugins.Host) *card {
@@ -45,6 +49,7 @@ func newCard(host plugins.Host) *card {
 	styles.Focused.CursorLine, styles.Focused.Base = plain, plain
 	styles.Focused.Text = ui.Paint(theme.Bright)
 	styles.Focused.Placeholder = ui.Paint(theme.Muted)
+	styles.Focused.Selection = ui.Paint(theme.Bright).Background(theme.Purple) // as over a terminal
 	styles.Cursor.Color = theme.Lavender
 	input.SetStyles(styles)
 	c := &card{host: host, input: input}
@@ -55,6 +60,7 @@ func newCard(host plugins.Host) *card {
 
 // show puts the page of tab in the box.
 func (c *card) show(tab plugins.Tab) {
+	c.goOn()
 	c.tab = tab
 	if tab != nil {
 		c.input.SetValue(tab.Note())
@@ -80,20 +86,33 @@ func (c *card) fit() {
 func (c *card) Update(msg tea.Msg) tea.Cmd {
 	switch msg := msg.(type) {
 	case tea.WindowSizeMsg:
+		c.goOn() // the text is not where it was
 		c.fit()
 		return nil
 	case tea.KeyPressMsg:
+		c.goOn()
 		switch msg.String() {
 		case "esc", "ctrl+q", "ctrl+c": // as the other cards: ctrl+q goes on to the menu
 			c.host.Close()
 			return nil
 		}
 	case tea.MouseClickMsg:
-		if m := msg.Mouse(); !c.Place(c.host.Area()).Has(m.X, m.Y) {
+		c.goOn()
+		m := msg.Mouse()
+		if !c.Place(c.host.Area()).Has(m.X, m.Y) {
 			c.host.Close() // a click away, on a tab or a terminal
+		} else if m.Button == tea.MouseLeft {
+			c.press(m)
 		}
 		return nil
+	case tea.MouseMotionMsg:
+		return c.move(msg.Mouse())
+	case tea.MouseReleaseMsg:
+		return c.release()
+	case edgeMsg:
+		return c.roll(msg.d)
 	case tea.PasteMsg:
+		c.goOn()
 	default: // the blink of its cursor
 		var cmd tea.Cmd
 		c.input, cmd = c.input.Update(msg)
@@ -114,6 +133,178 @@ func (c *card) Update(msg tea.Msg) tea.Cmd {
 	}
 	return cmd
 }
+
+// Dragging over the text selects it and releasing copies it, as over a terminal.
+// The mark goes with the release: left there, the next key would replace it.
+
+// drag is the left button held on the text.
+type drag struct {
+	down    int // the column it went down on
+	row     int // and the line, counted from the top of the page
+	from    int // the column brought back onto the text
+	after   int // that past the character there
+	x, y    int // the cell of the field the mouse is on, or past its top or bottom
+	moved   bool
+	rolling bool // the page is waiting for its next turn
+}
+
+// field is where the text of the page is: inside the frame, under the title.
+func (c *card) field() ui.Rect {
+	r := c.Place(c.host.Area())
+	return ui.Rect{X: r.X + 2, Y: r.Y + 2, W: c.input.Width(), H: c.input.Height()}
+}
+
+// onText brings x back to where the text of the line y of the field ends: past
+// that, in a wrapped line, is already the next one.
+func (c *card) onText(x, y int) int {
+	rows := strings.Split(c.input.View(), "\n")
+	if y < 0 || y >= len(rows) {
+		return x
+	}
+	return min(x, ansi.StringWidth(strings.TrimRight(ansi.Strip(rows[y]), " ")))
+}
+
+// past is the column after the character at x of the line y: a drag takes the one
+// under the mouse too.
+func (c *card) past(x, y int) int {
+	at := c.input.PositionAt(x, y)
+	for next, end := x+1, c.onText(x+2, y); next <= end; next++ {
+		if c.input.PositionAt(next, y) != at {
+			return next
+		}
+	}
+	return x
+}
+
+// press takes the left button going down: a drag may follow, and a click alone
+// leaves the cursor there.
+func (c *card) press(m tea.Mouse) {
+	f := c.field()
+	x, y := max(min(m.X-f.X, f.W-1), 0), m.Y-f.Y
+	if c.tab == nil || y < 0 || y >= f.H {
+		return
+	}
+	from := c.onText(x, y)
+	c.drag = &drag{down: x, row: c.input.ScrollYOffset() + y, from: from, after: c.past(from, y), x: x, y: y}
+	c.input.BeginSelection(from, y)
+	c.input.ClearSelection()
+}
+
+// mark selects from where the button went down to where the mouse is.
+func (c *card) mark() {
+	d := c.drag
+	y := max(min(d.y, c.input.Height()-1), 0)
+	x := c.onText(d.x, y)
+	from, row := d.from, d.row-c.input.ScrollYOffset()
+	if y < row || y == row && x < from {
+		from = d.after // backwards: the character it went down on goes too
+	} else {
+		x = c.past(x, y)
+	}
+	c.input.BeginSelection(from, row)
+	c.input.ExtendSelection(x, y)
+}
+
+// move follows the mouse with the button down. Held past the top or the bottom of
+// the text, the page scrolls.
+func (c *card) move(m tea.Mouse) tea.Cmd {
+	d := c.drag
+	if d == nil {
+		return nil
+	}
+	if m.Button != tea.MouseLeft {
+		c.goOn() // the release did not reach ouija
+		return nil
+	}
+	f := c.field()
+	d.x, d.y = max(min(m.X-f.X, f.W-1), 0), m.Y-f.Y
+	d.moved = d.moved || d.x != d.down || c.input.ScrollYOffset()+d.y != d.row
+	if !d.moved {
+		return nil
+	}
+	c.mark()
+	if d.edge(f.H) == 0 || d.rolling {
+		return nil
+	}
+	d.rolling = true
+	return c.edgeTick(d)
+}
+
+// edge is -1 with the mouse above a field h lines high, 1 below it.
+func (d *drag) edge(h int) int {
+	switch {
+	case d.y < 0:
+		return -1
+	case d.y >= h:
+		return 1
+	}
+	return 0
+}
+
+// edgeEvery is how often the page scrolls while the mouse is held past an edge of
+// it, a line at a time, as a terminal does.
+const edgeEvery = 30 * time.Millisecond
+
+// edgeMsg says that it is time for the page to scroll one more line under d.
+type edgeMsg struct{ d *drag }
+
+func (c *card) edgeTick(d *drag) tea.Cmd {
+	return tea.Tick(edgeEvery, func(time.Time) tea.Msg { return plugins.Msg{To: c, Body: edgeMsg{d}} })
+}
+
+// roll scrolls a line towards the edge the mouse is past, and sets the next turn.
+// It stops when the mouse comes back, the button is let go or the text ends.
+func (c *card) roll(d *drag) tea.Cmd {
+	if c.drag != d {
+		return nil
+	}
+	edge := d.edge(c.input.Height())
+	if edge == 0 {
+		d.rolling = false
+		return nil
+	}
+	// The field follows its cursor, at the next message it takes.
+	top, y := c.input.ScrollYOffset(), -1
+	if edge > 0 {
+		y = c.input.Height()
+	}
+	c.input.BeginSelection(0, y)
+	var cmd tea.Cmd
+	c.input, cmd = c.input.Update(nil)
+	c.mark()
+	if c.input.ScrollYOffset() == top {
+		d.rolling = false
+		return cmd
+	}
+	return tea.Batch(cmd, c.edgeTick(d))
+}
+
+// release copies what was dragged over.
+func (c *card) release() tea.Cmd {
+	d := c.drag
+	if d == nil {
+		return nil
+	}
+	c.drag = nil
+	if !d.moved {
+		return nil
+	}
+	text := c.input.SelectedText()
+	c.input.ClearSelection() // the cursor stays where the drag ended
+	return c.host.Copy(text)
+}
+
+// goOn leaves behind a drag, with its mark, and what was said of a copy.
+func (c *card) goOn() {
+	if c.drag != nil {
+		c.drag = nil
+		c.input.ClearSelection()
+	}
+	c.said = ""
+}
+
+// Say shows what came of a copy; "" brings the footer back.
+func (c *card) Say(said string) { c.said = said }
 
 // Settle follows the tab in sight: the user may go to another with the box
 // open. Each change is already on the page it was made on.
@@ -152,9 +343,13 @@ func (c *card) Draw() []string {
 		}
 	}
 	rows = append(rows, body...)
-	rows = append(rows, " "+ui.Paint(theme.Muted).Render(footer))
+	last := ui.Paint(theme.Muted).Render(footer)
+	if c.said != "" {
+		last = ui.Paint(ui.Green).Render(c.said)
+	}
+	rows = append(rows, " "+last)
 	return ui.Frame(rows, r.W) // the title, the field, the footer and the frame: r.H rows
 }
 
-// Hand is never so: the page takes no click.
+// Hand is never so: the page is no button.
 func (c *card) Hand(int, int) bool { return false }

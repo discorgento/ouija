@@ -5,8 +5,10 @@ package workspace
 
 import (
 	"encoding/json"
+	"errors"
 	"strings"
 	"testing"
+	"time"
 	"unicode/utf8"
 
 	tea "charm.land/bubbletea/v2"
@@ -300,5 +302,54 @@ func TestATabThatEndsUnderTheCardIsToldOf(t *testing.T) {
 	w.Update(redrawMsg{})
 	if w.openCard != nil || !strings.Contains(text(w), "front closed, with its liber page.") {
 		t.Errorf("card open %v, screen:\n%s", w.openCard != nil, text(w))
+	}
+}
+
+// liberText opens the page of the tab in sight, with note, and returns where its
+// text is.
+func liberText(t *testing.T, w *workspace, note string) Rect {
+	t.Helper()
+	press(w, keyEnter)
+	w.selected().current().note = note
+	press(w, keyCtrlQ, tea.KeyPressMsg{Code: 'B', Text: "B"})
+	box, ok := w.openCard.(plugins.Placer)
+	if !ok {
+		t.Fatal("liber did not open")
+	}
+	r := box.Place(w.pluginCard())
+	return Rect{X: r.X + 2, Y: r.Y + 2}
+}
+
+// A drag over the page copies from it as one over a terminal does, and says so.
+func TestDragOverTheLiberPageCopies(t *testing.T) {
+	w, _ := withLiber()
+	text := liberText(t, w, "token expires friday\n")
+	if got := copied(w, cell{0, 0}, cell{4, 0}, text); got != "token" {
+		t.Errorf("copied %q", got)
+	}
+	if view := ansi.Strip(w.View().Content); !strings.Contains(view, "copied 1 line") {
+		t.Errorf("not said:\n%s", view)
+	}
+	// A last line break would run it in a shell.
+	if got := copied(w, cell{0, 0}, cell{9, 3}, text); got != "token expires friday" {
+		t.Errorf("copied %q", got)
+	}
+}
+
+// What the status line would say of a copy is said on the card, which is over it,
+// and for as long.
+func TestTheLiberCardSaysWhatCameOfACopy(t *testing.T) {
+	w, _ := withLiber()
+	w.copiedFor = time.Second
+	area := liberText(t, w, "token")
+	copied(w, cell{0, 0}, cell{4, 0}, area)
+	w.Update(uncopiedMsg{w.copyCount})
+	if got := text(w); strings.Contains(got, "copied 1 line") || !strings.Contains(got, "drag to copy") {
+		t.Errorf("still said:\n%s", got)
+	}
+	copied(w, cell{0, 0}, cell{4, 0}, area)
+	w.Update(copiedMsg{errors.New("no clipboard")})
+	if got := text(w); !strings.Contains(got, "not pasting? Shift+drag selects") {
+		t.Errorf("no word of the clipboard:\n%s", got)
 	}
 }

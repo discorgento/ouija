@@ -109,6 +109,9 @@ type Host interface {
 	Edit(path string, line int, root string) tea.Cmd
 	// OpenOutside hands a path to the system's app and returns what came of it.
 	OpenOutside(path string) string
+	// Copy puts text in the clipboard, as a drag over a terminal does. A card
+	// that is a Sayer is told what came of it, and then "" when that is old.
+	Copy(text string) tea.Cmd
 
 	// Start runs argv in a terminal of w×h cells, for the card to show.
 	Start(argv []string, dir string, w, h int) Program

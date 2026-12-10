@@ -4,12 +4,14 @@
 package liber
 
 import (
+	"fmt"
 	"strings"
 	"testing"
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/x/ansi"
 
+	"github.com/discorgento/ouija/internal/theme"
 	"github.com/discorgento/ouija/internal/workspace/plugins"
 	"github.com/discorgento/ouija/internal/workspace/ui"
 )
@@ -26,6 +28,7 @@ type desk struct {
 	tab    *page
 	area   ui.Rect
 	closed int
+	copied []string // what the card asked to copy
 }
 
 func (d *desk) Area() ui.Rect                   { return d.area }
@@ -46,6 +49,10 @@ func (d *desk) Start([]string, string, int, int) plugins.Program {
 }
 func (d *desk) Keep(plugins.Program, string, string) {}
 func (d *desk) Close()                               { d.closed++ }
+func (d *desk) Copy(text string) tea.Cmd {
+	d.copied = append(d.copied, text)
+	return nil
+}
 func (d *desk) Tab() plugins.Tab {
 	if d.tab == nil {
 		return nil // a nil *page is not a nil Tab
@@ -89,7 +96,7 @@ func TestTypingWritesTheNote(t *testing.T) {
 func TestEmptyPageSaysWhatItIs(t *testing.T) {
 	card := open(t, &desk{tab: &page{name: "front"}})
 	got := shown(card)
-	for _, want := range []string{"liber · front", "Notes for this tab, only for you.", "esc close · kept with the tab"} {
+	for _, want := range []string{"liber · front", "Notes for this tab, only for you.", "drag to copy · esc close · kept with tab"} {
 		if !strings.Contains(got, want) {
 			t.Errorf("no %q in\n%s", want, got)
 		}
@@ -214,5 +221,221 @@ func TestATinyWindowWithNoTabDrawsNothingBroken(t *testing.T) {
 	for h := 0; h <= 6; h++ {
 		card := open(t, &desk{area: ui.Rect{W: 30, H: h}})
 		card.Draw() // must not panic
+	}
+}
+
+// With the box at the right of a window 140 wide, the text of the page starts at
+// this cell.
+const fieldX, fieldY = 140 - width + 2, 2
+
+// at is a cell of the text of the page.
+type at struct{ x, y int }
+
+func press(card plugins.Card, a at) {
+	card.Update(tea.MouseClickMsg{X: fieldX + a.x, Y: fieldY + a.y, Button: tea.MouseLeft})
+}
+
+func moveTo(card plugins.Card, a at) tea.Cmd {
+	return card.Update(tea.MouseMotionMsg{X: fieldX + a.x, Y: fieldY + a.y, Button: tea.MouseLeft})
+}
+
+func release(card plugins.Card, a at) {
+	card.Update(tea.MouseReleaseMsg{X: fieldX + a.x, Y: fieldY + a.y, Button: tea.MouseLeft})
+}
+
+func dragOver(card plugins.Card, from, to at) {
+	press(card, from)
+	moveTo(card, to)
+	release(card, to)
+}
+
+// noted opens the card of a tab with a page.
+func noted(t *testing.T, note string) (*desk, plugins.Card) {
+	t.Helper()
+	d := &desk{tab: &page{name: "front", note: note}}
+	return d, open(t, d)
+}
+
+func TestDragCopiesFromThePage(t *testing.T) {
+	const note = "first line\nsecond line\nthird"
+	for _, tt := range []struct {
+		name     string
+		from, to at
+		want     string
+	}{
+		{"within a line", at{0, 0}, at{4, 0}, "first"},
+		{"over lines", at{6, 0}, at{5, 1}, "line\nsecond"},
+		{"backwards", at{5, 1}, at{6, 0}, "line\nsecond"},
+		{"past the text", at{0, 1}, at{39, 20}, "second line\nthird"},
+		{"past the left edge", at{4, 0}, at{-1, 0}, "first"},
+		{"from past a line", at{30, 0}, at{0, 0}, "first line"},
+		{"blank", at{30, 0}, at{35, 0}, ""},
+	} {
+		d, card := noted(t, note)
+		dragOver(card, tt.from, tt.to)
+		if got := strings.Join(d.copied, "|"); got != tt.want {
+			t.Errorf("%s: copied %q, want %q", tt.name, got, tt.want)
+		}
+	}
+}
+
+func TestWideCharactersAreCopiedWhole(t *testing.T) {
+	for _, drag := range [][2]at{{{0, 0}, {2, 0}}, {{3, 0}, {0, 0}}} {
+		d, card := noted(t, "日本語 ok")
+		dragOver(card, drag[0], drag[1])
+		if got := strings.Join(d.copied, "|"); got != "日本" {
+			t.Errorf("%v: copied %q", drag, got)
+		}
+	}
+}
+
+// A line cut by the width of the box is still one line.
+func TestAWrappedLineIsCopiedAsOne(t *testing.T) {
+	const note = "the token of the staging server expires on friday afternoon"
+	for _, tt := range []struct {
+		to   at
+		want string
+	}{
+		{at{18, 1}, note},
+		{at{39, 0}, "the token of the staging server expires"},
+	} {
+		d, card := noted(t, note)
+		dragOver(card, at{0, 0}, tt.to)
+		if got := strings.Join(d.copied, "|"); got != tt.want {
+			t.Errorf("to %v: copied %q, want %q", tt.to, got, tt.want)
+		}
+	}
+}
+
+func TestTheMarkShowsWhileDragging(t *testing.T) {
+	_, card := noted(t, "hello there")
+	marked := ui.Paint(theme.Bright).Background(theme.Purple).Render("hello")
+	press(card, at{0, 0})
+	moveTo(card, at{4, 0})
+	if got := strings.Join(card.Draw(), "\n"); !strings.Contains(got, marked) {
+		t.Errorf("no mark while dragging:\n%q", got)
+	}
+	release(card, at{4, 0})
+	if got := strings.Join(card.Draw(), "\n"); strings.Contains(got, marked) {
+		t.Errorf("the mark stayed:\n%q", got)
+	}
+}
+
+// The mark goes on the release, so that typing adds to the page, never replaces
+// what was just copied.
+func TestTypingAfterADragKeepsWhatWasCopied(t *testing.T) {
+	d, card := noted(t, "hello")
+	dragOver(card, at{0, 0}, at{4, 0})
+	typeIn(card, "!")
+	if d.tab.note != "hello!" {
+		t.Errorf("note = %q", d.tab.note)
+	}
+}
+
+// A release that never came must not leave a mark for the next key to replace.
+func TestAKeyOrAPasteGivesUpTheDrag(t *testing.T) {
+	for name, send := range map[string]func(plugins.Card){
+		"key":   func(c plugins.Card) { typeIn(c, "x") },
+		"paste": func(c plugins.Card) { c.Update(tea.PasteMsg{Content: "x"}) },
+	} {
+		d, card := noted(t, "hello")
+		press(card, at{0, 0})
+		moveTo(card, at{4, 0})
+		send(card)
+		release(card, at{4, 0})
+		if !strings.Contains(strings.Replace(d.tab.note, "x", "", 1), "hello") || len(d.copied) != 0 {
+			t.Errorf("%s: note %q, copied %q", name, d.tab.note, d.copied)
+		}
+	}
+}
+
+func TestADragDoesNotGoOnToAnotherTab(t *testing.T) {
+	d, card := noted(t, "hello")
+	press(card, at{0, 0})
+	d.tab = &page{name: "back", note: "other"}
+	card.(plugins.Settler).Settle()
+	moveTo(card, at{4, 0})
+	release(card, at{4, 0})
+	if len(d.copied) != 0 {
+		t.Errorf("copied %q", d.copied)
+	}
+}
+
+func TestAClickPutsTheCursorThere(t *testing.T) {
+	d, card := noted(t, "ac")
+	press(card, at{1, 0})
+	release(card, at{1, 0})
+	typeIn(card, "b")
+	if d.tab.note != "abc" || len(d.copied) != 0 {
+		t.Errorf("note %q, copied %q", d.tab.note, d.copied)
+	}
+}
+
+// Only the left button on the text selects, or moves the cursor.
+func TestOtherPressesSelectNothing(t *testing.T) {
+	d, card := noted(t, "hello")
+	press(card, at{0, -1}) // the title
+	moveTo(card, at{4, 0})
+	release(card, at{4, 0})
+	card.Update(tea.MouseClickMsg{X: fieldX + 1, Y: fieldY, Button: tea.MouseRight})
+	release(card, at{1, 0})
+	typeIn(card, "!")
+	if d.tab.note != "hello!" || len(d.copied) != 0 || d.closed != 0 {
+		t.Errorf("note %q, copied %q, closed %d", d.tab.note, d.copied, d.closed)
+	}
+}
+
+// Held past the top or the bottom of the text, the page scrolls on, as a
+// terminal does.
+func TestADragPastTheEdgeScrolls(t *testing.T) {
+	var lines []string
+	for i := range 40 {
+		lines = append(lines, fmt.Sprintf("line %02d", i))
+	}
+	d := &desk{tab: &page{name: "front", note: strings.Join(lines, "\n")}, area: ui.Rect{W: 140, H: 10}}
+	opened := open(t, d)
+	c := opened.(*card)
+
+	press(opened, at{0, 0})
+	if moveTo(opened, at{6, 8}) == nil {
+		t.Fatal("nothing set to scroll the page")
+	}
+	for range 100 {
+		opened.Update(edgeMsg{c.drag})
+	}
+	release(opened, at{6, 8})
+	if want := strings.Join(lines, "\n"); len(d.copied) != 1 || d.copied[0] != want {
+		t.Fatalf("down: copied %q", d.copied)
+	}
+
+	d.copied = nil
+	press(opened, at{6, 5}) // on "line 39", at the bottom
+	moveTo(opened, at{0, -1})
+	for range 100 {
+		opened.Update(edgeMsg{c.drag})
+	}
+	release(opened, at{0, -1})
+	if want := strings.Join(lines, "\n"); len(d.copied) != 1 || d.copied[0] != want {
+		t.Errorf("up: copied %q", d.copied)
+	}
+}
+
+// The card is over the status line, so what came of a copy is said in its
+// footer, until the user goes on.
+func TestWhatIsSaidTakesTheFooterUntilTheNextKeyOrClick(t *testing.T) {
+	for name, goOn := range map[string]func(plugins.Card){
+		"key":   func(c plugins.Card) { typeIn(c, "x") },
+		"paste": func(c plugins.Card) { c.Update(tea.PasteMsg{Content: "x"}) },
+		"click": func(c plugins.Card) { press(c, at{0, 0}) },
+	} {
+		_, card := noted(t, "hello")
+		card.(plugins.Sayer).Say("✓ copied 1 line")
+		if got := shown(card); !strings.Contains(got, "✓ copied 1 line") || strings.Contains(got, "esc close") {
+			t.Errorf("%s: not said in the footer:\n%s", name, got)
+		}
+		goOn(card)
+		if got := shown(card); strings.Contains(got, "copied") || !strings.Contains(got, "drag to copy") {
+			t.Errorf("%s: still said:\n%s", name, got)
+		}
 	}
 }
