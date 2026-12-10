@@ -208,10 +208,24 @@ func machineFonts(t *testing.T, files ...string) {
 	for _, v := range []string{"OUIJA_ICONS", "KITTY_WINDOW_ID", "GHOSTTY_RESOURCES_DIR", "GHOSTTY_BIN_DIR", "WEZTERM_PANE", "WEZTERM_EXECUTABLE"} {
 		t.Setenv(v, "")
 	}
-	oldFiles, oldFallback := fontFiles, fallbackTerminal
-	t.Cleanup(func() { fontFiles, fallbackTerminal = oldFiles, oldFallback })
+	oldFiles, oldFallback, oldWhole := fontFiles, fallbackTerminal, wholeFont
+	t.Cleanup(func() { fontFiles, fallbackTerminal, wholeFont = oldFiles, oldFallback, oldWhole })
+	wholeFont = func() bool { return false } // a Linux machine, on whichever this runs
 	fontFiles = func(string) []string { return append([]string{}, files...) }
 	fallbackTerminal = func() bool { return true }
+}
+
+// The icons of the Symbols Only font spill over the cell after them, so the words keep one
+// more away; those of a whole Nerd Font do not.
+func TestIconsThatSpillKeepAwayFromTheirWord(t *testing.T) {
+	machineFonts(t, "/fonts/SymbolsNerdFontMono-Regular.ttf")
+	if got := iconsFor(); got.newProjectLabel() != "\uf067  New project" || got.searchLabel() != " \uf002  find " {
+		t.Errorf("the icons touch their word: %q %q", got.newProjectLabel(), got.searchLabel())
+	}
+	machineFonts(t, "/fonts/SymbolsNerdFontMono-Regular.ttf", "/fonts/HackNerdFontMono-Regular.ttf")
+	if got := iconsFor(); got != nerdIcons {
+		t.Error("a whole Nerd Font has its icons set apart")
+	}
 }
 
 // The icons need both: a font that the terminal had when it started, and a terminal

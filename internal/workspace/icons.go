@@ -41,6 +41,9 @@ type icons struct {
 	// it to spill over.
 	envelopeGap string
 	soundGap    string // what follows the sound's icon, drawn wider in some fonts
+	// wordGap is one more space between an icon and its word, where the icons come two cells
+	// wide and would touch it (see looseIcons).
+	wordGap string
 }
 
 var (
@@ -66,29 +69,41 @@ func (i icons) pairLabel() string  { return " " + i.pin + i.closeLabel() }
 
 // newTabLabel and newProjectLabel are the buttons that open one.
 func (i icons) newTabLabel() string     { return " " + i.add + " " }
-func (i icons) newProjectLabel() string { return i.add + " New project" }
+func (i icons) newProjectLabel() string { return i.add + i.wordGap + " New project" }
 
 // filesLabel is the button that opens Peek, named as the split is.
-func (i icons) filesLabel() string { return " " + i.files + " files " }
+func (i icons) filesLabel() string { return " " + i.files + i.wordGap + " files " }
 
 // splitLabel is the button that splits the tab.
-func (i icons) splitLabel() string { return " " + i.split + " split " }
+func (i icons) splitLabel() string { return " " + i.split + i.wordGap + " split " }
 
 // reopenLabel brings a closed tab back; it shows only while there is one.
 func (i icons) reopenLabel() string { return " " + i.reopen + " " }
 
 // searchLabel is the sign of the button that goes to a tab by name.
-func (i icons) searchLabel() string { return " " + i.find + " find " }
+func (i icons) searchLabel() string { return " " + i.find + i.wordGap + " find " }
 
 // iconsFor is the icons the terminal can draw.
 func iconsFor() icons {
 	if nerdTerminal() {
+		if looseIcons() {
+			wide := nerdIcons
+			wide.wordGap = " "
+			return wide
+		}
 		return nerdIcons
 	}
 	if covered := machineGlyphs(); covered != nil {
 		return plainIcons.drawnWith(covered)
 	}
 	return plainIcons
+}
+
+// looseIcons reports whether the icons come only from the small Symbols Only font, taken as
+// a fallback: the terminal does not fit its glyphs to the cell, and they spill over the
+// next one. A whole Nerd Font has them of the size of its cells.
+func looseIcons() bool {
+	return fallbackTerminal() && !roundTerminal() && !wholeFont() && !roundFont()
 }
 
 // drawnWith is the set with a symbol that every font has in the place of each one
