@@ -18,6 +18,7 @@ import (
 	"github.com/discorgento/ouija/internal/app"
 	"github.com/discorgento/ouija/internal/iconfont"
 	"github.com/discorgento/ouija/internal/ouijaconfig"
+	"github.com/discorgento/ouija/internal/theme"
 )
 
 // Uninstall implements `ouija uninstall [--yes]`: it takes ouija off the
@@ -41,6 +42,9 @@ func Uninstall(args []string) error {
 	}
 	home, _ := os.UserHomeDir()
 	out := colorprofile.NewWriter(os.Stdout, os.Environ())
+	if installInteractive() {
+		title(out, "uninstall", "take ouija off this machine")
+	}
 	err = runUninstall(out, uninstallPlan{
 		dir: filepath.Dir(exe), home: home, shell: os.Getenv("SHELL"), goos: runtime.GOOS,
 		yes: *yes, interactive: installInteractive(), ask: askUninstall, dropWinPath: removeFromUserPath,
@@ -156,9 +160,10 @@ func runUninstall(out *colorprofile.Writer, p uninstallPlan) error {
 		return fmt.Errorf("could not remove everything: %w", err)
 	}
 	if p.config != "" {
-		fmt.Fprintln(out, "  "+docDim.Render("your settings stay in "+displayPath(filepath.Dir(p.config))+", delete it too if you never want ouija back"))
+		aside(out, "your settings stay in "+displayPath(filepath.Dir(p.config))+", delete it too if you never want ouija back")
 	}
-	fmt.Fprintln(out, "  "+docDim.Render("open a new terminal for the PATH to forget ouija"))
+	aside(out, "open a new terminal for the PATH to forget ouija")
+	closing(out, theme.Green, "removed", "ouija is off this machine")
 	return nil
 }
 
