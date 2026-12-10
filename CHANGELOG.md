@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.24.0](https://github.com/discorgento/ouija/compare/v0.23.0...v0.24.0) (2026-12-10)
+
+
+### Features
+
+* **install:** offer the icon font, add uninstall and rework the install flow ([#135](https://github.com/discorgento/ouija/issues/135)) ([e2f941d](https://github.com/discorgento/ouija/commit/e2f941da8a67e87f85ac1d601f208128190f3255))
+* **workspace:** liber, a page of notes for each tab ([#133](https://github.com/discorgento/ouija/issues/133)) ([2ba56df](https://github.com/discorgento/ouija/commit/2ba56df8c05818f027fb630dc24e62c34f22fdb1))
+
 ## [0.23.0](https://github.com/discorgento/ouija/compare/v0.22.0...v0.23.0) (2026-12-09)
 
 
