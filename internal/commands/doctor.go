@@ -436,6 +436,12 @@ func (r *report) icons(nerd bool) {
 	switch {
 	case nerd:
 		r.ok("icons", "Nerd Font icons")
+	case os.Getenv("OUIJA_ICONS") == "nerd":
+		// nerd is false although it is asked for: the font ouija installed is gone, or
+		// the font of this terminal's profile is no longer a Nerd Font.
+		r.info("icons", "plain symbols: OUIJA_ICONS=nerd is on, but the icon font is gone or this terminal no longer uses it")
+		r.detail("to have the icons again, run:")
+		r.fix(install)
 	case os.Getenv("OUIJA_ICONS") == "plain":
 		r.info("icons", "plain symbols, as OUIJA_ICONS=plain says")
 		r.detail("for the Nerd Font ones, unset it")
@@ -447,8 +453,9 @@ func (r *report) icons(nerd bool) {
 		r.detail("then set OUIJA_ICONS=nerd")
 	case iconfont.Have(kind, runtime.GOOS, home):
 		r.info("icons", "the icon font is installed, but "+kind.Terminal()+" does not draw it yet")
-		r.detail("open a new window; if it still shows symbols,")
-		r.detail("OUIJA_ICONS=nerd forces the icons")
+		r.detail("close the terminal completely, every window, and open it")
+		r.detail("again: it reads the fonts only when it starts")
+		r.detail("(if it still shows symbols, OUIJA_ICONS=nerd forces the icons)")
 	default:
 		r.info("icons", "plain symbols: the icon font is not installed")
 		r.detail("for sharper ones, run:")

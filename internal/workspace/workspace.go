@@ -416,6 +416,9 @@ type workspace struct {
 	installIcons func() (string, error)
 	iconKind     iconfont.Kind // how, and so what the offer says
 	iconsAsked   bool
+	// iconsSeen and iconsDenied are the answers to "do you see icons?" (see
+	// iconsFingerprint); iconsFor reads the first.
+	iconsSeen, iconsDenied string
 }
 
 func newWorkspace(shell []string, dir string, start startFunc) *workspace {
@@ -928,6 +931,9 @@ func (w *workspace) answer(yes bool) tea.Cmd {
 	w.dialog = nil
 	if yes {
 		return d.act()
+	}
+	if d.onNo != nil {
+		d.onNo()
 	}
 	return nil
 }

@@ -10,6 +10,7 @@ import (
 	"image/color"
 	"os"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"strings"
 	"time"
@@ -132,7 +133,11 @@ func roundTerminal() bool {
 // roundEnds reports whether the pills can have round ends: in a terminal that
 // draws them by itself, or in one on this machine that can take them from an
 // installed font. OUIJA_ROUND=1 or 0 decides it instead.
-func roundEnds() bool {
+func roundEnds() bool { return roundEndsFor(nerdTerminal()) }
+
+// roundEndsFor is roundEnds for a terminal that does (or does not) draw the icons:
+// after the user says they see them, the ends follow without asking again.
+func roundEndsFor(nerd bool) bool {
 	switch os.Getenv("OUIJA_ROUND") {
 	case "1":
 		return true
@@ -140,10 +145,33 @@ func roundEnds() bool {
 		return false
 	}
 	// VS Code and Windows Terminal draw these two themselves as well.
-	if roundTerminal() || os.Getenv("TERM_PROGRAM") == "vscode" || os.Getenv("WT_SESSION") != "" || itermDraws() {
+	if roundTerminal() || os.Getenv("TERM_PROGRAM") == "vscode" || windowsTerminalRound() || itermDraws() {
 		return true
 	}
-	return fontHas("e0b4 e0b6")
+	// The round ends are Nerd Font symbols too: guessed at from the fonts, they would
+	// be boxes where the guess is wrong, so they wait for the icons to be confirmed.
+	return nerd && (wholeFont() || roundFont())
+}
+
+// roundFont reports whether the machine has a whole Nerd Font with the round ends.
+// The small Symbols Only font, which ouija installs on Linux, has them too, but a
+// terminal takes it as a fallback and does not fit its glyphs to the cell: the ends
+// come out apart from the button and past its border. With only that font the ends
+// stay square.
+func roundFont() bool {
+	for _, f := range fontFiles("e0b4 e0b6") {
+		if !strings.Contains(strings.ToLower(filepath.Base(f)), "symbols") {
+			return true
+		}
+	}
+	return false
+}
+
+// wholeFont reports whether ouija itself put the whole Nerd Font in the terminal
+// profile, as it does on macOS and Windows: that font has the round ends, and
+// fc-list, which tells it on Linux, does not exist there. Tests replace it.
+var wholeFont = func() bool {
+	return os.Getenv("OUIJA_ICONS") == "nerd" && runtime.GOOS != "linux"
 }
 
 // ownBackground is the background ouija paints in place of the terminal's, or
@@ -168,6 +196,7 @@ type dialog struct {
 	action   string // the label of the button that goes ahead
 	onAction bool   // that button is selected, rather than Cancel
 	act      func() tea.Cmd
+	onNo     func() // run when it is answered no (or closed), if set
 	warning  string // a line after the body that must not be missed
 	safe     bool   // going ahead ends nothing
 	notice   bool   // it only tells: one button, which closes it

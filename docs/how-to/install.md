@@ -310,28 +310,62 @@ it existed, by the workspace, and never when the font is already installed):
 
 | Terminal | What it installs and changes | To undo |
 |---|---|---|
-| Linux | A small icon font (Nerd Fonts' *Symbols Only*, 3 MB) in `~/.local/share/fonts/ouija`, and a fontconfig file so that terminals use it. Your terminal's font stays | Delete that folder and `~/.config/fontconfig/conf.d/10-nerd-font-symbols.conf` |
-| Windows Terminal | Hack Nerd Font (19 MB) for your user, set as the font of the PowerShell, Command Prompt, Git Bash and WSL profiles through a file of ouija's: `settings.json` is not touched, and a font you set there wins | `ouija install --remove-font`, or delete `%LOCALAPPDATA%\Microsoft\Windows Terminal\Fragments\ouija` |
+| Linux | Hack Nerd Font Mono (19 MB) in `~/.local/share/fonts/ouija`, and a fontconfig file so that terminals take the icons from it. Your terminal's font stays, and so does the font fontconfig calls `monospace` | Delete that folder and `~/.config/fontconfig/conf.d/10-ouija-nerd-font.conf`, or run `ouija install --remove-font` |
+| Windows Terminal | Hack Nerd Font (19 MB) for your user, set as the font of the PowerShell, Command Prompt, Git Bash and WSL profiles through a file of ouija's, and as the font of `profiles.defaults` in your `settings.json`, since some builds of Windows Terminal (the zip one) ignore that file. ouija changes one line there, marked `/* ouija */`, keeps your comments, reads the file back and puts it back as it was if the font did not take. A font you set there yourself is never replaced, and each `settings.json` is copied once to `settings.json.ouija-bak` first | `ouija install --remove-font`, or delete `%LOCALAPPDATA%\Microsoft\Windows Terminal\Fragments\ouija` and the line marked `/* ouija */` |
 | Windows Terminal, ouija inside WSL | The same font and file, installed on the Windows side from WSL (`reg.exe` and `/mnt/c`). Close all the Windows Terminal windows and open it again to see it | `ouija install --remove-font`, run in WSL |
 | Terminal on macOS | Hack Nerd Font (19 MB) in `~/Library/Fonts`, set as the font of the default profile, for new windows | Pick another font in Terminal > Settings > Profiles > Text |
 
 To undo all of it at once, `ouija install --remove-font` removes the fonts, the
-fontconfig or Windows Terminal file and `OUIJA_ICONS`; Terminal on macOS keeps its
-font until you pick another. Both download from the Nerd Fonts release, pinned to one version and checksum. On
-Windows and macOS ouija also sets `OUIJA_ICONS=nerd` for new terminals, since it
-cannot see which font a terminal draws; `OUIJA_ICONS=plain` undoes it. To install
-later:
+fontconfig file, the Windows Terminal file and its line in `settings.json`, and
+`OUIJA_ICONS`; Terminal on macOS keeps its font until you pick another. Both
+download from the Nerd Fonts release, pinned to one version and checksum. To
+install later:
 
 ```sh
 ouija install --with-font --no-path --no-chat
 ```
+
+### After installing the font
+
+A terminal reads its fonts only when it starts, so the one that was open while
+the font was installed does not have it: it would draw a square where each icon
+should be. ouija knows this and keeps the plain symbols there until the terminal
+has been restarted. Close the terminal, **every window of it**, and open it again.
+Terminator is the one that surprises: it keeps a single process for all its
+windows, so closing a window does not restart it. Quit it (`pkill terminator`)
+or open a fresh one with `terminator --no-dbus`.
+
+### What ouija asks
+
+Where ouija can only guess from the fonts of the machine (a local Linux
+terminal), it shows a few icons the first time and asks **Do you see icons?**.
+The answer is kept for that terminal with those fonts; another terminal, or other
+fonts, ask again.
+
+- **yes**: the icons come, and so do the round ends of the buttons, which are
+  symbols of the same font.
+- **no**, or Enter: the plain symbols stay, as they were before. Nothing
+  comes out as a square.
+
+xterm and rxvt draw only the one font they were given, so ouija keeps the plain
+symbols there whatever is installed. Inside tmux or screen the question is not
+asked either.
+
+### Changing the font later
+
+On Terminal on macOS and Windows Terminal, where the installer sets the font
+for you, ouija looks at the font of your profile each time it starts. If you
+pick another one that is not a Nerd Font (Menlo, Consolas), or ouija cannot read
+it, the plain symbols come back by themselves, and `ouija doctor` says so in the
+line **icons**. In Windows Terminal the round ends need a Nerd Font or a Cascadia
+as well. `ouija install --with-font` sets the Nerd Font again.
 
 Other terminals (iTerm2, Alacritty, xterm and more) cannot be set up from here:
 ouija keeps the plain symbols there, and nothing can come out as a square. To have
 the icons, install a Nerd Font, choose it in the terminal's settings (in iTerm2,
 Profiles > Text > *Use a different font for non-ASCII text*) and set
 `OUIJA_ICONS=nerd`, as below. `ouija install --with-font` works there too: it
-installs the small icon font, shows a few icons and asks whether you see them, and
+installs the whole icon font, shows a few icons and asks whether you see them, and
 turns them on only if you do.
 
 JetBrains Mono is the font these pictures use.
@@ -399,12 +433,20 @@ ouija runs on. Install the font there and choose it in that terminal, then set
 
 ### If you see squares
 
-On macOS and Windows a terminal shows the icons only from its own font, so
-ouija cannot tell by itself, and a few Linux terminals, such as xterm, never
-take them from another font. [`OUIJA_ICONS`](../reference/environment.md)
-decides it instead: `OUIJA_ICONS=plain` goes back to the plain symbols, and
-`OUIJA_ICONS=nerd` turns the icons on. `ouija doctor` shows which ones ouija
-uses, in the line **look**.
+ouija keeps the plain symbols unless it is sure the icons show, so squares mean
+the terminal does not have the font yet, or draws another one:
+
+1. Close the terminal completely, every window, and open it again: it reads the
+   fonts only when it starts (Terminator: `pkill terminator`).
+2. Run `ouija doctor` and read the line **icons**: it says why ouija draws what it
+   does and the command that fixes it.
+3. To go back to the plain symbols right away, `OUIJA_ICONS=plain ouija`, or set it
+   for good in your shell config.
+
+[`OUIJA_ICONS`](../reference/environment.md) decides it instead of ouija:
+`OUIJA_ICONS=plain` goes back to the plain symbols, and `OUIJA_ICONS=nerd` turns
+the icons on. A few Linux terminals, such as xterm, never take them from another
+font.
 
 ## Verify
 

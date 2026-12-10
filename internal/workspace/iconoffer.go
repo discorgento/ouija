@@ -4,7 +4,7 @@
 package workspace
 
 import (
-	"fmt"
+	"os"
 	"strings"
 
 	tea "charm.land/bubbletea/v2"
@@ -82,36 +82,56 @@ func (w *workspace) iconsDone(msg iconsDoneMsg) {
 	if !box {
 		return
 	}
-	// Where one font is all it takes, ouija starting again is what shows it: it
-	// offers to, with the agents coming back in their conversations.
-	if w.iconKind == iconfont.Symbols && w.restartable {
-		w.offerRestart()
+	// The terminals that need the font (the ones that bring their own icons are
+	// never offered it) read the fonts of the machine only when they start, and
+	// all their windows do (Terminator, GNOME Terminal): ouija starting again in
+	// one would still draw squares, so the box says to close the terminal.
+	if w.iconKind == iconfont.Symbols {
+		w.tell("Icon font installed", msg.note, "",
+			"Close this terminal completely, every window, and open it again:",
+			"it reads the fonts only when it starts. Until then ouija keeps the plain symbols.")
 		return
 	}
 	w.tell("Icon font installed", msg.note, "", "Not sure it worked? ouija doctor says what is in place.")
 }
 
-// offerRestart asks to start ouija again to draw the icons, as the update does
-// to start in its new version.
-func (w *workspace) offerRestart() {
-	restart := func() tea.Cmd {
-		w.restarting = true
-		w.close()
-		return tea.Quit
+// askIconsSeen asks, where ouija only guesses that the terminal can draw the icons
+// (a Nerd Font on the machine), whether the user sees them. A guess that is wrong is
+// a box where an icon should be, so until the answer is yes the plain symbols stay:
+// the box is shown with the icons drawn in it, for the user to see what they get.
+// The answer holds for this terminal with these fonts; another asks again.
+func (w *workspace) askIconsSeen() {
+	if os.Getenv("OUIJA_ICONS") != "" || roundTerminal() || w.dialog != nil {
+		return
 	}
-	body := []string{"ouija draws the icons when it starts."}
-	if n := running(w.terms()); n > 0 {
-		body = append(body, fmt.Sprintf("Restarting ends %s and what runs there.", count(n)),
-			"Agents come back in their conversations;", "work under way and other programs do not.")
-	} else {
-		body = append(body, "Squares instead? Set OUIJA_ICONS=plain.")
+	fp := iconsFingerprint()
+	if fp == "" || fp == w.iconsSeen || fp == w.iconsDenied {
+		return
 	}
+	sample := nerdIcons.add + "   " + nerdIcons.find + "   " + nerdIcons.split + "   " + nerdIcons.files + "   " + nerdIcons.changes
 	w.dialog = &dialog{
-		title:    "Icon font installed",
-		body:     body,
-		warning:  busyWarning(w.terms()),
-		action:   "Restart now",
-		onAction: true,
-		act:      restart,
+		title: "Do you see icons?",
+		body: []string{
+			"These should be small drawings:",
+			"",
+			"      " + sample,
+			"",
+			"If you see boxes or question marks instead, answer no:",
+			"ouija keeps the plain symbols, which every terminal shows.",
+		},
+		action:   "Yes, icons",
+		onAction: false, // the safe answer is the one Enter gives
+		safe:     true,
+		act: func() tea.Cmd {
+			w.iconsSeen = fp
+			w.icons = nerdIcons
+			w.rounded = roundEndsFor(true) // the ends were square while it was a guess
+			w.save()
+			return nil
+		},
+		onNo: func() {
+			w.iconsDenied = fp
+			w.save()
+		},
 	}
 }

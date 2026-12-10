@@ -66,6 +66,7 @@ func run(u *update.Updater) (again bool, err error) {
 	defer release() // after close, which saves and ends the agents
 	w.icons = iconsFor()
 	w.restore()
+	w.askIconsSeen()
 	w.restartable = canRestart
 	// The icons are offered, once, where ouija can set them up for the terminal
 	// it runs in and has not been told what to draw: the plain symbols stay

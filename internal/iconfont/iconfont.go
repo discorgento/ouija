@@ -1,11 +1,11 @@
 // Copyright (c) 2026 discorgento (https://discorgento.com/)
 // SPDX-License-Identifier: MIT
 
-// Package iconfont installs the icon font ouija's buttons use: Nerd Fonts'
-// "Symbols Only", a font of nothing but the icons. It goes in the user's own
-// font folder, with no administrator, and the system takes the icons from it
-// wherever the font of a terminal lacks them. Both the installer and the
-// workspace offer it.
+// Package iconfont installs the icon font ouija's buttons use: the Hack Nerd Font
+// Mono, whole. On Linux it goes in the user's own font folder, with no
+// administrator, and the system takes the icons from it wherever the font of a
+// terminal lacks them; where ouija can set the font of the terminal (macOS,
+// Windows), it is set. Both the installer and the workspace offer it.
 package iconfont
 
 import (
@@ -24,19 +24,35 @@ import (
 	"time"
 )
 
-// The icon font: Nerd Fonts' "Symbols Only", a font of nothing but the icons.
-// Installed beside the user's own fonts, the system takes the icons from it
-// wherever the font of a terminal lacks them, so nobody has to change their
-// terminal's font. It is pinned to one release and its checksum, so what is
-// downloaded is what was reviewed.
+// The pinned release of Nerd Fonts, and the files of fontconfig. A font of the
+// terminals' own is the one they draw the text with: the icons of the Hack Nerd
+// Font Mono come in the size of its cells, which the small "Symbols Only" font, taken
+// as a fallback, does not do (the ends of the buttons came out apart from them).
 const (
+	version = "v3.5.1"
+	// symbolsFile is the font that an older ouija installed, a small one of just the
+	// icons: still taken away by --remove-font.
+	symbolsFile = "SymbolsNerdFontMono-Regular.ttf"
+	// confEntry is the file of fontconfig that an older ouija took from the archive of
+	// the Symbols Only font: still taken away by --remove-font.
 	confEntry = "10-nerd-font-symbols.conf"
-	version   = "v3.5.1"
-	URL       = "https://github.com/ryanoasis/nerd-fonts/releases/download/" + version + "/NerdFontsSymbolsOnly.zip"
-	SHA256    = "fdca3682534f6f65e1ccb2345b0362ccf67d9b8eca7c8025330946e93e2473bc"
-	entry     = "SymbolsNerdFontMono-Regular.ttf"
-	maxBytes  = 16 << 20 // the archive is 3 MB: anything near this is not it
+	// ouijaConf is the file of fontconfig that offers the Hack Nerd Font Mono for the
+	// icons that the font of a terminal lacks, which a few terminals (Konsole) do not
+	// look for otherwise.
+	ouijaConf = "10-ouija-nerd-font.conf"
+	maxBytes  = 16 << 20 // the largest file of the archive is 3 MB: anything near this is not it
 )
+
+const ouijaConfText = `<?xml version="1.0"?>
+<!DOCTYPE fontconfig SYSTEM "urn:fontconfig:fonts.dtd">
+<fontconfig>
+  <!-- ouija: the icons that the font of a terminal lacks come from the Hack Nerd Font Mono -->
+  <match target="pattern">
+    <test name="family"><string>monospace</string></test>
+    <edit name="family" mode="append"><string>Hack Nerd Font Mono</string></edit>
+  </match>
+</fontconfig>
+`
 
 // Folder is where the font goes for the user, with no administrator.
 func Folder(goos, home, localAppData string) string {
@@ -117,12 +133,8 @@ type writerFunc func(n int)
 
 func (w writerFunc) Write(p []byte) (int, error) { w(len(p)); return len(p), nil }
 
-// unpack writes the one font file of the archive into folder, through a
-// temporary name, and returns its path. The name inside the archive is never
-// used as a path.
-func unpack(archive, folder string) (string, error) { return unpackAs(archive, entry, folder, entry) }
-
-// unpackAs writes the archive's file name into folder as to.
+// unpackAs writes the archive's file name into folder as to, through a temporary
+// name, and returns its path. The name inside the archive is never used as a path.
 func unpackAs(archive, name, folder, to string) (string, error) {
 	zr, err := zip.OpenReader(archive)
 	if err != nil {
@@ -162,41 +174,23 @@ func unpackAs(archive, name, folder, to string) (string, error) {
 	return "", fmt.Errorf("%s is not in the archive", name)
 }
 
-// Install downloads, checks and puts the icon font in the user's font
-// folder, and tells the system about it. It returns the installed file.
-func Install(ctx context.Context, goos, home string, onBytes func(done, total int64)) (string, error) {
+// installHack downloads, checks and puts the Hack Nerd Font Mono in the user's font
+// folder, and on Linux tells fontconfig about it, for a terminal that takes the icons
+// from the fonts of the machine.
+func installHack(ctx context.Context, goos, home string, onBytes func(done, total int64)) error {
 	folder := Folder(goos, home, os.Getenv("LOCALAPPDATA"))
-	if err := os.MkdirAll(folder, 0o755); err != nil {
-		return "", err
+	if _, err := putHack(ctx, folder, onBytes); err != nil {
+		return err
 	}
-	archive, err := fetch(ctx, URL, SHA256, os.TempDir(), maxBytes, onBytes)
-	if err != nil {
-		return "", err
-	}
-	defer os.Remove(archive)
-	_, had := os.Stat(filepath.Join(folder, entry))
-	file, err := unpack(archive, folder)
-	if err != nil {
-		return "", fmt.Errorf("install the font: %w", err)
-	}
-	if err := claim(folder, entry, had == nil); err != nil {
-		return "", err
-	}
-	switch goos {
-	case "windows":
-		err = registerUserFont(file, "Symbols Nerd Font Mono")
-	case "linux":
-		// The cache is how fontconfig finds the font; a failure only means a
-		// new terminal may need a moment, or a sign-out.
-		// The conf makes fontconfig offer this font for the icons that the
-		// font of a terminal lacks, which a few terminals (Konsole) do not
-		// look for otherwise.
+	if goos == "linux" {
 		if conf := confDir(home); os.MkdirAll(conf, 0o755) == nil {
-			_, _ = unpackAs(archive, confEntry, conf, confEntry)
+			_ = os.WriteFile(filepath.Join(conf, ouijaConf), []byte(ouijaConfText), 0o644)
 		}
+		// The cache is how fontconfig finds the font; a failure only means a new
+		// terminal may need a moment, or a sign-out.
 		_ = exec.CommandContext(ctx, "fc-cache", "-f", folder).Run()
 	}
-	return file, err
+	return nil
 }
 
 // EnvLine is the line that tells ouija the terminal draws the icons, in the
