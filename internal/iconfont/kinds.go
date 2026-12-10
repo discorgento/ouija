@@ -245,6 +245,11 @@ func setupFull(ctx context.Context, k Kind, goos, home, shell string, onBytes fu
 		if err := writeFragment(home, family, wslProfiles(ctx)...); err != nil {
 			return "", err
 		}
+		// Not every Windows Terminal reads the fragment, and a font that is not set is
+		// a box on the screen: it is set in the settings of the user too, and read back.
+		if _, err := SetSettingsFont(localAppData(home), family); err != nil {
+			return "", fmt.Errorf("set the font of Windows Terminal: %w", err)
+		}
 	case AppleTerminal:
 		if err := setTerminalFont(ctx, ps); err != nil {
 			return "", fmt.Errorf("set the font of Terminal: %w", err)
@@ -289,11 +294,16 @@ func Fragment(face string, more ...string) []byte {
 	return []byte(b.String())
 }
 
-func writeFragment(home, face string, more ...string) error {
-	base := os.Getenv("LOCALAPPDATA")
-	if base == "" {
-		base = filepath.Join(home, "AppData", "Local")
+// localAppData is %LOCALAPPDATA% of the user.
+func localAppData(home string) string {
+	if base := os.Getenv("LOCALAPPDATA"); base != "" {
+		return base
 	}
+	return filepath.Join(home, "AppData", "Local")
+}
+
+func writeFragment(home, face string, more ...string) error {
+	base := localAppData(home)
 	dir := filepath.Join(base, "Microsoft", "Windows Terminal", "Fragments", "ouija")
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return err

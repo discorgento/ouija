@@ -77,6 +77,11 @@ func Remove(goos, home, shell string) ([]string, error) {
 		if dir := filepath.Join(base, "Microsoft", "Windows Terminal", "Fragments", "ouija"); exists(dir) {
 			drop(dir, "the Windows Terminal font file")
 		}
+		if n, err := RemoveSettingsFont(base); err != nil {
+			errs = append(errs, err)
+		} else if n > 0 {
+			done = append(done, "the font in the settings of Windows Terminal")
+		}
 		if hadUserEnv("OUIJA_ICONS") {
 			if err := DeleteUserEnv("OUIJA_ICONS"); err != nil {
 				errs = append(errs, err)
