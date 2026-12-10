@@ -95,9 +95,11 @@ unset TERM_PROGRAM GHOSTTY_RESOURCES_DIR GHOSTTY_BIN_DIR KITTY_WINDOW_ID WEZTERM
 fc-cache -f
 cd "$work/proj"
 
-# crop is what a shot keeps of the screen: the window, below the title bar the
-# terminal draws, whose text changes from one run to the next.
-crop="800x460+0+0"
+# crop is what a shot keeps of the screen: the whole window, from the first row to the
+# last, without the title bar the terminal draws, whose text changes from one run to
+# the next, nor the scroll bar.
+crop="" # open sets it
+terminator_crop="886x502+0+18"
 
 # open TERMINAL COMMAND...: the terminal in the corner of the screen, running the
 # command; its pid is in $tpid.
@@ -105,8 +107,9 @@ open() {
   local t=$1
   shift
   case $t in
-    terminator) crop="880x480+0+36" ;;
-    *) crop="800x460+0+0" ;;
+    terminator) crop=$terminator_crop ;;
+    gnome-terminal) crop="812x506+0+0" ;;
+    *) crop="814x536+1+1" ;;
   esac
   case $t in
     xterm) xterm -T ouija-test -geometry 90x28+0+0 -fa "DejaVu Sans Mono" -fs 11 -e "$@" & ;;
@@ -400,7 +403,7 @@ case " ${terms[*]} " in
     TERM_UNDER_TEST=terminator-running
     n=terminator-running
     echo "→ $n"
-    crop="880x480+0+36"
+    crop=$terminator_crop
     rm -rf "$work/home/data/fonts/ouija" "$work/home/cfg/fontconfig"
     fc-cache -f
 

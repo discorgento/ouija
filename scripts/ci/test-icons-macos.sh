@@ -100,8 +100,8 @@ stop() {
 shot() {
   sleep 10
   # Inside the window, below its title (whose text changes from one window to the
-  # next) and off its scroll bar and its round corners: all the board.
-  screencapture -x -R4,76,876,508 "$1"
+  # next) and off its scroll bar and its round corners: all the board, to its last row.
+  screencapture -x -R4,76,876,519 "$1"
 }
 
 apart() {
