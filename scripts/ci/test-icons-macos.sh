@@ -128,6 +128,11 @@ terminal_ready() {
     echo "  Terminal does not answer yet ($i/24): $said"
     sleep 5
   done
+  # What the machine looks like, for whoever reads the failure: a dialog in front of
+  # Terminal, or Terminal not running at all, would explain the silence.
+  screencapture -x "$out/terminal-stuck.png" 2>/dev/null || true
+  pgrep -lf Terminal | head -5 >&2 || true
+  log show --last 3m --predicate 'process == "tccd" OR process == "Terminal"' --style compact 2>/dev/null | tail -25 >&2 || true
   fail "Terminal does not answer Apple Events after two minutes"
 }
 terminal_ready
