@@ -10,6 +10,7 @@ import (
 	"image/color"
 	"os"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"strings"
 	"time"
@@ -149,7 +150,14 @@ func roundEndsFor(nerd bool) bool {
 	}
 	// The round ends are Nerd Font symbols too: guessed at from the fonts, they would
 	// be boxes where the guess is wrong, so they wait for the icons to be confirmed.
-	return nerd && fontHas("e0b4 e0b6")
+	return nerd && (wholeFont() || fontHas("e0b4 e0b6"))
+}
+
+// wholeFont reports whether ouija itself put the whole Nerd Font in the terminal
+// profile, as it does on macOS and Windows: that font has the round ends, and
+// fc-list, which tells it on Linux, does not exist there. Tests replace it.
+var wholeFont = func() bool {
+	return os.Getenv("OUIJA_ICONS") == "nerd" && runtime.GOOS != "linux"
 }
 
 // ownBackground is the background ouija paints in place of the terminal's, or

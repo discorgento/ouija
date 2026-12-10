@@ -325,3 +325,31 @@ func TestRoundEndsWaitForTheUsersAnswerToo(t *testing.T) {
 		t.Error("the user sees boxes here, and the ends are round")
 	}
 }
+
+// On macOS and Windows ouija sets the whole Nerd Font in the terminal, which has
+// the round ends, but fc-list does not exist there to tell it: the ends must not
+// stay square. With the font gone they go back to square, with the icons.
+func TestRoundEndsWhereOuijaSetTheWholeFont(t *testing.T) {
+	oldWhole, oldGone, oldFiles := wholeFont, fontGone, fontFiles
+	t.Cleanup(func() { wholeFont, fontGone, fontFiles = oldWhole, oldGone, oldFiles })
+	for _, v := range []string{"OUIJA_ROUND", "GHOSTTY_RESOURCES_DIR", "KITTY_WINDOW_ID", "WEZTERM_PANE", "ITERM_PROFILE",
+		"TERM_PROGRAM", "WT_SESSION", "ITERM_SESSION_ID", "LC_TERMINAL"} {
+		t.Setenv(v, "")
+	}
+	t.Setenv("OUIJA_ICONS", "nerd")
+	fontFiles = func(string) []string { return nil } // no fc-list
+	fontGone = func() bool { return false }
+	wholeFont = func() bool { return true }
+	if !roundEnds() {
+		t.Error("the whole Nerd Font is the profile font and the ends are square")
+	}
+	fontGone = func() bool { return true }
+	if roundEnds() {
+		t.Error("the font is gone and the ends are round: boxes for the user")
+	}
+	fontGone = func() bool { return false }
+	wholeFont = func() bool { return false }
+	if roundEnds() {
+		t.Error("nothing says the font has the ends and they are round")
+	}
+}
