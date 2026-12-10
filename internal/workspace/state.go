@@ -34,6 +34,8 @@ type savedState struct {
 	RestAfter string `json:"restAfter,omitempty"` // as restLabel says it; absent is 2h
 	Selected  int    `json:"selected,omitempty"`  // as the cursor
 	Editor    string `json:"editor,omitempty"`    // the one files are opened with
+	// IconsAsked says the icon font was offered, so that it is not again.
+	IconsAsked bool `json:"iconsAsked,omitempty"`
 	// PluginsOff are the names of the plugins the user turned off.
 	PluginsOff []string       `json:"pluginsOff,omitempty"`
 	Projects   []savedProject `json:"projects"`
@@ -193,7 +195,7 @@ func restoredTab(st savedTab) (t *tab, first *terminal) {
 // snapshot is the workspace as it is saved.
 func (w *workspace) snapshot() savedState {
 	s := savedState{Version: stateVersion, Collapsed: w.collapsed, Muted: w.muted, Selected: w.cursor,
-		Editor: w.editor, PluginsOff: w.offNames(), Projects: []savedProject{}}
+		Editor: w.editor, IconsAsked: w.iconsAsked, PluginsOff: w.offNames(), Projects: []savedProject{}}
 	if w.volume != volumeDefault {
 		level := w.volume
 		s.Volume = &level
@@ -262,6 +264,7 @@ func (w *workspace) restore() {
 		return
 	}
 	w.saved, w.collapsed, w.muted, w.restAfter = data, s.Collapsed, s.Muted, restStep(s.RestAfter)
+	w.iconsAsked = s.IconsAsked
 	w.volume = volumeDefault
 	if s.Volume != nil {
 		w.volume = min(max(*s.Volume, 0), volumeMax)

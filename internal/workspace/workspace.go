@@ -21,6 +21,7 @@ import (
 	uv "github.com/charmbracelet/ultraviolet"
 	"github.com/charmbracelet/x/ansi"
 
+	"github.com/discorgento/ouija/internal/iconfont"
 	"github.com/discorgento/ouija/internal/ouijaconfig"
 	"github.com/discorgento/ouija/internal/termsafe"
 	"github.com/discorgento/ouija/internal/theme"
@@ -408,6 +409,12 @@ type workspace struct {
 	checkSeq    int           // which wait for it is in force
 	restartable bool          // ouija can start itself again here
 	restarting  bool          // it is quitting to do that
+
+	// installIcons installs the icon font and says what to tell; nil does not
+	// offer it. iconsAsked is that it was offered once.
+	installIcons func() (string, error)
+	iconKind     iconfont.Kind // how, and so what the offer says
+	iconsAsked   bool
 }
 
 func newWorkspace(shell []string, dir string, start startFunc) *workspace {
@@ -1180,6 +1187,8 @@ func (w *workspace) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return w, w.step(msg)
 	case updateMsg:
 		return w, w.noteUpdate(msg)
+	case iconsDoneMsg:
+		w.note = msg.note
 	case checkDueMsg:
 		return w, w.checkIfDue(msg.seq)
 	case uncopiedMsg:

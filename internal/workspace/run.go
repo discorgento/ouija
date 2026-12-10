@@ -5,6 +5,7 @@ package workspace
 
 import (
 	"cmp"
+	"context"
 	"fmt"
 	"os"
 	"os/exec"
@@ -15,6 +16,7 @@ import (
 	"github.com/charmbracelet/x/ansi"
 	"github.com/discorgento/ouija/internal/clipboard"
 
+	"github.com/discorgento/ouija/internal/iconfont"
 	"github.com/discorgento/ouija/internal/ouijaconfig"
 	"github.com/discorgento/ouija/internal/update"
 )
@@ -65,6 +67,18 @@ func run(u *update.Updater) (again bool, err error) {
 	w.icons = iconsFor()
 	w.restore()
 	w.restartable = canRestart
+	// The icons are offered, once, where ouija can set them up for the terminal
+	// it runs in and has not been told what to draw: the plain symbols stay
+	// everywhere else, which every terminal shows.
+	home, _ := os.UserHomeDir()
+	if kind := iconfont.Detect(runtime.GOOS, os.Getenv); kind != iconfont.None &&
+		os.Getenv("OUIJA_ICONS") == "" && !nerdTerminal() && !iconfont.Have(kind, runtime.GOOS, home) {
+		w.iconKind = kind
+		w.installIcons = func() (string, error) {
+			return iconfont.Setup(context.Background(), kind, runtime.GOOS, home, os.Getenv("SHELL"), nil)
+		}
+		w.offerIcons()
+	}
 	var stop func()
 	w.check, stop = u.Watch()
 	defer stop() // after close: an installation under way is waited for
