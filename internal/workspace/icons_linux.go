@@ -53,29 +53,57 @@ func parseStat(s string) (ppid int, start uint64, comm string, ok bool) {
 	return ppid, start, comm, err == nil
 }
 
-// terminalStart is when the terminal ouija runs in started, when it can be told:
-// not under a multiplexer, whose server may have started long before.
-func terminalStart() (time.Time, bool) {
+// terminalProc is the terminal ouija runs in: when it started and its name, when
+// they can be told: not under a multiplexer, whose server may have started long
+// before.
+func terminalProc() (started time.Time, comm string, ok bool) {
 	boot := bootTime()
 	if boot.IsZero() {
-		return time.Time{}, false
+		return time.Time{}, "", false
 	}
 	pid := os.Getppid()
 	for depth := 0; depth < 8 && pid > 1; depth++ {
-		ppid, start, comm, ok := procStat(pid)
+		ppid, start, name, ok := procStat(pid)
 		if !ok {
-			return time.Time{}, false
+			return time.Time{}, "", false
 		}
-		if multiplexer(comm) {
-			return time.Time{}, false
+		if multiplexer(name) {
+			return time.Time{}, "", false
 		}
-		if !shells[comm] {
+		if !shells[name] {
 			const ticks = 100 // the clock ticks a second, on every Linux in use
-			return boot.Add(time.Duration(start) * time.Second / ticks), true
+			return boot.Add(time.Duration(start) * time.Second / ticks), name, true
 		}
 		pid = ppid
 	}
-	return time.Time{}, false
+	return time.Time{}, "", false
+}
+
+// terminalStart is when the terminal ouija runs in started, when it can be told.
+func terminalStart() (time.Time, bool) {
+	started, _, ok := terminalProc()
+	return started, ok
+}
+
+// noFallback are the terminals that draw only the font they were given: a symbol it
+// lacks is a box, however many fonts with it the machine has (xterm and the rxvt
+// family; the others look in the other fonts for it).
+var noFallback = []string{"xterm", "uxterm", "rxvt", "urxvt", "mrxvt", "aterm", "eterm"}
+
+// lacksFallback reports whether the terminal ouija runs in is one of those, so that
+// the fonts of the machine say nothing of what it draws.
+func lacksFallback() bool {
+	_, comm, ok := terminalProc()
+	if !ok {
+		return false
+	}
+	c := strings.ToLower(comm)
+	for _, p := range noFallback {
+		if strings.HasPrefix(c, p) {
+			return true
+		}
+	}
+	return false
 }
 
 // multiplexer reports whether the process is a session manager, whose server may have

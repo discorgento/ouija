@@ -5,6 +5,7 @@ package workspace
 
 import (
 	"os"
+	"strings"
 	"testing"
 	"time"
 )
@@ -55,5 +56,28 @@ func TestTerminalStartIsReadFromProc(t *testing.T) {
 	}
 	if bootTime().IsZero() {
 		t.Fatal("the boot time cannot be read from /proc/stat")
+	}
+}
+
+// A terminal that draws only the font it was given shows a box for an icon whatever
+// fonts the machine has, so the fonts of the machine say nothing about it.
+func TestNoFallbackTerminalsAreTheOnesThatDrawOnlyTheirFont(t *testing.T) {
+	for _, comm := range []string{"xterm", "XTerm", "uxterm", "urxvt", "urxvt256c-ml", "rxvt-unicode", "mrxvt"} {
+		found := false
+		for _, p := range noFallback {
+			if strings.HasPrefix(strings.ToLower(comm), p) {
+				found = true
+			}
+		}
+		if !found {
+			t.Errorf("%s draws only its font, and is not in the list", comm)
+		}
+	}
+	for _, comm := range []string{"terminator", "gnome-terminal-", "konsole", "alacritty", "kitty", "wezterm-gui", "tilix", "xfce4-terminal", "python3"} {
+		for _, p := range noFallback {
+			if strings.HasPrefix(strings.ToLower(comm), p) {
+				t.Errorf("%s looks for the symbols in other fonts, and is in the list as %s", comm, p)
+			}
+		}
 	}
 }
