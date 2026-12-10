@@ -157,18 +157,11 @@ echo "-> ouija install --with-font"
 TERM_PROGRAM=Apple_Terminal "$OUIJA" install --with-font --no-path --no-chat
 [ -f "$HOME/Library/Fonts/HackNerdFontMono-Regular.ttf" ] || fail "the font is not in ~/Library/Fonts"
 grep -q "OUIJA_ICONS=nerd" "$HOME/.zshrc" || fail "the installer did not turn OUIJA_ICONS=nerd on in ~/.zshrc"
-# The font stored in Terminal's default profile, read from its preferences file
-# (the font is an archived blob inside), with no Apple Event.
-face=$(python3 -I - <<'PY'
-import plistlib, os
-d = plistlib.load(open(os.path.expanduser("~/Library/Preferences/com.apple.Terminal.plist"), "rb"))
-name = d.get("Default Window Settings", "")
-font = d.get("Window Settings", {}).get(name, {}).get("Font", b"")
-print("Hack" if b"Hack" in font else "other:" + name)
-PY
-)
+# The font of Terminal's default profile, asked of Terminal itself: its preferences
+# file is written late, so it can still hold the old font.
+face=$(osascript -e 'with timeout of 30 seconds' -e 'tell application "Terminal" to get font name of default settings' -e 'end timeout' 2>&1 || true)
 echo "  the font of Terminal's default profile: $face"
-case "$face" in Hack*) ;; *) fail "the font of Terminal's default profile is '$face', not Hack" ;; esac
+case "$face" in *Hack*) ;; *) fail "the font of Terminal's default profile is '$face', not Hack" ;; esac
 want_icons "Nerd Font icons"
 if [ "$visual" = 1 ]; then
   sleep 3
