@@ -310,13 +310,13 @@ function Workspace(p: WorkspaceProps) {
             </>
           ) : p.mode === 'menu' ? (
             <>
-              <span className="mode menu">MENU</span>
+              <span className="mode menu">BOARD</span>
               <b>T</b> brings the tab back
             </>
           ) : (
             <>
               <span className="mode">TERMINAL</span>
-              <b>ctrl+q</b> menu <span>·</span>
+              <b>ctrl+q</b> board <span>·</span>
               <b>alt+shift+arrows</b> switch
             </>
           )}

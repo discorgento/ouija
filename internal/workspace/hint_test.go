@@ -5,6 +5,7 @@ package workspace
 
 import (
 	"github.com/discorgento/ouija/internal/workspace/ui"
+	"runtime"
 
 	"strings"
 	"testing"
@@ -70,7 +71,7 @@ func TestHintSaysWhatTheReopenButtonDoes(t *testing.T) {
 	w.typing = false
 	press(w, keyShiftT)
 	says(false, "Reopen closed tab · T")
-	says(true, "Reopen closed tab · alt+shift+t")
+	says(true, chordText(runtime.GOOS, "Reopen closed tab · alt+shift+t"))
 }
 
 func TestHintLeavesWithTheMouse(t *testing.T) {
@@ -140,14 +141,14 @@ func TestHintFitsANarrowScreen(t *testing.T) {
 	bell := w.bellRect()
 	hover(w, bell.X, bell.Y)
 	text, at := w.hint() // in the terminal, the longest the envelope says
-	if text != "Notifications · alt+shift+i" {
+	if text != chordText(runtime.GOOS, "Notifications · alt+shift+i") {
 		t.Fatalf("hint %q", text)
 	}
 	if end := at.X + at.W - 1; end >= w.width {
 		t.Errorf("hint ends at column %d of %d", end, w.width)
 	}
 	row := strings.TrimRight(hintRow(w), "─")
-	if !strings.HasSuffix(strings.TrimSuffix(row, " "), "Notifications · alt+shift+i") {
+	if !strings.HasSuffix(strings.TrimSuffix(row, " "), chordText(runtime.GOOS, "Notifications · alt+shift+i")) {
 		t.Errorf("row %q", hintRow(w))
 	}
 }
@@ -215,7 +216,7 @@ func TestHintNamesEachButtonAndItsKey(t *testing.T) {
 		{"close of another tab", nil, false, cross(0), "Close tab"},
 		{"new tab, typing", nil, true, newTab, "New tab · ctrl+q t"},
 		{"split, typing", nil, true, split, "Split · ctrl+q s"},
-		{"envelope, typing", nil, true, bell, "Notifications · alt+shift+i"},
+		{"envelope, typing", nil, true, bell, chordText(runtime.GOOS, "Notifications · alt+shift+i")},
 		{"flag, typing", nil, true, flag(1), "Pin · ctrl+q p"},
 		{"close, typing", nil, true, cross(1), "Close tab · ctrl+q x"},
 		{"flag of another tab, typing", nil, true, flag(0), "Pin"},

@@ -7,11 +7,10 @@ package commands
 
 import (
 	"errors"
-	"strings"
-	"unsafe"
-
-	"golang.org/x/sys/windows"
 	"golang.org/x/sys/windows/registry"
+	"strings"
+
+	"github.com/discorgento/ouija/internal/iconfont"
 )
 
 // addToUserPath puts dir at the end of the user's PATH, which lives in the
@@ -46,25 +45,44 @@ func addToUserPath(dir string) error {
 	if err != nil {
 		return err
 	}
-	broadcastEnvironment()
+	iconfont.BroadcastEnvironment()
 	return nil
 }
 
-// broadcastEnvironment tells the open windows (Explorer, which starts the new
-// terminals) that the environment changed, so they read the PATH again. A
-// failure only means that a new terminal may need a sign-out to see it.
-func broadcastEnvironment() {
-	env, err := windows.UTF16PtrFromString("Environment")
+// removeFromUserPath takes dir off the user's PATH, the undo of addToUserPath.
+func removeFromUserPath(dir string) error {
+	k, err := registry.OpenKey(registry.CURRENT_USER, `Environment`, registry.QUERY_VALUE|registry.SET_VALUE)
 	if err != nil {
-		return
+		return err
 	}
-	proc := windows.NewLazySystemDLL("user32.dll").NewProc("SendMessageTimeoutW")
-	const (
-		hwndBroadcast   = 0xffff
-		wmSettingChange = 0x001a
-		smtoAbortIfHung = 0x0002
-	)
-	var result uintptr
-	_, _, _ = proc.Call(hwndBroadcast, wmSettingChange, 0, uintptr(unsafe.Pointer(env)),
-		smtoAbortIfHung, 5000, uintptr(unsafe.Pointer(&result)))
+	defer k.Close()
+
+	cur, typ, err := k.GetStringValue("Path")
+	if errors.Is(err, registry.ErrNotExist) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	want := strings.TrimRight(dir, `\/`)
+	var kept []string
+	for _, e := range strings.Split(cur, ";") {
+		if !strings.EqualFold(strings.TrimRight(strings.TrimSpace(e), `\/`), want) {
+			kept = append(kept, e)
+		}
+	}
+	if len(kept) == len(strings.Split(cur, ";")) {
+		return nil
+	}
+	next := strings.Join(kept, ";")
+	if typ == registry.SZ {
+		err = k.SetStringValue("Path", next)
+	} else {
+		err = k.SetExpandStringValue("Path", next)
+	}
+	if err != nil {
+		return err
+	}
+	iconfont.BroadcastEnvironment()
+	return nil
 }

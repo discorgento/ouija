@@ -52,6 +52,7 @@ Linked into the `ouija` and `ouija-mcp` binaries. The full license text of each 
 - github.com/aymerick/douceur
 - github.com/catppuccin/go
 - github.com/charmbracelet/colorprofile
+- github.com/charmbracelet/harmonica
 - github.com/charmbracelet/ultraviolet
 - github.com/charmbracelet/x/ansi
 - github.com/charmbracelet/x/conpty

@@ -88,6 +88,7 @@ func help() string {
 	b.WriteString("\n  ◆ Info\n")
 	b.WriteString("      update     Install the latest release (--check: only look · --rollback: go back)\n")
 	b.WriteString("      install    The end of an install: the PATH and the chat (run by the install script)\n")
+	b.WriteString("      uninstall  Take ouija off this machine: its programs, PATH line and icon font\n")
 	b.WriteString("      version            Print the version\n")
 	b.WriteString("      help               Show this help\n")
 
@@ -163,6 +164,8 @@ func run(args []string, stdout, stderr io.Writer) int {
 		return runCommand(commands.Update, args[2:], stderr)
 	case "install":
 		return runCommand(commands.Install, args[2:], stderr)
+	case "uninstall":
+		return runCommand(commands.Uninstall, args[2:], stderr)
 	case "doctor":
 		if err := commands.Doctor(stdout); err != nil {
 			fmt.Fprintf(stderr, "error: %v\n", err)
@@ -373,19 +376,20 @@ func cmdMcp(args []string, stdout, stderr io.Writer) int {
 
 // commandUsage is each built-in command's usage, shown for `<command> --help`.
 var commandUsage = map[string]string{
-	"setup":    "usage: ouija setup\n  Interactive wizard for the global config: API keys and the default provider/model.",
-	"config":   "usage: ouija config\n  Same wizard as `ouija setup`.",
-	"init":     "usage: ouija init\n  Interactive: write .ouija/config.json for this project (provider, model, optional key).",
-	"doctor":   "usage: ouija doctor\n  Check the config, the provider key and the harness wiring.",
-	"trust":    "usage: ouija trust [--revoke] [--yes] [path]\n  Review and trust the project config (its permission, tools and sandbox, apiKey, systemPrompt, rules, totem dimensions, projectRoot, a raised budget and a provider or model other than yours then apply).\n  Asks before it records the trust; --yes skips the question, for scripts.",
-	"agents":   "usage: ouija agents [list | add <name>… | remove <name>…]\n  The commands the workspace lists as agents besides the ones it knows, kept in your global config.\n  They start again by their name, with no conversation to resume.",
-	"status":   "usage: ouija status <working|waiting|done|idle>\n  For an agent's hooks: tells the workspace what the agent in this terminal does. Anything after the word is ignored; out of the workspace it does nothing.",
-	"learn":    "usage: ouija learn [fact…]\n  Without a fact: show what was learned. A fact starting with - goes after --: ouija learn -- \"-v means verbose\"",
-	"generate": "usage: ouija generate totem [--external [dir]]\n  Scaffold a totem: in this ouija checkout, or as a standalone module with --external.",
-	"chat":     "usage: ouija chat [--continue|-c] [--config <file>] [--trace-file <file>]\n  Interactive chat with the project; --continue resumes this project's latest conversation.",
-	"update":   "usage: ouija update [--check|--rollback]\n  Install the latest release over this one; --check only says whether there is a newer one,\n  --rollback puts back the version the last update replaced.",
-	"install":  "usage: ouija install [--dir DIR] [--with-chat|--no-chat] [--no-path]\n  The end of an install, run by the install script: puts DIR on your PATH if you agree and asks whether to set up ouija's own chat.\n  Without a terminal it asks nothing and says what to do next.",
-	"mcp":      "usage: ouija mcp [serve|install|status]\n  serve (default): the MCP server on stdio · install: register it with the harnesses found · status: show them.",
+	"setup":     "usage: ouija setup\n  Interactive wizard for the global config: API keys and the default provider/model.",
+	"config":    "usage: ouija config\n  Same wizard as `ouija setup`.",
+	"init":      "usage: ouija init\n  Interactive: write .ouija/config.json for this project (provider, model, optional key).",
+	"doctor":    "usage: ouija doctor\n  Check the config, the provider key and the harness wiring.",
+	"trust":     "usage: ouija trust [--revoke] [--yes] [path]\n  Review and trust the project config (its permission, tools and sandbox, apiKey, systemPrompt, rules, totem dimensions, projectRoot, a raised budget and a provider or model other than yours then apply).\n  Asks before it records the trust; --yes skips the question, for scripts.",
+	"agents":    "usage: ouija agents [list | add <name>… | remove <name>…]\n  The commands the workspace lists as agents besides the ones it knows, kept in your global config.\n  They start again by their name, with no conversation to resume.",
+	"status":    "usage: ouija status <working|waiting|done|idle>\n  For an agent's hooks: tells the workspace what the agent in this terminal does. Anything after the word is ignored; out of the workspace it does nothing.",
+	"learn":     "usage: ouija learn [fact…]\n  Without a fact: show what was learned. A fact starting with - goes after --: ouija learn -- \"-v means verbose\"",
+	"generate":  "usage: ouija generate totem [--external [dir]]\n  Scaffold a totem: in this ouija checkout, or as a standalone module with --external.",
+	"chat":      "usage: ouija chat [--continue|-c] [--config <file>] [--trace-file <file>]\n  Interactive chat with the project; --continue resumes this project's latest conversation.",
+	"update":    "usage: ouija update [--check|--rollback]\n  Install the latest release over this one; --check only says whether there is a newer one,\n  --rollback puts back the version the last update replaced.",
+	"install":   "usage: ouija install [--dir DIR] [--with-chat|--no-chat] [--with-font|--no-font|--remove-font] [--no-path]\n  The end of an install, run by the install script: puts DIR on your PATH if you agree, offers the icon font (--with-font installs it at any time, --remove-font undoes it) and asks whether to set up ouija's own chat.\n  Without a terminal it asks nothing and says what to do next.",
+	"uninstall": "usage: ouija uninstall [--yes]\n  Removes the ouija programs, the line that put them on your PATH and the icon font. Your settings and projects stay.\n  Asks first; --yes skips the question (needed without a terminal).",
+	"mcp":       "usage: ouija mcp [serve|install|status]\n  serve (default): the MCP server on stdio · install: register it with the harnesses found · status: show them.",
 }
 
 // noArgCommands take no arguments at all.

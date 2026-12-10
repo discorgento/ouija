@@ -64,13 +64,13 @@ runs yet.
 
 ## 4. Add a second one and come back
 
-1. Press `Ctrl+Q` to reach the menu, then `s`. A second terminal opens beside the
+1. Press `Ctrl+Q` to reach the board, then `s`. A second terminal opens beside the
    first, in the same folder. Run another agent in it.
 2. Press `Ctrl+Q`, then `q`, then `y` to quit.
 3. Run `ouija` again. You are back on your project, and the agents start again
    in the conversations they were in.
 
-Two habits worth having from the start: press `p` in the menu to **pin** a tab
+Two habits worth having from the start: press `p` on the board to **pin** a tab
 you never want to close by accident, and `T` to bring back a tab you did close.
 
 Everything else about the workspace is in

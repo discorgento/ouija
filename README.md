@@ -83,7 +83,7 @@ ouija
    `codex`, `opencode`…
 
 Open more with **+** (a tab), **split** (side by side) or another project. Press
-`Ctrl+Q` to leave a terminal for the menu, and `?` there for every key.
+`Ctrl+Q` to leave a terminal for the board, and `?` there for every key.
 
 <p align="center">
   <img src="assets/screens/workspace-welcome.png" alt="The welcome screen: the ouija logo and the New project button, beside an empty sidebar" width="800">
@@ -123,9 +123,10 @@ project never touches your files.
 
 ## Sharper icons (optional)
 
-Nothing to install: ouija's buttons use symbols every terminal shows. With a
+ouija's buttons use symbols every terminal shows, so nothing is needed. With a
 [Nerd Font](https://www.nerdfonts.com/), which Ghostty, kitty and WezTerm already
-bring, the icons are sharper and all of a size:
+bring, the icons are sharper and all of a size. The installer offers to set one up
+for your terminal (`ouija install --with-font` does it later):
 
 <p align="center">
   <img src="assets/screens/workspace-icons-nerd.png" alt="The workspace with the Nerd Font icons: a bell, a pin, a moon, a magnifier, a branch and a speaker" width="800">
@@ -143,37 +144,37 @@ How to install one on Linux, macOS and Windows: [Sharper icons](docs/how-to/inst
 
 | Key | Mouse | Action |
 |---|---|---|
-| `Ctrl+Q` | click the sidebar | From a terminal to the menu |
+| `Ctrl+Q` | click the sidebar | From a terminal to the board |
 | `Alt+Shift+←` / `→` | click a tab | Previous or next tab |
 | `Alt+Shift+↑` / `↓` | click a project | Previous or next project |
-| `a` (menu) or `Alt+Shift+A` | click an agent | Go to the agent that needs you |
-| `n` / `t` / `s` (menu) | **+ New project**, **+**, **split** | New project, tab or split |
-| `T` (menu) or `Alt+Shift+T` | | Bring back the tab closed last |
-| `C` (menu) | | Choose which closed tab to bring back |
-| `o` (menu) | drag a tab onto `☾ limbo` | Rest the tab in Limbo, to invoke it back later |
-| `O` (menu) or `Alt+Shift+O` | click `☾ limbo` | Invoke a tab from Limbo, or forget it |
-| `/` (menu) or `Alt+Shift+F` | | Go to a project or tab by name |
-| `f` or `Ctrl+F` (menu) or `Alt+Shift+S` | | Find text in the terminal's output |
-| `e` (menu) or `Alt+Shift+E` | click `files` | Look at the project's files, and send one to the agent |
-| `B` (menu) or `Alt+Shift+L` | click `liber` | Write notes for this tab, only for you. Kept with the tab |
-| `g` (menu) or `Alt+Shift+G` | click `changes` | Review what changed, see the history as a graph, and commit |
-| `w` (menu) or `Alt+Shift+W` | click `plugins` | Turn the plugins of the last line on or off. Kept between runs |
-| `p` / `P` (menu) | `⚑` | Pin the tab / the project: it stays first and asks before it closes |
-| `i` (menu) or `Alt+Shift+I` | click the ✉ | Open what the agents told you |
-| `m` (menu) | | Mute or unmute the bell and the sound of the agents |
-| `[` / `]` (menu) | click `-` `+` or a step | Lower or raise the volume of the tones |
-| `r` / `R` (menu) | right click a project | Rename the tab / the project |
+| `a` (board) or `Alt+Shift+A` | click an agent | Go to the agent that needs you |
+| `n` / `t` / `s` (board) | **+ New project**, **+**, **split** | New project, tab or split |
+| `T` (board) or `Alt+Shift+T` | | Bring back the tab closed last |
+| `C` (board) | | Choose which closed tab to bring back |
+| `o` (board) | drag a tab onto `☾ limbo` | Rest the tab in Limbo, to invoke it back later |
+| `O` (board) or `Alt+Shift+O` | click `☾ limbo` | Invoke a tab from Limbo, or forget it |
+| `/` (board) or `Alt+Shift+F` | | Go to a project or tab by name |
+| `f` or `Ctrl+F` (board) or `Alt+Shift+S` | | Find text in the terminal's output |
+| `e` (board) or `Alt+Shift+E` | click `files` | Look at the project's files, and send one to the agent |
+| `B` (board) or `Alt+Shift+L` | click `liber` | Write notes for this tab, only for you. Kept with the tab |
+| `g` (board) or `Alt+Shift+G` | click `changes` | Review what changed, see the history as a graph, and commit |
+| `w` (board) or `Alt+Shift+W` | click `plugins` | Turn the plugins of the last line on or off. Kept between runs |
+| `p` / `P` (board) | `⚑` | Pin the tab / the project: it stays first and asks before it closes |
+| `i` (board) or `Alt+Shift+I` | click the ✉ | Open what the agents told you |
+| `m` (board) | | Mute or unmute the bell and the sound of the agents |
+| `[` / `]` (board) | click `-` `+` or a step | Lower or raise the volume of the tones |
+| `r` / `R` (board) | right click a project | Rename the tab / the project |
 | | right click a tab | Its menu: rename, pin, rest in Limbo, close |
-| `Tab` (menu) | click a terminal | Choose a terminal of a split tab |
-| `x` / `d` (menu) | `×` | Close a terminal / remove the project |
-| `b` (menu) | `«` / `»` | Hide or show the sidebar |
-| `z` (menu) or `Alt+Shift+Z` | | Zoom a terminal of a split tab |
-| `<` `>` `-` `+` / `=` (menu) | drag / double click a divider | Resize a split / even it out |
-| `Shift+↑` / `↓` (menu) | drag a project | Move the project |
-| `Shift+←` / `→` (menu) | drag a tab | Move the tab |
-| `u` (menu) | the update card | Restart into a new version, once installed |
-| `?` (menu) | | Every key |
-| `q` (menu) | | Quit |
+| `Tab` (board) | click a terminal | Choose a terminal of a split tab |
+| `x` / `d` (board) | `×` | Close a terminal / remove the project |
+| `b` (board) | `«` / `»` | Hide or show the sidebar |
+| `z` (board) or `Alt+Shift+Z` | | Zoom a terminal of a split tab |
+| `<` `>` `-` `+` / `=` (board) | drag / double click a divider | Resize a split / even it out |
+| `Shift+↑` / `↓` (board) | drag a project | Move the project |
+| `Shift+←` / `→` (board) | drag a tab | Move the tab |
+| `u` (board) | the update card | Restart into a new version, once installed |
+| `?` (board) | | Every key |
+| `q` (board) | | Quit |
 | | wheel | Scroll back through the output |
 | | drag over a terminal | Copy its text |
 | | `Shift` + drag | Select with your terminal instead (most terminals) |
@@ -231,6 +232,7 @@ ouija task "describe X"    # one-shot: a verified plan from several independent 
 |---|---|
 | `ouija` | The workspace |
 | `ouija update` | Install the latest release (`--check` only looks, `--rollback` goes back) |
+| `ouija uninstall` | Remove ouija, its `PATH` line and its icon font (asks first) |
 | `ouija version` | Print the version |
 | `ouija agents add <name>` | List another command as an agent in the workspace |
 | `ouija status <state>` | For an agent's hooks: tell the workspace what it does |

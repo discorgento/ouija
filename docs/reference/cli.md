@@ -76,51 +76,51 @@ followed and no agent is listed.
 
 | Where | Key | Mouse | Action |
 |---|---|---|---|
-| Menu | `↑` / `↓`, `k` / `j` | wheel | Move over the button and the projects; over a list of the sidebar that does not fit, the wheel scrolls it instead, also while typing |
-| Menu | `←` / `→`, `h` / `l` | click a tab | Change the project's tab |
-| Menu | `Tab` / `Shift+Tab` | click a terminal | Change the focused terminal of a split tab |
-| Menu | `Enter` | click | On the button: new project. On a project: type into its terminal |
-| Menu | `t` | click `+` | New tab |
-| Menu | `s` | click `split` | Another terminal in the tab |
-| Menu | `x` | click a terminal's `×` | Close the focused terminal; a tab goes with its last one, and a project with its last tab |
-| Menu | | click a tab's `×` | Close the tab |
-| Menu | `n` | click `+ New project` | New project |
-| Menu | | click an agent on the welcome screen | New project that starts that agent |
-| Both | `T` (menu) or `Alt+Shift+T` | | Bring back the tab closed last, with its agents in their conversations |
-| Menu | `C` | | Choose which of the closed tabs to bring back |
-| Menu | `o` | drag a tab onto `☾ limbo` | Rest the active tab, or the one dragged, in Limbo: its terminals end, and it waits to be invoked back. Only a tab whose terminals all run agents ouija can resume, and not a pinned one ([how](../how-to/workspace.md#rest-tabs-in-limbo)) |
-| Both | `O` (menu) or `Alt+Shift+O` | click `☾ limbo` on the tab bar | Open or close the Limbo list: `Enter` or a click invokes a tab back, with its agents in their conversations; `x`, its `×` or a right click forgets it, after asking. Kept between runs |
+| Board | `↑` / `↓`, `k` / `j` | wheel | Move over the button and the projects; over a list of the sidebar that does not fit, the wheel scrolls it instead, also while typing |
+| Board | `←` / `→`, `h` / `l` | click a tab | Change the project's tab |
+| Board | `Tab` / `Shift+Tab` | click a terminal | Change the focused terminal of a split tab |
+| Board | `Enter` | click | On the button: new project. On a project: type into its terminal |
+| Board | `t` | click `+` | New tab |
+| Board | `s` | click `split` | Another terminal in the tab |
+| Board | `x` | click a terminal's `×` | Close the focused terminal; a tab goes with its last one, and a project with its last tab |
+| Board | | click a tab's `×` | Close the tab |
+| Board | `n` | click `+ New project` | New project |
+| Board | | click an agent on the welcome screen | New project that starts that agent |
+| Both | `T` (board) or `Alt+Shift+T` | | Bring back the tab closed last, with its agents in their conversations |
+| Board | `C` | | Choose which of the closed tabs to bring back |
+| Board | `o` | drag a tab onto `☾ limbo` | Rest the active tab, or the one dragged, in Limbo: its terminals end, and it waits to be invoked back. Only a tab whose terminals all run agents ouija can resume, and not a pinned one ([how](../how-to/workspace.md#rest-tabs-in-limbo)) |
+| Both | `O` (board) or `Alt+Shift+O` | click `☾ limbo` on the tab bar | Open or close the Limbo list: `Enter` or a click invokes a tab back, with its agents in their conversations; `x`, its `×` or a right click forgets it, after asking. Kept between runs |
 | Limbo list | `←` / `→` | click `‹` / `›` | How long a tab stays out of sight before ouija asks to rest it: `off`, `1h`, `2h` (default), `4h` or `8h`. Kept between runs |
-| Both | `/` (menu) or `Alt+Shift+F` | | Go to a project or tab by name: type to filter, ↑ ↓ to move, enter to go |
-| Both | `f` or `Ctrl+F` (menu) or `Alt+Shift+S` | | Find text in the output of the terminal: type to filter its lines, ↑ ↓ to move, enter to scroll to the line. The last 10000 lines are kept |
-| Both | `e` (menu) or `Alt+Shift+E` | click `files` | Open or close the file card: type to find by name, `→` `←` to move among folders, `Enter` to type the file, marked line or folder into the tab's agent without submitting it, `Ctrl+O` to open it in another app, `Esc` to close ([how](../how-to/workspace.md#look-at-files)) |
-| Both | `B` (menu) or `Alt+Shift+L` | click `liber` | Open or close the notes of the tab in sight: type to write, `Esc` to close. Kept with the tab, in Limbo and between runs; never sent to an agent ([how](../how-to/workspace.md#keep-notes-in-liber)) |
-| Both | `w` (menu) or `Alt+Shift+W` | click `plugins` | Open the box that turns the plugins on or off: `↑` `↓` to choose, `Space` to turn one on or off, `a` for all, `Esc` to close. A plugin that is off has no button and no keys, and runs nothing. Kept between runs ([how](../how-to/workspace.md#turn-plugins-on-or-off)) |
-| Menu | `m` | | Mute or unmute the bell and the sound when an agent is done, fails or waits; also the `♪ on` / `♪ off` button in the AGENTS heading. Kept between runs |
-| Menu | `[` / `]` | | Lower or raise the volume of the tones, from 0 (silent) to 4; also the `-` / `+` buttons and the staircase in the AGENTS heading, beside `on` / `off`, where a click on a step sets the level. The terminal's bell has no volume and stays with `m`. Plays a sample (not at 0), and unmutes. Kept between runs |
-| Menu | `r` | | Rename the active tab |
-| Menu | `R` | | Rename the selected project |
+| Both | `/` (board) or `Alt+Shift+F` | | Go to a project or tab by name: type to filter, ↑ ↓ to move, enter to go |
+| Both | `f` or `Ctrl+F` (board) or `Alt+Shift+S` | | Find text in the output of the terminal: type to filter its lines, ↑ ↓ to move, enter to scroll to the line. The last 10000 lines are kept |
+| Both | `e` (board) or `Alt+Shift+E` | click `files` | Open or close the file card: type to find by name, `→` `←` to move among folders, `Enter` to type the file, marked line or folder into the tab's agent without submitting it, `Ctrl+O` to open it in another app, `Esc` to close ([how](../how-to/workspace.md#look-at-files)) |
+| Both | `B` (board) or `Alt+Shift+L` | click `liber` | Open or close the notes of the tab in sight: type to write, `Esc` to close. Kept with the tab, in Limbo and between runs; never sent to an agent ([how](../how-to/workspace.md#keep-notes-in-liber)) |
+| Both | `w` (board) or `Alt+Shift+W` | click `plugins` | Open the box that turns the plugins on or off: `↑` `↓` to choose, `Space` to turn one on or off, `a` for all, `Esc` to close. A plugin that is off has no button and no keys, and runs nothing. Kept between runs ([how](../how-to/workspace.md#turn-plugins-on-or-off)) |
+| Board | `m` | | Mute or unmute the bell and the sound when an agent is done, fails or waits; also the `♪ on` / `♪ off` button in the AGENTS heading. Kept between runs |
+| Board | `[` / `]` | | Lower or raise the volume of the tones, from 0 (silent) to 4; also the `-` / `+` buttons and the staircase in the AGENTS heading, beside `on` / `off`, where a click on a step sets the level. The terminal's bell has no volume and stays with `m`. Plays a sample (not at 0), and unmutes. Kept between runs |
+| Board | `r` | | Rename the active tab |
+| Board | `R` | | Rename the selected project |
 | Both | | right click a tab | Open that tab's menu, without switching to it: **Rename** `r`, **Pin** or **Unpin** `p`, **Rest in Limbo** `o`, **Close** `x` |
 | Both | | right click a project | Rename that project, without selecting it |
-| Menu | `p` / `P` | click the `⚑` of a tab / a project | Pin the active tab / the selected project: it moves to the front, and closing it asks to unpin it first. Kept between runs |
-| Menu | `d` / `Delete` | click a project's `×` | Remove the project from ouija |
-| Menu | `a` | | Go to the agent that needs you: waiting, then error, then done |
-| Both | `i` (menu) or `Alt+Shift+I` | click the `✉` | Open or close the list of what the agents told you ([its keys](../how-to/workspace.md#see-what-each-one-is-doing)) |
-| Menu | `b` | click `«` / `»` | Hide or show the sidebar |
-| Menu | `z` | | Show the focused terminal of a split tab alone, or all again |
-| Menu | `<` / `>`, `-` / `+` | drag a divider | Resize a split: the divider between columns, between rows |
-| Menu | `=` | double click a divider | Split the tab evenly again |
-| Menu | `Shift+↑` / `↓`, `K` / `J` | drag a project | Move the selected project up or down |
-| Menu | `Shift+←` / `→`, `H` / `L` | drag a tab | Move the active tab left or right |
-| Menu | `u` | click the update card | Restart into a new version, once [installed](../how-to/install.md#updates) (not on Windows), or see why it was not |
+| Board | `p` / `P` | click the `⚑` of a tab / a project | Pin the active tab / the selected project: it moves to the front, and closing it asks to unpin it first. Kept between runs |
+| Board | `d` / `Delete` | click a project's `×` | Remove the project from ouija |
+| Board | `a` | | Go to the agent that needs you: waiting, then error, then done |
+| Both | `i` (board) or `Alt+Shift+I` | click the `✉` | Open or close the list of what the agents told you ([its keys](../how-to/workspace.md#see-what-each-one-is-doing)) |
+| Board | `b` | click `«` / `»` | Hide or show the sidebar |
+| Board | `z` | | Show the focused terminal of a split tab alone, or all again |
+| Board | `<` / `>`, `-` / `+` | drag a divider | Resize a split: the divider between columns, between rows |
+| Board | `=` | double click a divider | Split the tab evenly again |
+| Board | `Shift+↑` / `↓`, `K` / `J` | drag a project | Move the selected project up or down |
+| Board | `Shift+←` / `→`, `H` / `L` | drag a tab | Move the active tab left or right |
+| Board | `u` | click the update card | Restart into a new version, once [installed](../how-to/install.md#updates) (not on Windows), or see why it was not |
 | Both | | drag over a terminal | Copy its text |
-| Menu | `?` | | Show the keys |
-| Menu | `q`, `Ctrl+Q` or `Ctrl+C` | | Quit |
+| Board | `?` | | Show the keys |
+| Board | `q`, `Ctrl+Q` or `Ctrl+C` | | Quit |
 | Both | `Alt+Shift+←` / `→` | click a tab | Previous or next tab |
 | Both | `Alt+Shift+↑` / `↓` | click a project | Previous or next project |
 | Both | `Alt+Shift+A` | click an agent | Same as `a` |
 | Both | `Alt+Shift+Z` | | Same as `z` |
-| Terminal | `Ctrl+Q` | click the sidebar | Back to the menu; every other key, but those above, goes to the terminal |
+| Terminal | `Ctrl+Q` | click the sidebar | Back to the board; every other key, but those above, goes to the terminal |
 
 Clicks and the wheel over a terminal reach the programs that ask for the mouse.
 For the others the wheel scrolls back through the output (typing returns to the
@@ -164,27 +164,33 @@ ouija 1.2.3   # 0.0.0 for a build from source before the first release
 
 `ouija -v` / `ouija --version` are aliases.
 
-### `ouija install [--dir DIR] [--with-chat|--no-chat] [--no-path]`
+### `ouija install [--dir DIR] [--with-chat|--no-chat] [--with-font|--no-font|--remove-font] [--no-path]`
 
 The end of an install, run by the install scripts after they have downloaded,
-checked and put the binaries in place (steps 4 and 5 of 5). It asks whether to
+checked and put the binaries in place (steps 4 to 6 of 6). It asks whether to
 add `DIR` to your `PATH` (a line in the shell's rc file, or the user `PATH` in
-the registry on Windows) and what to use: the workspace alone, or with ouija's
+the registry on Windows), whether to install the
+[icon font](../how-to/install.md#sharper-icons-optional), and whether to set up ouija's
 own chat, which runs `ouija setup`. Without a terminal it asks nothing and says
-what to do next. You rarely run it yourself.
+what to do next. Run it again with `--with-font` to install the font later.
 
 | Flag | Default | Description |
 |---|---|---|
 | `--dir` | where this `ouija` is | The folder the binaries were put in |
 | `--with-chat` | `false` | Also set up the chat, without asking |
 | `--no-chat` | `false` | Only the workspace: do not ask about the chat. Not with `--with-chat` |
+| `--with-font` | `false` | Install the icon font, without asking |
+| `--no-font` | `false` | Do not ask about the icon font. Not with `--with-font` |
+| `--remove-font` | `false` | Undo the icon font: its files, the fontconfig file or the Windows Terminal file, and `OUIJA_ICONS`. Goes alone. Terminal on macOS keeps its font: pick another in its settings |
 | `--no-path` | `false` | Do not touch the `PATH` |
 
 ### `ouija update [--check] [--rollback]`
 
 Installs the latest stable release over the running ouija, `ouija-mcp` included,
 after checking it ([how](../how-to/install.md#updates)). An ouija that is open
-keeps its version until it is started again.
+keeps its version until it is started again. A terminal shows the download as a
+bar; when the icon font could be set up here and is not, the command ends with a
+line saying so.
 
 | Flag | Default | Description |
 |---|---|---|
@@ -194,6 +200,19 @@ keeps its version until it is started again.
 A build from source is not replaced: the command says how to update it and exits
 with code 1. With `--check` it prints the latest release and exits with 0. The
 `update` mode of the config does not apply to this command.
+
+### `ouija uninstall [--yes]`
+
+Takes ouija off the machine the way the install put it there: the `ouija` and
+`ouija-mcp` programs (and what an update or a rollback leaves beside them), the
+`PATH` line the install wrote, or the entry in the user `PATH` on Windows, and the
+[icon font](../how-to/install.md#sharper-icons-optional) with its settings. Your
+settings and projects stay, and the command says where. It asks first; without a
+terminal it needs `--yes`.
+
+| Flag | Default | Description |
+|---|---|---|
+| `--yes` | `false` | Do not ask before removing |
 
 ### `ouija setup`
 
@@ -301,7 +320,8 @@ Checks the local setup and prints one line per check:
 | `totems` | The registered totems |
 | one line per harness | Whether `ouija mcp` is registered with OpenCode, Claude Code and Cursor |
 | `agent <name>` | Each command added with [`ouija agents`](#ouija-agents-list--add-name--remove-name), and whether it is on `PATH` (an alias of your shell is not) |
-| `look` | How the workspace looks in this terminal: the Nerd Font icons or the plain ones, round ends or not, and whose background, with the variables that change each |
+| `look` | How the workspace looks in this terminal: round ends or not, and whose background, with the variables that change each |
+| `icons` | Why the workspace draws the icons it does, and where it shows the plain symbols, the command that fixes it (`ouija install --with-font`) or that the font is installed but the terminal does not draw it yet |
 | `ouija status` | Run in a terminal of the workspace: whether what an agent's hooks say reaches it. It writes a file of its own, so no agent's state changes |
 
 ```sh

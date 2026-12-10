@@ -52,6 +52,8 @@ const (
 	// maxTitle bounds a name the user gives.
 	maxTitle    = 40
 	dialogWidth = 50
+	// helpWidest is how wide the card of the keys may grow, to show a line whole.
+	helpWidest = 90
 	// What a label of the tab bar does when it is not a tab.
 	addTab    = -1
 	addSplit  = -2
@@ -168,6 +170,7 @@ type dialog struct {
 	act      func() tea.Cmd
 	warning  string // a line after the body that must not be missed
 	safe     bool   // going ahead ends nothing
+	notice   bool   // it only tells: one button, which closes it
 	// onEdit and onMove, when set, tell a list in the body that the field changed
 	// or that ↑ or ↓ was pressed (-1 or 1).
 	onEdit func()
@@ -1336,7 +1339,7 @@ func (w *workspace) overlayLimboDrop(rows []string) {
 
 // status is the bottom line: where the keys go and the main ones.
 func (w *workspace) status() string {
-	mode, fill := " MENU ", color.Color(theme.Lavender)
+	mode, fill := " BOARD ", color.Color(theme.Lavender)
 	keys := [][2]string{{"enter", "type"}, {"n", "project"}, {"t", "tab"}, {"s", "split"}, {"?", "keys"}}
 	switch {
 	case w.saveErr != nil:
@@ -1358,7 +1361,7 @@ func (w *workspace) status() string {
 		keys = [][2]string{{"drag", "to another place"}, {"release", "to drop it there"}}
 	case w.typing:
 		mode, fill = " TERMINAL ", kindColor(w.focused().command)
-		keys = [][2]string{{"ctrl+q", "menu"}, {"alt+shift+arrows", "switch"}, {"wheel", "scroll"}}
+		keys = [][2]string{{"ctrl+q", "board"}, {"alt+shift+arrows", "switch"}, {"wheel", "scroll"}}
 		if w.focused().pane.Exited() {
 			keys = append([][2]string{{"○", "this terminal has ended"}}, keys...)
 		}
@@ -1387,7 +1390,7 @@ func (w *workspace) status() string {
 			if i == 0 {
 				sep = "  "
 			}
-			s += sep + paint(theme.Lavender).Bold(true).Render(k[0]) + paint(theme.Gray).Render(" "+k[1])
+			s += sep + paint(theme.Lavender).Bold(true).Render(w.chords(k[0])) + paint(theme.Gray).Render(" "+w.chords(k[1]))
 		}
 		return s
 	}
@@ -1458,10 +1461,12 @@ func (w *workspace) overlayDialog(rows []string) {
 	if d.warning != "" {
 		content = append(content, text(paint(theme.Amber).Bold(true), d.warning))
 	}
-	content = append(content, "",
-		"  "+button(d.button(), d.onAction || w.hovered(yes), accent, resting)+
-			"  "+button("Cancel (esc)", !d.onAction || w.hovered(no), theme.Purple, theme.Silver),
-		"")
+	buttons := "  " + button(d.button(), d.onAction || d.notice || w.hovered(yes), accent, resting) +
+		"  " + button("Cancel (esc)", !d.onAction || w.hovered(no), theme.Purple, theme.Silver)
+	if d.notice { // nothing to cancel: the one button closes it
+		buttons = "  " + button(d.button(), true, theme.Purple, theme.Silver)
+	}
+	content = append(content, "", buttons, "")
 	w.overlay(rows, box, content)
 }
 
@@ -1510,7 +1515,7 @@ var shortcuts = [][2]string{
 	{"← →", "choose a tab"},
 	{"tab", "choose a terminal of a split tab"},
 	{"enter", "type into it"},
-	{"ctrl+q", "back to this menu"},
+	{"ctrl+q", "back to the board"},
 	{"alt+shift", "with arrows: tab or project, anywhere"},
 	{"a", "who needs you (also alt+shift+a)"},
 	{"n", "new project"},
@@ -1555,9 +1560,15 @@ func (w *workspace) helpKeys() [][2]string {
 
 func (w *workspace) overlayHelp(rows []string) {
 	content := []string{"", "  " + paint(theme.Bright).Bold(true).Render("Keys"), ""}
+	// The keys column fits "alt+shift", and the card grows to show the longest line
+	// whole, as far as the window lets it: a Mac's "option+shift" is longer.
+	keyW, textW := max(11, ansi.StringWidth(w.chords("alt+shift"))+2), 0
 	for _, k := range w.helpKeys() {
-		content = append(content, "  "+line(paint(theme.Lavender).Bold(true).Render(k[0]), 11, nil)+
-			paint(theme.Silver).Render(k[1]))
+		textW = max(textW, ansi.StringWidth(w.chords(k[1])))
+	}
+	for _, k := range w.helpKeys() {
+		content = append(content, "  "+line(paint(theme.Lavender).Bold(true).Render(w.chords(k[0])), keyW, nil)+
+			paint(theme.Silver).Render(w.chords(k[1])))
 	}
 	content = append(content, "")
 	// The status line stays in sight: a screen too short for every key loses the
@@ -1565,7 +1576,7 @@ func (w *workspace) overlayHelp(rows []string) {
 	if room := w.height - 3; len(content) > room {
 		content = content[:max(room, 0)]
 	}
-	width, height := min(dialogWidth, max(w.width, 0)), len(content)+2
+	width, height := min(max(dialogWidth, keyW+textW+6), helpWidest, max(w.width, 0)), len(content)+2
 	box := Rect{X: (max(w.width, 0) - width) / 2, Y: max((w.height-height)/2, 0), W: width, H: height}
 	w.overlay(rows, box, content)
 }

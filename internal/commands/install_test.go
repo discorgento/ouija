@@ -12,6 +12,8 @@ import (
 	"testing"
 
 	"github.com/charmbracelet/colorprofile"
+
+	"github.com/discorgento/ouija/internal/iconfont"
 )
 
 func TestOnPath(t *testing.T) {
@@ -89,6 +91,14 @@ type installRecord struct {
 	paths, chats, setups   int
 	setupErr               error
 	pathAnswer, chatAnswer bool
+	fonts, fontAsks        int
+	fontAnswer, icons      bool
+	fontErr                error
+	seen                   bool // the icons show, not squares
+	seenAsks               int
+	have                   bool // the font is installed already
+	kinds                  []iconfont.Kind
+	winEnv                 []string
 	cancelled              bool // the wizard returned, and saved nothing
 }
 
@@ -100,6 +110,17 @@ func (r *installRecord) plan(home string, interactive bool) installPlan {
 		configured: func() bool { return !r.cancelled },
 		askPath:    func(string, string) (bool, error) { r.paths++; return r.pathAnswer, nil },
 		askChat:    func() (bool, error) { r.chats++; return r.chatAnswer, nil },
+		askFont:    func(iconfont.Kind) (bool, error) { r.fontAsks++; return r.fontAnswer, nil },
+		kind:       iconfont.Symbols,
+		have:       func(iconfont.Kind) bool { return r.have },
+		askSeen:    func() (bool, error) { r.seenAsks++; return r.seen, nil },
+		hasIcons:   func() bool { return r.icons },
+		setupIcons: func(k iconfont.Kind, _ func(done, total int64)) (string, error) {
+			r.fonts++
+			r.kinds = append(r.kinds, k)
+			return "note of the setup", r.fontErr
+		},
+		setWinEnv: func(n, v string) error { r.winEnv = append(r.winEnv, n+"="+v); return nil },
 	}
 }
 
@@ -129,7 +150,7 @@ func TestInstallFlagsSkipTheChatQuestion(t *testing.T) {
 			if r.chats != c.chats || r.setups != c.setups {
 				t.Errorf("%+v", r)
 			}
-			if got := strings.Contains(out, "Want ouija's own chat too"); got != c.hint {
+			if got := strings.Contains(out, "Want ouija's built-in AI assistant too"); got != c.hint {
 				t.Errorf("hint %v:\n%s", got, out)
 			}
 			if got := strings.Contains(out, "ouija chat"); got != c.chatCommand {
@@ -149,7 +170,7 @@ func TestInstallFlagsSkipTheChatQuestion(t *testing.T) {
 func TestInstallSaysWhenSetupDidNotFinish(t *testing.T) {
 	r := &installRecord{pathAnswer: true, chatAnswer: true, setupErr: errors.New("boom")}
 	out := runPlan(t, r.plan(t.TempDir(), true))
-	if !strings.Contains(out, "setup did not finish") || !strings.Contains(out, "Want ouija's own chat too") {
+	if !strings.Contains(out, "assistant setup did not finish") || !strings.Contains(out, "Want ouija's built-in AI assistant too") {
 		t.Errorf("output:\n%s", out)
 	}
 }
@@ -168,10 +189,10 @@ func TestInstallFlagsThatDoNotGoTogether(t *testing.T) {
 func TestInstallDoesNotSayTheChatIsReadyAfterACancel(t *testing.T) {
 	r := &installRecord{pathAnswer: true, chatAnswer: true, cancelled: true}
 	out := runPlan(t, r.plan(t.TempDir(), true))
-	if r.setups != 1 || strings.Contains(out, "ouija's own chat\n") && !strings.Contains(out, "Want ouija's own chat too") {
+	if r.setups != 1 || strings.Contains(out, "talk to ouija's built-in AI assistant\n") && !strings.Contains(out, "Want ouija's built-in AI assistant too") {
 		t.Errorf("%+v\n%s", r, out)
 	}
-	if !strings.Contains(out, "Want ouija's own chat too") {
+	if !strings.Contains(out, "Want ouija's built-in AI assistant too") {
 		t.Errorf("no hint after a cancel:\n%s", out)
 	}
 }
@@ -198,7 +219,7 @@ func TestInstallWindowsPath(t *testing.T) {
 			if entries, _ := os.ReadDir(home); len(entries) != 0 {
 				t.Errorf("wrote a file in the home folder: %v", entries)
 			}
-			if c.yes != strings.Contains(out, "added to your user PATH") {
+			if c.yes != strings.Contains(out, "ouija added to your PATH") {
 				t.Errorf("output:\n%s", out)
 			}
 			if !c.yes && !strings.Contains(out, "Environment Variables") {
@@ -213,5 +234,144 @@ func TestInstallWindowsPath(t *testing.T) {
 	p.goos, p.addWinPath = "windows", func(string) error { added++; return nil }
 	if out := runPlan(t, p); added != 0 || r.paths != 0 || !strings.Contains(out, "Environment Variables") {
 		t.Errorf("%d %+v\n%s", added, r, out)
+	}
+}
+
+func TestFontStep(t *testing.T) {
+	for name, c := range map[string]struct {
+		r           installRecord
+		interactive bool
+		with, no    bool
+		asks, fonts int
+		want        string
+	}{
+		"asked and yes":     {installRecord{fontAnswer: true}, true, false, false, 1, 1, "icon font installed"},
+		"asked and no":      {installRecord{}, true, false, false, 1, 0, "ouija install --with-font"},
+		"already drawn":     {installRecord{icons: true}, true, false, false, 0, 0, "already shows them"},
+		"no terminal":       {installRecord{}, false, false, false, 0, 0, "ouija install --with-font"},
+		"--with-font":       {installRecord{icons: true}, false, true, false, 0, 1, "icon font installed"},
+		"--no-font":         {installRecord{}, true, false, true, 0, 0, ""},
+		"a failed download": {installRecord{fontAnswer: true, fontErr: errors.New("offline")}, true, false, false, 1, 1, "was not installed: offline"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			r := c.r
+			r.pathAnswer = true
+			p := r.plan(t.TempDir(), c.interactive)
+			p.withFont, p.noFont, p.noChat = c.with, c.no, true
+			out := runPlan(t, p)
+			if r.fontAsks != c.asks || r.fonts != c.fonts {
+				t.Errorf("asked %d, installed %d\n%s", r.fontAsks, r.fonts, out)
+			}
+			if !strings.Contains(out, c.want) {
+				t.Errorf("missing %q in:\n%s", c.want, out)
+			}
+		})
+	}
+}
+
+// When the sample shows squares, nothing is turned on, and the user is told what
+// their terminal needs: on Linux, which looks at the fonts itself, the plain
+// symbols are asked for.
+func TestFontStepSquares(t *testing.T) {
+	for name, c := range map[string]struct {
+		goos string
+		term terminalKind
+		want string
+		rc   bool
+	}{
+		"iterm":    {"darwin", terminalKind{program: "iTerm.app"}, "Symbols Nerd Font Mono", false},
+		"terminal": {"darwin", terminalKind{program: "Apple_Terminal"}, "brew install --cask", false},
+		"windows":  {"windows", terminalKind{windowsTerminal: true}, "Cascadia Code NF", false},
+	} {
+		t.Run(name, func(t *testing.T) {
+			home := t.TempDir()
+			r := &installRecord{fontAnswer: true, pathAnswer: true}
+			p := r.plan(home, true)
+			p.goos, p.term, p.noChat, p.withFont = c.goos, c.term, true, true
+			if c.goos == "windows" {
+				p.shell, p.dir = "", `C:\ouija`
+				p.addWinPath = func(string) error { return nil }
+			}
+			out := runPlan(t, p)
+			if !strings.Contains(out, c.want) || !strings.Contains(out, "keeps the plain symbols") {
+				t.Errorf("missing %q in:\n%s", c.want, out)
+			}
+			if len(r.winEnv) != 0 {
+				t.Errorf("turned something on: %v", r.winEnv)
+			}
+			data, _ := os.ReadFile(filepath.Join(home, ".zshrc"))
+			if strings.Contains(string(data), "OUIJA_ICONS=nerd") || strings.Contains(string(data), "OUIJA_ICONS=plain") != c.rc {
+				t.Errorf("rc file: %q", data)
+			}
+		})
+	}
+}
+
+// Off Linux ouija cannot see the fonts: nothing is asked, installed or turned
+// on, and the plain symbols stay, which every terminal shows. On Linux the font
+// is all there is to do, and no question follows.
+func TestFontStepOnlyOnLinuxByItself(t *testing.T) {
+	for _, goos := range []string{"darwin", "windows"} {
+		home := t.TempDir()
+		r := &installRecord{fontAnswer: true, pathAnswer: true}
+		p := r.plan(home, true)
+		p.goos, p.noChat, p.kind = goos, true, iconfont.None
+		if goos == "windows" {
+			p.shell, p.dir = "", `C:\ouija`
+			p.addWinPath = func(string) error { return nil }
+		}
+		out := runPlan(t, p)
+		if r.fontAsks != 0 || r.fonts != 0 || len(r.winEnv) != 0 || !strings.Contains(out, "the plain symbols") {
+			t.Errorf("%s: %+v\n%s", goos, r, out)
+		}
+	}
+	r := &installRecord{fontAnswer: true, pathAnswer: true}
+	p := r.plan(t.TempDir(), true)
+	p.noChat = true
+	out := runPlan(t, p)
+	if r.fonts != 1 || r.seenAsks != 0 || !strings.Contains(out, "note of the setup") {
+		t.Errorf("linux: %+v\n%s", r, out)
+	}
+}
+
+// Where ouija can set the terminal up (Windows Terminal, Terminal.app), it asks
+// first and then sets that terminal up; where the font is already there it does
+// not ask at all.
+func TestFontStepSetsUpTheTerminals(t *testing.T) {
+	for name, c := range map[string]struct {
+		kind iconfont.Kind
+		goos string
+	}{"windows terminal": {iconfont.WindowsTerminal, "windows"}, "terminal.app": {iconfont.AppleTerminal, "darwin"}} {
+		t.Run(name, func(t *testing.T) {
+			r := &installRecord{fontAnswer: true, pathAnswer: true}
+			p := r.plan(t.TempDir(), true)
+			p.goos, p.kind, p.noChat = c.goos, c.kind, true
+			if c.goos == "windows" {
+				p.shell, p.dir = "", `C:\ouija`
+				p.addWinPath = func(string) error { return nil }
+			}
+			out := runPlan(t, p)
+			if r.fontAsks != 1 || len(r.kinds) != 1 || r.kinds[0] != c.kind || r.seenAsks != 0 || !strings.Contains(out, "note of the setup") {
+				t.Errorf("%+v\n%s", r, out)
+			}
+		})
+	}
+}
+
+func TestFontStepDoesNotAskAgainWhenInstalled(t *testing.T) {
+	r := &installRecord{fontAnswer: true, pathAnswer: true, have: true}
+	p := r.plan(t.TempDir(), true)
+	p.noChat = true
+	out := runPlan(t, p)
+	if r.fontAsks != 0 || r.fonts != 0 || !strings.Contains(out, "already installed") {
+		t.Errorf("%+v\n%s", r, out)
+	}
+}
+
+func TestRemoveFontGoesAlone(t *testing.T) {
+	for _, with := range []string{"--with-font", "--no-font", "--with-chat", "--no-chat"} {
+		if err := Install([]string{"--remove-font", with}); err == nil || !strings.Contains(err.Error(), "goes alone") {
+			t.Errorf("%s: %v", with, err)
+		}
 	}
 }

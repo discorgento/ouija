@@ -21,25 +21,27 @@ func TestCreditBlinkKeepsItsOwnClock(t *testing.T) {
 	if _, cmd := w.Update(blinkMsg{}); cmd == nil {
 		t.Fatal("the beat did not ask for the next one")
 	}
-	at := time.UnixMilli(10 * blinkEvery.Milliseconds())
-	if !blinkOn(at) || blinkOn(at.Add(blinkEvery)) || !blinkOn(at.Add(2*blinkEvery)) {
+	since := time.UnixMilli(10 * blinkEvery.Milliseconds())
+	at := since.Add(ui.ScrambleDur) // the blinking begins after the name is put together
+	if !blinkOn(at, since) || blinkOn(at.Add(blinkEvery), since) || !blinkOn(at.Add(2*blinkEvery), since) {
 		t.Fatal("the cursor does not go lit, dark, lit")
 	}
 	old := theme.NoMotion
 	t.Cleanup(func() { theme.NoMotion = old })
 	theme.NoMotion = true
-	if !blinkOn(at.Add(blinkEvery)) || blinkTick() != nil {
+	if !blinkOn(at.Add(blinkEvery), since) || blinkTick(since) != nil {
 		t.Fatal("without motion it must stay lit, with no clock")
 	}
 }
 
-// The mouse coming onto the credit starts the effect on its name, and leaving it
-// plays it again; moving over it starts nothing, and the frames stop by
-// themselves when the effect is over.
+// The mouse coming onto the credit starts the effect on its name; moving over it
+// starts nothing, leaving it plays nothing, and the frames stop by themselves when
+// the effect is over.
 func TestMouseOverAndOutOfTheCreditPlayTheEffect(t *testing.T) {
 	w, _ := testWorkspace()
 	w.Update(tea.WindowSizeMsg{Width: 140, Height: 40})
 	press(w, keyEnter) // the credit is on a project's screen
+	skipCreditIntro(w)
 	w.View()
 	r := w.creditRect()
 	if r.W == 0 {
@@ -58,11 +60,76 @@ func TestMouseOverAndOutOfTheCreditPlayTheEffect(t *testing.T) {
 	if w.scrambleStep() != nil || w.creditHover() >= 0 {
 		t.Fatal("the effect goes on after it ended")
 	}
-	if cmd := w.creditMouse(tea.Mouse{X: 0, Y: 0}); cmd == nil || w.creditOn || w.creditHover() < 0 {
-		t.Fatal("leaving the credit did not play the effect")
+	if cmd := w.creditMouse(tea.Mouse{X: 0, Y: 0}); cmd != nil || w.creditOn || w.creditHover() >= 0 {
+		t.Fatal("leaving the credit played the effect")
 	}
-	w.creditAt = time.Now().Add(-ui.ScrambleDur)
-	if w.scrambleStep() != nil || w.creditHover() >= 0 {
-		t.Fatal("the effect goes on after the mouse left")
+}
+
+// The underscore goes dark three times and then stays lit and still: after the third
+// blink the credit settles and its clock stops asking for the next beat.
+func TestCreditBlinksThreeTimesAndSettles(t *testing.T) {
+	old := theme.NoMotion
+	t.Cleanup(func() { theme.NoMotion = old })
+	theme.NoMotion = false
+	since := time.Now()
+	dark := 0
+	for i := 0; i < 2*blinkTimes; i++ {
+		at := since.Add(ui.ScrambleDur + time.Duration(i)*blinkEvery + blinkEvery/2)
+		if !blinkOn(at, since) {
+			dark++
+		}
+		if blinkSettled(at, since) {
+			t.Fatalf("settled after %d beats", i)
+		}
 	}
+	if dark != blinkTimes {
+		t.Fatalf("it went dark %d times, want %d", dark, blinkTimes)
+	}
+	if !blinkOn(since.Add(ui.ScrambleDur/2), since) {
+		t.Fatal("the underscore went dark while the name was being put together")
+	}
+	over := since.Add(ui.ScrambleDur + blinkFor)
+	if !blinkSettled(over, since) || !blinkOn(over, since) {
+		t.Fatal("it did not settle lit after the third blink")
+	}
+	w, _ := testWorkspace()
+	w.blinkSince = time.Now().Add(-ui.ScrambleDur - blinkFor)
+	if _, cmd := w.Update(blinkMsg{}); cmd != nil {
+		t.Fatal("the clock goes on after the blinking is over")
+	}
+}
+
+// The credit plays when it is first on the screen, not when the app opens: on the
+// home there is no credit, and the name is put together and the three blinks wait
+// for the project.
+func TestCreditBlinkingBeginsWhenItIsFirstSeen(t *testing.T) {
+	old := theme.NoMotion
+	t.Cleanup(func() { theme.NoMotion = old })
+	theme.NoMotion = false
+	w, _ := testWorkspace()
+	w.Update(tea.WindowSizeMsg{Width: 140, Height: 40})
+	w.View() // the home: no credit
+	if !w.blinkSince.IsZero() {
+		t.Fatal("the blinking began before the credit was on the screen")
+	}
+	if blinkSettled(time.Now().Add(time.Hour), w.blinkSince) {
+		t.Fatal("it settled before it was seen")
+	}
+	if _, cmd := w.Update(blinkMsg{}); cmd == nil {
+		t.Fatal("the clock stopped before the credit was seen")
+	}
+	_, cmd := w.Update(keyEnter) // a project's screen shows the credit
+	w.View()
+	if w.blinkSince.IsZero() || time.Since(w.blinkSince) > time.Second {
+		t.Fatalf("the blinking did not begin with the credit: %v", w.blinkSince)
+	}
+	if cmd == nil || w.creditHover() < 0 {
+		t.Fatal("the name is not put together when the credit first shows")
+	}
+}
+
+// skipCreditIntro lets the credit's first play pass, so that a test sees it at rest.
+func skipCreditIntro(w *workspace) {
+	w.blinkSince = time.Now().Add(-ui.ScrambleDur - blinkFor)
+	w.creditAt = time.Time{}
 }

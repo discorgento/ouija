@@ -25,7 +25,7 @@ var validName = regexp.MustCompile(`^[a-z][a-z0-9-_]{1,31}$`)
 var reservedNames = map[string]bool{
 	"help": true, "version": true, "setup": true, "init": true, "trust": true, "config": true,
 	"learn": true, "agents": true, "status": true, "generate": true, "chat": true, "mcp": true, "doctor": true,
-	"update": true, "install": true,
+	"update": true, "install": true, "uninstall": true,
 }
 
 // IsReserved reports whether `ouija <name>` is taken by the CLI itself.

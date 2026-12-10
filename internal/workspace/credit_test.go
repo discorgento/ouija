@@ -26,6 +26,7 @@ func TestCreditIsALinkAtTheEndOfTheToolbar(t *testing.T) {
 		t.Fatalf("a credit with no project\n%s", text(w))
 	}
 	press(w, keyEnter)
+	skipCreditIntro(w)
 	lines := strings.Split(text(w), "\n")
 	last := lines[len(lines)-1]
 	if !strings.Contains(last, "♥  by discorgento") || ansi.StringWidth(last) != 140 {
@@ -86,6 +87,7 @@ func TestCreditInBothIconSets(t *testing.T) {
 		w.icons = set
 		w.Update(tea.WindowSizeMsg{Width: 140, Height: 40})
 		press(w, keyEnter)
+		skipCreditIntro(w)
 		screen := text(w)
 		lines := strings.Split(screen, "\n")
 		for y, l := range lines {

@@ -167,7 +167,7 @@ func TestWorkspaceStartsNothingByItself(t *testing.T) {
 		t.Fatalf("started %d terminals", len(*opened))
 	}
 	shows(t, w, "ouija", plainIcons.newProjectLabel(), "PROJECTS", "none yet", "AGENTS", "none running",
-		"cd into your project", "MENU")
+		"cd into your project", "BOARD")
 }
 
 func TestWorkspaceNewProjectIsAShell(t *testing.T) {
@@ -970,7 +970,7 @@ func TestWorkspaceRenamesATab(t *testing.T) {
 	typed(w, "hl ?")
 	shows(t, w, "> ynqhl ?")
 	press(w, keyEnter)
-	shows(t, w, "1 ● ynqhl ? ⚑ ×", "MENU")
+	shows(t, w, "1 ● ynqhl ? ⚑ ×", "BOARD")
 	if w.dialog != nil || w.typing || len(p.keys) != 0 {
 		t.Errorf("dialog %v, typing %v, keys %q", w.dialog, w.typing, p.keys)
 	}

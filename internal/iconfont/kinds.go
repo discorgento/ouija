@@ -1,0 +1,318 @@
+// Copyright (c) 2026 discorgento (https://discorgento.com/)
+// SPDX-License-Identifier: MIT
+
+package iconfont
+
+import (
+	"context"
+	"encoding/binary"
+	"errors"
+	"fmt"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
+)
+
+// Kind says how the icons can be had in the terminal ouija runs in. Only where
+// ouija can do it for the user without guessing is there a kind: the other
+// terminals keep the plain symbols, which every terminal shows.
+type Kind int
+
+const (
+	// None: this terminal cannot be set up from here.
+	None Kind = iota
+	// Symbols: a small font of just the icons, which Linux terminals take the
+	// icons from through fontconfig.
+	Symbols
+	// WindowsTerminal: a whole Nerd Font, set as the font of its default profiles
+	// through a JSON fragment, a file of ouija's own that its settings are not
+	// touched for.
+	WindowsTerminal
+	// AppleTerminal: a whole Nerd Font, set as the font of Terminal's default
+	// profile.
+	AppleTerminal
+	// WSLTerminal: ouija inside WSL, drawn by Windows Terminal: the whole font
+	// is installed on the Windows side, from here.
+	WSLTerminal
+)
+
+// Detect is the kind for a terminal: Linux where the screen is this machine's, the
+// Windows Terminal and Terminal.app where their variables say so.
+func Detect(goos string, getenv func(string) string) Kind {
+	switch goos {
+	case "linux":
+		if getenv("WSL_DISTRO_NAME") != "" || getenv("WSL_INTEROP") != "" {
+			if getenv("WT_SESSION") != "" {
+				return WSLTerminal
+			}
+			return None // a console of WSL that is not Windows Terminal: not set up from here
+		}
+		if getenv("SSH_CONNECTION") == "" && getenv("TERM") != "linux" {
+			return Symbols
+		}
+	case "windows":
+		if getenv("WT_SESSION") != "" {
+			return WindowsTerminal
+		}
+	case "darwin":
+		if getenv("TERM_PROGRAM") == "Apple_Terminal" {
+			return AppleTerminal
+		}
+	}
+	return None
+}
+
+// Have reports whether the font that kind installs is already in the user's font
+// folder, so that it is not offered again.
+func Have(k Kind, goos, home string) bool {
+	if k == WSLTerminal {
+		return haveWSL()
+	}
+	name := entry
+	if k == WindowsTerminal || k == AppleTerminal {
+		name = hackFiles[0]
+	}
+	_, err := os.Stat(filepath.Join(Folder(goos, home, os.Getenv("LOCALAPPDATA")), name))
+	return err == nil
+}
+
+// Terminal is how the terminal is called.
+func (k Kind) Terminal() string {
+	switch k {
+	case WindowsTerminal, WSLTerminal:
+		return "Windows Terminal"
+	case AppleTerminal:
+		return "Terminal"
+	}
+	return "your terminal"
+}
+
+// Size is the download, as the user is told.
+func (k Kind) Size() string {
+	if k == WindowsTerminal || k == AppleTerminal || k == WSLTerminal {
+		return "19 MB"
+	}
+	return "3 MB"
+}
+
+// Describe is what installing does, for the user to read before saying yes.
+func (k Kind) Describe() []string {
+	switch k {
+	case WindowsTerminal:
+		return []string{
+			"Installs Hack Nerd Font (" + k.Size() + ", for you only) and sets it as the font of the",
+			"PowerShell, Command Prompt, Git Bash and WSL profiles of Windows Terminal, in a",
+			"file of ouija's: your settings.json is not touched. To undo, run",
+			"ouija install --remove-font.",
+		}
+	case WSLTerminal:
+		return []string{
+			"Installs Hack Nerd Font (" + k.Size() + ", for you only) on Windows and sets it as the",
+			"font of Windows Terminal, which draws this screen, in a file of ouija's:",
+			"your settings.json is not touched. To undo, run ouija install --remove-font.",
+		}
+	case AppleTerminal:
+		return []string{
+			"Installs Hack Nerd Font (" + k.Size() + ", for you only) and sets it as the font of",
+			"Terminal's default profile, for new windows. To undo, pick another",
+			"font in Terminal > Settings > Profiles > Text.",
+		}
+	}
+	return []string{
+		"This adds a " + k.Size() + " font of just the icons, in your own folder (no",
+		"administrator). Your terminal's font does not change.",
+	}
+}
+
+// the full font of the terminals that must be set to one.
+const (
+	hackURL    = "https://github.com/ryanoasis/nerd-fonts/releases/download/" + version + "/Hack.zip"
+	hackSHA256 = "fa24da7de7cefe7766614d27762570b20453c852fc1d5b657111666df9a5e449"
+	hackMax    = 64 << 20
+)
+
+// hackFiles are the styles installed: a terminal needs the bold ones too, or it
+// draws them by smearing the regular.
+var hackFiles = []string{"HackNerdFontMono-Regular.ttf", "HackNerdFontMono-Bold.ttf", "HackNerdFontMono-Italic.ttf", "HackNerdFontMono-BoldItalic.ttf"}
+
+// osascript runs an AppleScript; tests replace it.
+var osascript = func(ctx context.Context, script string) error {
+	return exec.CommandContext(ctx, "osascript", "-e", script).Run()
+}
+
+// Setup does everything for the icons in a terminal of kind k, and returns what
+// to tell the user. The sets that ask the terminal to use the font also turn
+// OUIJA_ICONS=nerd on, since ouija cannot tell what such a terminal draws.
+func Setup(ctx context.Context, k Kind, goos, home, shell string, onBytes func(done, total int64)) (string, error) {
+	switch k {
+	case Symbols:
+		if _, err := Install(ctx, goos, home, onBytes); err != nil {
+			return "", err
+		}
+		return "Icon font installed: open ouija again. Squares? Set OUIJA_ICONS=plain.", nil
+	case WindowsTerminal, AppleTerminal:
+		return setupFull(ctx, k, goos, home, shell, onBytes)
+	case WSLTerminal:
+		return setupWSL(ctx, home, shell, onBytes)
+	}
+	return "", errors.New("this terminal cannot be set up from here")
+}
+
+func setupFull(ctx context.Context, k Kind, goos, home, shell string, onBytes func(done, total int64)) (string, error) {
+	folder := Folder(goos, home, os.Getenv("LOCALAPPDATA"))
+	if err := os.MkdirAll(folder, 0o755); err != nil {
+		return "", err
+	}
+	archive, err := fetch(ctx, hackURL, hackSHA256, os.TempDir(), hackMax, onBytes)
+	if err != nil {
+		return "", err
+	}
+	defer os.Remove(archive)
+	var regular string
+	for _, name := range hackFiles {
+		_, had := os.Stat(filepath.Join(folder, name))
+		file := filepath.Join(folder, name)
+		if had != nil { // a font the user has already stays as it is
+			if file, err = unpackAs(archive, name, folder, name); err != nil {
+				return "", fmt.Errorf("install the font: %w", err)
+			}
+			if err := claim(folder, name, false); err != nil {
+				return "", err
+			}
+		}
+		family, full, _, err := Names(file)
+		if err != nil {
+			return "", fmt.Errorf("install the font: %w", err)
+		}
+		if k == WindowsTerminal {
+			if err := registerUserFont(file, full); err != nil {
+				return "", err
+			}
+		}
+		if strings.HasSuffix(name, "-Regular.ttf") {
+			regular = family
+		}
+	}
+	family, _, ps, err := Names(filepath.Join(folder, hackFiles[0]))
+	if err != nil || regular == "" {
+		return "", errors.New("could not read the font's name")
+	}
+	switch k {
+	case WindowsTerminal:
+		if err := writeFragment(home, family, wslProfiles(ctx)...); err != nil {
+			return "", err
+		}
+	case AppleTerminal:
+		if err := osascript(ctx, FontScript(ps)); err != nil {
+			return "", fmt.Errorf("set the font of Terminal: %w", err)
+		}
+	}
+	set := func(name, value string) error { return SetUserEnv(name, value) }
+	if _, err := Set(shell, home, goos, "nerd", set); err != nil {
+		return "Font installed and set: open a new " + k.Terminal() + " window, then set OUIJA_ICONS=nerd.", nil
+	}
+	return "Font installed and set: open a new " + k.Terminal() + " window, then ouija there. Squares? Set OUIJA_ICONS=plain.", nil
+}
+
+// FontScript is the AppleScript that sets the font of Terminal's default profile.
+func FontScript(postScriptName string) string {
+	return `tell application "Terminal" to set font name of default settings to "` + strings.ReplaceAll(postScriptName, `"`, "") + `"`
+}
+
+// the profiles Windows Terminal makes itself, by their fixed GUIDs: Windows
+// PowerShell, PowerShell, Command Prompt, and Git Bash.
+var wtProfiles = []string{
+	"{61c54bbd-c2c6-5271-96e7-009a87ff44bf}",
+	"{574e775e-4f2a-5b96-ac1e-a2962a402336}",
+	"{0caa0dad-35be-5f56-a8ff-afceeeaa6101}",
+	"{2ece5bfe-50ed-5f3a-ab87-5cd4baafed2b}", // Git Bash, when Git for Windows is there
+}
+
+// Fragment is the JSON file that makes Windows Terminal use face on its default
+// profiles. A setting of the user's own in settings.json wins over it.
+func Fragment(face string, more ...string) []byte {
+	var b strings.Builder
+	b.WriteString("{\n  \"profiles\": [")
+	for i, guid := range append(append([]string{}, wtProfiles...), more...) {
+		if i > 0 {
+			b.WriteString(",")
+		}
+		fmt.Fprintf(&b, "\n    { \"updates\": %q, \"font\": { \"face\": %q } }", guid, face)
+	}
+	b.WriteString("\n  ]\n}\n")
+	return []byte(b.String())
+}
+
+func writeFragment(home, face string, more ...string) error {
+	base := os.Getenv("LOCALAPPDATA")
+	if base == "" {
+		base = filepath.Join(home, "AppData", "Local")
+	}
+	dir := filepath.Join(base, "Microsoft", "Windows Terminal", "Fragments", "ouija")
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		return err
+	}
+	return os.WriteFile(filepath.Join(dir, "ouija.json"), Fragment(face, more...), 0o644)
+}
+
+// Names reads the names of a TrueType font from its name table: the family, the
+// full name and the PostScript name, which is how each system calls it.
+func Names(file string) (family, full, postScript string, err error) {
+	data, err := os.ReadFile(file)
+	if err != nil {
+		return "", "", "", err
+	}
+	return namesOf(data)
+}
+
+func namesOf(d []byte) (family, full, postScript string, err error) {
+	bad := errors.New("not a TrueType font")
+	if len(d) < 12 {
+		return "", "", "", bad
+	}
+	tables := int(binary.BigEndian.Uint16(d[4:6]))
+	for i := range tables {
+		rec := 12 + 16*i
+		if rec+16 > len(d) {
+			return "", "", "", bad
+		}
+		if string(d[rec:rec+4]) != "name" {
+			continue
+		}
+		off, size := int(binary.BigEndian.Uint32(d[rec+8:])), int(binary.BigEndian.Uint32(d[rec+12:]))
+		if off < 0 || size < 6 || off+size > len(d) {
+			return "", "", "", bad
+		}
+		t := d[off : off+size]
+		count, strs := int(binary.BigEndian.Uint16(t[2:])), int(binary.BigEndian.Uint16(t[4:]))
+		for j := range count {
+			r := 6 + 12*j
+			if r+12 > len(t) {
+				break
+			}
+			platform, id := binary.BigEndian.Uint16(t[r:]), binary.BigEndian.Uint16(t[r+6:])
+			length, at := int(binary.BigEndian.Uint16(t[r+8:])), int(binary.BigEndian.Uint16(t[r+10:]))
+			if platform != 3 || strs+at+length > len(t) || length%2 != 0 { // Windows names, UTF-16
+				continue
+			}
+			u := make([]rune, 0, length/2)
+			for k := 0; k < length; k += 2 {
+				u = append(u, rune(binary.BigEndian.Uint16(t[strs+at+k:])))
+			}
+			switch id {
+			case 1:
+				family = string(u)
+			case 4:
+				full = string(u)
+			case 6:
+				postScript = string(u)
+			}
+		}
+		if family == "" || full == "" || postScript == "" {
+			return "", "", "", errors.New("the font has no name")
+		}
+		return family, full, postScript, nil
+	}
+	return "", "", "", bad
+}

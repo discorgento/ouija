@@ -5,6 +5,7 @@ package workspace
 
 import (
 	"path/filepath"
+	"runtime"
 	"slices"
 	"strings"
 	"testing"
@@ -292,7 +293,7 @@ func TestHintOverTheLimboButton(t *testing.T) {
 		t.Errorf("row %q", row)
 	}
 	w.typing = true
-	if text, _ := w.hint(); text != "Limbo: invoke resting tabs · alt+shift+o" {
+	if text, _ := w.hint(); text != chordText(runtime.GOOS, "Limbo: invoke resting tabs · alt+shift+o") {
 		t.Errorf("typing: hint %q", text)
 	}
 	w.openLimbo()

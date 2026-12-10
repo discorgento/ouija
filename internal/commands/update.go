@@ -11,10 +11,17 @@ import (
 	"io"
 	"os"
 	"os/signal"
+	"path/filepath"
+	"runtime"
 	"syscall"
 
+	"github.com/charmbracelet/colorprofile"
+
 	"github.com/discorgento/ouija/internal/app"
+	"github.com/discorgento/ouija/internal/iconfont"
+	"github.com/discorgento/ouija/internal/ouijaconfig"
 	"github.com/discorgento/ouija/internal/update"
+	"github.com/discorgento/ouija/internal/workspace"
 )
 
 // updater is what `ouija update` asks of internal/update; tests replace it.
@@ -46,10 +53,21 @@ func Update(args []string) error {
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
-	if *rollback {
-		return runRollback(ctx, update.New(), os.Stdout)
+	out := colorprofile.NewWriter(os.Stdout, os.Environ())
+	if installInteractive() { // a script that reads the output gets only the lines
+		switch {
+		case *rollback:
+			title(out, "update", "going back")
+		case *check:
+			title(out, "update", "is there a newer one?")
+		default:
+			title(out, "update", "the latest release")
+		}
 	}
-	return runUpdate(ctx, update.New(), *check, os.Stdout)
+	if *rollback {
+		return runRollback(ctx, update.New(), out)
+	}
+	return runUpdate(ctx, update.New(), *check, out)
 }
 
 func runRollback(ctx context.Context, u updater, w io.Writer) error {
@@ -57,10 +75,35 @@ func runRollback(ctx context.Context, u updater, w io.Writer) error {
 	if err != nil {
 		return err
 	}
-	fmt.Fprintf(w, "✓ back to ouija %s (was %s)\n", to, from)
-	fmt.Fprintf(w, "%s is not installed on its own again, a later release is; `ouija update` installs the latest now\n", from)
-	fmt.Fprintln(w, "an ouija that is open keeps its version until you start it again")
+	done(w, fmt.Sprintf("back to ouija %s (was %s)", to, from))
+	aside(w, fmt.Sprintf("%s is not installed on its own again, a later release is; `ouija update` installs the latest now", from))
+	aside(w, "an ouija that is open keeps its version until you start it again")
 	return nil
+}
+
+// iconsHint is a line about the icon font for an ouija that draws the plain
+// symbols where it could set the icons up, or "", and only the first time.
+// Tests replace it.
+var iconsHint = func() string {
+	home, _ := os.UserHomeDir()
+	kind := iconfont.Detect(runtime.GOOS, os.Getenv)
+	if nerd, _, _ := workspace.Look(); nerd || kind == iconfont.None || os.Getenv("OUIJA_ICONS") != "" || iconfont.Have(kind, runtime.GOOS, home) {
+		return ""
+	}
+	// Said once: a no to the icons is not asked again by every update.
+	seen := ""
+	if cfg := ouijaconfig.Path(); cfg != "" {
+		seen = filepath.Join(filepath.Dir(cfg), ".icons-hint")
+	}
+	if seen != "" {
+		if _, err := os.Stat(seen); err == nil {
+			return ""
+		}
+		if err := os.MkdirAll(filepath.Dir(seen), 0o700); err == nil {
+			_ = os.WriteFile(seen, nil, 0o600)
+		}
+	}
+	return "new: sharper icons for " + kind.Terminal() + " (" + kind.Size() + "): run `ouija install --with-font --no-path --no-chat`"
 }
 
 func runUpdate(ctx context.Context, u updater, check bool, w io.Writer) error {
@@ -73,29 +116,39 @@ func runUpdate(ctx context.Context, u updater, check bool, w io.Writer) error {
 		return err
 	}
 	if unmanaged != nil {
-		fmt.Fprintf(w, "latest release: ouija %s (running %s)\n%v\n", latest.Version, u.Current(), unmanaged)
+		working(w, fmt.Sprintf("latest release: ouija %s (running %s)", latest.Version, u.Current()))
+		aside(w, unmanaged.Error())
 		return nil
 	}
 	if latest.Pending != "" {
-		fmt.Fprintf(w, "ouija %s is published, but its files for this machine are not ready: try again in a few minutes\n", latest.Pending)
+		heads(w, fmt.Sprintf("ouija %s is published, but its files for this machine are not ready: try again in a few minutes", latest.Pending))
 	}
 	have, err := u.OnDisk(ctx)
 	if err != nil {
 		return fmt.Errorf("ask the installed ouija its version: %w", err)
 	}
 	if !update.Newer(latest.Version, have) {
-		fmt.Fprintf(w, "ouija %s is up to date\n", have)
+		done(w, fmt.Sprintf("ouija %s is up to date", have))
 		if have != u.Current() {
-			fmt.Fprintf(w, "the open ouija is still %s: start it again to use %s\n", u.Current(), have)
+			aside(w, fmt.Sprintf("the open ouija is still %s: start it again to use %s", u.Current(), have))
 		}
 		return nil
 	}
 	if check {
-		fmt.Fprintf(w, "ouija %s is available (installed: %s): run `ouija update`\n", latest.Version, have)
+		heads(w, fmt.Sprintf("ouija %s is available (installed: %s)", latest.Version, have))
+		run(w, "ouija update")
 		return nil
 	}
-	fmt.Fprintf(w, "updating ouija %s → %s…\n", have, latest.Version)
+	working(w, fmt.Sprintf("updating ouija %s → %s…", have, latest.Version))
+	var bar *fontBar
+	if p, ok := u.(interface{ OnProgress(func(done, total int64)) }); ok {
+		bar = newFontBar(colorprofile.NewWriter(w, os.Environ()), "downloading")
+		p.OnProgress(bar.update)
+	}
 	verified, err := u.Install(ctx, latest)
+	if bar != nil {
+		bar.finish()
+	}
 	if err != nil {
 		return err
 	}
@@ -103,7 +156,10 @@ func runUpdate(ctx context.Context, u updater, check bool, w io.Writer) error {
 	if !verified {
 		how = "checksum only: build provenance NOT verified, which takes the GitHub CLI logged in (`gh auth login`)"
 	}
-	fmt.Fprintf(w, "✓ ouija %s installed in %s (%s)\n", latest.Version, u.Dir(), how)
-	fmt.Fprintln(w, "an ouija that is open keeps its version until you start it again")
+	done(w, fmt.Sprintf("ouija %s installed in %s (%s)", latest.Version, u.Dir(), how))
+	aside(w, "an ouija that is open keeps its version until you start it again")
+	if hint := iconsHint(); hint != "" {
+		aside(w, hint)
+	}
 	return nil
 }

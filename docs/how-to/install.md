@@ -36,9 +36,11 @@ list and the reason for each.
 
 ## The quick way
 
-One command, then answer two questions: add ouija to `PATH`, and what to use.
-The workspace (your projects and agents, side by side) needs nothing else; ouija's
-own chat is optional and asks for a provider and an API key:
+One command, then answer up to three short questions: let any terminal find the
+`ouija` command (`PATH`), install the icon font, and whether you want ouija's
+built-in AI assistant (`ouija chat`). The workspace (your projects and agents,
+side by side) needs nothing else; the assistant is optional and needs an AI
+provider's API key, or Ollama, which is free and runs on your computer:
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/discorgento/ouija/main/scripts/install.sh | sh   # Linux, macOS
@@ -76,19 +78,32 @@ curl -fsSL https://raw.githubusercontent.com/discorgento/ouija/main/scripts/inst
 ```
 
 The script picks the archive for your OS and CPU from the latest stable
-release (pre-releases only with `--prerelease`), checks it against `SHA256SUMS` and puts `ouija` and `ouija-mcp` in
-`~/.local/bin`, as steps 1 to 3 of 5 (download, verify, install). In a terminal
-it then hands over to `ouija install`, which asks the last two, drawn like
-`ouija setup`: whether to add that folder to your `PATH` (in `~/.zshrc`,
-`~/.bashrc` (`~/.bash_profile` on macOS) or `~/.config/fish/conf.d/ouija.fish`)
-when it is not there yet, and what to use: the workspace alone (the default) or
-with ouija's own chat, which runs `ouija setup`. Only the chat and the totems
-need a provider; `ouija-mcp` is installed either way. The chat can be added
-later with `ouija setup`. In CI, or with `--no-prompt`, it asks nothing and
-prints what to do instead. To pass options
-(`--version 0.2.0`, `--prerelease`, `--dir <dir>`, `--no-prompt`,
-`--with-chat`, `--no-chat`, `--require-provenance`), put them after `sh -s --`. `--dir` must be an absolute path (`$HOME/...`, not `~`)
-without `"`, `$`, a backtick or `\`.
+release (pre-releases only with `--prerelease`), checks it against `SHA256SUMS`
+and puts `ouija` and `ouija-mcp` in `~/.local/bin`, as steps 1 to 3 of 6
+(download, with a progress bar, verify, install).
+
+In a terminal it then hands over to `ouija install`, which carries on in the same
+look (steps 4 to 6), drawn like `ouija setup`:
+
+4. **PATH.** Whether to add that folder to your `PATH`, when it is not there yet
+   (in `~/.zshrc`, `~/.bashrc` (`~/.bash_profile` on macOS) or
+   `~/.config/fish/conf.d/ouija.fish`), so that `ouija` works in any new
+   terminal.
+5. **Icons.** Whether to install the [icon font](#sharper-icons-optional), where
+   ouija can set up your terminal (Linux, Windows Terminal, Terminal on macOS).
+   It defaults to yes, and is skipped when your terminal already draws the
+   icons or the font is already installed. Other terminals keep the plain
+   symbols, which every terminal shows.
+6. **Chat.** Whether to set up ouija's built-in AI assistant, which runs
+   `ouija setup`. It defaults to not now. Only the assistant and the totems need
+   a provider; `ouija-mcp` is installed either way, and the assistant can be
+   added later with `ouija setup`.
+
+In CI, or with `--no-prompt`, it asks nothing and prints what to do instead. To
+pass options (`--version 0.2.0`, `--prerelease`, `--dir <dir>`, `--no-prompt`,
+`--with-chat`, `--no-chat`, `--with-font`, `--no-font`,
+`--require-provenance`), put them after `sh -s --`. `--dir` must be an absolute
+path (`$HOME/...`, not `~`) without `"`, `$`, a backtick or `\`.
 
 ### Build provenance
 
@@ -139,14 +154,16 @@ The script downloads the latest stable release's zip, checks it against
 `SHA256SUMS` (and the build provenance, as above) and puts `ouija.exe` and
 `ouija-mcp.exe` in `%LOCALAPPDATA%\Programs\ouija`. In a console it then hands
 over to `ouija install`, which asks whether to add that folder to your user's
-`PATH` (in the registry, no administrator needed) and what to use: the
-workspace alone (the default) or with ouija's own chat, which runs `ouija setup`.
+`PATH` (in the registry, no administrator needed) and whether to set up ouija's
+built-in AI assistant, which runs `ouija setup`. It also offers the icons, which
+every terminal gets in plain symbols: see [sharper icons](#sharper-icons-optional).
 Then open a **new** terminal (Windows Terminal or PowerShell) and run `ouija`
 in a project folder.
 If you save the script as a file, it accepts `-Version 0.2.0`, `-Prerelease`
 (let the latest be a pre-release), `-InstallDir <dir>` (an absolute path, such
 as `C:\tools\ouija`), `-AddToPath` (add the folder without asking), `-NoPath`
-(never touch the `PATH`), `-WithChat` and `-NoChat` (answer the chat question),
+(never touch the `PATH`), `-WithChat` and `-NoChat` (answer the assistant
+question), `-WithFont` and `-NoFont` (the icon font's),
 `-NoPrompt` (ask nothing: the `PATH` changes only with `-AddToPath`) and
 `-RequireProvenance`.
 
@@ -156,6 +173,13 @@ add the folder that holds `ouija.exe` to your `PATH` under *Settings → System
 also needs [Git for Windows](https://gitforwindows.org), as the requirements
 above explain.
 
+## Uninstall
+
+`ouija uninstall` removes the `ouija` and `ouija-mcp` programs, the line that put
+their folder on your `PATH` (the user `PATH` entry on Windows) and the icon font.
+It asks first (`--yes` skips the question). Your settings and your projects stay,
+and it says where they are, so you can delete them too.
+
 ## Updates
 
 An ouija installed from a release (by either script, or by hand from an archive)
@@ -163,8 +187,8 @@ updates itself. The workspace looks for a new release when it opens and every
 four hours after. Finding one, it downloads it, checks it and puts `ouija` and
 `ouija-mcp` over the installed ones, and a card at the foot of the sidebar says
 **Update ready**, with the version you run and the new one (a short terminal gets
-one line under the logo instead). Installing touches nothing that runs. In the
-menu, `u` or a click on the card restarts ouija into the new version. While
+one line under the logo instead). Installing touches nothing that runs. On the
+board, `u` or a click on the card restarts ouija into the new version. While
 terminals run it asks first, listing what is new and warning when an agent is
 busy; otherwise it applies the next time you start ouija. Either way
 [your projects and agents come back](workspace.md#come-back-later), but not the
@@ -278,8 +302,39 @@ all of a size:
 |---|---|
 | ![The workspace with the Nerd Font icons: a bell, a pin, a moon, a magnifier, a branch, a speaker](../../assets/screens/workspace-icons-nerd.png) | ![The same workspace with the plain symbols: an envelope, a flag, a crescent, a branch sign, a note](../../assets/screens/workspace-icons-plain.png) |
 
-Ghostty, kitty and WezTerm bring these icons themselves: nothing to install.
-Elsewhere, install a Nerd Font; JetBrains Mono is the one these pictures use.
+ouija is safe by default: it draws the plain symbols unless it is sure the icons
+will show. Ghostty, kitty and WezTerm bring the icons themselves, so ouija uses
+them there. Where it can set up the terminal, ouija offers to (a question that
+defaults to yes, asked once, by the installer or, for an ouija installed before
+it existed, by the workspace, and never when the font is already installed):
+
+| Terminal | What it installs and changes | To undo |
+|---|---|---|
+| Linux | A small icon font (Nerd Fonts' *Symbols Only*, 3 MB) in `~/.local/share/fonts/ouija`, and a fontconfig file so that terminals use it. Your terminal's font stays | Delete that folder and `~/.config/fontconfig/conf.d/10-nerd-font-symbols.conf` |
+| Windows Terminal | Hack Nerd Font (19 MB) for your user, set as the font of the PowerShell, Command Prompt, Git Bash and WSL profiles through a file of ouija's: `settings.json` is not touched, and a font you set there wins | `ouija install --remove-font`, or delete `%LOCALAPPDATA%\Microsoft\Windows Terminal\Fragments\ouija` |
+| Windows Terminal, ouija inside WSL | The same font and file, installed on the Windows side from WSL (`reg.exe` and `/mnt/c`). Close all the Windows Terminal windows and open it again to see it | `ouija install --remove-font`, run in WSL |
+| Terminal on macOS | Hack Nerd Font (19 MB) in `~/Library/Fonts`, set as the font of the default profile, for new windows | Pick another font in Terminal > Settings > Profiles > Text |
+
+To undo all of it at once, `ouija install --remove-font` removes the fonts, the
+fontconfig or Windows Terminal file and `OUIJA_ICONS`; Terminal on macOS keeps its
+font until you pick another. Both download from the Nerd Fonts release, pinned to one version and checksum. On
+Windows and macOS ouija also sets `OUIJA_ICONS=nerd` for new terminals, since it
+cannot see which font a terminal draws; `OUIJA_ICONS=plain` undoes it. To install
+later:
+
+```sh
+ouija install --with-font --no-path --no-chat
+```
+
+Other terminals (iTerm2, Alacritty, xterm and more) cannot be set up from here:
+ouija keeps the plain symbols there, and nothing can come out as a square. To have
+the icons, install a Nerd Font, choose it in the terminal's settings (in iTerm2,
+Profiles > Text > *Use a different font for non-ASCII text*) and set
+`OUIJA_ICONS=nerd`, as below. `ouija install --with-font` works there too: it
+installs the small icon font, shows a few icons and asks whether you see them, and
+turns them on only if you do.
+
+JetBrains Mono is the font these pictures use.
 
 ### Linux
 

@@ -21,6 +21,7 @@ import (
 	uv "github.com/charmbracelet/ultraviolet"
 	"github.com/charmbracelet/x/ansi"
 
+	"github.com/discorgento/ouija/internal/iconfont"
 	"github.com/discorgento/ouija/internal/ouijaconfig"
 	"github.com/discorgento/ouija/internal/termsafe"
 	"github.com/discorgento/ouija/internal/theme"
@@ -325,6 +326,7 @@ type workspace struct {
 	creditOn   bool      // the mouse is over the credit
 	creditAt   time.Time // since when
 	creditSeed uint32    // of the symbols of the effect, new at each time
+	blinkSince time.Time // when the underscore of the credit began to blink: its first time on the screen
 	passing    *passing  // a drag that a program has, until the button is let go
 	bar        *barDrag  // the scrollbar of a terminal, held until the button is let go
 	note       string    // what was just done, on the status line until the next key or click
@@ -345,6 +347,8 @@ type workspace struct {
 	openOutside func(string) error
 	editor      string // the one files are opened with; "" asks
 	goos        string // the system, whose apps are asked for
+	program     string // the terminal ouija runs in, TERM_PROGRAM
+	optionNoted bool   // a Mac's Option key was heard typing symbols, and said so
 	defaultApp  func(path string) string
 	lookPath    func(string) (string, error)
 	launch      func([]string) error // starts a program with a window of its own
@@ -405,6 +409,12 @@ type workspace struct {
 	checkSeq    int           // which wait for it is in force
 	restartable bool          // ouija can start itself again here
 	restarting  bool          // it is quitting to do that
+
+	// installIcons installs the icon font and says what to tell; nil does not
+	// offer it. iconsAsked is that it was offered once.
+	installIcons func() (string, error)
+	iconKind     iconfont.Kind // how, and so what the offer says
+	iconsAsked   bool
 }
 
 func newWorkspace(shell []string, dir string, start startFunc) *workspace {
@@ -419,7 +429,7 @@ func makeWorkspace(shell []string, dir string, start startFunc) *workspace {
 	return &workspace{shell: shell, dir: dir, home: home, claude: claudeDir(), start: start,
 		changed: make(chan struct{}, 1), branches: map[string]branch{}, installed: installedAgents(),
 		find: installedAgents, foundAt: time.Now(), restAfter: restDefault, icons: plainIcons, plugins: all.Plugins(),
-		openOutside: openOutside, lookPath: exec.LookPath, goos: runtime.GOOS, defaultApp: defaultApp, launch: func(argv []string) error { return runDetached(argv, 150*time.Millisecond) },
+		openOutside: openOutside, lookPath: exec.LookPath, goos: runtime.GOOS, program: os.Getenv("TERM_PROGRAM"), defaultApp: defaultApp, launch: func(argv []string) error { return runDetached(argv, 150*time.Millisecond) },
 		volume: volumeDefault}
 }
 
@@ -471,7 +481,7 @@ func (w *workspace) startAgent(name string) {
 // Init starts waiting for the terminals, the welcome's animation and the first
 // look for a new release.
 func (w *workspace) Init() tea.Cmd {
-	return tea.Batch(w.waitForChange(), w.animate(), w.checkUpdate(), blinkTick())
+	return tea.Batch(w.waitForChange(), w.animate(), w.checkUpdate(), blinkTick(w.blinkSince))
 }
 
 func (w *workspace) waitForChange() tea.Cmd {
@@ -1131,6 +1141,7 @@ func (w *workspace) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			w.focused().activity.touched = true
 		}
 	}
+	cmd = tea.Batch(cmd, w.creditIntro())
 	if !w.reading && (len(w.agents()) > 0 || w.queuedAny()) {
 		w.reading = true
 		cmd = tea.Batch(cmd, nextRead())
@@ -1176,6 +1187,8 @@ func (w *workspace) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return w, w.step(msg)
 	case updateMsg:
 		return w, w.noteUpdate(msg)
+	case iconsDoneMsg:
+		w.iconsDone(msg)
 	case checkDueMsg:
 		return w, w.checkIfDue(msg.seq)
 	case uncopiedMsg:
@@ -1216,7 +1229,7 @@ func (w *workspace) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case scrambleMsg:
 		return w, w.scrambleStep()
 	case blinkMsg:
-		return w, blinkTick() // the screen is drawn again after each message
+		return w, blinkTick(w.blinkSince) // the screen is drawn again after each message
 	case statusMsg:
 		news, from := w.readNews(msg.at)
 		w.dropStaleNotes()
@@ -1262,6 +1275,7 @@ func (w *workspace) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return w, tea.Batch(cmd, w.pointer(msg.Mouse()), w.creditMouse(msg.Mouse()))
 	case tea.KeyPressMsg:
 		w.held, w.sizing, w.selecting, w.passing, w.bar, w.note = nil, nil, nil, nil, nil, ""
+		w.noteOptionKey(msg)
 		if w.inboxOpen && ouijaKey(msg) {
 			w.inboxOpen = false // the key is for ouija, and goes on to do its part
 		}
