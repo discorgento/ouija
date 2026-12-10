@@ -75,7 +75,10 @@ shut() {
 }
 shot() {
   sleep 10
-  screencapture -x -R0,0,700,160 "$1"
+  # Inside the window, below its title (whose text changes from one window to the
+  # next) and to the right of the window of an earlier start that may be behind it:
+  # the first rows of the board.
+  screencapture -x -R80,116,480,100 "$1"
 }
 
 apart() {
