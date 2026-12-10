@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"image/color"
 	"io"
+	"log/slog"
 	"os"
 	"os/exec"
 	"runtime"
@@ -18,6 +19,7 @@ import (
 
 	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/colorprofile"
+	"github.com/charmbracelet/x/term"
 
 	"github.com/discorgento/ouija/engine"
 	"github.com/discorgento/ouija/engine/providers"
@@ -45,9 +47,16 @@ func Doctor(w io.Writer) error {
 	// Colors only where the output can show them (stripped when piped).
 	w = colorprofile.NewWriter(w, os.Environ())
 	r := &report{w: w}
+	// The report says what the log would (an untrusted project config is a line
+	// of its own), and a log line in the middle of it breaks the layout.
+	quiet, was := slog.New(slog.DiscardHandler), slog.Default()
+	slog.SetDefault(quiet)
+	defer slog.SetDefault(was)
 
+	r.width, r.wraps = reportWidth(w)
 	fmt.Fprintln(w)
-	fmt.Fprintln(w, "  "+theme.GradientText("ouija doctor", 0)+docDim.Render("  ·  is everything in place?"))
+	fmt.Fprintln(w, "  "+theme.GradientText("🔮 ouija doctor", 0)+docDim.Render("  ·  is everything in place?"))
+	fmt.Fprintln(w, "  "+docDim.Render(strings.Repeat("━", r.ruleWidth()-3)))
 
 	r.section("install")
 	r.binary()
@@ -74,12 +83,54 @@ var (
 	docDim     = lipgloss.NewStyle().Foreground(theme.Muted)
 	docLabel   = lipgloss.NewStyle().Foreground(theme.Lavender)
 	docSection = lipgloss.NewStyle().Bold(true).Foreground(theme.Pink)
+	docRule    = lipgloss.NewStyle().Foreground(theme.Muted).Faint(true)
 	docText    = lipgloss.NewStyle().Foreground(theme.Text)
 )
 
 // section starts a group of checks under a heading.
 func (r *report) section(title string) {
-	fmt.Fprintf(r.w, "\n  %s\n", docSection.Render("◆ "+title))
+	rule := max(r.ruleWidth()-6-lipgloss.Width(title), 2)
+	fmt.Fprintf(r.w, "\n  %s %s\n", docSection.Render("◆ "+title), docRule.Render(strings.Repeat("─", rule)))
+}
+
+// reportWidth is the width the report is laid out in: the terminal's, kept
+// between 60 and 100 so that lines neither crowd nor stretch.
+// It also says whether there is a terminal at all: piped, the lines are left
+// whole, for grep.
+func reportWidth(w io.Writer) (width int, terminal bool) {
+	width = 80
+	for _, f := range []*os.File{os.Stdout, os.Stderr} {
+		if n, _, err := term.GetSize(f.Fd()); err == nil && n > 0 {
+			width, terminal = n, true
+			break
+		}
+	}
+	return min(max(width, 60), 100), terminal
+}
+
+// wrap breaks text into lines of at most width columns, at spaces. A word
+// longer than that (a path) stays whole.
+func wrap(text string, width int) []string {
+	var lines []string
+	cur := ""
+	for _, word := range strings.Fields(text) {
+		switch {
+		case cur == "":
+			cur = word
+		case lipgloss.Width(cur)+1+lipgloss.Width(word) <= width:
+			cur += " " + word
+		default:
+			lines = append(lines, cur)
+			cur = word
+		}
+	}
+	if cur != "" {
+		lines = append(lines, cur)
+	}
+	if len(lines) == 0 {
+		return []string{""}
+	}
+	return lines
 }
 
 // labelWidth keeps the report in one aligned column.
@@ -87,6 +138,9 @@ const labelWidth = 16
 
 type report struct {
 	w        io.Writer
+	width    int
+	wraps    bool // lines that do not fit are broken, which takes a terminal
+	passed   int
 	problems []string
 	warnings []string
 }
@@ -104,13 +158,37 @@ func (r *report) line(mark, label, text string) {
 	case "✗":
 		textStyle = docFail.UnsetBold()
 	}
-	// text holds config values and errors from a repository or a server.
-	fmt.Fprintf(r.w, "  %s %s %s\n", style.Render(mark), docLabel.Render(fmt.Sprintf("%-*s", labelWidth, label)), textStyle.Render(termsafe.Clean(text)))
+	if mark == "✓" {
+		r.passed++
+	}
+	// text holds config values and errors from a repository or a server; what
+	// does not fit goes under it, in the same column.
+	lines := wrap(termsafe.Clean(text), r.columns())
+	fmt.Fprintf(r.w, "  %s %s %s\n", style.Render(mark), docLabel.Render(fmt.Sprintf("%-*s", labelWidth, label)), textStyle.Render(lines[0]))
+	for _, more := range lines[1:] {
+		fmt.Fprintf(r.w, "    %-*s %s\n", labelWidth, "", textStyle.Render(more))
+	}
+}
+
+// columns is the width left for a text after the mark and the label.
+func (r *report) columns() int {
+	if !r.wraps {
+		return 1 << 20
+	}
+	return max(r.width-labelWidth-6, 20)
 }
 
 // detail prints a continuation line aligned under the label column.
 func (r *report) detail(text string) {
-	fmt.Fprintf(r.w, "    %-*s %s\n", labelWidth, "", docDim.Render(termsafe.Clean(text)))
+	for _, l := range wrap(termsafe.Clean(text), r.columns()) {
+		fmt.Fprintf(r.w, "    %-*s %s\n", labelWidth, "", docDim.Render(l))
+	}
+}
+
+// fix prints a command to run, on a line of its own so it is easy to find and
+// to copy.
+func (r *report) fix(cmd string) {
+	fmt.Fprintf(r.w, "    %-*s %s %s\n", labelWidth, "", docDim.Render("→"), docSection.Render(termsafe.Clean(cmd)))
 }
 
 func (r *report) ok(label, text string)   { r.line("✓", label, text) }
@@ -354,21 +432,27 @@ func (r *report) harnesses() {
 func (r *report) icons(nerd bool) {
 	home, _ := os.UserHomeDir()
 	kind := iconfont.Detect(runtime.GOOS, os.Getenv)
+	const install = "ouija install --with-font --no-path --no-chat"
 	switch {
 	case nerd:
-		r.ok("icons", "the Nerd Font icons show")
+		r.ok("icons", "Nerd Font icons")
 	case os.Getenv("OUIJA_ICONS") == "plain":
-		r.info("icons", "the plain symbols, as OUIJA_ICONS=plain says")
+		r.info("icons", "plain symbols, as OUIJA_ICONS=plain says")
+		r.detail("for the Nerd Font ones, unset it")
 	case kind == iconfont.None:
-		r.info("icons", "the plain symbols, which every terminal shows")
-		r.detail("to try the icons: ouija install --with-font --no-path --no-chat installs a small icon font and asks what you see")
-		r.detail("or set a Nerd Font in this terminal's own settings, and OUIJA_ICONS=nerd")
+		r.info("icons", "plain symbols, which every terminal shows")
+		r.detail("for sharper ones, try:")
+		r.fix(install)
+		r.detail("or pick a Nerd Font in this terminal's settings,")
+		r.detail("then set OUIJA_ICONS=nerd")
 	case iconfont.Have(kind, runtime.GOOS, home):
-		r.info("icons", "the icon font is installed, but this terminal does not draw it yet")
-		r.detail("open a new " + kind.Terminal() + " window; if it still shows symbols, OUIJA_ICONS=nerd forces the icons")
+		r.info("icons", "the icon font is installed, but "+kind.Terminal()+" does not draw it yet")
+		r.detail("open a new window; if it still shows symbols,")
+		r.detail("OUIJA_ICONS=nerd forces the icons")
 	default:
-		r.info("icons", "the plain symbols: the icon font is not installed")
-		r.detail("to fix it: ouija install --with-font --no-path --no-chat")
+		r.info("icons", "plain symbols: the icon font is not installed")
+		r.detail("for sharper ones, run:")
+		r.fix(install)
 	}
 }
 
@@ -386,9 +470,9 @@ func (r *report) workspace() {
 	}
 	nerd, round, background := workspace.Look()
 	yes := map[bool]string{true: "on", false: "off"}
-	r.info("look", fmt.Sprintf("Nerd Font icons %s · round ends %s · %s background", yes[nerd], yes[round], background))
-	r.detail("OUIJA_ICONS, OUIJA_ROUND and OUIJA_BACKGROUND change it")
 	r.icons(nerd)
+	r.info("look", fmt.Sprintf("round ends %s · %s background", yes[round], background))
+	r.detail("OUIJA_ROUND and OUIJA_BACKGROUND change it")
 	switch in, err := workspace.SignalReady(); {
 	case !in:
 		r.info("ouija status", "run `ouija doctor` in a terminal of the workspace to check it")
@@ -400,11 +484,20 @@ func (r *report) workspace() {
 }
 
 func (r *report) finish() error {
-	fmt.Fprintln(r.w)
 	pill := func(bg color.Color, text string) string {
 		return lipgloss.NewStyle().Bold(true).Foreground(theme.Surface).Background(bg).Render(" " + text + " ")
 	}
 
+	fmt.Fprintln(r.w, "  "+docRule.Render(strings.Repeat("─", max(r.ruleWidth()-3, 2))))
+	counts := docOK.Render(fmt.Sprintf("✓ %d ok", r.passed))
+	if n := len(r.warnings); n > 0 {
+		counts += docDim.Render("  ·  ") + docWarn.Render(fmt.Sprintf("! %d to look at", n))
+	}
+	if n := len(r.problems); n > 0 {
+		counts += docDim.Render("  ·  ") + docFail.Render(fmt.Sprintf("✗ %d broken", n))
+	}
+	fmt.Fprintln(r.w, "  "+counts)
+	fmt.Fprintln(r.w)
 	switch {
 	case len(r.problems) > 0:
 		fmt.Fprintf(r.w, "  %s  %s\n", pill(theme.Red, fmt.Sprintf("%d problem(s) found", len(r.problems))), docDim.Render("fix the ✗ lines above"))
@@ -428,4 +521,12 @@ func keyNames(c *ouijaconfig.Config) []string {
 	}
 	sort.Strings(names)
 	return names
+}
+
+// ruleWidth is the width of the lines that divide the report.
+func (r *report) ruleWidth() int {
+	if r.width == 0 {
+		return 80
+	}
+	return r.width
 }

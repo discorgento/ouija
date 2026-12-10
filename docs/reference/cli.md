@@ -320,7 +320,7 @@ Checks the local setup and prints one line per check:
 | `totems` | The registered totems |
 | one line per harness | Whether `ouija mcp` is registered with OpenCode, Claude Code and Cursor |
 | `agent <name>` | Each command added with [`ouija agents`](#ouija-agents-list--add-name--remove-name), and whether it is on `PATH` (an alias of your shell is not) |
-| `look` | How the workspace looks in this terminal: the Nerd Font icons or the plain ones, round ends or not, and whose background, with the variables that change each |
+| `look` | How the workspace looks in this terminal: round ends or not, and whose background, with the variables that change each |
 | `icons` | Why the workspace draws the icons it does, and where it shows the plain symbols, the command that fixes it (`ouija install --with-font`) or that the font is installed but the terminal does not draw it yet |
 | `ouija status` | Run in a terminal of the workspace: whether what an agent's hooks say reaches it. It writes a file of its own, so no agent's state changes |
 
