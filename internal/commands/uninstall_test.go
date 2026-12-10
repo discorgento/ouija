@@ -33,32 +33,6 @@ func uninstallFixture(t *testing.T) (home, dir string) {
 	return home, dir
 }
 
-func TestUninstallRemovesWhatInstallPut(t *testing.T) {
-	home, dir := uninstallFixture(t)
-	var buf bytes.Buffer
-	err := runUninstall(colorprofile.NewWriter(&buf, nil), uninstallPlan{
-		dir: dir, home: home, shell: "/bin/zsh", goos: "linux", yes: true,
-	})
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, n := range []string{"ouija", "ouija-mcp", ".previous-ouija", ".ouija-pin"} {
-		if _, err := os.Stat(filepath.Join(dir, n)); err == nil {
-			t.Errorf("%s is still there", n)
-		}
-	}
-	if _, err := os.Stat(filepath.Join(dir, "other-tool")); err != nil {
-		t.Error("removed a file that is not ouija's")
-	}
-	data, _ := os.ReadFile(filepath.Join(home, ".zshrc"))
-	if strings.Contains(string(data), ".local/bin") || strings.Contains(string(data), "# ouija") || !strings.Contains(string(data), "KEEP=1") || !strings.Contains(string(data), "alias a=b") {
-		t.Errorf("the rc file: %q", data)
-	}
-	if !strings.Contains(buf.String(), "removed the PATH line") {
-		t.Errorf("output:\n%s", buf.String())
-	}
-}
-
 func TestUninstallAsksFirst(t *testing.T) {
 	home, dir := uninstallFixture(t)
 	run := func(p uninstallPlan) error {

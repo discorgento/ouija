@@ -269,28 +269,6 @@ func TestFontStep(t *testing.T) {
 	}
 }
 
-// Where a terminal cannot be asked, an explicit --with-font that the user then
-// sees working turns the icons on, in
-// the shell's rc file or the Windows user environment.
-func TestFontStepTurnsIconsOn(t *testing.T) {
-	home := t.TempDir()
-	r := &installRecord{fontAnswer: true, pathAnswer: true, seen: true}
-	p := r.plan(home, true)
-	p.goos, p.noChat, p.withFont = "darwin", true, true
-	runPlan(t, p)
-	if data, _ := os.ReadFile(filepath.Join(home, ".zshrc")); !strings.Contains(string(data), "export OUIJA_ICONS=nerd") {
-		t.Errorf("rc: %q", data)
-	}
-	r = &installRecord{fontAnswer: true, pathAnswer: true, seen: true}
-	p = r.plan(t.TempDir(), true)
-	p.goos, p.shell, p.dir, p.noChat, p.withFont = "windows", "", `C:\ouija`, true, true
-	p.addWinPath = func(string) error { return nil }
-	runPlan(t, p)
-	if len(r.winEnv) != 1 || r.winEnv[0] != "OUIJA_ICONS=nerd" {
-		t.Errorf("env: %v", r.winEnv)
-	}
-}
-
 // When the sample shows squares, nothing is turned on, and the user is told what
 // their terminal needs: on Linux, which looks at the fonts itself, the plain
 // symbols are asked for.

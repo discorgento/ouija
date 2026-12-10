@@ -16,8 +16,8 @@ import (
 
 func TestFolder(t *testing.T) {
 	for goos, want := range map[string]string{
-		"linux":   "/h/.local/share/fonts/ouija",
-		"darwin":  "/h/Library/Fonts",
+		"linux":   filepath.FromSlash("/h/.local/share/fonts/ouija"),
+		"darwin":  filepath.FromSlash("/h/Library/Fonts"),
 		"windows": filepath.Join("/la", "Microsoft", "Windows", "Fonts"),
 	} {
 		if got := Folder(goos, "/h", "/la"); got != want {
