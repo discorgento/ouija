@@ -50,6 +50,7 @@ func (r *room) Send(string, bool, int) string        { return "" }
 func (r *room) Edit(string, int, string) tea.Cmd     { return nil }
 func (r *room) OpenOutside(string) string            { return "" }
 func (r *room) Keep(plugins.Program, string, string) { r.kept++ }
+func (r *room) Tab() plugins.Tab                     { return nil }
 func (r *room) Start(argv []string, _ string, _, _ int) plugins.Program {
 	r.ran = append(r.ran, argv)
 	r.last = &program{}

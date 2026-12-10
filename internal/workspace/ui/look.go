@@ -19,6 +19,8 @@ type Icons struct {
 	// Changes is the mark of the repository, and the boxes say what of it the
 	// next commit takes.
 	Changes, Checked, Partial, Unchecked string
+	// Liber is the mark of a tab's page of notes.
+	Liber string
 	// Heart is one cell wide in the terminal, for the credit.
 	Heart string
 }

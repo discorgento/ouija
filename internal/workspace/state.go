@@ -64,6 +64,8 @@ type savedTab struct {
 	Names bool `json:"names,omitempty"`
 	// Agents are the ones to start again, in the order of the folders.
 	Agents []savedAgent `json:"agents,omitempty"`
+	// Note is the tab's page of liber.
+	Note string `json:"note,omitempty"`
 }
 
 // savedRest is a tab at rest in Limbo, and the project it goes back to.
@@ -143,7 +145,7 @@ func (w *workspace) wake() {
 
 // savedTabOf is t as it is saved: its folders and the agents to start again.
 func savedTabOf(t *tab) savedTab {
-	tab := savedTab{Name: t.title, Pinned: t.pinned, Focus: t.focus, Col: t.split.Col, Row: t.split.Row, Low: t.split.Low}
+	tab := savedTab{Name: t.title, Pinned: t.pinned, Focus: t.focus, Col: t.split.Col, Row: t.split.Row, Low: t.split.Low, Note: t.note}
 	var agents []savedAgent
 	var named bool
 	for _, term := range t.terms {
@@ -164,7 +166,7 @@ func savedTabOf(t *tab) savedTab {
 // restoredTab is the tab that st saved, asleep, or nil with no terminal to give
 // it. first is its first terminal, if it has one at the first folder.
 func restoredTab(st savedTab) (t *tab, first *terminal) {
-	t = &tab{title: cleanTitle(st.Name), pinned: st.Pinned, split: sane(Split{st.Col, st.Row, st.Low})}
+	t = &tab{title: cleanTitle(st.Name), pinned: st.Pinned, split: sane(Split{st.Col, st.Row, st.Low}), note: cleanNote(st.Note)}
 	for i, dir := range st.Folders {
 		if !filepath.IsAbs(dir) || len(t.terms) >= maxPanes {
 			continue

@@ -13,6 +13,7 @@ import (
 
 	"github.com/discorgento/ouija/internal/theme"
 	"github.com/discorgento/ouija/internal/workspace/plugins"
+	"github.com/discorgento/ouija/internal/workspace/plugins/liber"
 	"github.com/discorgento/ouija/internal/workspace/ui"
 )
 
@@ -163,6 +164,11 @@ func (w *workspace) pluginFor(match func(plugins.Info) bool) plugins.Plugin {
 		}
 	}
 	return nil
+}
+
+// liberOn reports whether liber is on, to mark the tabs that have a page of it.
+func (w *workspace) liberOn() bool {
+	return w.pluginFor(func(i plugins.Info) bool { return i.Name == liber.Name }) != nil
 }
 
 // deliver hands an answer to whoever asked for it, if it is still there.

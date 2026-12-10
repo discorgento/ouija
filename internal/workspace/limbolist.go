@@ -266,7 +266,24 @@ func (w *workspace) restLine(r resting, style lipgloss.Style, room int) string {
 		}
 	}
 	name := ansi.Truncate(restName(r), max(room-4-ansi.StringWidth(strings.Join(names, " ")), room/2), "…")
-	return ansi.Truncate(paint(theme.Lavender).Render(w.icons.limbo+" ")+style.Render(name)+"  "+strings.Join(agents, " "), room, "…")
+	line := paint(theme.Lavender).Render(w.icons.limbo+" ") + style.Render(name) + "  " + strings.Join(agents, " ")
+	// The note has the room left, and gives way first.
+	if note := firstLine(r.tab.Note); note != "" && w.liberOn() {
+		if left := room - ansi.StringWidth(line) - 2; left > 3 {
+			line += "  " + paint(theme.Muted).Render(ansi.Truncate(note, left, "…"))
+		}
+	}
+	return ansi.Truncate(line, room, "…")
+}
+
+// firstLine is the first line of a note that has more than spaces, trimmed.
+func firstLine(note string) string {
+	for line := range strings.Lines(note) {
+		if line = strings.TrimSpace(line); line != "" {
+			return line
+		}
+	}
+	return ""
 }
 
 func (w *workspace) overlayLimbo(rows []string) {

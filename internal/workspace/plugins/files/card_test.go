@@ -36,6 +36,7 @@ func (r room) Start([]string, string, int, int) plugins.Program {
 }
 func (r room) Keep(plugins.Program, string, string) {}
 func (r room) Close()                               {}
+func (r room) Tab() plugins.Tab                     { return nil }
 
 var _ plugins.Host = room{}
 

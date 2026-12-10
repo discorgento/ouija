@@ -148,9 +148,13 @@ func (w *workspace) invoke(i int) {
 // act on stays in the list: the last one, if it was the one forgotten.
 func (w *workspace) askForget(i int) {
 	r := w.limbo[i]
+	body := []string{"Its conversation stays with " + restAgent(r) + ", but ouija will not bring it back."}
+	if r.tab.Note != "" {
+		body = append(body, "Its liber page goes with it.")
+	}
 	w.dialog = &dialog{
 		title:  "Forget " + restName(r) + "?",
-		body:   []string{"Its conversation stays with " + restAgent(r) + ", but ouija will not bring it back."},
+		body:   body,
 		action: "Forget",
 		act: func() tea.Cmd {
 			w.limbo = slices.Delete(w.limbo, i, i+1)

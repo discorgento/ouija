@@ -356,6 +356,34 @@ file and nothing of a binary one. Searching by name leaves out `.git`,
 `node_modules` and files that hold secrets, such as `.env`; browsing a folder
 shows all but `.git`.
 
+## Keep notes in liber
+
+Each tab has a page of **liber** for what you want to remember about it: what is
+left to do, a token that expires, why the tab is there. It is yours alone:
+nothing of it is sent to an agent.
+
+Click **liber** on the last line, press `B` in the menu, or press `Alt+Shift+L`
+anywhere. A box opens on the right with the page of the tab in sight; type in it.
+`Esc`, or the same key, closes it. What you type is kept as you type it. Go to
+another tab with the box open and it shows that tab's page.
+
+A tab with a page shows `✎` beside its name, and in **☾ limbo** the first line
+of the page follows the tab's name, to remind you why it rests.
+
+The page is the tab's, and goes where the tab goes:
+
+| The tab | Its page |
+|---|---|
+| ouija quits and opens again | Stays |
+| Rests in Limbo, then is invoked | Rests and comes back with it |
+| Is closed | Goes to the closed tabs: `T` brings it back, until you quit ouija or 10 more tabs close |
+| Is forgotten in Limbo | Is gone. The question says so |
+| Its project is removed | Is gone. The question says so, even when nothing runs there |
+
+When a tab with a page closes, ouija says so: in the question it asks, or on the
+status line when it asks none, as when its last program ends. Turning **liber**
+off hides the button and the `✎`, and keeps every page.
+
 ## Find your agents
 
 The lower half of the sidebar lists every terminal running a known agent, under
@@ -448,7 +476,7 @@ If the sound is too loud, turn it down without silencing it. In the AGENTS
 heading, beside `on` / `off`, `-` and `+` (or `[` and `]` in the menu) lower and raise the volume of
 the tones, and the staircase next to them lights up as it rises; click a step to
 go straight to it. The levels run from 0 (no tones) to 4, the one where the tones
-were before there was a volume; a workspace that never set it starts at 2. Each
+were before there was a volume; a workspace that never set it starts at 3. Each
 change to a level above 0 plays a sample. The terminal's bell has no volume,
 because the terminal rings it, so it stays with `m`. The controls are left out when
 the heading has no room for them, as with "waiting" on a narrow sidebar, and the

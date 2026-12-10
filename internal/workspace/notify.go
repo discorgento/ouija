@@ -21,9 +21,9 @@ const (
 	// volumeMax is the loudest level of the tones; 0 is silent.
 	volumeMax = 4
 	// volumeDefault is the level of a workspace that was never turned up or down:
-	// softer than the tones were before they had a volume, since the sound that
-	// comes while the user is on something else must not startle.
-	volumeDefault = 2
+	// one below where the tones were before they had a volume, heard from another
+	// window without startling.
+	volumeDefault = 3
 )
 
 // notify tells the user, wherever they look, that an agent is done, failed or

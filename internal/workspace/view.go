@@ -1151,6 +1151,9 @@ func (w *workspace) tabLabels(p *project) []tabLabel {
 			glyph, _ := w.marker(agents[i].command, agents[i].shown())
 			heads[i] += glyph + " "
 		}
+		if t.note != "" && w.liberOn() {
+			heads[i] += w.icons.liber + " "
+		}
 	}
 	// texts are the labels of the tabs, each cut to fit in room.
 	texts := make([]string, len(p.tabs))

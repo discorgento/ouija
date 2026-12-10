@@ -228,6 +228,66 @@ func TestPaneTellsTheLineOfTheCursor(t *testing.T) {
 	}
 }
 
+// The cursor need not end what was entered: a search of the history puts it on
+// the match, and the rest of the line is run too. What a shell suggests after it,
+// faint or in a color, or shows at the right, is not.
+func TestPaneTellsTheLineEnteredAroundTheCursor(t *testing.T) {
+	const (
+		reverse, faint, grey, reset = "\x1b[7m", "\x1b[2m", "\x1b[90m", "\x1b[0m"
+		search                      = "(reverse-i-search)`skip': claude --dangerously-"
+	)
+	at := func(column int) string { return fmt.Sprintf("\x1b[%dG", column+1) }
+	tests := []struct {
+		name, drawn string
+		cursor      int // the column it is left on
+		want        string
+	}{
+		{"on the match of a search",
+			search + reverse + "skip" + reset + "-permissions --resume abc",
+			len(search), search + "skip-permissions --resume abc"},
+		{"on a search that goes on over a second row",
+			strings.Repeat("x", 60) + search + "skip-permissions --resume abc",
+			60 + len(search) - 80, strings.Repeat("x", 60) + search + "skip-permissions --resume abc"},
+		{"before a suggestion",
+			"$ claude --dangerously-skip-permissions" + grey + " --resume abc" + reset,
+			39, "$ claude --dangerously-skip-permissions"},
+		{"in a word a faint suggestion ends",
+			"$ claude --dang" + faint + "erously-skip-permissions" + reset,
+			15, "$ claude "},
+		{"before a right prompt",
+			"$ claude --verbose" + at(70) + "10:42",
+			18, "$ claude --verbose"},
+		{"before a right prompt close to it",
+			"$ claude --verbose" + at(20) + "10:42",
+			18, "$ claude --verbose"},
+		{"on the match of a search in zsh, told below",
+			"$ claude --dangerously-skip-permissions --resume abc\r\nbck-i-search: skip_\x1b[1A",
+			23, "$ claude --dangerously-skip-permissions --resume abc"},
+		{"in a word, with no search",
+			"$ claude --dangerously-skip-permissions --resume abc",
+			23, "$ claude "},
+	}
+	// A suggestion may be drawn in any style: what is not a search is never read
+	// past the cursor, as a flag it suggests would be taken for one given.
+	for style, sgr := range map[string]string{"underlined": "\x1b[4m", "bold": "\x1b[1m",
+		"italic": "\x1b[3m", "on a background": "\x1b[48;5;236m"} {
+		tests = append(tests, struct {
+			name, drawn string
+			cursor      int
+			want        string
+		}{"before a suggestion " + style, "$ claude" + sgr + " --dangerously-skip-permissions" + reset, 8, "$ claude"})
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			p := startPane(t, "sh", "-c", `printf 'before\n%s' "$0"; sleep 30`, tt.drawn+at(tt.cursor))
+			waitScreen(t, p, func(string) bool { return p.emu.CursorPosition().X == tt.cursor })
+			if got := p.Line(); got != tt.want {
+				t.Errorf("line = %q, want %q", got, tt.want)
+			}
+		})
+	}
+}
+
 // The parser behind the emulator ends a string sequence at the byte 0x9C even
 // inside a UTF-8 character ("✳" is E2 9C B3), and prints what follows.
 func TestPaneDoesNotPrintTitles(t *testing.T) {
