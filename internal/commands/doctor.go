@@ -22,6 +22,7 @@ import (
 	"github.com/discorgento/ouija/engine"
 	"github.com/discorgento/ouija/engine/providers"
 	"github.com/discorgento/ouija/internal/app"
+	"github.com/discorgento/ouija/internal/iconfont"
 	"github.com/discorgento/ouija/internal/mcp"
 	"github.com/discorgento/ouija/internal/ouijaconfig"
 	"github.com/discorgento/ouija/internal/termsafe"
@@ -347,6 +348,30 @@ func (r *report) harnesses() {
 	}
 }
 
+// icons says why the workspace draws the icons it does and, where it shows the
+// plain symbols, the command that fixes it: the icon font is a state of the
+// machine, which the installer sets up and this tells.
+func (r *report) icons(nerd bool) {
+	home, _ := os.UserHomeDir()
+	kind := iconfont.Detect(runtime.GOOS, os.Getenv)
+	switch {
+	case nerd:
+		r.ok("icons", "the Nerd Font icons show")
+	case os.Getenv("OUIJA_ICONS") == "plain":
+		r.info("icons", "the plain symbols, as OUIJA_ICONS=plain says")
+	case kind == iconfont.None:
+		r.info("icons", "the plain symbols, which every terminal shows")
+		r.detail("to try the icons: ouija install --with-font --no-path --no-chat installs a small icon font and asks what you see")
+		r.detail("or set a Nerd Font in this terminal's own settings, and OUIJA_ICONS=nerd")
+	case iconfont.Have(kind, runtime.GOOS, home):
+		r.info("icons", "the icon font is installed, but this terminal does not draw it yet")
+		r.detail("open a new " + kind.Terminal() + " window; if it still shows symbols, OUIJA_ICONS=nerd forces the icons")
+	default:
+		r.info("icons", "the plain symbols: the icon font is not installed")
+		r.detail("to fix it: ouija install --with-font --no-path --no-chat")
+	}
+}
+
 // workspace checks what the workspace takes from the user and from the agents'
 // hooks: the agents added with `ouija agents`, and `ouija status`.
 func (r *report) workspace() {
@@ -363,6 +388,7 @@ func (r *report) workspace() {
 	yes := map[bool]string{true: "on", false: "off"}
 	r.info("look", fmt.Sprintf("Nerd Font icons %s · round ends %s · %s background", yes[nerd], yes[round], background))
 	r.detail("OUIJA_ICONS, OUIJA_ROUND and OUIJA_BACKGROUND change it")
+	r.icons(nerd)
 	switch in, err := workspace.SignalReady(); {
 	case !in:
 		r.info("ouija status", "run `ouija doctor` in a terminal of the workspace to check it")
