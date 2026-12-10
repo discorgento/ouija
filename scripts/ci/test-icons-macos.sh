@@ -100,9 +100,8 @@ stop() {
 shot() {
   sleep 10
   # Inside the window, below its title (whose text changes from one window to the
-  # next) and to the right of the window of an earlier start that may be behind it: the
-  # sidebar with the projects, the tabs and the terminals below them.
-  screencapture -x -R10,84,560,280 "$1"
+  # next) and off its scroll bar and its round corners: all the board.
+  screencapture -x -R4,76,876,508 "$1"
 }
 
 apart() {
@@ -218,7 +217,7 @@ symbols() {
 # Terminal draws for a character that no font has.
 symbols_drawn() {
   local box w h x y i=0 c cx cy ink miss empty="" boxed=""
-  box=$(magick "$1" -alpha off -fuzz 30% -fill white -opaque '#ff00ff' -fill black +opaque white -format '%@' info:)
+  box=$(magick "$1" -alpha off -fuzz 30% -fill black +opaque '#ff00ff' -format '%@' info:)
   w=${box%%x*}; h=${box#*x}; h=${h%%+*}; x=${box#*+}; y=${x#*+}; x=${x%%+*}
   echo "  the cells: $sym_cols by $sym_rows in $box"
   [ "$w" -ge $((sym_cols * 4)) ] && [ "$h" -ge $((sym_rows * 8)) ] || fail "the blocks that mark the cells were not found in $1 ($box): the test proves nothing"

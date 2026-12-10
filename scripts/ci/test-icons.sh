@@ -232,13 +232,16 @@ ends_are() {
 }
 
 # symbol_list SET: the symbols of nerdIcons (nerd) or plainIcons (plain), and the round
-# ends with the first, one a line, read from the source so that none is forgotten.
+# ends with the first, one a line (of the plain ones, those that a font here has), read from the source so that none is forgotten.
 symbol_list() {
   if [ "$1" = nerd ]; then
     local h
     for h in $(sed -n 's/^const nerdChars = "\(.*\)"/\1/p' "$source_go") e0b6 e0b4; do printf "\\u$h\\n"; done
   else
-    sed -n '/plainIcons = icons{/,/}$/p' "$source_go" | grep -o '"[^" ]*"' | tr -d '"' | sort -u
+    sed -n '/plainIcons = icons{/,/}$/p' "$source_go" | grep -o '"[^" ]*"' | tr -d '"' | sort -u | while read -r c; do
+      # One that no font here has never reaches the screen: ouija swaps it.
+      [ -z "$(fc-list ":charset=$(printf '%s' "$c" | iconv -t UTF-32BE | od -An -tx1 | tr -d ' ')" file)" ] || printf '%s\n' "$c"
+    done
   fi
 }
 # symbols TERMINAL SET FILE: the symbols in the terminal, each in cells of its own (eight

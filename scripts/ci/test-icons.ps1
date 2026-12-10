@@ -74,9 +74,9 @@ public static class Win {
   [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out RECT r);
 }
 "@
-# Grab: a picture of 560x300 pixels of the screen from x, y.
-function Grab($name, $x, $y) {
-  $bmp = New-Object System.Drawing.Bitmap 560, 300
+# Grab: a picture of the screen from x, y.
+function Grab($name, $x, $y, $w = 560, $h = 300) {
+  $bmp = New-Object System.Drawing.Bitmap $w, $h
   $g = [System.Drawing.Graphics]::FromImage($bmp)
   $g.CopyFromScreen($x, $y, 0, 0, $bmp.Size)
   $bmp.Save((Join-Path $out "$name.png"))
@@ -84,8 +84,8 @@ function Grab($name, $x, $y) {
 }
 # Probe-Shot: the corner of the screen, to see that the desktop can be photographed.
 function Probe-Shot($name) { Start-Sleep -Seconds 2; Grab $name 0 0 }
-# Shot: the same place of the window of Windows Terminal, wherever it opened, below
-# its tab bar: the sidebar with the projects, the tabs and the terminals.
+# Shot: the window of Windows Terminal, wherever it opened, below its tab bar and off its
+# borders and scroll bar: all the board. Its size follows the font.
 function Shot($name) {
   Start-Sleep -Seconds 10
   $h = Get-Process -Name WindowsTerminal -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowHandle -ne 0 } | Select-Object -First 1
@@ -93,7 +93,7 @@ function Shot($name) {
   $r = New-Object Win+RECT
   [void][Win]::GetWindowRect($h.MainWindowHandle, [ref]$r)
   Write-Host "  window at $($r.Left),$($r.Top) to $($r.Right),$($r.Bottom)"
-  Grab $name ($r.Left + 10) ($r.Top + 50)
+  Grab $name ($r.Left + 10) ($r.Top + 50) ($r.Right - $r.Left - 40) ($r.Bottom - $r.Top - 62)
 }
 
 # The probe: can the desktop be photographed (a picture that is not one colour), and
@@ -141,14 +141,16 @@ function Shut {
   Start-Sleep -Seconds 2
 }
 
-# Apart: how many pixels differ by more than a little between two pictures.
+# Apart: how many pixels differ by more than a little between two pictures, in what both
+# have: another font makes a window of another size (see Same).
 function Apart($a, $b) {
   $x = [System.Drawing.Bitmap]::FromFile((Join-Path $out "$a.png"))
   $y = [System.Drawing.Bitmap]::FromFile((Join-Path $out "$b.png"))
-  if ($x.Width -ne $y.Width -or $x.Height -ne $y.Height) { $x.Dispose(); $y.Dispose(); Fail "pictures of another size ($a, $b)" }
+  $w = [math]::Min($x.Width, $y.Width); $h = [math]::Min($x.Height, $y.Height)
+  $script:sameSize = $x.Width -eq $y.Width -and $x.Height -eq $y.Height
   $n = 0
-  for ($i = 0; $i -lt $x.Width; $i++) {
-    for ($j = 0; $j -lt $x.Height; $j++) {
+  for ($i = 0; $i -lt $w; $i++) {
+    for ($j = 0; $j -lt $h; $j++) {
       $p = $x.GetPixel($i, $j); $q = $y.GetPixel($i, $j)
       if ([math]::Abs($p.R - $q.R) + [math]::Abs($p.G - $q.G) + [math]::Abs($p.B - $q.B) -gt 90) { $n++ }
     }
@@ -166,6 +168,7 @@ function Wrong($msg) {
 function Same($a, $b, $why) {
   $n = Apart $a $b
   Write-Host "  $a vs ${b}: $n pixels apart (want few)"
+  if (-not $script:sameSize) { Wrong "$why ($a and $b are of another size)" }
   if ($n -gt 50) { Wrong "$why ($a differs from $b by $n pixels)" }
 }
 function Differ($a, $b, $why) {
