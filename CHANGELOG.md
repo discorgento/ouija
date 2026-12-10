@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.25.0](https://github.com/discorgento/ouija/compare/v0.24.0...v0.25.0) (2026-12-10)
+
+
+### Features
+
+* **workspace:** copy from a liber page by dragging over it ([#136](https://github.com/discorgento/ouija/issues/136)) ([5bb97c1](https://github.com/discorgento/ouija/commit/5bb97c1263d6145c7790f9766aaaa72ee4594688))
+
+
+### Bug Fixes
+
+* **workspace:** keep the plain symbols until the terminal has loaded the icon font ([#137](https://github.com/discorgento/ouija/issues/137)) ([ed73733](https://github.com/discorgento/ouija/commit/ed7373315ac7988d7c825da6b9d6d20a55275926))
+
 ## [0.24.0](https://github.com/discorgento/ouija/compare/v0.23.0...v0.24.0) (2026-12-10)
 
 
