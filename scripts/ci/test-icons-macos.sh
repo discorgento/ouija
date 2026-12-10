@@ -89,6 +89,7 @@ apart() {
   [ "$sa" = "$sb" ] && [ "$sa" != "?" ] || fail "pictures of another size ($1 is $sa, $2 is $sb)"
   n=$(compare -metric AE -fuzz 12% "$1" "$2" null: 2>&1 || true)
   n="${n%% *}"
+  n="${n%%.*}" # ImageMagick 7 counts with decimals (7722.04)
   case $n in
     '' | *[!0-9]*) fail "pictures that cannot be compared ($1, $2): $n" ;;
   esac
