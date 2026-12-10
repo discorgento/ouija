@@ -140,6 +140,14 @@ blank() {
   awk -v s="$sd" 'BEGIN { exit !(s < 0.005) }'
 }
 
+# fonts_report LABEL: which font fontconfig gives to the generic monospace, bold and
+# not: the font that installing ours must not change, since the text of the terminal
+# is drawn with it.
+fonts_report() {
+  echo "  fonts $1: monospace=$(fc-match monospace family style) bold=$(fc-match monospace:bold family style)"
+  echo "  fonts $1: order=$(fc-match -s monospace family | head -4 | tr '\n' ',')"
+}
+
 # fresh_state: no answer to "do you see icons?" yet, as for someone who has just
 # installed the font.
 fresh_state() { echo '{"iconsAsked":true}' >"$work/home/state/ouija/workspace.json"; }
@@ -217,8 +225,10 @@ for t in "${terms[@]}"; do
   rm -f "$go"
   open "$t" sh -c "while [ ! -e '$go' ]; do sleep 0.2; done; exec '$OUIJA'"
   sleep 4
+  fonts_report "before the font"
   "$OUIJA" install --with-font --no-path --no-chat >/dev/null
   fc-cache -f
+  fonts_report "after the font"
   touch "$go"
   shot "$out/$n-stale.png"
   shut
