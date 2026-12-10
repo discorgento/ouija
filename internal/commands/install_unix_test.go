@@ -39,7 +39,7 @@ func TestInstallAsksAndDoesWhatIsAnswered(t *testing.T) {
 	if data, _ := os.ReadFile(filepath.Join(home, ".zshrc")); !strings.Contains(string(data), ".local/bin") {
 		t.Errorf("the rc file: %q", data)
 	}
-	if !strings.Contains(out, "new terminals will find ouija") || strings.Contains(out, "ouija chat") && !strings.Contains(out, "Want ouija's own chat too") {
+	if !strings.Contains(out, "open a new terminal and type") || strings.Contains(out, "ouija chat") && !strings.Contains(out, "Want ouija's built-in AI assistant too") {
 		t.Errorf("output:\n%s", out)
 	}
 
@@ -51,7 +51,7 @@ func TestInstallAsksAndDoesWhatIsAnswered(t *testing.T) {
 		t.Error("wrote the rc file after a no")
 	}
 	if r.setups != 1 || !strings.Contains(out, "export PATH=") || !strings.Contains(out, "ouija chat") ||
-		strings.Contains(out, "Want ouija's own chat too") {
+		strings.Contains(out, "Want ouija's built-in AI assistant too") {
 		t.Errorf("%+v\n%s", r, out)
 	}
 }

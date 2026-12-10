@@ -384,7 +384,7 @@ var commandUsage = map[string]string{
 	"generate": "usage: ouija generate totem [--external [dir]]\n  Scaffold a totem: in this ouija checkout, or as a standalone module with --external.",
 	"chat":     "usage: ouija chat [--continue|-c] [--config <file>] [--trace-file <file>]\n  Interactive chat with the project; --continue resumes this project's latest conversation.",
 	"update":   "usage: ouija update [--check|--rollback]\n  Install the latest release over this one; --check only says whether there is a newer one,\n  --rollback puts back the version the last update replaced.",
-	"install":  "usage: ouija install [--dir DIR] [--with-chat|--no-chat] [--no-path]\n  The end of an install, run by the install script: puts DIR on your PATH if you agree and asks whether to set up ouija's own chat.\n  Without a terminal it asks nothing and says what to do next.",
+	"install":  "usage: ouija install [--dir DIR] [--with-chat|--no-chat] [--with-font|--no-font|--remove-font] [--no-path]\n  The end of an install, run by the install script: puts DIR on your PATH if you agree, offers the icon font (--with-font installs it at any time, --remove-font undoes it) and asks whether to set up ouija's own chat.\n  Without a terminal it asks nothing and says what to do next.",
 	"mcp":      "usage: ouija mcp [serve|install|status]\n  serve (default): the MCP server on stdio · install: register it with the harnesses found · status: show them.",
 }
 
