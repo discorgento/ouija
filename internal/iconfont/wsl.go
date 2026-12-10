@@ -52,7 +52,7 @@ func winPaths(ctx context.Context) (win, linux string, err error) {
 		}
 	}
 	if win == "" {
-		return "", "", errors.New("Windows did not say where its data folder is")
+		return "", "", errors.New("no data folder came back from Windows")
 	}
 	out, err = winRun(ctx, "wslpath", "-u", win)
 	if err != nil {
