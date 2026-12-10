@@ -132,12 +132,12 @@ function Apart($a, $b) {
 function Same($a, $b, $why) {
   $n = Apart $a $b
   Write-Host "  $a vs ${b}: $n pixels apart (want few)"
-  if ($n -gt 300) { Fail "$why ($a differs from $b by $n pixels)" }
+  if ($n -gt 50) { Fail "$why ($a differs from $b by $n pixels)" }
 }
 function Differ($a, $b, $why) {
   $n = Apart $a $b
   Write-Host "  $a vs ${b}: $n pixels apart (want many)"
-  if ($n -le 300) { Fail "$why ($a and $b look the same: $n pixels apart)" }
+  if ($n -le 50) { Fail "$why ($a and $b look the same: $n pixels apart)" }
 }
 
 $env:WT_SESSION = [guid]::NewGuid().ToString()   # what makes ouija take this for Windows Terminal

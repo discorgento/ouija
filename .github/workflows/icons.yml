@@ -91,7 +91,11 @@ jobs:
             type=0; case $client in /*) type=1 ;; esac
             sudo sqlite3 "$db" "INSERT OR REPLACE INTO access (service, client, client_type, auth_value, auth_reason, auth_version, indirect_object_identifier, flags, last_modified) VALUES ('kTCCServiceScreenCapture', '$client', $type, 2, 4, 1, 'UNUSED', 0, strftime('%s','now'));" && echo "allowed: $client" || echo "not allowed: $client"
           done
-          sudo sqlite3 "$db" "SELECT client, auth_value FROM access WHERE service='kTCCServiceScreenCapture';" || true
+          # And to drive Terminal with AppleScript, which asks leave in the same way.
+          for client in /bin/bash /bin/zsh /usr/bin/osascript; do
+            sudo sqlite3 "$db" "INSERT OR REPLACE INTO access (service, client, client_type, auth_value, auth_reason, auth_version, indirect_object_identifier_type, indirect_object_identifier, flags, last_modified) VALUES ('kTCCServiceAppleEvents', '$client', 1, 2, 4, 1, 0, 'com.apple.Terminal', 0, strftime('%s','now'));" && echo "may drive Terminal: $client" || echo "may not drive Terminal: $client"
+          done
+          sudo sqlite3 "$db" "SELECT service, client, auth_value FROM access WHERE service IN ('kTCCServiceScreenCapture','kTCCServiceAppleEvents');" || true
 
       - name: icons in Terminal
         env:

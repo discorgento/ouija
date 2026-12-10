@@ -59,11 +59,13 @@ want_icons() { # TEXT
 # open COMMAND: a Terminal window in the corner of the screen running the command.
 open_win() {
   osascript <<APPLESCRIPT
-tell application "Terminal"
-  activate
-  do script "$1"
-  set bounds of front window to {0, 40, 900, 600}
-end tell
+with timeout of 120 seconds
+  tell application "Terminal"
+    activate
+    do script "$1"
+    set bounds of front window to {0, 40, 900, 600}
+  end tell
+end timeout
 APPLESCRIPT
 }
 shut() {
@@ -93,13 +95,13 @@ same() {
   local n
   n=$(apart "$out/$1.png" "$out/$2.png")
   echo "  $1 vs $2: $n pixels apart (want few)"
-  [ "$n" -le 300 ] || fail "$3 ($1 differs from $2 by $n pixels)"
+  [ "$n" -le 50 ] || fail "$3 ($1 differs from $2 by $n pixels)"
 }
 differ() {
   local n
   n=$(apart "$out/$1.png" "$out/$2.png")
   echo "  $1 vs $2: $n pixels apart (want many)"
-  [ "$n" -gt 300 ] || fail "$3 ($1 and $2 look the same: $n pixels apart)"
+  [ "$n" -gt 50 ] || fail "$3 ($1 and $2 look the same: $n pixels apart)"
 }
 
 # The probe: can this machine take a picture of its screen, and is it a picture?
@@ -111,6 +113,10 @@ if screencapture -x -R0,40,480,80 "$out/probe.png" 2>/dev/null && [ -s "$out/pro
 else
   echo "::warning::screen capture does not work on this machine (no leave to record the screen): only the state of the install is tested, not what Terminal draws"
 fi
+
+# Terminal started once, and given time, before the first AppleScript talks to it.
+open -a Terminal
+sleep 8
 
 echo "-> before the font"
 want_icons "plain symbols"

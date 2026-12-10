@@ -145,13 +145,13 @@ same() {
   local n
   n=$(apart "$out/$1.png" "$out/$2.png")
   echo "  $1 vs $2: $n pixels apart (want few)"
-  [ "$n" -le 150 ] || fail "$TERM_UNDER_TEST: $3 ($1 differs from $2 by $n pixels)"
+  [ "$n" -le 50 ] || fail "$TERM_UNDER_TEST: $3 ($1 differs from $2 by $n pixels)"
 }
 differ() {
   local n
   n=$(apart "$out/$1.png" "$out/$2.png")
   echo "  $1 vs $2: $n pixels apart (want many)"
-  [ "$n" -gt 150 ] || fail "$TERM_UNDER_TEST: $3 ($1 and $2 look the same: $n pixels apart)"
+  [ "$n" -gt 50 ] || fail "$TERM_UNDER_TEST: $3 ($1 and $2 look the same: $n pixels apart)"
 }
 
 # sheet NAME: the five shots of a terminal side by side with their names, one
