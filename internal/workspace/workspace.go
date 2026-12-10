@@ -1208,6 +1208,7 @@ func (w *workspace) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			if w.copiedOn == w.openCard {
 				w.say(w.note)
 			}
+			w.copiedOn = nil // the card keeps a warning until the user goes on
 		}
 	case tea.FocusMsg:
 		w.blurred = false
@@ -1572,6 +1573,9 @@ func (w *workspace) mouse(msg tea.MouseMsg) tea.Cmd {
 	}
 	// The mouse moving on its own only lights what it is over.
 	if _, motion := msg.(tea.MouseMotionMsg); motion && m.Button == tea.MouseNone {
+		if c, ok := w.openCard.(plugins.Dragger); ok {
+			c.LetGo()
+		}
 		return nil
 	}
 	if click {

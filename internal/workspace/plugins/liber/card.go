@@ -10,7 +10,6 @@ import (
 	"charm.land/bubbles/v2/textarea"
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
-	"github.com/charmbracelet/x/ansi"
 
 	"github.com/discorgento/ouija/internal/theme"
 	"github.com/discorgento/ouija/internal/workspace/plugins"
@@ -154,21 +153,24 @@ func (c *card) field() ui.Rect {
 	return ui.Rect{X: r.X + 2, Y: r.Y + 2, W: c.input.Width(), H: c.input.Height()}
 }
 
-// onText brings x back to where the text of the line y of the field ends: past
-// that, in a wrapped line, is already the next one.
-func (c *card) onText(x, y int) int {
-	rows := strings.Split(c.input.View(), "\n")
-	if y < 0 || y >= len(rows) {
-		return x
+// onRow brings the column x of the line y of the field back onto that line: past
+// the end of one the box wraps, PositionAt is already at the start of the next.
+func (c *card) onRow(x, y int) int {
+	next := c.input.PositionAt(0, y+1)
+	if next.Col == 0 || next == c.input.PositionAt(c.input.Width(), y+1) {
+		return x // the line ends here, with the spaces typed at its end
 	}
-	return min(x, ansi.StringWidth(strings.TrimRight(ansi.Strip(rows[y]), " ")))
+	for x > 0 && c.input.PositionAt(x, y) == next {
+		x--
+	}
+	return x
 }
 
 // past is the column after the character at x of the line y: a drag takes the one
 // under the mouse too.
 func (c *card) past(x, y int) int {
 	at := c.input.PositionAt(x, y)
-	for next, end := x+1, c.onText(x+2, y); next <= end; next++ {
+	for next := x + 1; next <= x+2; next++ { // a character is two cells at most
 		if c.input.PositionAt(next, y) != at {
 			return next
 		}
@@ -184,21 +186,26 @@ func (c *card) press(m tea.Mouse) {
 	if c.tab == nil || y < 0 || y >= f.H {
 		return
 	}
-	from := c.onText(x, y)
-	c.drag = &drag{down: x, row: c.input.ScrollYOffset() + y, from: from, after: c.past(from, y), x: x, y: y}
+	from := c.onRow(x, y)
+	after := from
+	if from == x { // brought back, the mouse is past the line, on no character
+		after = c.past(x, y)
+	}
+	c.drag = &drag{down: x, row: c.input.ScrollYOffset() + y, from: from, after: after, x: x, y: y}
 	c.input.BeginSelection(from, y)
 	c.input.ClearSelection()
+	c.input.SetCursorColumn(c.input.Column()) // the arrows go on from here
 }
 
 // mark selects from where the button went down to where the mouse is.
 func (c *card) mark() {
 	d := c.drag
 	y := max(min(d.y, c.input.Height()-1), 0)
-	x := c.onText(d.x, y)
+	x := c.onRow(d.x, y)
 	from, row := d.from, d.row-c.input.ScrollYOffset()
 	if y < row || y == row && x < from {
 		from = d.after // backwards: the character it went down on goes too
-	} else {
+	} else if x == d.x {
 		x = c.past(x, y)
 	}
 	c.input.BeginSelection(from, row)
@@ -213,7 +220,7 @@ func (c *card) move(m tea.Mouse) tea.Cmd {
 		return nil
 	}
 	if m.Button != tea.MouseLeft {
-		c.goOn() // the release did not reach ouija
+		c.LetGo() // the release did not reach ouija
 		return nil
 	}
 	f := c.field()
@@ -294,12 +301,17 @@ func (c *card) release() tea.Cmd {
 	return c.host.Copy(text)
 }
 
-// goOn leaves behind a drag, with its mark, and what was said of a copy.
-func (c *card) goOn() {
+// LetGo gives up a drag, with its mark: its release did not reach ouija.
+func (c *card) LetGo() {
 	if c.drag != nil {
 		c.drag = nil
 		c.input.ClearSelection()
 	}
+}
+
+// goOn leaves behind a drag and what was said of a copy.
+func (c *card) goOn() {
+	c.LetGo()
 	c.said = ""
 }
 

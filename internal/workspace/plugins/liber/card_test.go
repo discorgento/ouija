@@ -297,7 +297,8 @@ func TestAWrappedLineIsCopiedAsOne(t *testing.T) {
 		want string
 	}{
 		{at{18, 1}, note},
-		{at{39, 0}, "the token of the staging server expires"},
+		// The cell of the space it wraps at; the host leaves a last space out.
+		{at{39, 0}, "the token of the staging server expires "},
 	} {
 		d, card := noted(t, note)
 		dragOver(card, at{0, 0}, tt.to)
@@ -437,5 +438,71 @@ func TestWhatIsSaidTakesTheFooterUntilTheNextKeyOrClick(t *testing.T) {
 		if got := shown(card); strings.Contains(got, "copied") || !strings.Contains(got, "drag to copy") {
 			t.Errorf("%s: still said:\n%s", name, got)
 		}
+	}
+}
+
+// Spaces typed at the end of a line are of the page, and the cursor goes past
+// them.
+func TestAClickKeepsTheSpacesOfALine(t *testing.T) {
+	for _, tt := range []struct {
+		note string
+		on   at
+		want string
+	}{
+		{"- ", at{2, 0}, "- x"},
+		{"- ", at{20, 0}, "- x"},
+		{"a\n    \nb", at{4, 1}, "a\n    x\nb"},
+	} {
+		d, card := noted(t, tt.note)
+		press(card, tt.on)
+		release(card, tt.on)
+		typeIn(card, "x")
+		if d.tab.note != tt.want {
+			t.Errorf("%q at %v: note %q, want %q", tt.note, tt.on, d.tab.note, tt.want)
+		}
+	}
+}
+
+// A word longer than the box is cut where the box ends, with no space to take
+// the cursor to: its last character is dragged over like any other.
+func TestAWordLongerThanTheBoxIsCopiedWhole(t *testing.T) {
+	word := strings.Repeat("abcdefghij", 5)
+	for _, drag := range [][2]at{{{0, 0}, {39, 0}}, {{39, 0}, {0, 0}}} {
+		d, card := noted(t, word)
+		dragOver(card, drag[0], drag[1])
+		if got := strings.Join(d.copied, "|"); got != word[:40] {
+			t.Errorf("%v: copied %q", drag, got)
+		}
+	}
+}
+
+// Past the end of a line the box wraps, the cursor stays on that line.
+func TestPastAWrappedLineIsItsEnd(t *testing.T) {
+	const first = "the token expires on the"
+	note := first + " " + strings.Repeat("x", 30)
+	d, card := noted(t, note)
+	dragOver(card, at{0, 0}, at{35, 0})
+	if got := strings.Join(d.copied, "|"); got != first {
+		t.Errorf("copied %q", got)
+	}
+	press(card, at{35, 0})
+	release(card, at{35, 0})
+	typeIn(card, "!")
+	if want := first + "!" + note[len(first):]; d.tab.note != want {
+		t.Errorf("note %q, want %q", d.tab.note, want)
+	}
+}
+
+// The arrows go on from where the click was, not from where they were before.
+func TestTheArrowsGoOnFromAClick(t *testing.T) {
+	long := strings.Repeat("a", 25)
+	d, card := noted(t, long+"\n"+long+"\n"+long)
+	card.Update(tea.KeyPressMsg{Code: tea.KeyUp}) // keeps column 25 for the next
+	press(card, at{2, 0})
+	release(card, at{2, 0})
+	card.Update(tea.KeyPressMsg{Code: tea.KeyDown})
+	typeIn(card, "x")
+	if want := long + "\naax" + long[2:] + "\n" + long; d.tab.note != want {
+		t.Errorf("note %q", d.tab.note)
 	}
 }

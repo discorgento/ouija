@@ -15,6 +15,7 @@ import (
 	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/x/ansi"
 
+	"github.com/discorgento/ouija/internal/theme"
 	"github.com/discorgento/ouija/internal/workspace/plugins"
 	"github.com/discorgento/ouija/internal/workspace/plugins/liber"
 )
@@ -349,7 +350,28 @@ func TestTheLiberCardSaysWhatCameOfACopy(t *testing.T) {
 	}
 	copied(w, cell{0, 0}, cell{4, 0}, area)
 	w.Update(copiedMsg{errors.New("no clipboard")})
+	w.Update(uncopiedMsg{w.copyCount}) // a warning stays
 	if got := text(w); !strings.Contains(got, "not pasting? Shift+drag selects") {
 		t.Errorf("no word of the clipboard:\n%s", got)
+	}
+}
+
+// The mouse moving with no button says the release did not reach ouija.
+func TestALostReleaseOverTheLiberPageGivesUpTheDrag(t *testing.T) {
+	w, _ := withLiber()
+	area := liberText(t, w, "token")
+	marked := paint(theme.Bright).Background(theme.Purple).Render("token")
+	click(w, area.X, area.Y)
+	w.Update(tea.MouseMotionMsg{X: area.X + 4, Y: area.Y, Button: tea.MouseLeft})
+	if !strings.Contains(w.View().Content, marked) {
+		t.Fatal("no mark while dragging")
+	}
+	w.moves.every = 0 // each motion gets its frame
+	w.Update(tea.MouseMotionMsg{X: area.X + 4, Y: area.Y + 2})
+	if strings.Contains(w.View().Content, marked) {
+		t.Error("the mark stayed")
+	}
+	if cmd := w.mouse(tea.MouseReleaseMsg{X: area.X + 4, Y: area.Y, Button: tea.MouseLeft}); cmd != nil {
+		t.Error("copied after the drag was given up")
 	}
 }

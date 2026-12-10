@@ -73,6 +73,10 @@ type Badger interface {
 // Settler is a card with work to start once a message has been taken.
 type Settler interface{ Settle() tea.Cmd }
 
+// Dragger is a card that follows the mouse with a button down. It is told when
+// none is: the release that ends a drag does not always reach ouija.
+type Dragger interface{ LetGo() }
+
 // Sayer is a card that shows what came of something asked of the host.
 type Sayer interface{ Say(string) }
 
@@ -110,7 +114,8 @@ type Host interface {
 	// OpenOutside hands a path to the system's app and returns what came of it.
 	OpenOutside(path string) string
 	// Copy puts text in the clipboard, as a drag over a terminal does. A card
-	// that is a Sayer is told what came of it, and then "" when that is old.
+	// that is a Sayer is told what came of it: "copied", followed by "" once
+	// that is old news, or a warning, which it keeps.
 	Copy(text string) tea.Cmd
 
 	// Start runs argv in a terminal of w×h cells, for the card to show.
