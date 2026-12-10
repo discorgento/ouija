@@ -5,26 +5,31 @@
 # Tests, in real terminals, that ouija never shows a box where an icon should be.
 # A terminal reads the fonts of the machine when it starts: a font installed
 # after it is not drawn, and ouija must keep the plain symbols until the terminal
-# is opened again. For each terminal given (xterm, terminator, gnome-terminal), on a virtual
+# is opened again. For each terminal given (terminator, gnome-terminal, and xterm last), on a virtual
 # display with only a plain font:
 #
-#   boxes   OUIJA_ICONS=nerd with no icon font      what a broken icon looks like
+#   boxes   OUIJA_ICONS=always with no icon font      what a broken icon looks like
 #   plain   OUIJA_ICONS=plain                       the symbols every terminal shows
 #   stale   the terminal opened, then the font installed, then ouija run in it:
 #           must look like "plain", never like "boxes"
 #   fresh   the terminal opened after the font: must look like "icons"
-#   icons   OUIJA_ICONS=nerd with the font          the real icons
+#   noask   as fresh, for someone who was never offered the font: must look like
+#           "icons" too, since who has the font is not asked to install it
+#   icons   OUIJA_ICONS=always with the font        the real icons
 #
-# Each shot is the corner of the screen with the first button of the board, so
-# the terminal being tested is its own measure and no image is kept in the
-# repository. Run by icons.yml under xvfb-run, and by hand the same way:
-#   OUIJA=./ouija xvfb-run -a dbus-run-session -- bash scripts/ci/test-icons.sh xterm terminator gnome-terminal
+# Each shot is the whole window of an ouija with projects, tabs and a split, so the
+# terminal being tested is its own measure and no image is kept in the repository.
+# Then every symbol ouija draws is put on the screen by itself, and the picture of its
+# cell must be neither empty nor the box of before the font (see symbols). Run by icons.yml under xvfb-run, and by hand the same way:
+#   OUIJA=./ouija xvfb-run -a dbus-run-session -- bash scripts/ci/test-icons.sh terminator gnome-terminal xterm
 set -euo pipefail
 
 : "${OUIJA:?set OUIJA to the ouija binary}"
 OUIJA=$(realpath "$OUIJA")
+source_go=$(realpath "$(dirname "$0")/../../internal/workspace/icons.go")
+export LC_ALL=C.UTF-8
 terms=("$@")
-[ ${#terms[@]} -gt 0 ] || terms=(xterm terminator gnome-terminal)
+[ ${#terms[@]} -gt 0 ] || terms=(terminator gnome-terminal xterm)
 : "${DISPLAY:?needs a display: run it under xvfb-run}"
 
 # ImageMagick 7 (brew, Arch) has one command, magick; 6 (Ubuntu 24.04) has the old ones.
@@ -64,17 +69,35 @@ cp $mono "$work/base/"
 # machine, and the font of the text of the terminal would change with every font put in.
 printf '<?xml version="1.0"?><fontconfig><include ignore_missing="yes">/etc/fonts/conf.d</include><dir>%s</dir><dir>%s</dir><cachedir>%s</cachedir></fontconfig>' \
   "$work/base" "$work/home/data/fonts" "$work/cache" >"$work/fonts.conf"
-echo '{"iconsAsked":true}' >"$work/home/state/ouija/workspace.json"
+
+# What the windows show: two projects, one of them a repository, with a pinned tab, a
+# tab split in two, one at rest and a page of notes, so that most icons are on screen.
+mkdir -p "$work/proj/shop/.git/objects" "$work/proj/shop/.git/refs/heads" "$work/proj/shop/src" "$work/proj/site"
+echo 'ref: refs/heads/main' >"$work/proj/shop/.git/HEAD"
+echo "PS1='$ '" >"$work/home/.bashrc"
+# board [ASKED]: that state, with the font offered already (true) or never (false).
+board() {
+  local a="$work/proj/shop" b="$work/proj/site"
+  cat >"$work/home/state/ouija/workspace.json" <<JSON
+{"version":1,"iconsAsked":${1:-true},"projects":[
+ {"name":"shop","pinned":true,"tabs":[
+  {"name":"cart","pinned":true,"folders":["$a","$a/src"],"note":"check the totals"},
+  {"name":"search","folders":["$a"]}]},
+ {"name":"site","tabs":[{"name":"home","folders":["$b"]}]}],
+ "limbo":[{"project":2,"since":"2026-01-01T00:00:00Z","tab":{"name":"old","folders":["$b"]}}]}
+JSON
+}
+board
 export HOME="$work/home" XDG_STATE_HOME="$work/home/state" XDG_CONFIG_HOME="$work/home/cfg" \
-  XDG_DATA_HOME="$work/home/data" FONTCONFIG_FILE="$work/fonts.conf" SHELL=/bin/bash
+  XDG_DATA_HOME="$work/home/data" FONTCONFIG_FILE="$work/fonts.conf" SHELL=/bin/bash OUIJA_NO_ANIMATION=1
 unset TERM_PROGRAM GHOSTTY_RESOURCES_DIR GHOSTTY_BIN_DIR KITTY_WINDOW_ID WEZTERM_PANE \
   WEZTERM_EXECUTABLE SSH_CONNECTION OUIJA_ICONS OUIJA_ROUND WT_SESSION
 fc-cache -f
 cd "$work/proj"
 
-# crop is the corner of the screen a shot keeps, below the title bar the terminal
-# draws, whose text changes from one run to the next.
-crop="480x80+0+0"
+# crop is what a shot keeps of the screen: the window, below the title bar the
+# terminal draws, whose text changes from one run to the next.
+crop="800x460+0+0"
 
 # open TERMINAL COMMAND...: the terminal in the corner of the screen, running the
 # command; its pid is in $tpid.
@@ -82,8 +105,8 @@ open() {
   local t=$1
   shift
   case $t in
-    terminator) crop="480x80+0+26" ;;
-    *) crop="480x80+0+0" ;;
+    terminator) crop="880x480+0+36" ;;
+    *) crop="800x460+0+0" ;;
   esac
   case $t in
     xterm) xterm -T ouija-test -geometry 90x28+0+0 -fa "DejaVu Sans Mono" -fs 11 -e "$@" & ;;
@@ -124,7 +147,7 @@ shut() {
   sleep 1
 }
 
-# shot FILE: the corner of the screen, once the board has drawn.
+# shot FILE: the window, once the board has drawn.
 shot() {
   sleep 8
   import -window root -crop "$crop" +repage "$1"
@@ -155,20 +178,6 @@ fonts_report() {
   echo "  fonts $1: order=$(fc-match -s monospace family | head -4 | tr '\n' ',')"
 }
 
-# fresh_state: no answer to "do you see icons?" yet, as for someone who has just
-# installed the font.
-fresh_state() { echo '{"iconsAsked":true}' >"$work/home/state/ouija/workspace.json"; }
-
-# answer KEY: types the key in the terminal in the corner. Xvfb has no window manager,
-# so the keys go to the window under the pointer.
-answer() {
-  command -v xdotool >/dev/null || fail "no xdotool to answer the question of ouija"
-  xdotool mousemove 200 150
-  sleep 1
-  xdotool key "$1"
-  sleep 2
-}
-
 # apart A B: how many pixels differ between two pictures. A picture that cannot be
 # compared (another size, a file that is not there) stops the test: it would read as
 # no difference at all, and the test would pass without proving anything.
@@ -180,6 +189,7 @@ apart() {
   [ "$sa" = "$sb" ] && [ "$sa" != "?" ] || fail "pictures of another size ($1 is $sa, $2 is $sb)"
   n=$(compare -metric AE -fuzz 12% "$1" "$2" null: 2>&1 || true)
   n="${n%% *}"
+  n="${n%%.*}" # ImageMagick 7 counts with decimals (7722.04)
   case $n in
     '' | *[!0-9]*) fail "pictures that cannot be compared ($1, $2): $n" ;;
   esac
@@ -206,7 +216,7 @@ differ() {
 # into boxes or to come out apart from the button, so the test looks at them.
 ends() {
   local box x y p
-  box=$(convert "$out/$1.png" -fuzz 12% -fill red -opaque '#8700ff' -fill black +opaque red -format '%@' info: 2>/dev/null) || { echo unknown; return; }
+  box=$(convert "$out/$1.png" -crop 480x80+0+0 +repage -fuzz 12% -fill red -opaque '#8700ff' -fill black +opaque red -format '%@' info: 2>/dev/null) || { echo unknown; return; }
   case "$box" in 0x0*) echo unknown; return ;; esac
   x=${box#*+}; x=${x%%+*}; y=${box##*+}
   case "$x$y" in *[!0-9]* | "") echo unknown; return ;; esac
@@ -219,6 +229,56 @@ ends_are() {
   got=$(ends "$1")
   echo "  $1: the ends of the buttons are $got (want $2)"
   [ "$got" = "$2" ] || fail "$TERM_UNDER_TEST: $3 ($1 has $got ends, want $2)"
+}
+
+# symbol_list SET: the symbols of nerdIcons (nerd) or plainIcons (plain), and the round
+# ends with the first, one a line, read from the source so that none is forgotten.
+symbol_list() {
+  if [ "$1" = nerd ]; then
+    local h
+    for h in $(sed -n 's/^const nerdChars = "\(.*\)"/\1/p' "$source_go") e0b6 e0b4; do printf "\\u$h\\n"; done
+  else
+    sed -n '/plainIcons = icons{/,/}$/p' "$source_go" | grep -o '"[^" ]*"' | tr -d '"' | sort -u
+  fi
+}
+# symbols TERMINAL SET FILE: the symbols in the terminal, each in cells of its own (eight
+# a row, every fourth cell), between three marks of a colour that tell where the cells are.
+symbols() {
+  local i=0 c page="$work/page"
+  {
+    printf '\033[2J\033[?25l\033[48;2;255;0;255m\033[1;1H \033[1;61H \033[21;1H \033[0m'
+    while read -r c; do
+      printf '\033[%d;%dH%s' $((3 + i / 8 * 2)) $((5 + i % 8 * 4)) "$c"
+      i=$((i + 1))
+    done < <(symbol_list "$2")
+  } >"$page"
+  [ "$i" -ge 15 ] || fail "only $i symbols read from $source_go"
+  open "$1" sh -c "cat '$page'; sleep 60"
+  crop="900x600+0+0" # all of it: the marks say where the cells are
+  shot "$3"
+  shut
+}
+# symbols_drawn SET FILE [BOXES]: that no symbol of the picture is an empty cell nor,
+# with the picture of before the font, the same box as there.
+symbols_drawn() {
+  local box w h x y i=0 c cell n bad=""
+  box=$(convert "$2" -fuzz 2% -fill black +opaque '#ff00ff' -format '%@' info:)
+  # From the first mark to the last: 61 cells by 21.
+  w=${box%%x*}; h=${box#*x}; h=${h%%+*}; x=${box#*+}; x=${x%%+*}; y=${box##*+}
+  [ $((w % 61)) = 0 ] && [ $((h % 21)) = 0 ] || fail "$TERM_UNDER_TEST: the marks of $2 are not where they should be ($box)"
+  w=$((w / 61)); h=$((h / 21))
+  while read -r c; do
+    cell="$((w * 2))x$h+$((x + w * (4 + i % 8 * 4)))+$((y + h * (2 + i / 8 * 2)))"
+    i=$((i + 1))
+    convert "$2" -crop "$cell" +repage "$work/cell.png"
+    if blank "$work/cell.png"; then bad="$bad $(printf '%s' "$c" | iconv -t UTF-16BE | od -An -tx1 | tr -d ' ')=empty"; continue; fi
+    [ -n "${3:-}" ] || continue
+    convert "$3" -crop "$cell" +repage "$work/box.png"
+    n=$(apart "$work/cell.png" "$work/box.png")
+    [ "$n" -gt 5 ] || bad="$bad $(printf '%s' "$c" | iconv -t UTF-16BE | od -An -tx1 | tr -d ' ')=box"
+  done < <(symbol_list "$1")
+  [ -z "$bad" ] || fail "$TERM_UNDER_TEST: symbols that are not drawn ($2):$bad"
+  echo "  $i $1 symbols looked at, one by one: all drawn"
 }
 
 # sheet NAME: the five shots of a terminal side by side with their names, one
@@ -240,9 +300,13 @@ for t in "${terms[@]}"; do
   rm -rf "$work/home/data/fonts/ouija" "$work/home/cfg/fontconfig"
   fc-cache -f
 
-  open "$t" env OUIJA_ICONS=nerd "$OUIJA"
+  board
+  open "$t" env OUIJA_ICONS=always "$OUIJA"
   shot "$out/$n-boxes.png"
   shut
+  [ "$t" = xterm ] || symbols "$t" nerd "$out/$n-symbols-boxes.png"
+  symbols "$t" plain "$out/$n-symbols-plain.png"
+  symbols_drawn plain "$out/$n-symbols-plain.png"
   open "$t" env OUIJA_ICONS=plain "$OUIJA"
   shot "$out/$n-plain.png"
   shut
@@ -251,13 +315,25 @@ for t in "${terms[@]}"; do
   # from inside; it waits for the font, then runs ouija.
   go="$work/go-$n"
   rm -f "$go"
-  open "$t" sh -c "while [ ! -e '$go' ]; do sleep 0.2; done; exec '$OUIJA'"
+  # The font is installed from inside that terminal, as people do: ouija looks at which
+  # one it runs in. In xterm, where it would change nothing, it must install nothing.
+  open "$t" sh -c "while [ ! -e '$go' ]; do sleep 0.2; done; '$OUIJA' font install >'$work/install.log' 2>&1; touch '$go.done'; while [ -e '$go' ]; do sleep 0.2; done; exec '$OUIJA'"
   sleep 4
   fonts_report "before the font"
-  "$OUIJA" install --with-font --no-path --no-chat >/dev/null
+  touch "$go"
+  for _ in $(seq 120); do [ ! -e "$go.done" ] || break; sleep 1; done
+  [ -e "$go.done" ] || fail "$t: ouija font install did not end in two minutes"
+  if [ "$t" = xterm ]; then
+    [ ! -e "$work/home/data/fonts/ouija" ] || fail "xterm: a font was installed that it cannot draw"
+    [ -d "$work/kept" ] || fail "xterm: give another terminal before it, which installs the font"
+    mkdir -p "$work/home/data/fonts" && cp -r "$work/kept" "$work/home/data/fonts/ouija"
+  else
+    [ -s "$work/home/data/fonts/ouija/HackNerdFontMono-Regular.ttf" ] || { cat "$work/install.log" >&2; fail "$t: ouija font install installed no font"; }
+    rm -rf "$work/kept" && cp -r "$work/home/data/fonts/ouija" "$work/kept"
+  fi
   fc-cache -f
   fonts_report "after the font"
-  touch "$go"
+  rm -f "$go"
   shot "$out/$n-stale.png"
   shut
 
@@ -266,36 +342,25 @@ for t in "${terms[@]}"; do
     shot "$out/$n-fresh.png"
     shut
   else
-    # A guess that a terminal draws the icons is only a guess: ouija asks whether the
-    # user sees them, and keeps the plain symbols until the answer is yes.
-    fresh_state
     open "$t" "$OUIJA"
-    shot "$out/$n-ask.png"
-    answer y
     shot "$out/$n-fresh.png"
     shut
-    # The answer is kept: the next window draws the icons with no question.
+    # Nobody is asked about the icons, nor offered a font that is there: a box over the
+    # window would show in this picture.
+    board false
     open "$t" "$OUIJA"
-    shot "$out/$n-again.png"
+    shot "$out/$n-noask.png"
     shut
-    # And the answer no keeps the plain symbols, in the same terminal and fonts.
-    fresh_state
-    open "$t" "$OUIJA"
-    sleep 8
-    answer n
-    shot "$out/$n-no.png"
-    shut
-    open "$t" "$OUIJA"
-    shot "$out/$n-no-again.png"
-    shut
+    symbols "$t" nerd "$out/$n-symbols.png"
+    symbols_drawn nerd "$out/$n-symbols.png" "$out/$n-symbols-boxes.png"
   fi
-  open "$t" env OUIJA_ICONS=nerd "$OUIJA"
+  open "$t" env OUIJA_ICONS=always "$OUIJA"
   shot "$out/$n-icons.png"
   shut
 
   # The names the assertions read are per terminal.
   extra=()
-  [ "$t" = xterm ] || extra=(ask again no no-again)
+  [ "$t" = xterm ] || extra=(noask)
   for k in boxes plain stale fresh icons "${extra[@]}"; do mv "$out/$n-$k.png" "$out/$k.png"; done
   sheet "$n"
   differ boxes plain "forcing the icons with no font on screen shows no boxes, so the test proves nothing"
@@ -308,20 +373,15 @@ for t in "${terms[@]}"; do
   else
     differ icons boxes "the picture of the terminal does not tell icons from boxes, so the test proves nothing"
     differ icons plain "icons and plain symbols look the same"
-    same fresh icons "the icons were not drawn after the user answered that they see them"
+    same fresh icons "the icons were not drawn by a terminal that started after the font"
+    same noask icons "ouija asked something, or drew no icons, with the font on the machine"
     # Whole Hack Nerd Font Mono on the machine, the font of the terminal as it was: the
     # icons come in the size of the text and the ends of the buttons are round, and
-    # until the answer is yes (or when it is no) they are square, as with the symbols.
+    # with the plain symbols they are square.
     ends_are plain square "the plain symbols have round ends"
-    ends_are stale square "the ends were drawn round before the user said they see the icons"
+    ends_are stale square "the ends were drawn round in a terminal that had not loaded the font"
     ends_are icons round "the ends of the buttons are not round with the font that ouija installs"
-    ends_are fresh round "the ends of the buttons are not round after the user answered yes"
-    ends_are again round "the ends of the buttons are not round in the next window"
-    ends_are no square "the ends were drawn round after the user answered that they see boxes"
-    ends_are no-again square "the ends were drawn round after the answer no was kept"
-    same again icons "the answer of the user was not kept: the next window does not draw the icons"
-    same no plain "icons were drawn after the user answered that they see boxes"
-    same no-again plain "the answer no was not kept: the next window draws the icons"
+    ends_are fresh round "the ends of the buttons are not round in a terminal that started after the font"
   fi
   for k in boxes plain stale fresh icons "${extra[@]}"; do mv "$out/$k.png" "$out/$n-$k.png"; done
   echo "  $t: ok"
@@ -337,7 +397,7 @@ case " ${terms[*]} " in
     TERM_UNDER_TEST=terminator-running
     n=terminator-running
     echo "→ $n"
-    crop="480x80+0+26"
+    crop="880x480+0+36"
     rm -rf "$work/home/data/fonts/ouija" "$work/home/cfg/fontconfig"
     fc-cache -f
 
@@ -356,16 +416,20 @@ case " ${terms[*]} " in
     terminator -T keeper --geometry=300x150+1000+500 -x sleep 600 &
     tpid=$!
     sleep 5
-    "$OUIJA" install --with-font --no-path --no-chat >/dev/null
+    cp -r "$work/kept" "$work/home/data/fonts/ouija"
     fc-cache -f
 
-    window "$out/$n-boxes.png" env OUIJA_ICONS=nerd "$OUIJA"
+    window "$out/$n-boxes.png" env OUIJA_ICONS=always "$OUIJA"
     window "$out/$n-plain.png" env OUIJA_ICONS=plain "$OUIJA"
     window "$out/$n-stale.png" "$OUIJA"
+    board false
+    window "$out/$n-noask.png" "$OUIJA"
+    board
     shut
 
     differ "$n-boxes" "$n-plain" "forcing the icons in a running Terminator shows no boxes, so the test proves nothing"
     same "$n-stale" "$n-plain" "icons were drawn in a Terminator that was already running when the font was installed: boxes for the user"
+    same "$n-noask" "$n-plain" "ouija offered a font that is on the machine already"
     echo "  $n: ok"
     ;;
 esac
@@ -391,7 +455,7 @@ case " ${terms[*]} " in
     rm -rf "$work/home/data/fonts/ouija" "$work/home/cfg/fontconfig" "$work"/home/data/fonts/HackNerdFontMono-*
     fc-cache -f
 
-    open terminator env OUIJA_ICONS=nerd "$OUIJA"
+    open terminator env OUIJA_ICONS=always "$OUIJA"
     shot "$out/$n-boxes.png"
     shut
     open terminator env OUIJA_ICONS=plain "$OUIJA"
@@ -410,13 +474,10 @@ case " ${terms[*]} " in
     shot "$out/$n-stale.png"
     shut
 
-    fresh_state
     open terminator "$OUIJA"
-    shot "$out/$n-ask.png"
-    answer y
     shot "$out/$n-fresh.png"
     shut
-    open terminator env OUIJA_ICONS=nerd "$OUIJA"
+    open terminator env OUIJA_ICONS=always "$OUIJA"
     shot "$out/$n-icons.png"
     shut
     rm -f "$work/home/cfg/terminator/config"
@@ -430,6 +491,52 @@ case " ${terms[*]} " in
     ends_are "$n-icons" round "the ends of the buttons are not round with the Nerd Font in the profile"
     echo "  $n: ok"
 
+    ;;
+esac
+# Who had the icons already, from a Nerd Font of their own, and installed the one of
+# ouija over it: the icons must stay, in the terminal that is open and after it.
+case " ${terms[*]} " in
+  *" terminator "*)
+    TERM_UNDER_TEST=terminator-both
+    n=terminator-both
+    echo "→ $n"
+    rm -rf "$work/home/data/fonts/ouija" "$work/home/cfg/fontconfig" "$work"/home/data/fonts/HackNerdFontMono-*
+    sym_url="https://github.com/ryanoasis/nerd-fonts/releases/download/v3.5.1/NerdFontsSymbolsOnly.zip"
+    sym_sha="fdca3682534f6f65e1ccb2345b0362ccf67d9b8eca7c8025330946e93e2473bc"
+    curl -fsSL --retry 3 -o "$work/Symbols.zip" "$sym_url" || fail "cannot download the Symbols Nerd Font"
+    echo "$sym_sha  $work/Symbols.zip" | sha256sum -c - >/dev/null || fail "the Symbols Nerd Font download is not the one expected"
+    unzip -q -o -j "$work/Symbols.zip" 'SymbolsNerdFontMono-Regular.ttf' -d "$work/home/data/fonts"
+    fc-cache -f
+
+    go="$work/go-$n"
+    rm -f "$go"
+    board
+    # ouija is stopped from aside, and not run under timeout: it goes by the program it
+    # was started from, which has to be the terminal (or a shell in it), as it is for a user.
+    pidf="$work/pid-$n"
+    open terminator sh -c "(sleep 45; kill \$(cat '$pidf')) & sh -c 'echo \$\$ >\"\$1\"; exec \"\$2\"' sh '$pidf' '$OUIJA'; '$OUIJA' font install >'$work/install.log' 2>&1; touch '$go'; exec '$OUIJA'"
+    shot "$out/$n-mine.png"
+    for _ in $(seq 180); do [ ! -e "$go" ] || break; sleep 1; done
+    [ -e "$go" ] || fail "ouija font install did not end in three minutes"
+    shot "$out/$n-open.png"
+    shut
+    open terminator "$OUIJA"
+    shot "$out/$n-after.png"
+    shut
+    symbols terminator nerd "$out/$n-symbols.png"
+    symbols_drawn nerd "$out/$n-symbols.png" "$out/terminator-symbols-boxes.png"
+    for k in mine open after; do
+      differ "$n-$k" terminator-plain "the plain symbols came back"
+      differ "$n-$k" terminator-boxes "boxes came where the icons were"
+    done
+    same "$n-open" "$n-mine" "the icons changed in the open terminal when ouija installed its font over the user's"
+    # That small font has round ends that do not fit the button, so they stay square until
+    # the terminal has the whole one.
+    ends_are "$n-mine" square "the ends were drawn round with a font whose ends do not fit the button"
+    ends_are "$n-open" square "the ends were drawn round with a font the open terminal had not loaded"
+    ends_are "$n-after" round "the ends are not round with the font of ouija loaded"
+    rm -f "$work/home/data/fonts/SymbolsNerdFontMono-Regular.ttf"
+    echo "  $n: ok"
     ;;
 esac
 echo "icons: ok"

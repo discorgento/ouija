@@ -2,15 +2,15 @@
 # SPDX-License-Identifier: MIT
 
 # Tests, for Windows Terminal, that ouija never shows a box where an icon should be,
-# and that `ouija install --with-font` makes the icons show. ouija cannot see what
+# and that `ouija font install` makes the icons show. ouija cannot see what
 # Windows Terminal draws, so it keeps the plain symbols until the installer has
 # set the font and turned OUIJA_ICONS=nerd on in the user environment.
 #
 # Two parts. The first always runs: the state the installer leaves (the font and
 # its registry entry, the profile fragment, OUIJA_ICONS for the user), what
-# `ouija doctor` says before and after, and that --remove-font undoes it all. The
-# second draws: Windows Terminal in the corner of the screen, with shots of the
-# first button of the board, each compared with another taken in the same
+# `ouija doctor` says before and after, and that ouija font remove undoes it all. The
+# second draws: Windows Terminal in the corner of the screen, with shots of an ouija
+# with projects, tabs and a split, each compared with another taken in the same
 # terminal (see test-icons.sh for the names). It needs a desktop that can be
 # photographed and a Windows Terminal that starts, so a probe tries both first and
 # the part runs only if they work: the job says so in its log, never in silence.
@@ -33,11 +33,21 @@ function Fail($msg) {
   exit 1
 }
 
-# The question about the font answered, so that no box covers the board.
+# What the windows show: two projects, with a pinned tab and one split in two, so that
+# most icons are on screen; and the font offered already, so that no box covers them.
 # ouija keeps its state in .local\state\ouija of the home folder on every system.
 $state = Join-Path $env:USERPROFILE '.local\state\ouija'
 New-Item -ItemType Directory -Force -Path $state | Out-Null
-'{"iconsAsked":true}' | Set-Content -Path (Join-Path $state 'workspace.json') -Encoding ascii
+$shop = Join-Path $work 'shop'; $src = Join-Path $shop 'src'; $site = Join-Path $work 'site'
+New-Item -ItemType Directory -Force -Path $src, $site | Out-Null
+$board = @{ version = 1; iconsAsked = $true; projects = @(
+    @{ name = 'shop'; pinned = $true; tabs = @(
+        @{ name = 'cart'; pinned = $true; folders = @($shop, $src); note = 'check the totals' },
+        @{ name = 'search'; folders = @($shop) }) },
+    @{ name = 'site'; tabs = @(@{ name = 'home'; folders = @($site) }) }) } | ConvertTo-Json -Depth 8
+function Set-Board { $board | Set-Content -Path (Join-Path $state 'workspace.json') -Encoding ascii }
+Set-Board
+$env:OUIJA_NO_ANIMATION = '1'
 
 
 # The state of the machine, read without any picture.
@@ -45,8 +55,14 @@ function Doctor-Icons {
   $line = (& $Ouija doctor 2>&1 | Out-String) -split "`n" | Where-Object { $_ -match ' icons ' } | Select-Object -First 1
   return "$line".Trim()
 }
+# Want-Icons: ouija looks at when the Windows Terminal that is running started, so one is
+# started for it where none is. Where it does not start here, the icons cannot be expected.
 function Want-Icons($text) {
+  $mine = $visual -and -not (Get-Process -Name WindowsTerminal -ErrorAction SilentlyContinue)
+  if ($mine) { $was = $env:OUIJA_ICONS; Open-Win 'plain'; Start-Sleep -Seconds 6; if ($was) { $env:OUIJA_ICONS = $was } else { Remove-Item Env:OUIJA_ICONS -ErrorAction SilentlyContinue } }
   $got = Doctor-Icons
+  if ($mine) { Shut }
+  if (-not $visual -and $text -like 'Nerd*') { Write-Host "::warning::no Windows Terminal runs here, so '$text' cannot be tested (doctor: $got)"; return }
   Write-Host "  doctor: $got"
   if ($got -notlike "*$text*") { Fail "ouija doctor says '$got', want '$text'" }
 }
@@ -58,9 +74,9 @@ public static class Win {
   [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out RECT r);
 }
 "@
-# Grab: a picture of 480x80 pixels of the screen from x, y.
+# Grab: a picture of 560x300 pixels of the screen from x, y.
 function Grab($name, $x, $y) {
-  $bmp = New-Object System.Drawing.Bitmap 480, 80
+  $bmp = New-Object System.Drawing.Bitmap 560, 300
   $g = [System.Drawing.Graphics]::FromImage($bmp)
   $g.CopyFromScreen($x, $y, 0, 0, $bmp.Size)
   $bmp.Save((Join-Path $out "$name.png"))
@@ -69,7 +85,7 @@ function Grab($name, $x, $y) {
 # Probe-Shot: the corner of the screen, to see that the desktop can be photographed.
 function Probe-Shot($name) { Start-Sleep -Seconds 2; Grab $name 0 0 }
 # Shot: the same place of the window of Windows Terminal, wherever it opened, below
-# its tab bar: the first rows of the board.
+# its tab bar: the sidebar with the projects, the tabs and the terminals.
 function Shot($name) {
   Start-Sleep -Seconds 10
   $h = Get-Process -Name WindowsTerminal -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowHandle -ne 0 } | Select-Object -First 1
@@ -107,6 +123,7 @@ if ($visual) {
 
 $script:proc = $null
 function Open-Win($iconsValue) {
+  Set-Board
   if ($null -eq $iconsValue) { Remove-Item Env:OUIJA_ICONS -ErrorAction SilentlyContinue } else { $env:OUIJA_ICONS = $iconsValue }
   $script:proc = Start-Process -FilePath $wt.FullName -PassThru -ArgumentList @('--pos', '0,0', '--size', '90,28', '--', $Ouija)
 }
@@ -114,6 +131,7 @@ function Open-Win($iconsValue) {
 # it draws the icons it is told to, which is what a box looks like where the font has none.
 # The windows of the other shots keep it and show what ouija does by itself.
 function Open-Forced($iconsValue) {
+  Set-Board
   $cmd = Join-Path $work 'forced.cmd'
   "@echo off`r`nset WT_SESSION=`r`nset OUIJA_ICONS=$iconsValue`r`n`"$Ouija`"`r`n" | Set-Content -Path $cmd -Encoding ascii
   $script:proc = Start-Process -FilePath $wt.FullName -PassThru -ArgumentList @('--pos', '0,0', '--size', '90,28', '--', $cmd)
@@ -166,14 +184,15 @@ if ($visual) {
   # The first start of a Windows Terminal makes its settings and its window comes out
   # elsewhere: one start and stop first, so that every shot is of the same place.
   Open-Win 'plain'; Start-Sleep -Seconds 10; Shut
-  Open-Forced 'nerd'; Shot 'boxes'; Shut
+  Open-Forced 'always'; Shot 'boxes'; Shut
   Open-Win 'plain'; Shot 'plain';  Shut
   Open-Win $null;   Shot 'before'; Shut
 }
 
-Write-Host '-> ouija install --with-font'
-& $Ouija install --with-font --no-path --no-chat
-if ($LASTEXITCODE -ne 0) { Fail "ouija install --with-font ended with $LASTEXITCODE" }
+Write-Host '-> ouija font install, with Windows Terminal open'
+if ($visual) { Open-Win 'plain'; Start-Sleep -Seconds 6; Remove-Item Env:OUIJA_ICONS -ErrorAction SilentlyContinue }
+& $Ouija font install
+if ($LASTEXITCODE -ne 0) { Fail "ouija font install ended with $LASTEXITCODE" }
 $fonts = Join-Path $env:LOCALAPPDATA 'Microsoft\Windows\Fonts'
 if (-not (Test-Path (Join-Path $fonts 'HackNerdFontMono-Regular.ttf'))) { Fail "the font is not in $fonts" }
 $reg = Get-ItemProperty 'HKCU:\Software\Microsoft\Windows NT\CurrentVersion\Fonts'
@@ -189,6 +208,13 @@ if (-not (Test-Path $settings) -or -not ((Get-Content $settings -Raw) -match 'Ha
 $set = [Environment]::GetEnvironmentVariable('OUIJA_ICONS', 'User')
 if ($set -ne 'nerd') { Fail "the installer did not turn OUIJA_ICONS=nerd on for the user (it is '$set')" }
 $env:OUIJA_ICONS = $set   # what a terminal opened from now on gets: the user environment, which the line above read from the registry
+if ($visual) {
+  # The one that was open during the install may not have the font: a new window is of the
+  # same process, so it keeps the plain symbols until every window is closed.
+  if (-not (Get-Process -Name WindowsTerminal -ErrorAction SilentlyContinue)) { Fail 'the Windows Terminal that was open is gone: the test proves nothing' }
+  Want-Icons 'plain symbols'
+  Shut
+}
 Want-Icons 'Nerd Font icons'
 if ($visual) {
   Open-Win 'nerd'; Shot 'icons'; Shut
@@ -242,12 +268,12 @@ Write-Host '-> the font is removed by hand, OUIJA_ICONS=nerd still on'
 Remove-Item (Join-Path $fonts 'HackNerdFontMono-Regular.ttf') -ErrorAction SilentlyContinue
 Want-Icons 'plain symbols'
 
-Write-Host '-> ouija install --remove-font'
-& $Ouija install --remove-font
-if (Test-Path (Join-Path $fonts 'HackNerdFontMono-Regular.ttf')) { Fail '--remove-font left the font' }
-if (Test-Path $frag) { Fail '--remove-font left the profile fragment' }
-if ((Test-Path $settings) -and ((Get-Content $settings -Raw) -match 'ouija \*/')) { Fail '--remove-font left the font in settings.json' }
-if ([Environment]::GetEnvironmentVariable('OUIJA_ICONS', 'User')) { Fail '--remove-font left OUIJA_ICONS for the user' }
+Write-Host '-> ouija font remove'
+& $Ouija font remove
+if (Test-Path (Join-Path $fonts 'HackNerdFontMono-Regular.ttf')) { Fail 'ouija font remove left the font' }
+if (Test-Path $frag) { Fail 'ouija font remove left the profile fragment' }
+if ((Test-Path $settings) -and ((Get-Content $settings -Raw) -match 'ouija \*/')) { Fail 'ouija font remove left the font in settings.json' }
+if ([Environment]::GetEnvironmentVariable('OUIJA_ICONS', 'User')) { Fail 'ouija font remove left OUIJA_ICONS for the user' }
 Remove-Item Env:OUIJA_ICONS -ErrorAction SilentlyContinue
 Want-Icons 'plain symbols'
 if ($script:wrong -gt 0) {
