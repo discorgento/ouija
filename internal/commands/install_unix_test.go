@@ -69,3 +69,22 @@ func TestInstallNoPathLeavesThePathAlone(t *testing.T) {
 		t.Error("wrote the rc file")
 	}
 }
+
+// The install ends by saying what it did to the machine and how to undo it.
+func TestInstallSummaryNamesWhatChangedAndTheUndo(t *testing.T) {
+	home := t.TempDir()
+	r := &installRecord{pathAnswer: true, chatAnswer: false}
+	out := runPlan(t, r.plan(home, true))
+	for _, want := range []string{"installed", "changed", "ouija's folder on your PATH", "to undo", "ouija uninstall"} {
+		if !strings.Contains(out, want) {
+			t.Errorf("the summary misses %q:\n%s", want, out)
+		}
+	}
+	// With nothing changed, it says so.
+	home = t.TempDir()
+	r = &installRecord{pathAnswer: false, chatAnswer: false}
+	out = runPlan(t, r.plan(home, true))
+	if !strings.Contains(out, "nothing else on your machine") {
+		t.Errorf("a no to everything:\n%s", out)
+	}
+}

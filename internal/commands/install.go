@@ -131,6 +131,7 @@ type installPlan struct {
 	have              func(iconfont.Kind) bool // the font is installed already
 	setupIcons        func(iconfont.Kind, func(done, total int64)) (string, error)
 	setWinEnv         func(name, value string) error // the Windows user environment
+	changes           *[]string                      // what the install changed beyond the programs, for the summary
 }
 
 var (
@@ -190,8 +191,10 @@ func runInstall(out *colorprofile.Writer, p installPlan) error {
 			art.Seance("the agent summoning board")
 		}
 	}
+	if p.changes == nil {
+		p.changes = new([]string)
+	}
 	fmt.Fprintln(out)
-	tick(out, "ouija "+bold.Render(version.Version)+" is in "+displayPath(p.dir))
 
 	// The folder on the PATH, so that a new terminal finds ouija.
 	if !p.noPath && !onPath(p.path, p.dir) {
@@ -224,8 +227,25 @@ func runInstall(out *colorprofile.Writer, p installPlan) error {
 		}
 	}
 	fmt.Fprintln(out)
+	summary(out, p.dir, *p.changes)
+	fmt.Fprintln(out)
 	fmt.Fprintln(out, nextSteps(ran, !ran && !p.noChat))
 	return nil
+}
+
+// summary says what the install did to the machine and how to undo it, so that
+// nothing it changed is a surprise.
+func summary(out *colorprofile.Writer, dir string, changes []string) {
+	row := func(label, text string) {
+		fmt.Fprintln(out, "  "+docLabel.Render(fmt.Sprintf("%-10s", label))+" "+text)
+	}
+	row("installed", "ouija "+bold.Render(version.Version)+" in "+displayPath(dir))
+	if len(changes) == 0 {
+		row("changed", docDim.Render("nothing else on your machine"))
+	} else {
+		row("changed", strings.Join(changes, docDim.Render("  ·  ")))
+	}
+	row("to undo", pink.Render("ouija uninstall"))
 }
 
 // installSteps are the six steps of the whole install: the script does the
@@ -233,7 +253,7 @@ func runInstall(out *colorprofile.Writer, p installPlan) error {
 var installSteps = []string{"Download", "Verify", "Install", "PATH", "Icons", "Chat"}
 
 // installStep is the stepper above a question, n being 4 to 6: the steps done
-// are green and checked, the current one pink, the one to come dim.
+// checked, this one marked, the ones to come dim.
 func installStep(n int) string {
 	sep := docDim.Render("  ›  ")
 	parts := make([]string, len(installSteps))
@@ -303,6 +323,7 @@ func (p installPlan) pathStep(out *colorprofile.Writer) error {
 		return err
 	}
 	tick(out, "ouija added to your PATH ("+target+"): open a new terminal and type `ouija`")
+	*p.changes = append(*p.changes, "ouija's folder on your PATH ("+target+")")
 	return nil
 }
 
@@ -427,6 +448,7 @@ func (p installPlan) fontStep(out *colorprofile.Writer) error {
 		fmt.Fprintln(out, "  "+docDim.Render("ouija works without it; try again with `ouija install --with-font`"))
 		return nil
 	}
+	*p.changes = append(*p.changes, "the icon font ("+kind.Size()+")")
 	tick(out, "icon font installed  "+bar.full()+"  "+docDim.Render(bar.size()))
 	fmt.Fprintln(out, "  "+docDim.Render(note))
 	if kind == iconfont.Symbols && p.goos != "linux" {
