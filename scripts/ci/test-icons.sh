@@ -99,7 +99,10 @@ open() {
         gtpid=$!
         sleep 2
       fi
-      gnome-terminal --wait --title=ouija-test --geometry=90x28+0+0 -- "$@" &
+      # Without its menu bar: that bar is drawn with the font of the interface of GTK,
+      # not the one of the terminal, and a font put in the machine can change it. The
+      # picture is of what ouija draws.
+      gnome-terminal --wait --hide-menubar --title=ouija-test --geometry=90x28+0+0 -- "$@" &
       ;;
     *) fail "no way to open $t yet" ;;
   esac
