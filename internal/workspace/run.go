@@ -65,15 +65,15 @@ func run(u *update.Updater) (again bool, err error) {
 	}
 	defer release() // after close, which saves and ends the agents
 	w.icons = iconsFor()
+	w.drawable = onlyDrawn(machineGlyphs())
 	w.restore()
-	w.askIconsSeen()
 	w.restartable = canRestart
 	// The icons are offered, once, where ouija can set them up for the terminal
 	// it runs in and has not been told what to draw: the plain symbols stay
 	// everywhere else, which every terminal shows.
 	home, _ := os.UserHomeDir()
-	if kind := iconfont.Detect(runtime.GOOS, os.Getenv); kind != iconfont.None &&
-		os.Getenv("OUIJA_ICONS") == "" && !nerdTerminal() && !iconfont.Have(kind, runtime.GOOS, home) {
+	if kind := IconKind(); kind != iconfont.None &&
+		os.Getenv("OUIJA_ICONS") == "" && !nerdTerminal() && !HaveFont(kind, home) {
 		w.iconKind = kind
 		w.installIcons = func() (string, error) {
 			return iconfont.Setup(context.Background(), kind, runtime.GOOS, home, os.Getenv("SHELL"), nil)

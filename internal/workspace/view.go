@@ -124,10 +124,11 @@ func foremost(terms []*terminal) (found *terminal) {
 }
 
 // roundTerminal reports whether the terminal draws the Powerline symbols by
-// itself, whatever the font.
+// itself, whatever the font. Its variables reach the programs started from it, another
+// terminal among them, so they count only where ouija does not see it runs in one.
 func roundTerminal() bool {
-	return os.Getenv("GHOSTTY_RESOURCES_DIR") != "" || os.Getenv("KITTY_WINDOW_ID") != "" ||
-		os.Getenv("WEZTERM_PANE") != ""
+	return (os.Getenv("GHOSTTY_RESOURCES_DIR") != "" || os.Getenv("KITTY_WINDOW_ID") != "" ||
+		os.Getenv("WEZTERM_PANE") != "") && !otherTerminal()
 }
 
 // roundEnds reports whether the pills can have round ends: in a terminal that
@@ -136,7 +137,7 @@ func roundTerminal() bool {
 func roundEnds() bool { return roundEndsFor(nerdTerminal()) }
 
 // roundEndsFor is roundEnds for a terminal that does (or does not) draw the icons:
-// after the user says they see them, the ends follow without asking again.
+// the ends follow the icons.
 func roundEndsFor(nerd bool) bool {
 	switch os.Getenv("OUIJA_ROUND") {
 	case "1":
@@ -148,8 +149,8 @@ func roundEndsFor(nerd bool) bool {
 	if roundTerminal() || os.Getenv("TERM_PROGRAM") == "vscode" || windowsTerminalRound() || itermDraws() {
 		return true
 	}
-	// The round ends are Nerd Font symbols too: guessed at from the fonts, they would
-	// be boxes where the guess is wrong, so they wait for the icons to be confirmed.
+	// The round ends are Nerd Font symbols too: they need a font
+	// that has them, as the icons do.
 	return nerd && (wholeFont() || roundFont())
 }
 
@@ -167,12 +168,10 @@ func roundFont() bool {
 	return false
 }
 
-// wholeFont reports whether ouija itself put the whole Nerd Font in the terminal
-// profile, as it does on macOS and Windows: that font has the round ends, and
+// wholeFont reports whether the icons, where they are drawn, come from the font of the
+// terminal itself, as they do on macOS and Windows: a whole Nerd Font, with the round ends.
 // fc-list, which tells it on Linux, does not exist there. Tests replace it.
-var wholeFont = func() bool {
-	return os.Getenv("OUIJA_ICONS") == "nerd" && runtime.GOOS != "linux"
-}
+var wholeFont = func() bool { return runtime.GOOS != "linux" }
 
 // ownBackground is the background ouija paints in place of the terminal's, or
 // nil to keep that one: OUIJA_BACKGROUND=1 for ouija's, or a color as #rrggbb.
@@ -196,7 +195,6 @@ type dialog struct {
 	action   string // the label of the button that goes ahead
 	onAction bool   // that button is selected, rather than Cancel
 	act      func() tea.Cmd
-	onNo     func() // run when it is answered no (or closed), if set
 	warning  string // a line after the body that must not be missed
 	safe     bool   // going ahead ends nothing
 	notice   bool   // it only tells: one button, which closes it
@@ -518,7 +516,11 @@ func (w *workspace) View() tea.View {
 	case w.dialog != nil:
 		w.overlayDialog(rows)
 	}
-	v := tea.NewView(strings.Join(rows, "\n"))
+	screen := strings.Join(rows, "\n")
+	if w.drawable != nil {
+		screen = w.drawable.Replace(screen)
+	}
+	v := tea.NewView(screen)
 	v.AltScreen = true
 	if w.background != nil { // the terminal has its colors back on leaving
 		v.BackgroundColor, v.ForegroundColor = w.background, theme.Bright

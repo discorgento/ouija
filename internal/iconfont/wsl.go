@@ -127,9 +127,9 @@ func setupWSL(ctx context.Context, home, shell string, onBytes func(done, total 
 		return "", err
 	}
 	if _, err := Set(shell, home, "linux", "nerd", nil); err != nil {
-		return "Font installed for Windows Terminal: close all its windows and open it again, then set OUIJA_ICONS=nerd.", nil
+		return "Font installed for Windows Terminal: close all its windows and open it again. ouija keeps the plain symbols: your shell's file could not be changed.", nil
 	}
-	return "Font installed for Windows Terminal: close all its windows and open it again. Still squares? Sign out of Windows once.", nil
+	return "Font installed for Windows Terminal: close all its windows and open it again.", nil
 }
 
 // wslProfiles are the GUIDs of the profiles Windows Terminal makes for the WSL

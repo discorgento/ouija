@@ -16,14 +16,6 @@ import (
 // VTE terminals do this). So a font counts only if it was there before the
 // terminal started.
 
-// shells are the programs between the terminal and ouija: the terminal is the
-// first ancestor that is none of them.
-var shells = map[string]bool{
-	"sh": true, "bash": true, "zsh": true, "fish": true, "dash": true, "ksh": true,
-	"tcsh": true, "csh": true, "nu": true, "ouija": true, "sudo": true, "su": true,
-	"env": true, "script": true, "login": true,
-}
-
 // procStat reads the parent and the start (in clock ticks since the boot) of a
 // process, and its name, from /proc.
 func procStat(pid int) (ppid int, start uint64, comm string, ok bool) {
@@ -53,31 +45,23 @@ func parseStat(s string) (ppid int, start uint64, comm string, ok bool) {
 	return ppid, start, comm, err == nil
 }
 
-// terminalProc is the terminal ouija runs in: when it started and its name, when
-// they can be told: not under a multiplexer, whose server may have started long
-// before.
+// terminalProc is the terminal ouija runs in: when it started and its name, when they
+// can be told (see findTerminal).
 func terminalProc() (started time.Time, comm string, ok bool) {
 	boot := bootTime()
 	if boot.IsZero() {
 		return time.Time{}, "", false
 	}
-	pid := os.Getppid()
-	for depth := 0; depth < 8 && pid > 1; depth++ {
+	return findTerminal(os.Getppid(), func(pid int) (int, time.Time, string, bool) {
 		ppid, start, name, ok := procStat(pid)
-		if !ok {
-			return time.Time{}, "", false
-		}
-		if multiplexer(name) {
-			return time.Time{}, "", false
-		}
-		if !shells[name] {
-			const ticks = 100 // the clock ticks a second, on every Linux in use
-			return boot.Add(time.Duration(start) * time.Second / ticks), name, true
-		}
-		pid = ppid
-	}
-	return time.Time{}, "", false
+		const ticks = 100 // the clock ticks a second, on every Linux in use
+		return ppid, boot.Add(time.Duration(start) * time.Second / ticks), name, ok
+	})
 }
+
+// fontTerminal: ouija sets the font of no terminal on Linux. The one of WSL is Windows
+// Terminal, which runs on the other side and cannot be looked at from here.
+func fontTerminal() (started time.Time, ok bool) { return time.Time{}, false }
 
 // terminalStart is when the terminal ouija runs in started, when it can be told.
 func terminalStart() (time.Time, bool) {
@@ -99,18 +83,6 @@ func lacksFallback() bool {
 	}
 	c := strings.ToLower(comm)
 	for _, p := range noFallback {
-		if strings.HasPrefix(c, p) {
-			return true
-		}
-	}
-	return false
-}
-
-// multiplexer reports whether the process is a session manager, whose server may have
-// started long before the terminal that shows it, or the system itself.
-func multiplexer(comm string) bool {
-	c := strings.ToLower(comm)
-	for _, p := range []string{"tmux", "screen", "zellij", "abduco", "dtach", "mosh", "systemd", "init"} {
 		if strings.HasPrefix(c, p) {
 			return true
 		}
@@ -142,17 +114,17 @@ func loadedBy(file string) bool {
 }
 
 // fileLoadedBy reports whether the font file was there when the terminal started
-// at started. It goes by the change time of the file, which a copy that keeps the
-// date of the original does not fake. A file that cannot be read is not held
-// against the font.
+// at started. A file that cannot be read is not held against the font.
 func fileLoadedBy(file string, started time.Time) bool {
 	fi, err := os.Stat(file)
-	if err != nil {
-		return true
+	return err != nil || !fileTime(fi).After(started)
+}
+
+// fileTime is when the file came to be where it is: its change time, which a copy that
+// keeps the date of the original does not fake.
+func fileTime(fi os.FileInfo) time.Time {
+	if st, ok := fi.Sys().(*syscall.Stat_t); ok {
+		return time.Unix(int64(st.Ctim.Sec), int64(st.Ctim.Nsec))
 	}
-	st, ok := fi.Sys().(*syscall.Stat_t)
-	if !ok {
-		return true
-	}
-	return !time.Unix(int64(st.Ctim.Sec), int64(st.Ctim.Nsec)).After(started)
+	return fi.ModTime()
 }

@@ -396,7 +396,9 @@ type workspace struct {
 	bannerFrame int                  // of its slide in
 	noting      bool                 // the clock of the bar runs
 	noteDelay   time.Duration        // how long the turn of the clock that runs lasts
-	spin        int                  // how far the spinner of the working agents went
+	// drawable swaps the symbols no font here has for plainer ones; nil when none is missing.
+	drawable *strings.Replacer
+	spin     int // how far the spinner of the working agents went
 
 	statePath string // where the workspace is saved; "" saves nothing
 	saved     []byte // what the file holds
@@ -416,9 +418,6 @@ type workspace struct {
 	installIcons func() (string, error)
 	iconKind     iconfont.Kind // how, and so what the offer says
 	iconsAsked   bool
-	// iconsSeen and iconsDenied are the answers to "do you see icons?" (see
-	// iconsFingerprint); iconsFor reads the first.
-	iconsSeen, iconsDenied string
 }
 
 func newWorkspace(shell []string, dir string, start startFunc) *workspace {
@@ -931,9 +930,6 @@ func (w *workspace) answer(yes bool) tea.Cmd {
 	w.dialog = nil
 	if yes {
 		return d.act()
-	}
-	if d.onNo != nil {
-		d.onNo()
 	}
 	return nil
 }

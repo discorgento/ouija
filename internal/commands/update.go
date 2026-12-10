@@ -12,7 +12,6 @@ import (
 	"os"
 	"os/signal"
 	"path/filepath"
-	"runtime"
 	"syscall"
 
 	"github.com/charmbracelet/colorprofile"
@@ -86,8 +85,8 @@ func runRollback(ctx context.Context, u updater, w io.Writer) error {
 // Tests replace it.
 var iconsHint = func() string {
 	home, _ := os.UserHomeDir()
-	kind := iconfont.Detect(runtime.GOOS, os.Getenv)
-	if nerd, _, _ := workspace.Look(); nerd || kind == iconfont.None || os.Getenv("OUIJA_ICONS") != "" || iconfont.Have(kind, runtime.GOOS, home) {
+	kind := workspace.IconKind()
+	if nerd, _, _ := workspace.Look(); nerd || kind == iconfont.None || os.Getenv("OUIJA_ICONS") != "" || workspace.HaveFont(kind, home) {
 		return ""
 	}
 	// Said once: a no to the icons is not asked again by every update.
@@ -103,7 +102,7 @@ var iconsHint = func() string {
 			_ = os.WriteFile(seen, nil, 0o600)
 		}
 	}
-	return "new: sharper icons for " + kind.Terminal() + " (" + kind.Size() + "): run `ouija install --with-font --no-path --no-chat`"
+	return "new: sharper icons for " + kind.Terminal() + " (" + kind.Size() + "): run `ouija font install`"
 }
 
 func runUpdate(ctx context.Context, u updater, check bool, w io.Writer) error {

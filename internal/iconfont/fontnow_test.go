@@ -72,10 +72,42 @@ func termProgram(v string) func(string) string {
 	}
 }
 
+// macFont makes the Mac answer reply about a font, and returns the scripts it was sent.
+func macFont(t *testing.T, reply string) *[]string {
+	t.Helper()
+	old := fontScript
+	t.Cleanup(func() { fontScript = old })
+	var seen []string
+	fontScript = func(_ context.Context, script string) (string, error) {
+		seen = append(seen, script)
+		if reply == "ERR" {
+			return "", errors.New("osascript failed")
+		}
+		return reply, nil
+	}
+	return &seen
+}
+
+// The profile of Terminal can name a Nerd Font that the Mac does not have working, or
+// that lacks an icon: nothing is drawn there, so the name is not enough.
+func TestFontOKOfTerminalAppAsksTheMacForTheIcons(t *testing.T) {
+	scriptsFor(t, map[string]string{"": "HackNFM-Regular"})
+	for reply, want := range map[string]bool{"yes": true, "no such font": false, "lacks f0f3": false, "": false, "ERR": false} {
+		seen := macFont(t, reply)
+		if got := FontOK(context.Background(), "darwin", t.TempDir(), "f0f3 e0b0", termProgram("Apple_Terminal")); got != want {
+			t.Errorf("the Mac says %q: FontOK = %v, want %v", reply, got, want)
+		}
+		if len(*seen) != 1 || !strings.Contains((*seen)[0], `"HackNFM-Regular"`) || !strings.Contains((*seen)[0], "f0f3 e0b0") {
+			t.Errorf("asked the Mac %q, want the font and the icons in it", *seen)
+		}
+	}
+}
+
 func TestFontOKOfTerminalAppFollowsTheFontOfTheWindow(t *testing.T) {
 	oldTTY := ttyName
 	t.Cleanup(func() { ttyName = oldTTY })
 	ttyName = func() string { return "/dev/ttys003" }
+	macFont(t, "yes")
 	for _, c := range []struct {
 		name    string
 		replies map[string]string
@@ -88,24 +120,29 @@ func TestFontOKOfTerminalAppFollowsTheFontOfTheWindow(t *testing.T) {
 		{"Terminal cannot be asked", map[string]string{"ttys003": "ERR", "default settings": "ERR"}, false},
 	} {
 		scriptsFor(t, c.replies)
-		if got := FontOK(context.Background(), "darwin", t.TempDir(), termProgram("Apple_Terminal")); got != c.want {
+		if got := FontOK(context.Background(), "darwin", t.TempDir(), "f0f3 e0b0", termProgram("Apple_Terminal")); got != c.want {
 			t.Errorf("%s: FontOK = %v, want %v", c.name, got, c.want)
 		}
 	}
 }
 
+// The variable the installer sets reaches every terminal of a Mac or of Windows: in one
+// that cannot be looked at, it is no reason to draw icons.
 func TestFontOKLooksOnlyWhereOuijaSetTheFont(t *testing.T) {
-	calls := scriptsFor(t, map[string]string{"": "Menlo-Regular"})
-	for _, c := range []struct{ goos, program string }{
-		{"darwin", "iTerm.app"},
-		{"darwin", "ghostty"},
-		{"darwin", ""},
-		{"linux", "Apple_Terminal"},
-		{"windows", "Apple_Terminal"},
-		{"freebsd", ""},
+	calls := scriptsFor(t, map[string]string{"": "HackNerdFontMono-Regular"})
+	for _, c := range []struct {
+		goos, program string
+		want          bool
+	}{
+		{"darwin", "iTerm.app", false},
+		{"darwin", "vscode", false},
+		{"darwin", "", false},
+		{"windows", "Apple_Terminal", false},
+		{"linux", "Apple_Terminal", true}, // there it is the user who sets it
+		{"freebsd", "", true},
 	} {
-		if !FontOK(context.Background(), c.goos, t.TempDir(), termProgram(c.program)) {
-			t.Errorf("%s %q: the terminal is the user's own, nothing to say against its font", c.goos, c.program)
+		if got := FontOK(context.Background(), c.goos, t.TempDir(), "f0f3 e0b0", termProgram(c.program)); got != c.want {
+			t.Errorf("%s %q: FontOK = %v, want %v", c.goos, c.program, got, c.want)
 		}
 	}
 	if len(*calls) != 0 {
@@ -198,11 +235,11 @@ func TestFontOKReachesWindowsTerminalThroughTheEnvironment(t *testing.T) {
 	env := func(k string) string {
 		return map[string]string{"WT_SESSION": "x", "WT_PROFILE_ID": wtGuid}[k]
 	}
-	if FontOK(context.Background(), "windows", t.TempDir(), env) {
+	if FontOK(context.Background(), "windows", t.TempDir(), "f0f3 e0b0", env) {
 		t.Error("Windows Terminal with Consolas drew icons")
 	}
 	writeSettings(t, base, `{ "profiles": { "defaults": { "font": { "face": "Hack Nerd Font Mono" } } } }`)
-	if !FontOK(context.Background(), "windows", t.TempDir(), env) {
+	if !FontOK(context.Background(), "windows", t.TempDir(), "f0f3 e0b0", env) {
 		t.Error("Windows Terminal with the Hack Nerd Font Mono did not draw icons")
 	}
 }
