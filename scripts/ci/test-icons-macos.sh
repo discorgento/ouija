@@ -106,17 +106,20 @@ wrong_note() {
   echo "::error::$1" >&2
   wrong=$((wrong + 1))
 }
+# The limit is 10 pixels, both ways: the same window twice measures 0 here, and the icons
+# of this Terminal are small (the one icon that changes between plain and icons is 15
+# pixels), so a limit of 50 would not tell the icons from the plain symbols.
 same() {
   local n
   n=$(apart "$out/$1.png" "$out/$2.png")
   echo "  $1 vs $2: $n pixels apart (want few)"
-  [ "$n" -le 50 ] || wrong_note "$3 ($1 differs from $2 by $n pixels)"
+  [ "$n" -le 10 ] || wrong_note "$3 ($1 differs from $2 by $n pixels)"
 }
 differ() {
   local n
   n=$(apart "$out/$1.png" "$out/$2.png")
   echo "  $1 vs $2: $n pixels apart (want many)"
-  [ "$n" -gt 50 ] || wrong_note "$3 ($1 and $2 look the same: $n pixels apart)"
+  [ "$n" -gt 10 ] || wrong_note "$3 ($1 and $2 look the same: $n pixels apart)"
 }
 
 # The probe: can this machine take a picture of its screen, and is it a picture?
