@@ -325,7 +325,10 @@ ouija font remove
 
 Where the font would change nothing, the first one says so and installs nothing.
 The installer offers the same thing, and so does the workspace, once, for an ouija
-installed before that. Neither asks when a font with the icons is there already.
+installed before that. Neither asks when a Nerd Font is there already, whichever it is.
+On macOS and Windows the terminal draws the icons only with the font of its profile: where
+that is a Nerd Font, ouija uses it with nothing to set, and where it is another, ouija keeps
+the plain symbols.
 
 | Terminal | What it installs and changes | To undo |
 |---|---|---|

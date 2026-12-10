@@ -328,8 +328,7 @@ func fontList(chars string) string {
 }
 
 // HaveFont reports whether the machine has a font with the icons already, so that
-// nobody is asked to install one: the font that ouija installs or, on Linux, where any
-// will do, one the user put there. It may be too new for the terminal that is open,
+// nobody is asked to install one: the font that ouija installs or one the user put there. It may be too new for the terminal that is open,
 // which will draw it the next time it starts.
 func HaveFont(kind iconfont.Kind, home string) bool {
 	return iconfont.Have(kind, runtime.GOOS, home) || kind == iconfont.Symbols && anyFont()

@@ -187,3 +187,30 @@ func TestFontGoneOnlyWhenOuijaInstalledItAndItIsMissing(t *testing.T) {
 		t.Error("Linux has the font of its own kind, and is never asked")
 	}
 }
+
+// Whoever has a Nerd Font of their own on a Mac or on Windows is not offered another.
+func TestANerdFontOfTheUserIsEnough(t *testing.T) {
+	for goos, kind := range map[string]Kind{"darwin": AppleTerminal, "windows": WindowsTerminal} {
+		home := t.TempDir()
+		t.Setenv("LOCALAPPDATA", filepath.Join(home, "local"))
+		t.Setenv("SystemRoot", "")
+		dir := Folder(goos, home, os.Getenv("LOCALAPPDATA"))
+		if err := os.MkdirAll(dir, 0o700); err != nil {
+			t.Fatal(err)
+		}
+		for _, f := range []struct {
+			name string
+			want bool
+		}{{"Menlo.ttc", false}, {"JetBrainsMonoNerdFont-Regular.ttf", true}} {
+			if err := os.WriteFile(filepath.Join(dir, f.name), nil, 0o600); err != nil {
+				t.Fatal(err)
+			}
+			if got := HasNerdFont(dir); got != f.want {
+				t.Errorf("%s with %s: HasNerdFont says %v", goos, f.name, got)
+			}
+		}
+		if !Have(kind, goos, home) {
+			t.Errorf("%s: another font is offered to whoever has one", goos)
+		}
+	}
+}

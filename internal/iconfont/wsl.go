@@ -63,7 +63,7 @@ func winPaths(ctx context.Context) (win, linux string, err error) {
 
 func wslFontFolder(base string) string { return filepath.Join(base, "Microsoft", "Windows", "Fonts") }
 
-// haveWSL reports whether the font is already in the Windows user's folder.
+// haveWSL reports whether a Nerd Font is already in the Windows user's folder.
 func haveWSL() bool {
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
@@ -71,8 +71,7 @@ func haveWSL() bool {
 	if err != nil {
 		return false
 	}
-	_, err = os.Stat(filepath.Join(wslFontFolder(linux), hackFiles[0]))
-	return err == nil
+	return HasNerdFont(wslFontFolder(linux))
 }
 
 const fontsKey = `HKCU\Software\Microsoft\Windows NT\CurrentVersion\Fonts`

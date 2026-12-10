@@ -452,6 +452,10 @@ func (r *report) icons(nerd bool) {
 		r.info("icons", "plain symbols: OUIJA_ICONS=nerd is on, but the icon font is gone or this terminal no longer uses it")
 		r.detail("to have the icons again, run:")
 		r.fix(install)
+	case kind != iconfont.Symbols && workspace.HaveFont(kind, home):
+		r.info("icons", "plain symbols: a Nerd Font is installed, but "+kind.Terminal()+" uses another font")
+		r.detail("nothing to do, every terminal shows them. For the icons, run:")
+		r.fix(install)
 	case workspace.HaveFont(kind, home):
 		r.info("icons", "the icon font is installed, and "+kind.Terminal()+" started before it")
 		r.detail("the icons come by themselves when it starts again, with all")

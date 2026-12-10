@@ -65,13 +65,33 @@ func Detect(goos string, getenv func(string) string) Kind {
 }
 
 // Have reports whether the font that kind installs is already in the user's font
-// folder, so that it is not offered again.
+// folder, or on a Mac and on Windows any Nerd Font, so that none is offered: whoever has
+// one chose it, and ouija does not put another in its place unasked.
 func Have(k Kind, goos, home string) bool {
-	if k == WSLTerminal {
+	switch k {
+	case WSLTerminal:
 		return haveWSL()
+	case AppleTerminal, WindowsTerminal:
+		return HasNerdFont(Folders(goos, home)...)
 	}
 	_, err := os.Stat(filepath.Join(Folder(goos, home, os.Getenv("LOCALAPPDATA")), hackFiles[0]))
 	return err == nil
+}
+
+// HasNerdFont reports whether one of the folders has the file of a Nerd Font.
+func HasNerdFont(dirs ...string) bool {
+	for _, dir := range dirs {
+		entries, err := os.ReadDir(dir)
+		if err != nil {
+			continue // no such folder: no font in it
+		}
+		for _, e := range entries {
+			if IsNerdName(strings.TrimSuffix(e.Name(), filepath.Ext(e.Name()))) {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 // Folders are where the fonts of a Mac or of Windows are: the user's own and the ones for
