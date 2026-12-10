@@ -68,11 +68,19 @@ unset TERM_PROGRAM GHOSTTY_RESOURCES_DIR GHOSTTY_BIN_DIR KITTY_WINDOW_ID WEZTERM
 fc-cache -f
 cd "$work/proj"
 
+# crop is the corner of the screen a shot keeps, below the title bar the terminal
+# draws, whose text changes from one run to the next.
+crop="480x80+0+0"
+
 # open TERMINAL COMMAND...: the terminal in the corner of the screen, running the
 # command; its pid is in $tpid.
 open() {
   local t=$1
   shift
+  case $t in
+    terminator) crop="480x80+0+26" ;;
+    *) crop="480x80+0+0" ;;
+  esac
   case $t in
     xterm) xterm -T ouija-test -geometry 90x28+0+0 -fa "DejaVu Sans Mono" -fs 11 -e "$@" & ;;
     terminator) terminator --no-dbus -T ouija-test --geometry=900x520+0+0 -x "$@" & ;;
@@ -112,7 +120,7 @@ shut() {
 # shot FILE: the corner of the screen, once the board has drawn.
 shot() {
   sleep 8
-  import -window root -crop 480x80+0+0 +repage "$1"
+  import -window root -crop "$crop" +repage "$1"
 }
 
 # apart A B: how many pixels differ between two pictures. A picture that cannot be
@@ -194,10 +202,18 @@ for t in "${terms[@]}"; do
   # The names the assertions read are per terminal.
   for k in boxes plain stale fresh icons; do mv "$out/$n-$k.png" "$out/$k.png"; done
   sheet "$n"
-  differ icons boxes "the picture of the terminal does not tell icons from boxes, so the test proves nothing"
-  differ icons plain "icons and plain symbols look the same"
+  differ boxes plain "forcing the icons with no font on screen shows no boxes, so the test proves nothing"
   same stale plain "icons were drawn that the terminal had not loaded: boxes for the user"
-  same fresh icons "the icons were not drawn in a terminal opened after the font"
+  if [ "$t" = xterm ]; then
+    # xterm draws only the font it was given: a symbol that font lacks is a box, however
+    # many fonts the machine has, so ouija must keep the plain symbols there even with
+    # the font installed and loaded.
+    same fresh plain "ouija drew icons in a terminal that draws only its own font: boxes for the user"
+  else
+    differ icons boxes "the picture of the terminal does not tell icons from boxes, so the test proves nothing"
+    differ icons plain "icons and plain symbols look the same"
+    same fresh icons "the icons were not drawn in a terminal opened after the font"
+  fi
   for k in boxes plain stale fresh icons; do mv "$out/$k.png" "$out/$n-$k.png"; done
   echo "  $t: ok"
 done

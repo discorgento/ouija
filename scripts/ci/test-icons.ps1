@@ -50,13 +50,34 @@ function Want-Icons($text) {
   Write-Host "  doctor: $got"
   if ($got -notlike "*$text*") { Fail "ouija doctor says '$got', want '$text'" }
 }
-function Shot($name) {
-  Start-Sleep -Seconds 10
+Add-Type -TypeDefinition @"
+using System;
+using System.Runtime.InteropServices;
+public static class Win {
+  [StructLayout(LayoutKind.Sequential)] public struct RECT { public int Left, Top, Right, Bottom; }
+  [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out RECT r);
+}
+"@
+# Grab: a picture of 480x80 pixels of the screen from x, y.
+function Grab($name, $x, $y) {
   $bmp = New-Object System.Drawing.Bitmap 480, 80
   $g = [System.Drawing.Graphics]::FromImage($bmp)
-  $g.CopyFromScreen(0, 0, 0, 0, $bmp.Size)
+  $g.CopyFromScreen($x, $y, 0, 0, $bmp.Size)
   $bmp.Save((Join-Path $out "$name.png"))
   $g.Dispose(); $bmp.Dispose()
+}
+# Probe-Shot: the corner of the screen, to see that the desktop can be photographed.
+function Probe-Shot($name) { Start-Sleep -Seconds 2; Grab $name 0 0 }
+# Shot: the same place of the window of Windows Terminal, wherever it opened, below
+# its tab bar: the first rows of the board.
+function Shot($name) {
+  Start-Sleep -Seconds 10
+  $h = Get-Process -Name WindowsTerminal -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowHandle -ne 0 } | Select-Object -First 1
+  if (-not $h) { Fail 'Windows Terminal has no window to take a picture of' }
+  $r = New-Object Win+RECT
+  [void][Win]::GetWindowRect($h.MainWindowHandle, [ref]$r)
+  Write-Host "  window at $($r.Left),$($r.Top) to $($r.Right),$($r.Bottom)"
+  Grab $name ($r.Left + 10) ($r.Top + 50)
 }
 
 # The probe: can the desktop be photographed (a picture that is not one colour), and
@@ -64,7 +85,7 @@ function Shot($name) {
 $visual = $false
 $wt = $null
 try {
-  Shot 'probe'
+  Probe-Shot 'probe'
   $img = [System.Drawing.Bitmap]::FromFile((Join-Path $out 'probe.png'))
   $first = $img.GetPixel(0, 0); $moves = $false
   for ($i = 0; $i -lt $img.Width -and -not $moves; $i += 7) { for ($j = 0; $j -lt $img.Height; $j += 7) { if ($img.GetPixel($i, $j).ToArgb() -ne $first.ToArgb()) { $moves = $true; break } } }
