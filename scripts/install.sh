@@ -58,22 +58,46 @@ say() { printf '%s\n' "$*"; }
 # The steps of the whole install, drawn the same way as in `ouija install`:
 # the ones done checked, the current one marked, the ones to come dim.
 if [ -t 1 ] && [ -z "${NO_COLOR:-}" ]; then
-    c_cur=$(printf '\033[1;38;5;212m'); c_ok=$(printf '\033[38;5;114m'); c_dim=$(printf '\033[2m'); c_off=$(printf '\033[0m')
+    c_cur=$(printf '\033[1;38;5;177m'); c_ok=$(printf '\033[38;5;118m'); c_dim=$(printf '\033[38;5;60m'); c_off=$(printf '\033[0m')
 else
     c_cur=''; c_ok=''; c_dim=''; c_off=''
 fi
+# POSIX sh has no local variables: the names here start with _step so that a
+# step cannot overwrite what the rest of the script keeps (it did "name").
 step() {
     printf '\n'
-    i=1
-    for name in Download Verify Install PATH Icons Chat; do
-        [ "$i" -gt 1 ] && printf '%s  ›  %s' "$c_dim" "$c_off"
-        if [ "$i" -lt "$1" ]; then printf '%s✓ %s%s' "$c_ok" "$name" "$c_off"
-        elif [ "$i" -eq "$1" ]; then printf '%s%s %s%s' "$c_cur" "$i" "$name" "$c_off"
-        else printf '%s%s %s%s' "$c_dim" "$i" "$name" "$c_off"; fi
-        i=$((i + 1))
+    _step_n=1
+    for _step_label in Download Verify Install PATH Icons Chat; do
+        [ "$_step_n" -gt 1 ] && printf '%s  ›  %s' "$c_dim" "$c_off"
+        if [ "$_step_n" -lt "$1" ]; then printf '%s✓ %s%s' "$c_ok" "$_step_label" "$c_off"
+        elif [ "$_step_n" -eq "$1" ]; then printf '%s%s %s%s' "$c_cur" "$_step_n" "$_step_label" "$c_off"
+        else printf '%s%s %s%s' "$c_dim" "$_step_n" "$_step_label" "$c_off"; fi
+        _step_n=$((_step_n + 1))
     done
     printf '\n'
 }
+# bar draws a download on one line that is drawn again in place: a bar of 30
+# cells, the percentage and the megabytes. Without a total, only the megabytes.
+bar() {
+    _done=${1:-0}; _all=${2:-0}
+    if [ "${_all:-0}" -gt 0 ] 2>/dev/null; then
+        _fill=$((_done * 30 / _all)); [ "$_fill" -gt 30 ] && _fill=30
+        _full=''; _empty=''; _i=0
+        while [ "$_i" -lt 30 ]; do
+            if [ "$_i" -lt "$_fill" ]; then _full="${_full}█"; else _empty="${_empty}░"; fi
+            _i=$((_i + 1))
+        done
+        _size=$(awk -v d="$_done" -v t="$_all" 'BEGIN { printf "%.1f / %.1f MB", d / 1e6, t / 1e6 }')
+        printf '\r  %s%s%s%s%s  %s%3d%%  %s%s\033[K' "$c_cur" "$_full" "$c_dim" "$_empty" "$c_off" "$c_cur" $((_done * 100 / _all)) "$_size" "$c_off" >&2
+    else
+        printf '\r  %s%s MB%s\033[K' "$c_dim" "$(awk -v d="$_done" 'BEGIN { printf "%.1f", d / 1e6 }')" "$c_off" >&2
+    fi
+}
+# What a step did, with the green mark, and what it only says, quiet and set in
+# like the lines under the steps of `ouija install`. A command to type is pink.
+ok() { printf '  %s✓%s %s\n' "$c_ok" "$c_off" "$*"; }
+note() { printf '  %s%s%s\n' "$c_dim" "$*" "$c_off"; }
+run_line() { printf '  %s%-13s%s %s%s%s\n' "$c_cur" "$1" "$c_off" "$c_dim" "$2" "$c_off"; }
 die() { printf 'install.sh: %s\n' "$*" >&2; exit 1; }
 
 # The folder goes into a shell rc file inside double quotes, where $, `, \
@@ -100,8 +124,26 @@ esac
 if command -v curl >/dev/null 2>&1; then
     get() { curl -fsSL ${GITHUB_TOKEN:+-H "Authorization: Bearer $GITHUB_TOKEN"} "$1"; }
     fetch() { curl -fsSL -o "$2" "$1"; }
-    # The archive is large: a bar says it is not stuck.
-    fetch_big() { if [ -t 2 ]; then curl -fL --progress-bar -o "$2" "$1"; else curl -fsSL -o "$2" "$1"; fi; }
+    # The archive is large: a bar says it is not stuck. It is drawn here, from
+    # the size of the file against the size the server says, in the colors of ouija.
+    fetch_big() {
+        if [ ! -t 2 ]; then curl -fsSL -o "$2" "$1"; return; fi
+        _total=$(curl -fsSIL "$1" 2>/dev/null | tr -d '\r' | awk 'tolower($1) == "content-length:" { n = $2 } END { print n + 0 }')
+        curl -fsSL -o "$2" "$1" &
+        _pid=$!
+        while kill -0 "$_pid" 2>/dev/null; do
+            if [ -f "$2" ]; then _have=$(wc -c < "$2"); else _have=0; fi
+            bar "$_have" "$_total"
+            sleep 0.2
+        done
+        if wait "$_pid"; then
+            _pid=''
+            bar "$_total" "$_total"; printf '\n' >&2
+        else
+            _pid=''
+            printf '\r\033[K' >&2; return 1
+        fi
+    }
 elif command -v wget >/dev/null 2>&1; then
     get() { wget -qO- ${GITHUB_TOKEN:+--header="Authorization: Bearer $GITHUB_TOKEN"} "$1"; }
     fetch() { wget -qO "$2" "$1"; }
@@ -150,7 +192,7 @@ if [ "$version" = "latest" ]; then
     # For a few minutes after a release is cut, CI is still building its
     # archives: take the newest release that has them. Pre-releases are
     # skipped unless --prerelease asks for them.
-    listing=$(get "${api}?per_page=10") || die "could not reach the GitHub API."
+    listing=$(get "${api}?per_page=10") || die "could not reach the GitHub API: check your connection, or wait a minute if you hit its rate limit, and run the command again."
     all=$(printf '%s\n' "$listing" | urls || true)
     found=""
     for tag in $(printf '%s\n' "$listing" | stable); do
@@ -168,20 +210,26 @@ fi
 archive_url=${found% *}
 sums_url=${found#* }
 name=${archive_url##*/}
+printf '\n  %s🔮 ouija%s%s  ·  the agent summoning board%s\n' "$c_cur" "$c_off" "$c_dim" "$c_off"
 step 1
-say "ouija $(printf '%s' "$archive_url" | sed 's#.*/download/\([^/]*\)/.*#\1#') - ${name}"
+case "$os" in darwin) os_name=macOS ;; *) os_name=Linux ;; esac
+note "Downloading ouija $(printf '%s' "$archive_url" | sed 's#.*/download/\([^/]*\)/.*#\1#') for ${os_name} (${arch})"
 
 tmp=$(mktemp -d 2>/dev/null || mktemp -d -t ouija-install)
-trap 'rm -rf "$tmp"' EXIT INT TERM
-fetch_big "$archive_url" "$tmp/$name" || die "could not download ${name}."
-fetch "$sums_url" "$tmp/SHA256SUMS" || die "could not download SHA256SUMS."
+cleanup() {
+    if [ -n "${_pid:-}" ]; then kill "$_pid" 2>/dev/null || true; fi
+    rm -rf "$tmp"
+}
+trap cleanup EXIT INT TERM
+fetch_big "$archive_url" "$tmp/$name" || die "could not download ${name}: check your connection and run the command again."
+fetch "$sums_url" "$tmp/SHA256SUMS" || die "could not download SHA256SUMS: check your connection and run the command again."
 
 step 2
 want=$(awk -v n="$name" '{ f = $2; sub(/^\*/, "", f); if (f == n) { print tolower($1); exit } }' "$tmp/SHA256SUMS")
-[ -n "$want" ] || die "${name} is not listed in SHA256SUMS."
+[ -n "$want" ] || die "${name} is not listed in SHA256SUMS: the release may still be getting its files, try again in a few minutes."
 got=$(sha "$tmp/$name" | tr 'A-F' 'a-f')
-[ "$got" = "$want" ] || die "checksum mismatch for ${name}: got ${got}, want ${want} - not installed."
-say "checksum ok"
+[ "$got" = "$want" ] || die "checksum mismatch for ${name}: got ${got}, want ${want} - not installed. Run the command again; if it repeats, do not use this download and report it at https://github.com/${repo}/issues."
+ok "checksum ok"
 
 # The checksum only proves the archive matches SHA256SUMS, and both come from
 # the same release. The build provenance ties the archive to this repository's
@@ -196,7 +244,7 @@ provenance=no
 if command -v gh >/dev/null 2>&1 && { [ -n "${GH_TOKEN:-}${GITHUB_TOKEN:-}" ] || gh auth status >/dev/null 2>&1; }; then
     if out=$(gh attestation verify "$tmp/$name" --repo "$repo" --signer-workflow "$workflow" --source-ref "$source_ref" 2>&1); then
         provenance=yes
-        say "provenance ok (built by ${workflow})"
+        ok "provenance ok (built by ${workflow})"
     else
         printf '%s\n' "$out" | tail -n 3 >&2
         die "provenance check failed for ${name}: it was not built by ${workflow} on main - not installed."
@@ -204,7 +252,7 @@ if command -v gh >/dev/null 2>&1 && { [ -n "${GH_TOKEN:-}${GITHUB_TOKEN:-}" ] ||
 elif [ "$require_provenance" = yes ]; then
     die "--require-provenance: the GitHub CLI (gh), logged in, is needed to verify the build provenance - not installed."
 else
-    say "provenance not verified (checksum only). To verify it, log in with the GitHub CLI: gh auth login"
+    note "provenance not verified (checksum only). To verify it, log in with the GitHub CLI: gh auth login"
 fi
 
 step 3
@@ -229,12 +277,12 @@ if [ "$version" = "latest" ]; then
     rm -f "$dir/.ouija-pin"
 else
     printf '%s\n' "$tag" > "$dir/.ouija-pin"
-    say "kept at ${tag}: ouija will only tell about new releases (\`ouija update\` installs the latest)"
+    note "kept at ${tag}: ouija will only tell about new releases (\`ouija update\` installs the latest)"
 fi
 if [ "$provenance" = yes ]; then
-    say "installed in ${dir}"
+    ok "installed in ${dir}"
 else
-    say "installed in ${dir} (checksum only: provenance NOT verified)"
+    ok "installed in ${dir} (checksum only: provenance NOT verified)"
 fi
 
 "$dir/ouija" version
@@ -291,12 +339,22 @@ if [ "$on_path" = no ]; then
     if [ "$interactive" = yes ] && ask "${dir} is not on your PATH. Add it in ${rc}?"; then
         mkdir -p "$(dirname "$rc")"
         grep -qsF "$line" "$rc" || printf '\n# ouija\n%s\n' "$line" >> "$rc"
-        say "added to ${rc}: new terminals will find ouija"
+        ok "added to ${rc}: new terminals will find ouija"
     else
-        say "${dir} is not on your PATH. Add this line to ${rc}, then open a new terminal:"
-        say "  ${line}"
+        note "${dir} is not on your PATH. Add this line to ${rc}, then open a new terminal:"
+        note "  ${line}"
     fi
     PATH="${dir}:${PATH}" # this script's own calls below
+fi
+
+# The icon font is offered by `ouija install`, which this text fallback does not
+# have: say so instead of drawing the step as done.
+step 5
+if [ "$font" = no ]; then
+    note "icon font: skipped"
+else
+    note "icon font: not set up here. For sharper icons, run:"
+    run_line "ouija install --with-font --no-path --no-chat" ""
 fi
 
 step 6
@@ -304,23 +362,23 @@ if [ "$chat" = ask ] && [ "$interactive" = yes ] && wants_chat; then
     chat=yes
 fi
 if [ "$chat" = yes ] && [ "$interactive" = yes ]; then
-    "$dir/ouija" setup </dev/tty >/dev/tty 2>&1 || say "setup did not finish: run \`ouija setup\` to try again"
-    say ""
-    say "Next, in a project folder:"
-    say "  ouija            # your projects and agents, side by side"
-    say "  ouija chat       # ouija's own chat"
+    "$dir/ouija" setup </dev/tty >/dev/tty 2>&1 || note "setup did not finish: run \`ouija setup\` to try again"
+    printf '\n'
+    note "Next, in a project folder:"
+    run_line ouija "your projects and agents, side by side"
+    run_line "ouija chat" "ouija's own chat"
 elif [ "$chat" = yes ]; then
-    say "Next, in a project folder:"
-    say "  ouija            # your projects and agents, side by side"
-    say "To set up ouija's own chat, in a terminal:"
-    say "  ouija setup      # provider, API key and default model (or Ollama: local and free)"
-    say "  ouija chat"
+    note "Next, in a project folder:"
+    run_line ouija "your projects and agents, side by side"
+    note "To set up ouija's own chat, in a terminal:"
+    run_line "ouija setup" "provider, API key and default model (or Ollama: local and free)"
+    run_line "ouija chat" "ouija's own chat"
 else
-    say "Next, in a project folder:"
-    say "  ouija            # your projects and agents, side by side"
+    note "Next, in a project folder:"
+    run_line ouija "your projects and agents, side by side"
     if [ "$chat" = ask ]; then
-        say "Optional, for ouija's own chat:"
-        say "  ouija setup      # provider, API key and default model (or Ollama: local and free)"
-        say "  ouija chat"
+        note "Optional, for ouija's own chat:"
+        run_line "ouija setup" "provider, API key and default model (or Ollama: local and free)"
+        run_line "ouija chat" "ouija's own chat"
     fi
 fi

@@ -46,9 +46,9 @@ function Step($n) {
     $parts = for ($i = 1; $i -le 6; $i++) {
         $name = $names[$i - 1]
         if (-not $color) { if ($i -lt $n) { "v $name" } else { "$i $name" } }
-        elseif ($i -lt $n) { "$e[38;5;114m$([char]0x2713) $name$e[0m" }
-        elseif ($i -eq $n) { "$e[1;38;5;212m$i $name$e[0m" }
-        else { "$e[2m$i $name$e[0m" }
+        elseif ($i -lt $n) { "$e[38;5;118m$([char]0x2713) $name$e[0m" }
+        elseif ($i -eq $n) { "$e[1;38;5;177m$i $name$e[0m" }
+        else { "$e[38;5;60m$i $name$e[0m" }
     }
     Write-Host ""
     Write-Host ($parts -join "  >  ")
@@ -114,7 +114,7 @@ if ($Version -eq "latest") {
 }
 $asset, $sums = $found
 Step 1
-Write-Host "ouija $($release.tag_name) - $($asset.name)"
+Write-Host "Downloading ouija $($release.tag_name) for Windows ($($asset.name))"
 
 # Download and verify.
 $tmp = Join-Path ([System.IO.Path]::GetTempPath()) ("ouija-install-" + [guid]::NewGuid())
@@ -256,6 +256,11 @@ if (-not $NoPath) {
 }
 
 & $ouija version
+# The icon font is offered by `ouija install`, which this text fallback does not
+# have: say so instead of drawing the step as done.
+Step 5
+if ($NoFont) { Write-Host "icon font: skipped" }
+else { Write-Host "icon font: not set up here. For sharper icons run: ouija install --with-font --no-path --no-chat" }
 Step 6
 $chat = [bool]$WithChat
 if (-not $WithChat -and -not $NoChat -and $interactive) {
