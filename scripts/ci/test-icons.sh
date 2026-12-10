@@ -379,17 +379,15 @@ case " ${terms[*]} " in
     same "$n-fresh" "$n-icons" "the icons were not drawn in a Terminator opened after the Nerd Font was installed by hand"
     echo "  $n: ok"
 
-    # What is not known yet: with the whole Hack Nerd Font Mono on the machine but the
-    # profile of Terminator left as it is (its own font), does the terminal take the icons
-    # and the round ends from Hack as a fallback, as well as with Hack in the profile? It
-    # only reports, to decide whether ouija must set the font of the profile on Linux.
-    n=terminator-fallback
-    echo "→ $n (reports only)"
-    open terminator env OUIJA_ICONS=nerd "$OUIJA"
-    shot "$out/$n-icons.png"
-    shut
-    echo "  $n-icons vs terminator-nerd-icons: $(apart "$out/$n-icons.png" "$out/terminator-nerd-icons.png") pixels apart (few = the whole font on the machine is enough)"
-    echo "  $n-icons vs terminator-icons: $(apart "$out/$n-icons.png" "$out/terminator-icons.png") pixels apart (the small font of ouija)"
+    # The font ouija installs on Linux is the whole Hack Nerd Font Mono, and a Terminal
+    # with the profile as it is (its own font) must draw the icons and the round ends as
+    # well as one that has Hack in the profile: that is what makes the buttons right for
+    # whoever installs the font through ouija, in any terminal that takes the fonts of
+    # the machine as a fallback. The shots of the loop above are of that Terminator.
+    echo "→ terminator-fallback"
+    same "terminator-icons" "terminator-nerd-icons" "the font that ouija installs does not draw the icons and the ends of the buttons as the Hack Nerd Font Mono in the profile does"
+    same "terminator-fresh" "terminator-nerd-icons" "after the answer yes the icons are not drawn as with the Hack Nerd Font Mono in the profile"
+    echo "  terminator-fallback: ok"
     ;;
 esac
 echo "icons: ok"
