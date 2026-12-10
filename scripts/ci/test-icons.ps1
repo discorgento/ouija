@@ -174,6 +174,10 @@ $frag = Join-Path $env:LOCALAPPDATA 'Microsoft\Windows Terminal\Fragments\ouija\
 if (-not (Test-Path $frag)) { Fail "no profile fragment at $frag" }
 $json = Get-Content $frag -Raw | ConvertFrom-Json
 if (-not ($json.profiles | Where-Object { $_.font.face -like '*Hack*' })) { Fail 'the fragment does not set the Hack font on any profile' }
+# Not every Windows Terminal reads the fragment (the one of a zip does not), so the
+# installer sets the font in settings.json too.
+$settings = Join-Path $env:LOCALAPPDATA 'Microsoft\Windows Terminal\settings.json'
+if (-not (Test-Path $settings) -or -not ((Get-Content $settings -Raw) -match 'Hack Nerd Font Mono[^/]*/\* ouija \*/')) { Fail "the installer did not set the font in $settings" }
 $set = [Environment]::GetEnvironmentVariable('OUIJA_ICONS', 'User')
 if ($set -ne 'nerd') { Fail "the installer did not turn OUIJA_ICONS=nerd on for the user (it is '$set')" }
 $env:OUIJA_ICONS = $set   # what a terminal opened from now on gets: the user environment, which the line above read from the registry
@@ -189,26 +193,15 @@ if ($visual) {
   Write-Host "    fragment content: $((Get-Content $frag -Raw) -replace '\s+', ' ')"
   Write-Host "    Windows Terminal: $($wt.FullName) $($wt.VersionInfo.ProductVersion)"
   $dir = Join-Path $env:LOCALAPPDATA 'Microsoft\Windows Terminal'
-  $own = Join-Path $dir 'settings.json'
-  if (Test-Path $own) { Write-Host "    settings of the user: $((Get-Content $own -Raw) -replace '\s+', ' ')" } else { Write-Host '    no settings.json of the user' }
-  # Another place where Windows Terminal looks for fragments, for all the users.
-  $shared = Join-Path $env:ProgramData 'Microsoft\Windows Terminal\Fragments\ouija'
-  New-Item -ItemType Directory -Force -Path $shared | Out-Null
-  Copy-Item $frag (Join-Path $shared 'ouija.json')
-  Remove-Item (Split-Path $frag) -Recurse -Force
-  Open-Win 'nerd'; Shot 'shared'; Shut
-  Remove-Item (Join-Path $env:ProgramData 'Microsoft\Windows Terminal\Fragments\ouija') -Recurse -Force -ErrorAction SilentlyContinue
-  New-Item -ItemType Directory -Force -Path (Split-Path $frag) | Out-Null
-  $json | ConvertTo-Json -Depth 6 | Set-Content -Path $frag -Encoding ascii
   New-Item -ItemType Directory -Force -Path $dir | Out-Null
   $mine = Join-Path $dir 'settings.json'
+  $theirs = if (Test-Path $mine) { Get-Content $mine -Raw } else { $null }
   '{ "profiles": { "defaults": { "font": { "face": "Hack Nerd Font Mono" } } } }' | Set-Content -Path $mine -Encoding ascii
   Open-Win 'nerd'; Shot 'control'; Shut
-  Remove-Item $mine -ErrorAction SilentlyContinue
+  if ($null -ne $theirs) { Set-Content -Path $mine -Value $theirs -Encoding ascii -NoNewline } else { Remove-Item $mine -ErrorAction SilentlyContinue }
   Write-Host ("    control (font in the user settings) vs boxes: {0} pixels apart" -f (Apart 'control' 'boxes'))
   Write-Host ("    control (font in the user settings) vs icons: {0} pixels apart" -f (Apart 'control' 'icons'))
-  Write-Host ("    fragment in ProgramData vs control: {0} pixels apart" -f (Apart 'shared' 'control'))
-  Same 'icons' 'control' 'the icons are not drawn as when the font is set by hand: the profile fragment of the installer does not make Windows Terminal use the font'
+  Same 'icons' 'control' 'the icons are not drawn as when the font is set by hand: the installer did not make Windows Terminal use the font'
   Same 'after' 'control' 'a window opened after the install does not draw the icons as when the font is set by hand'
   Differ 'icons' 'boxes' 'Windows Terminal draws the icons the same as boxes: the font was not set, or the test proves nothing'
   Differ 'icons' 'plain' 'icons and plain symbols look the same'
@@ -226,6 +219,7 @@ Write-Host '-> ouija install --remove-font'
 & $Ouija install --remove-font
 if (Test-Path (Join-Path $fonts 'HackNerdFontMono-Regular.ttf')) { Fail '--remove-font left the font' }
 if (Test-Path $frag) { Fail '--remove-font left the profile fragment' }
+if ((Test-Path $settings) -and ((Get-Content $settings -Raw) -match 'ouija \*/')) { Fail '--remove-font left the font in settings.json' }
 if ([Environment]::GetEnvironmentVariable('OUIJA_ICONS', 'User')) { Fail '--remove-font left OUIJA_ICONS for the user' }
 Remove-Item Env:OUIJA_ICONS -ErrorAction SilentlyContinue
 Want-Icons 'plain symbols'
