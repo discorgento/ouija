@@ -67,6 +67,10 @@ open_win() {
   printf '#!/bin/zsh\n[ -f "$HOME/.zshrc" ] && . "$HOME/.zshrc"\n%s\n' "$1" >"$f"
   chmod +x "$f"
   open -a Terminal "$f"
+  sleep 3
+  # Always the same place, whatever windows were open before: a window opened by
+  # `open` cascades from the last one.
+  osascript -e 'with timeout of 20 seconds' -e 'tell application "Terminal" to set bounds of front window to {0, 40, 900, 600}' -e 'end timeout' >/dev/null 2>&1 || true
 }
 shut() {
   pkill -f "$OUIJA" 2>/dev/null || true
@@ -78,7 +82,7 @@ shot() {
   # Inside the window, below its title (whose text changes from one window to the
   # next) and to the right of the window of an earlier start that may be behind it:
   # the first rows of the board.
-  screencapture -x -R80,116,480,100 "$1"
+  screencapture -x -R10,84,480,100 "$1"
 }
 
 apart() {
@@ -157,6 +161,8 @@ if [ "$visual" = 1 ]; then
 fi
 
 terminal_ready
+# The window Terminal opens by itself is not one of the shots.
+osascript -e 'with timeout of 20 seconds' -e 'tell application "Terminal" to close every window' -e 'end timeout' >/dev/null 2>&1 || true
 echo "-> ouija install --with-font"
 TERM_PROGRAM=Apple_Terminal "$OUIJA" install --with-font --no-path --no-chat
 [ -f "$HOME/Library/Fonts/HackNerdFontMono-Regular.ttf" ] || fail "the font is not in ~/Library/Fonts"
