@@ -160,7 +160,10 @@ terminal_ready
 echo "-> before the font"
 want_icons "plain symbols"
 if [ "$visual" = 1 ]; then
-  open_win "env OUIJA_ICONS=nerd '$OUIJA'"; shot "$out/boxes.png"; shut
+  # No TERM_PROGRAM: ouija does not look at the font of Terminal and draws the icons it is
+  # told to, which is what a box looks like. With it, ouija sees that the font is not a
+  # Nerd Font and keeps the plain symbols, which is what the other windows prove.
+  open_win "env -u TERM_PROGRAM OUIJA_ICONS=nerd '$OUIJA'"; shot "$out/boxes.png"; shut
   open_win "env OUIJA_ICONS=plain '$OUIJA'"; shot "$out/plain.png"; shut
   open_win "'$OUIJA'"; shot "$out/before.png"; shut
 fi
@@ -184,10 +187,16 @@ if [ "$visual" = 1 ]; then
   open_win "env OUIJA_ICONS=nerd '$OUIJA'"; shot "$out/icons.png"; shut
   args=()
   for k in boxes plain before after icons; do args+=(-label "$k" "$out/$k.png"); done
-  magick montage "${args[@]}" -tile 1x5 -geometry +6+6 -background '#222' -fill white -pointsize 16 "$out/terminal-app-sheet.png" || true
+  # A font for the names: montage finds none by itself on a Mac, and leaves them out.
+  label_font=()
+  for f in /System/Library/Fonts/Helvetica.ttc /System/Library/Fonts/Supplemental/Arial.ttf /Library/Fonts/Arial.ttf; do
+    if [ -f "$f" ]; then label_font=(-font "$f"); break; fi
+  done
+  magick montage ${label_font[@]+"${label_font[@]}"} "${args[@]}" -tile 1x5 -geometry +6+6 -background '#222' -fill white -pointsize 16 "$out/terminal-app-sheet.png" || true
   if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
     echo '- **Terminal.app**: boxes, plain, before, after, icons: see the artifact `icon-shots-macos`, file `terminal-app-sheet.png`' >>"$GITHUB_STEP_SUMMARY"
   fi
+  differ boxes plain "forcing the icons with the font of Terminal as it was shows no boxes, so the test proves nothing"
   differ icons boxes "Terminal draws the icons the same as boxes: the font was not set, or the test proves nothing"
   differ icons plain "icons and plain symbols look the same"
   same before plain "icons were drawn before the font was there: boxes for the user"

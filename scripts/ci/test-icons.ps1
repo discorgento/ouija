@@ -110,6 +110,14 @@ function Open-Win($iconsValue) {
   if ($null -eq $iconsValue) { Remove-Item Env:OUIJA_ICONS -ErrorAction SilentlyContinue } else { $env:OUIJA_ICONS = $iconsValue }
   $script:proc = Start-Process -FilePath $wt.FullName -PassThru -ArgumentList @('--pos', '0,0', '--size', '90,28', '--', $Ouija)
 }
+# A window in which ouija does not look at the font of Windows Terminal: no WT_SESSION, so
+# it draws the icons it is told to, which is what a box looks like where the font has none.
+# The windows of the other shots keep it and show what ouija does by itself.
+function Open-Forced($iconsValue) {
+  $cmd = Join-Path $work 'forced.cmd'
+  "@echo off`r`nset WT_SESSION=`r`nset OUIJA_ICONS=$iconsValue`r`n`"$Ouija`"`r`n" | Set-Content -Path $cmd -Encoding ascii
+  $script:proc = Start-Process -FilePath $wt.FullName -PassThru -ArgumentList @('--pos', '0,0', '--size', '90,28', '--', $cmd)
+}
 function Shut {
   Get-Process -Name WindowsTerminal, OpenConsole, ouija -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
   Start-Sleep -Seconds 2
@@ -158,7 +166,7 @@ if ($visual) {
   # The first start of a Windows Terminal makes its settings and its window comes out
   # elsewhere: one start and stop first, so that every shot is of the same place.
   Open-Win 'plain'; Start-Sleep -Seconds 10; Shut
-  Open-Win 'nerd';  Shot 'boxes';  Shut
+  Open-Forced 'nerd'; Shot 'boxes'; Shut
   Open-Win 'plain'; Shot 'plain';  Shut
   Open-Win $null;   Shot 'before'; Shut
 }
@@ -203,6 +211,7 @@ if ($visual) {
   Write-Host ("    control (font in the user settings) vs icons: {0} pixels apart" -f (Apart 'control' 'icons'))
   Same 'icons' 'control' 'the icons are not drawn as when the font is set by hand: the installer did not make Windows Terminal use the font'
   Same 'after' 'control' 'a window opened after the install does not draw the icons as when the font is set by hand'
+  Differ 'boxes' 'plain' 'forcing the icons with the font of Windows Terminal as it was shows no boxes, so the test proves nothing'
   Differ 'icons' 'boxes' 'Windows Terminal draws the icons the same as boxes: the font was not set, or the test proves nothing'
   Differ 'icons' 'plain' 'icons and plain symbols look the same'
   Same 'before' 'plain' 'icons were drawn before the font was there: boxes for the user'
