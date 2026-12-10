@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.25.1](https://github.com/discorgento/ouija/compare/v0.25.0...v0.25.1) (2026-12-10)
+
+
+### Bug Fixes
+
+* **workspace:** draw the icons only where the terminal has them ([#139](https://github.com/discorgento/ouija/issues/139)) ([fc1ba8d](https://github.com/discorgento/ouija/commit/fc1ba8dbb93e18a05ffec4e8d078fd40568c0882))
+* **workspace:** keep the text readable on light terminals, and build with Go 1.26.12 ([#141](https://github.com/discorgento/ouija/issues/141)) ([d8f038b](https://github.com/discorgento/ouija/commit/d8f038b1003a6fcf9e6efe1f735967d4a42f7a80))
+
 ## [0.25.0](https://github.com/discorgento/ouija/compare/v0.24.0...v0.25.0) (2026-12-10)
 
 
