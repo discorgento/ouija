@@ -10,17 +10,29 @@ import { useGitHubMeta } from '@/lib/github-meta';
 import { Icon } from './Icons';
 
 /** The foot of the sidebar: the name, the version and the button that folds it. */
-export function SideFoot({ folded, onFold }: { folded?: boolean; onFold?: () => void }) {
+export function SideFoot({ onFold }: { onFold?: () => void }) {
   const { tag } = useGitHubMeta();
   return (
     <div className="logo">
       <span>🔮</span>
       <b>ouija</b>
       <span className="ver">{tag || FALLBACK_TAG}</span>
-      <button type="button" className="fold" aria-label="Fold the sidebar" aria-pressed={Boolean(folded)} onClick={onFold}>
+      <button type="button" className="fold" aria-label="Fold the sidebar" onClick={onFold}>
         <Icon name="hide" />
       </button>
     </div>
+  );
+}
+
+/** The button that brings a folded sidebar back, first on the last line, with how many agents wait. */
+export function Unfold({ waiting, onUnfold }: { waiting: number; onUnfold: () => void }) {
+  return (
+    <span className="unfold">
+      <button type="button" aria-label="Show the sidebar" onClick={onUnfold}>
+        <Icon name="hide" />
+      </button>
+      {waiting ? <b className="c-warn">! {waiting}</b> : null}
+    </span>
   );
 }
 
