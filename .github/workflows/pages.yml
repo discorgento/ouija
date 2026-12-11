@@ -3,14 +3,15 @@
 
 name: pages
 
-# The landing page: a Next.js static export from site/, plus the README's
-# images from assets/, published to GitHub Pages whenever either changes on
-# main. site.yml checks the same build on the PR before it gets here.
+# The landing page and the docs: a Next.js static export from site/, which reads
+# the pages of docs/, plus the README's images from assets/, published to GitHub
+# Pages whenever any of them changes on main. site.yml checks the same build on the PR before it gets here.
 on:
   push:
     branches: [main]
     paths:
       - "site/**"
+      - "docs/**"
       - "assets/**"
       - ".github/workflows/pages.yml"
   workflow_dispatch:

@@ -3,13 +3,14 @@
 
 name: site
 
-# The landing page is deployed by pages.yml once it is on main. This checks a
-# PR that changes it first — lint, types and the static export — so a broken
+# The landing page and the docs are deployed by pages.yml once they are on main.
+# This checks a PR that changes them first — lint, types and the static export — so a broken
 # page is found in review, not on the live site.
 on:
   pull_request:
     paths:
       - "site/**"
+      - "docs/**"
       - "assets/**"
       - ".github/workflows/site.yml"
   workflow_dispatch:
