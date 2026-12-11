@@ -4,6 +4,7 @@
 import type { Metadata, Viewport } from 'next';
 import localFont from 'next/font/local';
 import '@/styles/globals.css';
+import { Analytics } from '@/components/Analytics';
 import { SvgSprite } from '@/components/SvgSprite';
 import { ASSET_BASE, FAQ_ITEMS, REPO_URL, SITE_URL } from '@/lib/constants';
 
@@ -198,6 +199,7 @@ export default function RootLayout({
       <body>
         <SvgSprite />
         {children}
+        <Analytics />
       </body>
     </html>
   );
