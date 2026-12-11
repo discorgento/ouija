@@ -31,6 +31,7 @@ Every page follows
 | Doc | What it covers |
 |---|---|
 | [Use the workspace](how-to/workspace.md) | Projects, tabs, splits, pins, closed tabs, Limbo, the agent list, what comes back |
+| [Fix common problems](how-to/troubleshooting.md) | Keys that do nothing, wrong agent states, icons, agents that do not come back, copying |
 | [Install](how-to/install.md) | The install script, release archives and their provenance, building from source, `PATH` |
 
 For ouija's own agent:

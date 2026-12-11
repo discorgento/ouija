@@ -27,6 +27,10 @@ below only tune behaviour.
 | `XDG_CACHE_HOME` | chat TUI, model lists, bash sandbox | The user cache dir: conversations (`ouija/sessions/`), the `/debug` log (`ouija/chat-debug.log`, mode `0600`), the model list cache (`ouija/models/`), the last look for a release (`ouija/update.json`) and the bash sandbox's private build cache (`ouija/sandbox/`). Default `~/.cache`. Linux and other Unix only: macOS always uses `~/Library/Caches` and Windows `%LocalAppData%`, ignoring the variable |
 | `XDG_CONFIG_HOME` | config discovery, `ouija mcp install` | Where the global config lives: `$XDG_CONFIG_HOME/ouija/config.json` (default `~/.config`). A relative value is ignored: ouija then runs with no global config and trusts nothing. Linux and other Unix only: macOS always uses `~/Library/Application Support` and Windows `%AppData%`, ignoring the variable. The exception is `ouija mcp install`, which uses it on every OS to find OpenCode's config (default `~/.config/opencode/`) |
 | `XDG_STATE_HOME` | workspace | Where the projects are saved: `$XDG_STATE_HOME/ouija/workspace.json`, on every OS (default `~/.local/state`; a relative value is ignored) |
+| `XDG_DATA_HOME` / `XDG_DATA_DIRS` | workspace, `ouija font` | Linux: where the **Open** button of the file card finds your apps (`applications/`), and the first is also where the icon font goes (`fonts/ouija`). Defaults `~/.local/share` and `/usr/local/share:/usr/share` |
+| `SHELL` / `COMSPEC` | workspace, `ouija install`, `ouija font`, `ouija uninstall` | The shell a new terminal runs: `SHELL`, or `sh` without it; on Windows `COMSPEC`, or `cmd.exe`. `SHELL` also tells the commands which shell file to edit |
+| `CLAUDE_CONFIG_DIR` | workspace | Where Claude Code keeps its conversations, to resume them (default `~/.claude`) |
+| `DOCKER_HOST` / `DOCKER_TLS_VERIFY` | workspace | Which Docker the **docker** plugin talks to, as for the `docker` command. One on another machine [asks first](../how-to/workspace.md#when-ouija-asks-you-to-trust-something) |
 | `EDITOR` | chat TUI | Editor that the **Edit** approval option opens (default `vi`; `notepad` on Windows) |
 | `GIT_CONFIG_GLOBAL` / `GIT_CONFIG_COUNT` | bash sandbox, `review` totem | When set, the sandbox keeps your choice. Otherwise it points git at `/dev/null` for the global config and passes on your `user.name` and `user.email`. The `review` totem numbers the `GIT_CONFIG_*` entries that turn off the repository's filters after yours |
 | `HOME` | config discovery, sandbox, MCP server | Your home directory: discovery stops there, the sandbox grants and protected paths are computed from it, and `ouija mcp` refuses to serve from it or above it |
@@ -46,6 +50,10 @@ OLLAMA_HOST=http://192.168.1.10:11434 ouija chat     # remote Ollama
 
 ## Notes
 
+- To know the terminal it runs in, for the icons, the round ends and the hints,
+  the workspace also reads what terminals set themselves, such as `TERM_PROGRAM`,
+  `KITTY_WINDOW_ID`, `WT_SESSION`, `WSL_DISTRO_NAME` and `SSH_CONNECTION`. There
+  is nothing to set there.
 - The TUI discards engine logs, so `OUIJA_LOG_LEVEL` matters for totems and
   `ouija mcp`.
 - The `bash` tool starts subprocesses with a **sanitized** environment. It

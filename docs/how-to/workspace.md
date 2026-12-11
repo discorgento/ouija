@@ -170,6 +170,10 @@ cannot rest, **Rest in Limbo** is dimmed, with the reason under it. Over
 **☾ limbo**, a tab that cannot rest shows a red `✗`: releasing it there leaves
 the tab in its place, and the status line says why.
 
+<p align="center">
+  <img src="../../assets/screens/workspace-limbo.png" alt="The Limbo list: one tab at rest, with its agent, its project and how long ago it was laid to rest" width="800">
+</p>
+
 ### Invoke a tab back
 
 While tabs rest, **☾ limbo** on the tab bar counts them (`☾ limbo 3`). Click it, press `O` (`Shift+O`) on the
@@ -246,6 +250,10 @@ there, so that you can bring one back. A plugin that is on may still show no
 button in a project that has nothing for it, as **changes** outside a git
 repository: the box says so.
 
+<p align="center">
+  <img src="../../assets/screens/workspace-plugins.png" alt="The box of plugins: files, changes, docker and liber, each with its key and a switch" width="800">
+</p>
+
 ## Review and commit changes
 
 Click **changes** (it shows how many files changed), press `g` on the board, or press
@@ -285,6 +293,44 @@ marked on the right.
   list in **files** and in **docker** has the same line, and none of them can be
   dragged so far that the list or what stands beside it is lost. Each card
   keeps its width when you close it and open it again, until ouija quits.
+
+<p align="center">
+  <img src="../../assets/screens/workspace-changes.png" alt="The changes card: three files with one marked to commit, the history as a graph below them, and the diff of the marked file beside them" width="800">
+</p>
+
+## Look at your containers
+
+Click **docker** (it shows how many containers run), press `D` (`Shift+D`) on the
+board, or press `Alt+Shift+D` anywhere. The button is there when the `docker`
+command is on your `PATH`. A card opens with every container of the machine on the
+left, not only those of the project, and the state, ports, image and last 200 lines
+of the log of the one marked on the right. Both are read again every two seconds.
+
+The containers are grouped by Compose project, those with something running first,
+and the ones of no project under **others**. A group with nothing running starts
+folded.
+
+| To | Do |
+|---|---|
+| Choose a container or a group | `↑` `↓`, or click it |
+| Fold or open a group | `←` `→` or `Enter` on its heading, or click it |
+| Scroll the log | `PgUp` and `PgDn`, or the wheel over it |
+| Follow the log as it is written | `Enter`, or click **logs** |
+| Open a shell inside the container | `s`, or click **shell** (`bash` where there is one, else `sh`) |
+| Start it, or stop it | `Space`, or click **start** / **stop**. Stopping asks first: press `y` |
+| Restart it | `r`, or click **restart**. It does not ask |
+| Close the card | `Esc`, or click outside it |
+
+On the heading of a group, `Space` and `r` act on all its containers.
+
+A shell or a followed log runs inside the card and takes every key but `Ctrl+Q`,
+which goes back to the list. **to tab** moves it to a tab of the project, where it
+goes on. A shell keeps running when you go back or close the card: press `s` on the
+same container to return to it.
+
+<p align="center">
+  <img src="../../assets/screens/workspace-docker.png" alt="The docker card: the containers of a project with their ports, and the logs of the one selected, with its buttons" width="800">
+</p>
 
 ## When ouija asks you to trust something
 
@@ -356,6 +402,10 @@ file and nothing of a binary one. Searching by name leaves out `.git`,
 `node_modules` and files that hold secrets, such as `.env`; browsing a folder
 shows all but `.git`.
 
+<p align="center">
+  <img src="../../assets/screens/workspace-files.png" alt="The file card: two files found by name, and the code of the first beside them, with the button that sends it to the agent" width="800">
+</p>
+
 ## Keep notes in liber
 
 Each tab has a page of **liber** for what you want to remember about it: what is
@@ -388,6 +438,10 @@ The page is the tab's, and goes where the tab goes:
 When a tab with a page closes, ouija says so: in the question it asks, or on the
 status line when it asks none, as when its last program ends. Turning **liber**
 off hides the button and the `✎`, and keeps every page.
+
+<p align="center">
+  <img src="../../assets/screens/workspace-liber.png" alt="The notes of a tab, in a box over the right half of the workspace" width="800">
+</p>
 
 ## Find your agents
 
@@ -560,6 +614,11 @@ The status line says where your keys go:
   | `Alt+Shift+S` | Find text in the output |
   | `Alt+Shift+I` | Open what the agents told you |
   | `Alt+Shift+O` | Open Limbo |
+  | `Alt+Shift+E` | Look at the project's files |
+  | `Alt+Shift+G` | Review and commit changes |
+  | `Alt+Shift+D` | Look at your containers |
+  | `Alt+Shift+L` | Write notes for the tab |
+  | `Alt+Shift+W` | Turn plugins on or off |
 
   On a Mac, `Alt` is the Option key, and ouija writes the chords that way on its
   own screens: `Option+Shift+A`, `Option+Shift+Z`, and so on. See
@@ -731,6 +790,9 @@ ends the program it started, and not each process under it. The file it saves,
 and its location, are in the [CLI reference](../reference/cli.md#ouija).
 
 ## Know the limits
+
+Something does not work as described here? See
+[Fix common problems](troubleshooting.md).
 
 - **No sandbox.** The programs run with your own permissions. See
   [Security](../explanation/security.md#the-workspace-is-not-confined).

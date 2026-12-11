@@ -94,12 +94,15 @@ followed and no agent is listed.
 | Both | `/` (board) or `Alt+Shift+F` | | Go to a project or tab by name: type to filter, ↑ ↓ to move, enter to go |
 | Both | `f` or `Ctrl+F` (board) or `Alt+Shift+S` | | Find text in the output of the terminal: type to filter its lines, ↑ ↓ to move, enter to scroll to the line. The last 10000 lines are kept |
 | Both | `e` (board) or `Alt+Shift+E` | click `files` | Open or close the file card: type to find by name, `→` `←` to move among folders, `Enter` to type the file, marked line or folder into the tab's agent without submitting it, `Ctrl+O` to open it in another app, `Esc` to close ([how](../how-to/workspace.md#look-at-files)) |
+| Both | `g` (board) or `Alt+Shift+G` | click `changes` | Open the card that reviews and commits what changed, with the history and the branches, in a git repository ([how](../how-to/workspace.md#review-and-commit-changes)) |
+| Both | `D` (board) or `Alt+Shift+D` | click `docker` | Open the card of the containers, with their logs, where the `docker` command is installed ([its keys](../how-to/workspace.md#look-at-your-containers)) |
 | Both | `B` (board) or `Alt+Shift+L` | click `liber` | Open or close the notes of the tab in sight: type to write, drag over the text to copy it, `Esc` to close. Kept with the tab, in Limbo and between runs; never sent to an agent ([how](../how-to/workspace.md#keep-notes-in-liber)) |
 | Both | `w` (board) or `Alt+Shift+W` | click `plugins` | Open the box that turns the plugins on or off: `↑` `↓` to choose, `Space` to turn one on or off, `a` for all, `Esc` to close. A plugin that is off has no button and no keys, and runs nothing. Kept between runs ([how](../how-to/workspace.md#turn-plugins-on-or-off)) |
 | Board | `m` | | Mute or unmute the bell and the sound when an agent is done, fails or waits; also the `♪ on` / `♪ off` button in the AGENTS heading. Kept between runs |
 | Board | `[` / `]` | | Lower or raise the volume of the tones, from 0 (silent) to 4; also the `-` / `+` buttons and the staircase in the AGENTS heading, beside `on` / `off`, where a click on a step sets the level. The terminal's bell has no volume and stays with `m`. Plays a sample (not at 0), and unmutes. Kept between runs |
 | Board | `r` | | Rename the active tab |
 | Board | `R` | | Rename the selected project |
+| Board | `N` | right click its header | Rename the focused terminal of a split tab |
 | Both | | right click a tab | Open that tab's menu, without switching to it: **Rename** `r`, **Pin** or **Unpin** `p`, **Rest in Limbo** `o`, **Close** `x` |
 | Both | | right click a project | Rename that project, without selecting it |
 | Board | `p` / `P` | click the `⚑` of a tab / a project | Pin the active tab / the selected project: it moves to the front, and closing it asks to unpin it first. Kept between runs |

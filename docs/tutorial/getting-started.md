@@ -7,7 +7,7 @@
 > From zero to your agents running side by side in a few minutes. Audience: user
 
 Follow this guide from top to bottom. Each step tells you what to run and what
-you should see. Steps 1 to 4 are the workspace. Step 5 onwards sets up ouija's
+you should see. Steps 1 to 5 are the workspace. Step 6 onwards sets up ouija's
 own agent, which you can then run in the workspace like any other.
 
 ## 1. Install
@@ -62,7 +62,21 @@ runs yet.
 3. Start your agent, for example `claude`. It appears in the sidebar under
    **AGENTS**.
 
-## 4. Add a second one and come back
+## 4. Review what it changed
+
+Once the agent has changed something, look at it without leaving ouija:
+
+1. Click **changes** on the last line, or press `Ctrl+Q` and then `g`. The button is there
+   when the project is a git repository, and counts the files changed.
+2. Move with `↑` and `↓` to see the diff of each file. `Space` marks one, `c`
+   takes you to the message, and `Enter` commits.
+3. Press `Esc` to close the card. Your agent went on working under it.
+
+The rest of that line works the same way: **files** finds a file and sends it to the agent,
+**docker** shows your containers, and **liber** keeps notes for the tab.
+**plugins** turns off the ones you do not use.
+
+## 5. Add a second one and come back
 
 1. Press `Ctrl+Q` to reach the board, then `s`. A second terminal opens beside the
    first, in the same folder. Run another agent in it.
@@ -70,13 +84,15 @@ runs yet.
 3. Run `ouija` again. You are back on your project, and the agents start again
    in the conversations they were in.
 
-Two habits worth having from the start: press `p` on the board to **pin** a tab
-you never want to close by accident, and `T` to bring back a tab you did close.
+Three habits worth having from the start: press `p` on the board to **pin** a tab
+you never want to close by accident, `T` to bring back a tab you did close, and
+`o` to rest in **Limbo** a tab you need only later: its agent ends and frees its memory, and
+`O` brings it back in its conversation.
 
 Everything else about the workspace is in
 [Use the workspace](../how-to/workspace.md). You can stop here.
 
-## 5. (Optional) Configure a provider
+## 6. (Optional) Configure a provider
 
 ouija's chat and totems call a model themselves, so they need a provider. If
 you chose the chat in the installer, this step already ran.
@@ -106,7 +122,7 @@ on, the registered totems (the agents ouija ships), and whether your editor's
 harness knows about ouija. Each line is
 marked ✓ for ok, · for information, ! for a warning, or ✗ for a problem.
 
-## 6. (Optional) Run your first task
+## 7. (Optional) Run your first task
 
 Go to **your own project**, because ouija analyzes the directory it runs in:
 
@@ -130,7 +146,7 @@ For raw data instead of formatted output, add `--json`. To see where the time
 and tokens went, add `--trace-file run.json` and open the file in
 [ui.perfetto.dev](https://ui.perfetto.dev).
 
-## 7. (Optional) Open the chat
+## 8. (Optional) Open the chat
 
 ```sh
 ouija chat
@@ -152,7 +168,7 @@ talk to it. Three behaviors are worth knowing on day one:
 Type `/help` inside the chat for every command and shortcut. The full workflow
 is in [Use the chat TUI](../how-to/chat.md).
 
-## 8. (Optional) Plug ouija into your editor
+## 9. (Optional) Plug ouija into your editor
 
 ```sh
 ouija mcp install   # detect OpenCode / Claude Code / Cursor and register ouija
@@ -169,6 +185,7 @@ Restart your editor afterwards, and the totems appear as tools named
 | If you want to… | Read |
 |---|---|
 | Know the workspace well | [Use the workspace](../how-to/workspace.md) |
+| Fix something that does not work | [Fix common problems](../how-to/troubleshooting.md) |
 | Know every command and flag | [CLI reference](../reference/cli.md) |
 | Tune budgets, permissions, allowlists | [Configure](../how-to/configure.md) |
 | Understand the pipeline you just ran | [Architecture](../explanation/architecture.md) |

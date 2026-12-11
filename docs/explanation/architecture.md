@@ -32,6 +32,10 @@ ouija ─ Bubble Tea program (workspace.go: state and keys; view.go: drawing)
   it changes. On the next start, the terminals that ran an agent start again at
   once; the others start only when the user goes into them.
 
+- **Plugins** (`plugins/`) each give a button, a key and a card drawn over the
+  terminals. They see the workspace only through the `plugins.Host` interface, and
+  `plugins/all` lists the ones there are. One that is off runs nothing.
+
 ## Updates
 
 `internal/update` keeps a release install current, for `ouija update` and for the
@@ -74,11 +78,14 @@ internal/
   ├─ app/         → Orchestration: config discovery, engine setup, totem lifecycle
   ├─ mcp/         → MCP server (stdio) + harness registration (install/status)
   ├─ workspace/   → The workspace bare `ouija` opens: terminals, projects, tabs
+  │    ├─ plugins/ → The buttons of the last line and their cards: files, changes, docker, liber
+  │    └─ ui/      → Drawing shared by the workspace and its plugins
+  ├─ iconfont/    → Installing and removing the icon font
   ├─ chat/        → Bubble Tea TUI (interactive chat)
   ├─ update/      → Release check, install and rollback
   ├─ clipboard/   → Copying where no clipboard tool is installed (X11)
   ├─ testenv/     → Test helper for what a machine may lack
-  ├─ commands/    → CLI commands (setup, init, config, trust, learn, generate, doctor, agents, status, install, update)
+  ├─ commands/    → CLI commands (setup, init, config, trust, learn, generate, doctor, agents, status, install, update, font, uninstall)
   ├─ ouijaconfig/ → XDG-compliant config management
   ├─ knowledge/   → Project knowledge storage
   ├─ models/      → Provider/model catalog, plus the live model lists cached in the user cache dir
