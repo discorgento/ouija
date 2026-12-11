@@ -1002,7 +1002,8 @@
   width: 1em;
   height: 1em;
   display: inline-block;
-  vertical-align: -0.12em;
+  /* on the middle of the small letters, which is that of the pills too */
+  vertical-align: -0.21em;
   fill: none;
   stroke: currentColor;
   stroke-width: 1.7;
@@ -1384,23 +1385,14 @@
   color: var(--t-err);
 }
 
-/* « leaves only the marks of the sidebar */
-.tbody.folded {
-  grid-template-columns: 56px 1fr;
+/* « takes the whole sidebar away, and » brings it back from the last line */
+.tbody.folded,
+.term#demo[data-fit] .tbody.folded {
+  grid-template-columns: minmax(0, 1fr);
 }
 
 .tbody.folded .side {
-  padding-inline: 8px;
-}
-
-.tbody.folded .side > :not(.logo),
-.tbody.folded .side .logo > :not(.fold) {
   display: none;
-}
-
-.tbody.folded .side button.fold {
-  margin: 0 auto;
-  transform: scaleX(-1);
 }
 
 /* ---- the bell, its hint, the balloon and the inbox, as ouija draws them ---- */
@@ -1937,10 +1929,6 @@
   color: var(--t-lav);
 }
 
-.tbody.folded .side .logo {
-  margin-top: auto;
-}
-
 .term .side button.newp,
 .term .side .newp {
   margin-bottom: 14px;
@@ -1985,6 +1973,34 @@
   border-radius: 999px;
   color: var(--t-lav);
   font-weight: 700;
+}
+
+.term .unfold {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-right: 8px;
+}
+
+.term .unfold button,
+.term .plugbar .unfold button {
+  padding: 0 9px;
+  border-radius: 999px;
+  background: var(--t-pill);
+  color: var(--t-lav);
+}
+
+.term .unfold button .tic {
+  transform: scaleX(-1);
+}
+
+/* alone in its pill, with no letter beside it */
+.term .side .logo button.fold .tic,
+.term .unfold button .tic {
+  width: 1em;
+  height: 1em;
+  margin: 0;
+  vertical-align: -0.24em;
 }
 
 .term .plugbar button:hover,
@@ -2171,7 +2187,7 @@
   width: 1.15em;
   height: 1.15em;
   padding: 0;
-  vertical-align: -0.18em;
+  vertical-align: -0.28em;
 }
 
 .plugbar button .tic {

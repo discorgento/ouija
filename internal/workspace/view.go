@@ -121,8 +121,16 @@ func foremost(terms []*terminal) (found *terminal) {
 
 // roundTerminal reports whether the terminal draws the Powerline symbols by
 // itself, whatever the font. Its variables reach the programs started from it, another
-// terminal among them, so they count only where ouija does not see it runs in one.
+// terminal among them, so they count only where ouija does not see it runs in one, and
+// where the terminal does not say that it is another.
 func roundTerminal() bool {
+	switch os.Getenv("TERM") {
+	case "xterm-kitty", "xterm-ghostty": // set by themselves, whatever they were started from
+	default:
+		if saysItIsAnother("ghostty", "WezTerm", "kitty") {
+			return false
+		}
+	}
 	return (os.Getenv("GHOSTTY_RESOURCES_DIR") != "" || os.Getenv("KITTY_WINDOW_ID") != "" ||
 		os.Getenv("WEZTERM_PANE") != "") && !otherTerminal()
 }

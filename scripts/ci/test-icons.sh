@@ -5,7 +5,7 @@
 # Tests, in real terminals, that ouija never shows a box where an icon should be.
 # A terminal reads the fonts of the machine when it starts: a font installed
 # after it is not drawn, and ouija must keep the plain symbols until the terminal
-# is opened again. For each terminal given (terminator, gnome-terminal, alacritty, konsole, and xterm last), on a virtual
+# is opened again. For each terminal given (terminator, the same by the link x-terminal-emulator, gnome-terminal, alacritty, konsole, and xterm last), on a virtual
 # display with only a plain font:
 #
 #   boxes   OUIJA_ICONS=always with no icon font      what a broken icon looks like
@@ -20,8 +20,8 @@
 # Each shot is the whole window of an ouija with projects, tabs and a split, so the
 # terminal being tested is its own measure and no image is kept in the repository.
 # Then every symbol ouija draws is put on the screen by itself, and the picture of its
-# cell must be neither empty nor the box of before the font (see symbols). Run by icons.yml under xvfb-run, and by hand the same way:
-#   OUIJA=./ouija xvfb-run -a dbus-run-session -- bash scripts/ci/test-icons.sh terminator gnome-terminal alacritty konsole xterm
+# cell must be neither empty nor the box of before the font (see symbols). Run by screen.yml under xvfb-run, and by hand the same way:
+#   OUIJA=./ouija xvfb-run -a dbus-run-session -- bash scripts/ci/test-icons.sh terminator x-terminal-emulator gnome-terminal alacritty konsole xterm
 set -euo pipefail
 
 : "${OUIJA:?set OUIJA to the ouija binary}"
@@ -107,7 +107,7 @@ open() {
   local t=$1
   shift
   case $t in
-    terminator) crop=$terminator_crop ;;
+    terminator | x-terminal-emulator) crop=$terminator_crop ;;
     gnome-terminal) crop="812x506+0+0" ;;
     alacritty) crop="880x500+0+0" ;;
     konsole) crop="880x500+6+44" ;; # under its tool bar
@@ -116,6 +116,13 @@ open() {
   case $t in
     xterm) xterm -T ouija-test -geometry 90x28+0+0 -fa "DejaVu Sans Mono" -fs 11 -e "$@" & ;;
     terminator) terminator --no-dbus -T ouija-test --geometry=900x520+0+0 -x "$@" & ;;
+    x-terminal-emulator)
+      # As Ctrl+Alt+T opens it on Debian and Ubuntu: by a link, which is then the name of
+      # its process, and not one that ouija has in a list.
+      mkdir -p "$work/bin"
+      ln -sf "$(command -v terminator)" "$work/bin/x-terminal-emulator"
+      "$work/bin/x-terminal-emulator" --no-dbus -T ouija-test --geometry=900x520+0+0 -x "$@" &
+      ;;
     gnome-terminal)
       # One server holds every window, and it reads the fonts when it starts: it
       # is the terminal that makes the bug, so it is started by hand here and
@@ -307,7 +314,7 @@ sheet() {
   montage "${args[@]}" -tile 1x5 -geometry +6+6 -background '#222' -fill white \
     -pointsize 16 "$out/$1-sheet.png" || true
   if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
-    echo "- **$1**: boxes, plain, stale, fresh, icons: see the artifact \`icon-shots\`, file \`$1-sheet.png\`" >>"$GITHUB_STEP_SUMMARY"
+    echo "- **$1**: boxes, plain, stale, fresh, icons: see the artifacts \`icon-shots-…\`, file \`$1-sheet.png\`" >>"$GITHUB_STEP_SUMMARY"
   fi
 }
 

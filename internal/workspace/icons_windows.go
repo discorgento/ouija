@@ -6,6 +6,7 @@ package workspace
 import (
 	"os"
 	"strings"
+	"sync"
 	"syscall"
 	"time"
 	"unsafe"
@@ -49,6 +50,31 @@ func fontTerminal() (started time.Time, ok bool) {
 	}
 	return started, ok
 }
+
+var (
+	user32           = windows.NewLazySystemDLL("user32.dll")
+	getAncestor      = user32.NewProc("GetAncestor")
+	getConsoleWindow = windows.NewLazySystemDLL("kernel32.dll").NewProc("GetConsoleWindow")
+)
+
+// inWindowsTerminal reports whether the window ouija runs in is one of Windows Terminal.
+// A console opened from the Start menu is handed over to it, and then has none of its
+// variables; but Windows Terminal makes its window the owner of the one that the console
+// has for show, and only its windows are of that class.
+var inWindowsTerminal = sync.OnceValue(func() bool {
+	console, _, _ := getConsoleWindow.Call()
+	if console == 0 || getAncestor.Find() != nil {
+		return false
+	}
+	const rootOwner = 3 // GA_ROOTOWNER
+	window, _, _ := getAncestor.Call(console, rootOwner)
+	if window == 0 {
+		return false
+	}
+	var class [64]uint16
+	n, err := windows.GetClassName(windows.HWND(window), &class[0], int32(len(class)))
+	return err == nil && windows.UTF16ToString(class[:n]) == "CASCADIA_HOSTING_WINDOW_CLASS"
+})
 
 // processStart is when the process started.
 func processStart(pid uint32) (time.Time, error) {

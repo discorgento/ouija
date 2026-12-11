@@ -7,7 +7,7 @@
 // changes, docker, the notes of liber and the box that turns plugins on or off.
 // The card of files has its own file.
 
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import { Code, Keys } from './Code';
 import { Icon, type IconName } from './Icons';
 
@@ -30,38 +30,37 @@ const PLUGINS: readonly PluginInfo[] = [
 ];
 
 interface BarProps {
+  lead?: ReactNode; // the button of a folded sidebar
   open?: PluginKey | null;
   hot?: PluginKey;
   off?: readonly PluginKey[];
   counts?: Partial<Record<PluginKey, number>>;
-  empty?: boolean; // no project: the line has nothing on it
+  empty?: boolean; // no project: the line is not there, as in the app
   onPick?: (key: PluginKey) => void;
 }
 
-export function PluginBar({ open, hot, off = [], counts = {}, empty, onPick }: BarProps) {
+export function PluginBar({ lead, open, hot, off = [], counts = {}, empty, onPick }: BarProps) {
+  if (empty) return null;
   return (
     <div className="plugbar">
-      {empty
-        ? null
-        : PLUGINS.filter((p) => !off.includes(p.key)).map((p) => (
-            <button
-              type="button"
-              key={p.key}
-              className={hot === p.key ? 'hot' : undefined}
-              aria-expanded={open === p.key}
-              onClick={() => onPick?.(p.key)}
-            >
-              <span className="hint">
-                {p.hint} <i>· {p.chord}</i>
-              </span>
-              <Icon name={p.icon} /> {p.key} {counts[p.key] || null}
-            </button>
-          ))}
-      {empty ? null : (
-        <span className="credit">
-          <Icon name="heart" /> by discorgento<span className="cur">_</span>
-        </span>
-      )}
+      {lead}
+      {PLUGINS.filter((p) => !off.includes(p.key)).map((p) => (
+        <button
+          type="button"
+          key={p.key}
+          className={hot === p.key ? 'hot' : undefined}
+          aria-expanded={open === p.key}
+          onClick={() => onPick?.(p.key)}
+        >
+          <span className="hint">
+            {p.hint} <i>· {p.chord}</i>
+          </span>
+          <Icon name={p.icon} /> {p.key} {counts[p.key] || null}
+        </button>
+      ))}
+      <span className="credit">
+        <Icon name="heart" /> by discorgento<span className="cur">_</span>
+      </span>
     </div>
   );
 }

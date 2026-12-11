@@ -21,7 +21,7 @@ import {
   type PluginKey,
 } from './Plugins';
 import { LIMBO, OTHER_PROJECTS, type ProjectKey } from './projects';
-import { PaneName, SideFoot, SoundControls } from './SideParts';
+import { PaneName, SideFoot, SoundControls, Unfold } from './SideParts';
 import { AGENT_COLORS, AgentDot, renderLines, StatusWord, TerminalPaneBody } from './TerminalScreens';
 import type { AgentStatus, DemoMode, DemoTab, NotificationItem, NotifyKind, SceneKey, TabKind, TermLine } from './types';
 import { useNotifier } from './useNotifier';
@@ -1197,6 +1197,7 @@ export function TerminalDemo() {
   const waitingCount =
     agentNames.filter((n) => sim.ag[n] === 'waiting').length +
     projects.flatMap((p) => p.agents).filter((a) => a.st === 'waiting').length;
+  const unfold = folded ? <Unfold waiting={empty ? 0 : waitingCount} onUnfold={() => setFolded(false)} /> : null;
 
   // the sidebar lists the agents of ouija's own project and of shop-api
   const groups = [
@@ -1441,7 +1442,7 @@ export function TerminalDemo() {
                 )}
               </div>
             </div>
-            <SideFoot folded={folded} onFold={() => setFolded((v) => !v)} />
+            <SideFoot onFold={() => setFolded(true)} />
           </aside>
 
           <div className="main">
@@ -1826,6 +1827,7 @@ export function TerminalDemo() {
             <div className="sbar" id="sbar">
               {empty ? (
                 <>
+                  {unfold}
                   <span className="mode menu">BOARD</span>
                   <b>enter</b> type <span>·</span>
                   <b>n</b> project <span>·</span>
@@ -1877,6 +1879,7 @@ export function TerminalDemo() {
               )}
             </div>
             <PluginBar
+              lead={unfold}
               empty={empty}
               open={opened}
               off={off}

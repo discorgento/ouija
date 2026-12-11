@@ -276,3 +276,23 @@ func TestRoundOKWhereWindowsTerminalDrawsTheEndsWithItsFont(t *testing.T) {
 		t.Error("another terminal on Windows is the user's own")
 	}
 }
+
+// A console that Windows hands over to Windows Terminal (PowerShell from the Start menu)
+// is not told its profile: one with a font of its own that has no icons may be it.
+func TestFontOKWithoutTheProfileIsNoWhereOneHasNoIcons(t *testing.T) {
+	base := t.TempDir()
+	t.Setenv("LOCALAPPDATA", base)
+	env := func(k string) string { return map[string]string{"WT_SESSION": "window"}[k] }
+	const hack = `"defaults": { "font": { "face": "Hack Nerd Font Mono" } }`
+	for settings, want := range map[string]bool{
+		`{ "profiles": { ` + hack + ` } }`: true,
+		`{ "profiles": { ` + hack + `, "list": [ { "guid": "` + wtGuid + `", "font": { "face": "JetBrainsMono Nerd Font" } } ] } }`: true,
+		`{ "profiles": { ` + hack + `, "list": [ { "guid": "` + wtGuid + `", "font": { "face": "Consolas" } } ] } }`:                false,
+		`{ "profiles": { "defaults": {} } }`: false,
+	} {
+		writeSettings(t, base, settings)
+		if got := FontOK(t.Context(), "windows", t.TempDir(), "f0f3", env); got != want {
+			t.Errorf("%s: FontOK = %v, want %v", settings, got, want)
+		}
+	}
+}

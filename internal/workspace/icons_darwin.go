@@ -5,6 +5,7 @@ package workspace
 
 import (
 	"os"
+	"strings"
 	"syscall"
 	"time"
 
@@ -38,11 +39,19 @@ func terminalProc() (started time.Time, comm string, ok bool) {
 	})
 }
 
-// fontTerminal is the terminal whose font the installer sets: Terminal.app, and not
-// another one that was started from it and got its variables.
+// inWindowsTerminal: there is none on a Mac.
+func inWindowsTerminal() bool { return false }
+
+// fontTerminal is the terminal whose font ouija can look at: Terminal.app or iTerm2 (its
+// sessions may run under a server of its own, iTermServer), and not another one that was
+// started from it and got its variables.
 func fontTerminal() (started time.Time, ok bool) {
 	started, comm, ok := terminalProc()
-	return started, ok && comm == "Terminal"
+	want := "Terminal"
+	if os.Getenv("TERM_PROGRAM") == "iTerm.app" {
+		want = "iTerm"
+	}
+	return started, ok && strings.HasPrefix(comm, want)
 }
 
 // fileTime is when the file came to be where it is: its change time, which a copy that

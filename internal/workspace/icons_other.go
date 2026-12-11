@@ -25,3 +25,6 @@ func terminalProc() (started time.Time, comm string, ok bool) { return time.Time
 func fontTerminal() (started time.Time, ok bool) { return time.Time{}, false }
 
 func fileTime(fi os.FileInfo) time.Time { return fi.ModTime() }
+
+// inWindowsTerminal: there is none here.
+func inWindowsTerminal() bool { return false }

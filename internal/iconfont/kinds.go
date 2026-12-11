@@ -36,7 +36,17 @@ const (
 	// WSLTerminal: ouija inside WSL, drawn by Windows Terminal: the whole font
 	// is installed on the Windows side, from here.
 	WSLTerminal
+	// ITerm: iTerm2, which puts back its own settings when it quits: ouija installs the
+	// font and the user chooses it in the profile.
+	ITerm
 )
+
+// ITermFont is where the font is chosen in iTerm2.
+const ITermFont = "iTerm2 > Settings > Profiles > Text > Font"
+
+// itermNote is what is left to do in iTerm2 once the font is there.
+const itermNote = "Font installed. Now choose Hack Nerd Font Mono in " + ITermFont +
+	", then quit iTerm2 (Cmd+Q) and open it again: the icons come by themselves."
 
 // Detect is the kind for a terminal: Linux where the screen is this machine's, the
 // Windows Terminal and Terminal.app where their variables say so.
@@ -57,8 +67,11 @@ func Detect(goos string, getenv func(string) string) Kind {
 			return WindowsTerminal
 		}
 	case "darwin":
-		if getenv("TERM_PROGRAM") == "Apple_Terminal" {
+		switch getenv("TERM_PROGRAM") {
+		case "Apple_Terminal":
 			return AppleTerminal
+		case "iTerm.app":
+			return ITerm
 		}
 	}
 	return None
@@ -71,7 +84,7 @@ func Have(k Kind, goos, home string) bool {
 	switch k {
 	case WSLTerminal:
 		return haveWSL()
-	case AppleTerminal, WindowsTerminal:
+	case AppleTerminal, WindowsTerminal, ITerm:
 		return HasNerdFont(Folders(goos, home)...)
 	}
 	_, err := os.Stat(filepath.Join(Folder(goos, home, os.Getenv("LOCALAPPDATA")), hackFiles[0]))
@@ -116,6 +129,8 @@ func (k Kind) Terminal() string {
 		return "Windows Terminal"
 	case AppleTerminal:
 		return "Terminal"
+	case ITerm:
+		return "iTerm2"
 	}
 	return "your terminal"
 }
@@ -143,6 +158,12 @@ func (k Kind) Describe() []string {
 		return []string{
 			"Installs Hack Nerd Font (" + k.Size() + ", for you only) and sets it as the font of",
 			"Terminal's default profile. To undo, run ouija font remove.",
+		}
+	case ITerm:
+		return []string{
+			"Installs Hack Nerd Font (" + k.Size() + ", for you only). You then choose it in",
+			"the settings of iTerm2, which ouija does not change. To undo, run",
+			"ouija font remove.",
 		}
 	}
 	return []string{
@@ -218,6 +239,11 @@ func Setup(ctx context.Context, k Kind, goos, home, shell string, onBytes func(d
 			return "", err
 		}
 		return "The icons come by themselves the next time you start your terminal (it reads fonts only when it starts).", nil
+	case ITerm:
+		if err := installHack(ctx, goos, home, onBytes); err != nil {
+			return "", err
+		}
+		return itermNote, nil
 	case WindowsTerminal, AppleTerminal:
 		return setupFull(ctx, k, goos, home, shell, onBytes)
 	case WSLTerminal:

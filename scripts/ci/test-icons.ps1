@@ -14,7 +14,7 @@
 # terminal (see test-icons.sh for the names). It needs a desktop that can be
 # photographed and a Windows Terminal that starts, so a probe tries both first and
 # the part runs only if they work: the job says so in its log, never in silence.
-# Run by icons.yml on windows-latest, and by hand:
+# Run by screen.yml on windows-latest, and by hand:
 #   pwsh scripts/ci/test-icons.ps1 -Ouija .\ouija.exe
 # (it installs a font and a profile fragment for your user: use a spare machine).
 param([Parameter(Mandatory)][string]$Ouija)
@@ -245,6 +245,33 @@ if ($visual) {
   Differ 'icons' 'plain' 'icons and plain symbols look the same'
   Same 'before' 'plain' 'icons were drawn before the font was there: boxes for the user'
   Same 'after' 'icons' 'a window opened after the install does not draw the icons'
+}
+
+# A console that Windows hands over to Windows Terminal (PowerShell from the Start menu)
+# has none of its variables. The handing over needs an installed Windows Terminal, which
+# this machine lacks; a window of it with the variables taken away is the same to ouija,
+# which has to know it by the window. In a console that is not of Windows Terminal, the
+# same must not be said.
+Write-Host '-> Windows Terminal without its variables, as from the Start menu'
+function Doctor-Without($open) {
+  $said = Join-Path $work 'without.txt'; $done = Join-Path $work 'without.done'
+  Remove-Item $said, $done -ErrorAction SilentlyContinue
+  $cmd = Join-Path $work 'without.cmd'
+  "@echo off`r`nset WT_SESSION=`r`nset WT_PROFILE_ID=`r`nset OUIJA_ICONS=`r`n`"$Ouija`" doctor >`"$said`" 2>&1`r`necho done>`"$done`"`r`n" | Set-Content -Path $cmd -Encoding ascii
+  & $open $cmd
+  for ($i = 0; $i -lt 60 -and -not (Test-Path $done); $i++) { Start-Sleep -Seconds 1 }
+  if (-not (Test-Path $done)) { Fail 'ouija doctor did not end in a window without WT_SESSION' }
+  $line = (Get-Content $said -Encoding utf8) | Where-Object { $_ -match ' icons ' } | Select-Object -First 1
+  return "$line".Trim()
+}
+if ($visual) {
+  $got = Doctor-Without { param($c) Start-Process -FilePath $wt.FullName -ArgumentList @('--', $c) }
+  Shut
+  Write-Host "  in Windows Terminal: $got"
+  if ($got -notlike '*Nerd Font icons*') { Fail "ouija does not know Windows Terminal without WT_SESSION: doctor says '$got'" }
+  $got = Doctor-Without { param($c) Start-Process -FilePath "$env:SystemRoot\System32\conhost.exe" -ArgumentList @('cmd.exe', '/c', $c) }
+  Write-Host "  in a console: $got"
+  if ($got -notlike '*plain symbols*') { Fail "ouija takes a console for Windows Terminal: doctor says '$got'" }
 }
 
 # The user picks another font in Windows Terminal, and every icon is then a box: ouija
