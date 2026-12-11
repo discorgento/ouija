@@ -367,6 +367,20 @@ workflow: changing any of them strands the versions already installed.
 The workflow lives in `.github/workflows/release.yml`, and its config in
 `release-please-config.json` and `.release-please-manifest.json`.
 
+The release PR and its comments are signed by **ouija-spirit**, a GitHub App of the
+organization. An owner sets it up once; until then they are signed by `github-actions`,
+and the release works the same:
+
+1. In the organization, **Settings › Developer settings › GitHub Apps › New GitHub App**:
+   the name `ouija-spirit`, the address of the site, **Webhook** off, and the repository
+   permissions **Contents**, **Issues** and **Pull requests** on *Read and write*.
+2. Upload `assets/ouija-spirit.png` as its logo, with `#1a1030` as the background.
+3. **Install App**, only on this repository.
+4. In the repository, **Settings › Secrets and variables › Actions**: the client id of the
+   app as the variable `OUIJA_BOT_CLIENT_ID`, and a private key generated on its page as
+   the secret `OUIJA_BOT_PRIVATE_KEY`. The key can write to the repository: keep it
+   nowhere else.
+
 The manifest started at `0.0.0`, which release-please treats as *no release
 yet*; a first release would have taken its default, `1.0.0`. A one-off
 `"release-as"` set `v0.1.0` instead, and was removed after that release
