@@ -47,6 +47,11 @@ setup: your agents keep their own logins.
 - **Look without leaving.** `files` (or `Alt+Shift+E`) opens a card to find, browse
   and read the project's files, and `Enter` types the file, line or folder you
   picked into your agent's prompt.
+- **Review and commit.** `changes` (or `Alt+Shift+G`) shows what your agents
+  changed as a diff: mark files or hunks, commit, pull and push, switch or merge
+  branches, and read the history as a graph.
+- **Your containers at hand.** `docker` (or `Alt+Shift+D`) lists them by Compose
+  project with their logs, and starts, stops, restarts or opens a shell in one.
 - **Notes for each tab.** `liber` (or `Alt+Shift+L`) keeps a page of your own
   notes per tab, which rests in Limbo and comes back with it.
 - **Know who needs you.** The sidebar lists every agent by project and says
@@ -62,6 +67,8 @@ setup: your agents keep their own logins.
   your agents start again in the conversations they were in.
 - **Stays up to date.** An installed release fetches the next one on its own and
   restarts into it when you press `u`; `ouija update` does it on demand.
+- **Only what you use.** `files`, `changes`, `docker` and `liber` are plugins:
+  `plugins` (or `Alt+Shift+W`) turns each on or off.
 - **Mouse and keyboard.** Click tabs, buttons and `×`; switch tab or project with
   `Alt+Shift+arrows` without leaving the agent.
 - **A real terminal.** Colors, scrollback with the wheel, paste, `Shift+Enter`,
@@ -87,6 +94,10 @@ Open more with **+** (a tab), **split** (side by side) or another project. Press
 
 <p align="center">
   <img src="assets/screens/workspace-welcome.png" alt="The welcome screen: the ouija logo and the New project button, beside an empty sidebar" width="800">
+</p>
+
+<p align="center">
+  <img src="assets/screens/workspace-changes.png" alt="The changes card: three files with one marked to commit, the history as a graph below them, and the diff of the marked file beside them" width="800">
 </p>
 
 ## Updates
@@ -159,12 +170,14 @@ How to install one on Linux, macOS and Windows: [Sharper icons](docs/how-to/inst
 | `e` (board) or `Alt+Shift+E` | click `files` | Look at the project's files, and send one to the agent |
 | `B` (board) or `Alt+Shift+L` | click `liber` | Write notes for this tab, only for you. Kept with the tab |
 | `g` (board) or `Alt+Shift+G` | click `changes` | Review what changed, see the history as a graph, and commit |
+| `D` (board) or `Alt+Shift+D` | click `docker` | See your containers and their logs; start, stop or open a shell in one |
 | `w` (board) or `Alt+Shift+W` | click `plugins` | Turn the plugins of the last line on or off. Kept between runs |
 | `p` / `P` (board) | `⚑` | Pin the tab / the project: it stays first and asks before it closes |
 | `i` (board) or `Alt+Shift+I` | click the ✉ | Open what the agents told you |
 | `m` (board) | | Mute or unmute the bell and the sound of the agents |
 | `[` / `]` (board) | click `-` `+` or a step | Lower or raise the volume of the tones |
 | `r` / `R` (board) | right click a project | Rename the tab / the project |
+| `N` (board) | right click its header | Rename a terminal of a split tab |
 | | right click a tab | Its menu: rename, pin, rest in Limbo, close |
 | `Tab` (board) | click a terminal | Choose a terminal of a split tab |
 | `x` / `d` (board) | `×` | Close a terminal / remove the project |
@@ -176,7 +189,7 @@ How to install one on Linux, macOS and Windows: [Sharper icons](docs/how-to/inst
 | `u` (board) | the update card | Restart into a new version, once installed |
 | `?` (board) | | Every key |
 | `q` (board) | | Quit |
-| | wheel | Scroll back through the output |
+| `Shift+PgUp` / `PgDn` | wheel | Scroll back through the output |
 | | drag over a terminal | Copy its text |
 | | `Shift` + drag | Select with your terminal instead (most terminals) |
 
@@ -279,6 +292,7 @@ Full documentation in [`docs/`](docs/index.md):
 |---|---|---|---|
 | [Getting started](docs/tutorial/getting-started.md) | [Workspace](docs/how-to/workspace.md) | [CLI](docs/reference/cli.md) | [Architecture](docs/explanation/architecture.md) |
 | | [Install](docs/how-to/install.md) | [Config schema](docs/reference/config-schema.md) | [Security](docs/explanation/security.md) |
+| | [Fix common problems](docs/how-to/troubleshooting.md) | | |
 | | [Configure](docs/how-to/configure.md) | [Environment](docs/reference/environment.md) | [Totems](docs/explanation/totems.md) |
 | | [Chat TUI](docs/how-to/chat.md) | [Trace schema](docs/reference/trace-schema.md) | [Engine](docs/explanation/engine.md) |
 | | [Run a totem](docs/how-to/run-totems.md) | | |
@@ -289,9 +303,13 @@ Full documentation in [`docs/`](docs/index.md):
 
 ## Roadmap
 
-- Desktop notifications when an agent needs you.
-- Agents that keep running with the workspace closed.
-- ouija's sandbox around the agents in the workspace.
+- **One branch per agent.** Each agent works in its own git worktree, so none
+  steps on another.
+- **Agents race.** Send the same task to several agents side by side, and compare
+  what each one did.
+- **Answer from your phone.** When an agent needs you, the alert reaches your
+  phone, and you approve or reply from there.
+- **Agents that keep going.** Close ouija and your agents keep working.
 
 ## Contributing
 

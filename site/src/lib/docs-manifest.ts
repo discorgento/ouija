@@ -43,7 +43,7 @@ export const DOCS_ENTRIES: readonly DocEntry[] = [
     quadrant: 'How-to',
     audience: 'user',
     group: 'Start',
-    summary: 'Install script, pre-built archives, build provenance, updates, and Nerd Font icons.',
+    summary: 'Install script, pre-built archives, build provenance, updates, uninstall, and Nerd Font icons.',
   },
   {
     slug: 'workspace',
@@ -54,7 +54,17 @@ export const DOCS_ENTRIES: readonly DocEntry[] = [
     audience: 'user',
     group: 'Workspace',
     summary:
-      'Projects, tabs, splits, pins, Limbo, file card, agent states, notifications, and session restore.',
+      'Projects, tabs, splits, pins, Limbo, agent states, notifications, session restore, and the plugins: files, changes, docker and liber.',
+  },
+  {
+    slug: 'troubleshooting',
+    sourcePath: 'docs/how-to/troubleshooting.md',
+    title: 'Fix common problems',
+    navLabel: 'Fix common problems',
+    quadrant: 'How-to',
+    audience: 'user',
+    group: 'Workspace',
+    summary: 'Keys that do nothing, wrong agent states, icons, agents that do not come back, and copying.',
   },
   {
     slug: 'configure',
@@ -233,7 +243,10 @@ export const DOCS_NAV_GROUPS: ReadonlyArray<{
   },
   {
     title: 'Workspace',
-    items: [{ href: '/docs/workspace', label: 'Use the workspace', slug: 'workspace' }],
+    items: [
+      { href: '/docs/workspace', label: 'Use the workspace', slug: 'workspace' },
+      { href: '/docs/troubleshooting', label: 'Fix common problems', slug: 'troubleshooting' },
+    ],
   },
   {
     title: 'Own agent (Harness)',

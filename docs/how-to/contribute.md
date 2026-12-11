@@ -94,12 +94,12 @@ So a test does not call `t.Skip`:
 | Workflow | Runs | What it does |
 |---|---|---|
 | `ci.yml` | every push and pull request | the checks above |
-| `site.yml` | pull requests that touch `site/` or `assets/` | the landing page's lint, types and build |
+| `site.yml` | pull requests that touch `site/`, `docs/` or `assets/` | the lint, types and build of the landing page and the docs |
 | `installers.yml` | changes to `scripts/install.*`, after each release, weekly | each system's installer end to end (Linux x86-64 and ARM, macOS, Windows), against the latest release: `sh scripts/ci/test-install.sh` (Linux, macOS) and `pwsh -File scripts/ci/test-install.ps1` (Windows), which also run by hand |
 | `pr-title.yml` | pull requests, when opened or edited | the PR title is a Conventional Commit (see [Commit messages](#commit-messages)) |
 | `docs-links.yml` | pull requests that touch Markdown, weekly | the external links in the docs: only those a pull request adds or changes, all of them weekly |
 | `vuln-weekly.yml` | weekly | govulncheck between pushes |
-| `pages.yml` | pushes to `main` that touch `site/` or `assets/` | builds and publishes the landing page |
+| `pages.yml` | pushes to `main` that touch `site/`, `docs/` or `assets/` | builds and publishes the landing page and the docs |
 | `release.yml` | pushes to `main`, and by hand to resume a release left as a draft | see [Releases](#releases) |
 
 Actions are pinned to a commit SHA with the tag in a comment. Dependabot
@@ -386,7 +386,9 @@ formatting rules and the skeleton for a new page.
 The checks in `internal/doccheck` make `go test ./...` fail when a move
 breaks a relative link or anchor, and when the code gains a config key, a CLI
 command or an `OUIJA_*` variable that the reference pages do not mention:
-document it in `docs/reference/` in the same change. The same package checks absolute
+document it in `docs/reference/` in the same change. They read the site too: a link
+from `site/src` to a section of the docs, a flag or a variable it names, and the
+keys of the plugins must exist. The same package checks absolute
 `http(s)://` links, including the README badges, over the network in a
 separate CI job: `go test -tags external ./internal/doccheck -run
 TestExternalLinksReachable`. On a pull request the job sets `DOCCHECK_BASE` to

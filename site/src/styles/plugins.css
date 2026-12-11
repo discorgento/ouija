@@ -1,0 +1,516 @@
+/* Copyright (c) 2026 discorgento (https://discorgento.com/) */
+/* SPDX-License-Identifier: MIT */
+
+/* the cards of the plugins, drawn after the screens `make screens` takes of the
+   real ones (assets/screens/workspace-*.png) */
+.term .c-mut { color: var(--t-muted); }
+.term .c-grn { color: #9ece6a; }
+.term .c-red { color: #ff3b3b; }
+.term .c-pink { color: #d787ff; }
+
+.tic.flat {
+  fill: currentColor;
+  fill-rule: evenodd;
+  stroke: none;
+}
+
+/* the very place of the terminals, down over the line of keys */
+.peekcard,
+.libercard {
+  position: absolute;
+  inset: 65px 18px 47px;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  background: var(--t-bg);
+  border: 1px solid var(--t-lav);
+  border-radius: 8px;
+  color: #bcbcbc;
+  font-size: 13px;
+  line-height: 21px;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.peekcard b {
+  color: #eeeeee;
+}
+
+.peekcard b.c-lav,
+.libercard b.c-lav { color: var(--t-lav); }
+.peekcard b.c-mut { color: var(--t-muted); }
+.peekcard b.c-grn { color: #9ece6a; }
+.peekcard b.c-warn { color: #ffd700; }
+
+.peekcard .ph {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 42px;
+  padding: 0 14px;
+  border-bottom: 1px solid var(--t-line);
+}
+
+.peekcard .ph > b + span {
+  margin-left: 14px;
+}
+
+.peekcard .sp {
+  flex: 1;
+}
+
+.term .peekcard .pclose {
+  margin-left: auto;
+  padding: 0;
+  color: #767676;
+}
+
+.peekcard .sp ~ .pclose {
+  margin-left: 4px;
+}
+
+.term .peekcard .pbtn {
+  flex: none;
+  padding: 0 10px;
+  border-radius: 999px;
+  background: #2c2648;
+  color: var(--t-lav);
+  font-weight: 700;
+}
+
+.term .peekcard .pbtn.main {
+  background: #8700ff;
+  color: #eeeeee;
+}
+
+.term .peekcard button.pbtn:hover,
+.term .peekcard .pbtn.hot {
+  background: #d787ff;
+  color: #12101e;
+}
+
+.peekcard .pcols {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+.peekcard .plist {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  width: 34%;
+  padding: 10px 0;
+  border-right: 1px solid var(--t-line);
+  overflow: hidden;
+}
+
+.dockcard .plist {
+  width: 40%;
+}
+
+.peekcard .pview {
+  flex: 1;
+  min-width: 0;
+  padding: 10px 0;
+}
+
+.peekcard .phead {
+  padding: 0 14px;
+  color: var(--t-muted);
+  font-weight: 700;
+}
+
+/* a heading, and the line that goes on from it */
+.peekcard .rule2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.peekcard .rule2::after {
+  content: "";
+  flex: 1;
+  border-top: 1px solid var(--t-line);
+}
+
+.term .peekcard .prowb {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 0 14px;
+  border-left: 3px solid transparent;
+  text-align: left;
+}
+
+.term .peekcard .prowb.on {
+  background: #2c2648;
+  border-left-color: #d787ff;
+}
+
+.term .peekcard .prowb > button {
+  padding: 0;
+  text-align: left;
+}
+
+.term .peekcard .prowb .pfile {
+  flex: 1;
+  display: flex;
+  gap: 14px;
+  min-width: 0;
+}
+
+.peekcard .prowb .pdir {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.peekcard .pend {
+  margin-left: auto;
+}
+
+.peekcard .ptitle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 14px 4px;
+}
+
+.peekcard .pname {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.peekcard .pfoot {
+  flex: none;
+  display: flex;
+  align-items: center;
+  height: 42px;
+  padding: 0 14px;
+  border-top: 1px solid var(--t-line);
+  color: #767676;
+  overflow: hidden;
+}
+
+.peekcard .pfoot b {
+  color: var(--t-lav);
+}
+
+.peekcard .pfoot b.c-warn {
+  margin-right: 16px;
+  color: #ffd700;
+}
+
+.peekcard .pfoot i {
+  margin: 0 12px;
+  font-style: normal;
+}
+
+/* the colors of the code */
+.term .k-str { color: #98c379; }
+.term .k-key { color: #c678dd; }
+.term .k-num { color: #d19a66; }
+.term .k-type { color: #e5c07b; }
+.term .k-id { color: #e06c75; }
+.term .k-op { color: #56b6c2; }
+
+.peekcard .pcode,
+.peekcard .gdiff {
+  white-space: pre;
+  overflow: hidden;
+}
+
+.term .peekcard .pcode button {
+  display: block;
+  width: 100%;
+  height: 21px;
+  padding: 0;
+  text-align: left;
+  color: #bcbcbc;
+}
+
+.term .peekcard .pcode button.on {
+  background: #2c2648;
+  box-shadow: inset 3px 0 #d787ff;
+}
+
+.peekcard .pcode i,
+.peekcard .gdiff i {
+  display: inline-block;
+  width: 5ch;
+  margin-right: 1.5ch;
+  padding-right: 1.5ch;
+  border-right: 1px solid var(--t-line);
+  text-align: right;
+  font-style: normal;
+  color: var(--t-muted);
+}
+
+/* changes */
+.peekcard .tick {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 11px;
+  height: 11px;
+  border: 1px solid #767676;
+  border-radius: 2px;
+  font: 700 9px/1 var(--mono);
+}
+
+.peekcard .tick.on {
+  border-color: #9ece6a;
+  background: #9ece6a;
+  color: var(--t-bg);
+}
+
+.gitcard .gnone {
+  padding: 0 14px;
+}
+
+.gitcard .ghunk {
+  margin-top: 16px;
+  padding: 0 14px;
+}
+
+.gitcard .gdiff {
+  margin: 0 8px 0 14px;
+}
+
+.gitcard .gdiff > div {
+  height: 21px;
+}
+
+.gitcard .gdiff b {
+  display: inline-block;
+  width: 2ch;
+  font-weight: 400;
+}
+
+.gitcard .gdiff .add { background: #16301f; }
+.gitcard .gdiff .del { background: #3d1626; }
+.gitcard .gdiff .add b { color: #9ece6a; }
+.gitcard .gdiff .del b { color: #ff5f5f; }
+
+.gitcard .glog {
+  flex: none;
+  display: flex;
+  gap: 8px;
+  padding: 0 14px 0 20px;
+}
+
+.gitcard .glog .gtext {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.gitcard .ggraph {
+  flex: none;
+  width: 21px;
+  height: 21px;
+  fill: none;
+  stroke-width: 1.4;
+}
+
+.gitcard .gbadge {
+  padding: 0 7px;
+  background: #87d787;
+  color: #12101e;
+}
+
+.gitcard .gfoot {
+  margin-top: auto;
+  padding: 0 14px;
+}
+
+.gitcard .gmsg {
+  margin-bottom: 10px;
+  padding: 8px 14px;
+  border: 1px solid var(--t-line);
+  border-radius: 8px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.term .gitcard button.gcommit {
+  display: block;
+  width: 100%;
+  padding: 0;
+}
+
+/* docker */
+.term .dockcard .prowb.dcont {
+  padding-left: 30px;
+}
+
+.dockcard .prowb.dcont > span:nth-child(2) {
+  color: #eeeeee;
+}
+
+.dockcard .dage {
+  width: 3ch;
+  text-align: right;
+}
+
+.dockcard .dlogs {
+  padding: 0 14px;
+}
+
+.dockcard .dlogs .phead {
+  padding: 0;
+}
+
+/* liber: a page on the right half */
+.libercard {
+  left: auto;
+  width: 60%;
+  padding: 10px 14px;
+  font-size: 14px;
+}
+
+.libercard textarea {
+  flex: 1;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  resize: none;
+  background: none;
+  color: #eeeeee;
+  caret-color: var(--t-lav);
+  font: inherit;
+  white-space: pre-wrap;
+}
+
+.term .libercard button {
+  padding: 0;
+}
+
+/* the box of plugins, in the middle */
+.peekcard.plugcard {
+  inset: 50% 18px auto;
+  translate: 0 -50%;
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.5);
+}
+
+.plugcard p {
+  margin: 10px 24px 18px;
+  color: #767676;
+  white-space: normal;
+}
+
+.term .plugcard .plugrow {
+  display: flex;
+  align-items: baseline;
+  gap: 18px;
+  padding: 0 14px 0 18px;
+  border-left: 4px solid transparent;
+  color: #eeeeee;
+  text-align: left;
+}
+
+.term .plugcard .plugrow.on {
+  border-left-color: #d787ff;
+}
+
+.plugcard .plugrow small {
+  display: block;
+  padding-left: 1.4em;
+  color: #767676;
+  font-size: inherit;
+}
+
+.plugcard .plugrow > b:last-child {
+  width: 3ch;
+}
+
+.plugcard .pfoot {
+  margin-top: 18px;
+}
+
+/* an open card has its own words: no hint comes over it */
+.plugbar:has([aria-expanded="true"]) button > .hint {
+  display: none;
+}
+
+/* the names stand out as in the real one */
+.term .proj .r .dot + span,
+.term .tab.on,
+.term .ar.sel .nm {
+  font-weight: 700;
+}
+
+.term .ar:not(.sel) .nm {
+  color: #bcbcbc;
+}
+
+.term .ar.sel {
+  border-radius: 999px;
+}
+
+.term .pane header b {
+  font-weight: 700;
+}
+
+.term .inbox {
+  height: calc(100% - 110px - 100px);
+}
+
+/* the line of keys does not show beside a card */
+.peekcard:not(.plugcard) {
+  box-shadow: -18px 0 var(--t-bg), 18px 0 var(--t-bg), 0 -5px var(--t-bg);
+}
+
+.libercard {
+  box-shadow: 18px 0 var(--t-bg), 0 -5px var(--t-bg);
+}
+
+/* a notice would cover the buttons of the card; the bell still counts it */
+.term:has(.peekcard:not(.plugcard), .libercard) .balloon {
+  display: none;
+}
+
+/* with no room the credit goes first, as in the real one */
+.term[data-fit] .plugbar .credit {
+  display: none;
+}
+
+.pane header .cwd {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pane header b {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pane header > :last-child {
+  flex: none;
+}
+
+/* the folder gives way before the name of the file */
+.peekcard .ptitle span.pname {
+  display: flex;
+}
+
+.peekcard .pname > .c-mut {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.peekcard .pname > b {
+  flex: none;
+}

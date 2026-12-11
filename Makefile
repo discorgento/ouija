@@ -184,7 +184,7 @@ screens: ## Regenerate the README visuals (assets/screens/*.png and assets/*.gif
 	@d=$$(mktemp -d); trap 'rm -rf "$$d"' EXIT; \
 	$(GO) test ./internal/chat -run '^Test(Screenshots|Demo|InstallChat)$$' -count=1 -screens="$$d" && \
 	$(GO) run ./internal/tools/screenshots -in "$$d" -out assets/screens -gif-out assets -gif demo && \
-	$(GO) test ./internal/workspace -run '^Test(Screenshots|Demo)$$' -count=1 -screens="$$d/ws" && \
+	$(GO) test ./internal/workspace -run '^Test(Screenshots|PluginScreens|Demo)$$' -count=1 -screens="$$d/ws" && \
 	$(GO) run ./internal/tools/screenshots -in "$$d/ws" -out assets/screens -gif-out assets -gif workspace -title ouija && \
 	$(GO) test ./internal/workspace -run '^TestIconScreens$$' -count=1 -screens="$$d/icons" && \
 	$(GO) run ./internal/tools/screenshots -in "$$d/icons" -out assets/screens -gif-out assets -rows 16 -title ouija

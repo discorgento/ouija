@@ -3,7 +3,7 @@
 
 'use client';
 
-import { memo } from 'react';
+import { memo, type CSSProperties, type ReactNode } from 'react';
 import type { AgentStatus, DemoTab, TabKind, TermLine } from './types';
 
 export const AGENT_COLORS: Record<string, string> = {
@@ -18,14 +18,14 @@ const FRAMES = '⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏';
 export function AgentDot({ name, st, frame }: { name: string; st?: AgentStatus | null; frame: number }) {
   const color = AGENT_COLORS[name] || AGENT_COLORS.zsh;
   if (st === 'waiting') return <span className="c-warn b">!</span>;
-  return <span style={{ color }}>{st === 'working' ? FRAMES[frame % FRAMES.length] : '●'}</span>;
+  return <span style={{ color }}>{st === 'working' ? FRAMES[frame % FRAMES.length] : st === 'done' ? '✓' : '●'}</span>;
 }
 
 export function StatusWord({ st }: { st: AgentStatus }) {
   if (st === 'working') return <span className="c-claude">working</span>;
   if (st === 'waiting') return <span className="c-warn b">waiting</span>;
   if (st === 'done') return <span className="c-ok">done</span>;
-  return <span className="c-dim">idle</span>;
+  return <span className="idle">idle</span>;
 }
 
 export function renderLines(lines: TermLine[]) {
@@ -63,8 +63,20 @@ function ClaudeMascot() {
 function ShellHeaderLine() {
   return (
     <div className="l">
-      <span className="pk">jonatan@machado-rog</span> <span className="pb">~/projects/ouija</span>{' '}
+      <span className="pk">you@laptop</span> <span className="pb">~/projects/ouija</span>{' '}
       <span className="c-dim">⎇ feat/workspace-agent…</span>
+    </div>
+  );
+}
+
+/** A line of the status of claude: how much of something is used. */
+function Meter({ name, used, tone, children }: { name: string; used: number; tone?: string; children: ReactNode }) {
+  return (
+    <div className="l meter">
+      <span>{name}</span>
+      <i className={tone} style={{ '--used': `${used}%` } as CSSProperties} />
+      <span className={tone === 'lav' ? 'c-lav' : 'c-ok'}>{used}%</span>
+      <span>{children}</span>
     </div>
   );
 }
@@ -77,7 +89,7 @@ function ClaudeSplash() {
         <b>Claude Code</b> <span className="c-dim">v2.1.334</span>
         <br />
         <span className="c-dim">
-          Sonnet 5.5 · Claude Pro
+          Opus 5.5 · Claude Max
           <br />
           ~/projects/ouija
         </span>
@@ -210,7 +222,7 @@ export const TerminalPaneBody = memo(function TerminalPaneBody({
   const kind: TabKind = tab.kind;
   const pathFooter = (
     <div className="l">
-      <span className="pk2">jonatan@machado-rog</span> <span className="pb2">~/projects/ouija</span>{' '}
+      <span className="pk2">you@laptop</span> <span className="pb2">~/projects/ouija</span>{' '}
       <span className="c-dim">⎇ feat/workspace-agent-reo…</span>
     </div>
   );
@@ -240,15 +252,18 @@ export const TerminalPaneBody = memo(function TerminalPaneBody({
       ) : (
         <div className="foot">
           <div className="l">
-            <span className="c-lav">◆</span> Sonnet 5.5 <span className="c-dim">(medium)</span>{' '}
-            <span className="ctx">
-              {' '}
-              · ctx
-              <i />
-              25% · cache <span className="cg">●</span> 59m 98%
-            </span>
+            <span className="c-lav">◆</span> <span className="c-txt">Opus 5.5</span> high&nbsp; <span className="c-lav">ouija</span>&nbsp; ⎇
+            feat/workspace-agent-reo…
           </div>
-          {pathFooter}
+          <Meter name="context" used={39} tone="lav">
+            cache <span className="c-ok">59m</span>
+          </Meter>
+          <Meter name="5 hours" used={4}>
+            renews in 4h55m
+          </Meter>
+          <Meter name="week" used={45}>
+            renews in 4d10h
+          </Meter>
           <div className="l">
             <span className="au">⏵⏵ auto mode on</span> (shift+tab to cycle) · ← for agents
           </div>

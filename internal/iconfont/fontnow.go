@@ -21,7 +21,7 @@ import (
 
 // IsNerdName reports whether the name of a font, its family or PostScript name, is
 // that of a Nerd Font: "Hack Nerd Font Mono", "HackNerdFontMono-Regular",
-// "JetBrainsMonoNFM-Regular", "MesloLGS NF". A name it does not know is not one.
+// "JetBrainsMonoNFM-Regular", "JetBrainsMonoNF-Regular", "MesloLGS NF". A name it does not know is not one.
 func IsNerdName(name string) bool {
 	n := strings.ToLower(strings.TrimSpace(name))
 	if n == "" {
@@ -36,6 +36,11 @@ func IsNerdName(name string) bool {
 			strings.Contains(flat, s+"italic") {
 			return true
 		}
+	}
+	// "JetBrainsMonoNF-Regular": the PostScript name of a Nerd Font that is not a Mono or
+	// a Propo, which is what Terminal.app tells. NF ends the family, in capitals.
+	if family, _, _ := strings.Cut(strings.TrimSpace(name), "-"); strings.HasSuffix(family, "NF") {
+		return true
 	}
 	// "MesloLGS NF", "Meslo LG S NF Regular": NF as a word of its own.
 	for _, w := range strings.FieldsFunc(n, func(r rune) bool { return r == ' ' || r == '-' || r == '_' }) {

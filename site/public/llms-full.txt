@@ -34,6 +34,7 @@ Every page follows
 | Doc | What it covers |
 |---|---|
 | [Use the workspace](how-to/workspace.md) | Projects, tabs, splits, pins, closed tabs, Limbo, the agent list, what comes back |
+| [Fix common problems](how-to/troubleshooting.md) | Keys that do nothing, wrong agent states, icons, agents that do not come back, copying |
 | [Install](how-to/install.md) | The install script, release archives and their provenance, building from source, `PATH` |
 
 For ouija's own agent:
@@ -85,7 +86,7 @@ For ouija's own agent:
 > From zero to your agents running side by side in a few minutes. Audience: user
 
 Follow this guide from top to bottom. Each step tells you what to run and what
-you should see. Steps 1 to 4 are the workspace. Step 5 onwards sets up ouija's
+you should see. Steps 1 to 5 are the workspace. Step 6 onwards sets up ouija's
 own agent, which you can then run in the workspace like any other.
 
 ## 1. Install
@@ -140,21 +141,37 @@ runs yet.
 3. Start your agent, for example `claude`. It appears in the sidebar under
    **AGENTS**.
 
-## 4. Add a second one and come back
+## 4. Review what it changed
 
-1. Press `Ctrl+Q` to reach the menu, then `s`. A second terminal opens beside the
+Once the agent has changed something, look at it without leaving ouija:
+
+1. Click **changes** on the last line, or press `Ctrl+Q` and then `g`. The button is there
+   when the project is a git repository, and counts the files changed.
+2. Move with `↑` and `↓` to see the diff of each file. `Space` marks one, `c`
+   takes you to the message, and `Enter` commits.
+3. Press `Esc` to close the card. Your agent went on working under it.
+
+The rest of that line works the same way: **files** finds a file and sends it to the agent,
+**docker** shows your containers, and **liber** keeps notes for the tab.
+**plugins** turns off the ones you do not use.
+
+## 5. Add a second one and come back
+
+1. Press `Ctrl+Q` to reach the board, then `s`. A second terminal opens beside the
    first, in the same folder. Run another agent in it.
 2. Press `Ctrl+Q`, then `q`, then `y` to quit.
 3. Run `ouija` again. You are back on your project, and the agents start again
    in the conversations they were in.
 
-Two habits worth having from the start: press `p` in the menu to **pin** a tab
-you never want to close by accident, and `T` to bring back a tab you did close.
+Three habits worth having from the start: press `p` on the board to **pin** a tab
+you never want to close by accident, `T` to bring back a tab you did close, and
+`o` to rest in **Limbo** a tab you need only later: its agent ends and frees its memory, and
+`O` brings it back in its conversation.
 
 Everything else about the workspace is in
 [Use the workspace](../how-to/workspace.md). You can stop here.
 
-## 5. (Optional) Configure a provider
+## 6. (Optional) Configure a provider
 
 ouija's chat and totems call a model themselves, so they need a provider. If
 you chose the chat in the installer, this step already ran.
@@ -184,7 +201,7 @@ on, the registered totems (the agents ouija ships), and whether your editor's
 harness knows about ouija. Each line is
 marked ✓ for ok, · for information, ! for a warning, or ✗ for a problem.
 
-## 6. (Optional) Run your first task
+## 7. (Optional) Run your first task
 
 Go to **your own project**, because ouija analyzes the directory it runs in:
 
@@ -208,7 +225,7 @@ For raw data instead of formatted output, add `--json`. To see where the time
 and tokens went, add `--trace-file run.json` and open the file in
 [ui.perfetto.dev](https://ui.perfetto.dev).
 
-## 7. (Optional) Open the chat
+## 8. (Optional) Open the chat
 
 ```sh
 ouija chat
@@ -230,7 +247,7 @@ talk to it. Three behaviors are worth knowing on day one:
 Type `/help` inside the chat for every command and shortcut. The full workflow
 is in [Use the chat TUI](../how-to/chat.md).
 
-## 8. (Optional) Plug ouija into your editor
+## 9. (Optional) Plug ouija into your editor
 
 ```sh
 ouija mcp install   # detect OpenCode / Claude Code / Cursor and register ouija
@@ -247,6 +264,7 @@ Restart your editor afterwards, and the totems appear as tools named
 | If you want to… | Read |
 |---|---|
 | Know the workspace well | [Use the workspace](../how-to/workspace.md) |
+| Fix something that does not work | [Fix common problems](../how-to/troubleshooting.md) |
 | Know every command and flag | [CLI reference](../reference/cli.md) |
 | Tune budgets, permissions, allowlists | [Configure](../how-to/configure.md) |
 | Understand the pipeline you just ran | [Architecture](../explanation/architecture.md) |
@@ -1754,8 +1772,8 @@ the CLI commands, lives in `internal/` and cannot be imported from outside.
 
 ## Dependencies
 
-- Runtime: Bubble Tea (`charm.land/bubbletea/v2`, `bubbles/v2`, `lipgloss/v2`,
-  `glamour/v2`) and `huh/v2` for the interactive chat TUI and commands,
+- Runtime: Bubble Tea (`charm.land/bubbletea/v2`, `bubbles/v2` with its
+  `charmbracelet/harmonica`, `lipgloss/v2`, `glamour/v2`) and `huh/v2` for the interactive chat TUI and commands,
   `alecthomas/chroma/v2` for syntax highlighting in the chat,
   `atotto/clipboard` for copying a reply, a code block or a terminal's text,
   `charmbracelet/x/ansi` for terminal styling, `charmbracelet/x/term` for
@@ -1937,9 +1955,11 @@ list and the reason for each.
 
 ## The quick way
 
-One command, then answer two questions: add ouija to `PATH`, and what to use.
-The workspace (your projects and agents, side by side) needs nothing else; ouija's
-own chat is optional and asks for a provider and an API key:
+One command, then answer up to three short questions: let any terminal find the
+`ouija` command (`PATH`), install the icon font, and whether you want ouija's
+built-in AI assistant (`ouija chat`). The workspace (your projects and agents,
+side by side) needs nothing else; the assistant is optional and needs an AI
+provider's API key, or Ollama, which is free and runs on your computer:
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/discorgento/ouija/main/scripts/install.sh | sh   # Linux, macOS
@@ -1977,19 +1997,33 @@ curl -fsSL https://raw.githubusercontent.com/discorgento/ouija/main/scripts/inst
 ```
 
 The script picks the archive for your OS and CPU from the latest stable
-release (pre-releases only with `--prerelease`), checks it against `SHA256SUMS` and puts `ouija` and `ouija-mcp` in
-`~/.local/bin`, as steps 1 to 3 of 5 (download, verify, install). In a terminal
-it then hands over to `ouija install`, which asks the last two, drawn like
-`ouija setup`: whether to add that folder to your `PATH` (in `~/.zshrc`,
-`~/.bashrc` (`~/.bash_profile` on macOS) or `~/.config/fish/conf.d/ouija.fish`)
-when it is not there yet, and what to use: the workspace alone (the default) or
-with ouija's own chat, which runs `ouija setup`. Only the chat and the totems
-need a provider; `ouija-mcp` is installed either way. The chat can be added
-later with `ouija setup`. In CI, or with `--no-prompt`, it asks nothing and
-prints what to do instead. To pass options
-(`--version 0.2.0`, `--prerelease`, `--dir <dir>`, `--no-prompt`,
-`--with-chat`, `--no-chat`, `--require-provenance`), put them after `sh -s --`. `--dir` must be an absolute path (`$HOME/...`, not `~`)
-without `"`, `$`, a backtick or `\`.
+release (pre-releases only with `--prerelease`), checks it against `SHA256SUMS`
+and puts `ouija` and `ouija-mcp` in `~/.local/bin`, as steps 1 to 3 of 6
+(download, with a progress bar, verify, install).
+
+In a terminal it then hands over to `ouija install`, which carries on in the same
+look (steps 4 to 6), drawn like `ouija setup`:
+
+4. **PATH.** Whether to add that folder to your `PATH`, when it is not there yet
+   (in `~/.zshrc`, `~/.bashrc` (`~/.bash_profile` on macOS) or
+   `~/.config/fish/conf.d/ouija.fish`), so that `ouija` works in any new
+   terminal.
+5. **Icons.** Whether to install the [icon font](#sharper-icons-optional), where
+   ouija is sure that your terminal will show them (Windows Terminal, Terminal on macOS, and GNOME
+   Terminal, Konsole, Alacritty, Terminator and the others listed there on Linux).
+   It defaults to yes, and is skipped when your terminal already draws the
+   icons or the font is already installed. Other terminals keep the plain
+   symbols, which every terminal shows.
+6. **Chat.** Whether to set up ouija's built-in AI assistant, which runs
+   `ouija setup`. It defaults to not now. Only the assistant and the totems need
+   a provider; `ouija-mcp` is installed either way, and the assistant can be
+   added later with `ouija setup`.
+
+In CI, or with `--no-prompt`, it asks nothing and prints what to do instead. To
+pass options (`--version 0.2.0`, `--prerelease`, `--dir <dir>`, `--no-prompt`,
+`--with-chat`, `--no-chat`, `--with-font`, `--no-font`,
+`--require-provenance`), put them after `sh -s --`. `--dir` must be an absolute
+path (`$HOME/...`, not `~`) without `"`, `$`, a backtick or `\`.
 
 ### Build provenance
 
@@ -2040,14 +2074,16 @@ The script downloads the latest stable release's zip, checks it against
 `SHA256SUMS` (and the build provenance, as above) and puts `ouija.exe` and
 `ouija-mcp.exe` in `%LOCALAPPDATA%\Programs\ouija`. In a console it then hands
 over to `ouija install`, which asks whether to add that folder to your user's
-`PATH` (in the registry, no administrator needed) and what to use: the
-workspace alone (the default) or with ouija's own chat, which runs `ouija setup`.
+`PATH` (in the registry, no administrator needed) and whether to set up ouija's
+built-in AI assistant, which runs `ouija setup`. It also offers the icons, which
+every terminal gets in plain symbols: see [sharper icons](#sharper-icons-optional).
 Then open a **new** terminal (Windows Terminal or PowerShell) and run `ouija`
 in a project folder.
 If you save the script as a file, it accepts `-Version 0.2.0`, `-Prerelease`
 (let the latest be a pre-release), `-InstallDir <dir>` (an absolute path, such
 as `C:\tools\ouija`), `-AddToPath` (add the folder without asking), `-NoPath`
-(never touch the `PATH`), `-WithChat` and `-NoChat` (answer the chat question),
+(never touch the `PATH`), `-WithChat` and `-NoChat` (answer the assistant
+question), `-WithFont` and `-NoFont` (the icon font's),
 `-NoPrompt` (ask nothing: the `PATH` changes only with `-AddToPath`) and
 `-RequireProvenance`.
 
@@ -2057,6 +2093,13 @@ add the folder that holds `ouija.exe` to your `PATH` under *Settings → System
 also needs [Git for Windows](https://gitforwindows.org), as the requirements
 above explain.
 
+## Uninstall
+
+`ouija uninstall` removes the `ouija` and `ouija-mcp` programs, the line that put
+their folder on your `PATH` (the user `PATH` entry on Windows) and the icon font.
+It asks first (`--yes` skips the question). Your settings and your projects stay,
+and it says where they are, so you can delete them too.
+
 ## Updates
 
 An ouija installed from a release (by either script, or by hand from an archive)
@@ -2064,8 +2107,8 @@ updates itself. The workspace looks for a new release when it opens and every
 four hours after. Finding one, it downloads it, checks it and puts `ouija` and
 `ouija-mcp` over the installed ones, and a card at the foot of the sidebar says
 **Update ready**, with the version you run and the new one (a short terminal gets
-one line under the logo instead). Installing touches nothing that runs. In the
-menu, `u` or a click on the card restarts ouija into the new version. While
+one line under the logo instead). Installing touches nothing that runs. On the
+board, `u` or a click on the card restarts ouija into the new version. While
 terminals run it asks first, listing what is new and warning when an agent is
 busy; otherwise it applies the next time you start ouija. Either way
 [your projects and agents come back](workspace.md#come-back-later), but not the
@@ -2179,78 +2222,75 @@ all of a size:
 |---|---|
 | ![The workspace with the Nerd Font icons: a bell, a pin, a moon, a magnifier, a branch, a speaker](../../assets/screens/workspace-icons-nerd.png) | ![The same workspace with the plain symbols: an envelope, a flag, a crescent, a branch sign, a note](../../assets/screens/workspace-icons-plain.png) |
 
-Ghostty, kitty and WezTerm bring these icons themselves: nothing to install.
-Elsewhere, install a Nerd Font; JetBrains Mono is the one these pictures use.
+ouija is safe by default: it draws the icons only where it knows they show, and
+the plain symbols everywhere else. It never asks you whether you see them, and
+there is nothing to set by hand:
 
-### Linux
+| Where | Icons |
+|---|---|
+| Ghostty, kitty, WezTerm | Always: they bring the icons |
+| GNOME Terminal, Console, Ptyxis, Terminator, Tilix, Konsole, Alacritty, and the terminals of Xfce, MATE and LXDE, Guake and Tilda | With the icon font, or any other Nerd Font, on the machine |
+| Terminal on macOS | With a Nerd Font in the profile: yours, or the one the command below sets. ouija asks the Mac whether that font works and has every icon |
+| Windows Terminal | With a Nerd Font in the profile: yours, or the one the command below sets |
+| ouija in WSL, inside Windows Terminal | With the icon font, which the command below sets in the profile |
+| Any other terminal (foot, xterm, VS Code), iTerm2 on macOS, tmux, SSH | The plain symbols |
 
-```sh
-# Arch
-sudo pacman -S ttf-jetbrains-mono-nerd
-
-# Any distribution (needs curl and xz)
-mkdir -p ~/.local/share/fonts
-curl -fL https://github.com/ryanoasis/nerd-fonts/releases/latest/download/JetBrainsMono.tar.xz \
-  | tar -xJ -C ~/.local/share/fonts
-fc-cache -f
-```
-
-That is all: GNOME's terminals, Konsole, Terminator, Alacritty and foot take the
-icons from any installed font, and ouija sees the font is there. Open ouija
-again.
-
-### macOS
+One command installs the font and one removes it, the same on every system:
 
 ```sh
-brew install --cask font-jetbrains-mono-nerd-font
+ouija font install
+ouija font remove
 ```
 
-Without Homebrew, download `JetBrainsMono.zip` from
-[nerdfonts.com](https://www.nerdfonts.com/font-downloads) and open its `.ttf`
-files: Font Book installs them.
+Where the font would change nothing, the first one says so and installs nothing.
+The installer offers the same thing, and so does the workspace, once, for an ouija
+installed before that. Neither asks when a Nerd Font is there already, whichever it is.
+On macOS and Windows the terminal draws the icons only with the font of its profile: where
+that is a Nerd Font, ouija uses it with nothing to set, and where it is another, ouija keeps
+the plain symbols.
 
-Choose **JetBrainsMono Nerd Font** as the font of your terminal (in Terminal or
-iTerm2, the settings of the profile), then tell ouija, in `~/.zshrc` (or
-`~/.bash_profile` for bash):
+| Terminal | What it installs and changes | To undo |
+|---|---|---|
+| Linux | Hack Nerd Font Mono (19 MB) in `~/.local/share/fonts/ouija`, and a fontconfig file so that terminals take the icons from it. Your terminal's font stays, and so does the font fontconfig calls `monospace` | Delete that folder and `~/.config/fontconfig/conf.d/10-ouija-nerd-font.conf`, or run `ouija font remove` |
+| Terminal (macOS) | Hack Nerd Font (19 MB) in `~/Library/Fonts`, set as the font of the default profile, and `OUIJA_ICONS=nerd` in your shell's file | `ouija font remove`, then pick the font you had in Terminal > Settings > Profiles |
+| Windows Terminal | Hack Nerd Font (19 MB) for your user, set as the font of the PowerShell, Command Prompt, Git Bash and WSL profiles through a file of ouija's, and as the font of `profiles.defaults` in your `settings.json`, since some builds of Windows Terminal (the zip one) ignore that file. ouija changes one line there, marked `/* ouija */`, keeps your comments, reads the file back and puts it back as it was if the font did not take. A font you set there yourself is never replaced, and each `settings.json` is copied once to `settings.json.ouija-bak` first | `ouija font remove`, or delete `%LOCALAPPDATA%\Microsoft\Windows Terminal\Fragments\ouija` and the line marked `/* ouija */` |
+| Windows Terminal, ouija inside WSL | The same font and file, installed on the Windows side from WSL (`reg.exe` and `/mnt/c`). Close all the Windows Terminal windows and open it again to see it | `ouija font remove`, run in WSL |
 
-```sh
-export OUIJA_ICONS=nerd
-```
+`ouija font remove` undoes all of it: the fonts, the fontconfig file, the Windows
+Terminal file and its line in `settings.json`, and `OUIJA_ICONS`. A font you
+installed yourself stays. The download is the Nerd Fonts release, pinned to one
+version and checksum.
 
-### Windows
+### After installing the font
 
-Download `JetBrainsMono.zip` from
-[nerdfonts.com](https://www.nerdfonts.com/font-downloads), extract it, select
-the `.ttf` files and choose **Install** in their right-click menu. With
-[Scoop](https://scoop.sh/), instead:
+A terminal reads its fonts only when it starts, so the one that was open while
+the font was installed does not have it: it would draw a square where each icon
+should be. ouija knows this and keeps the plain symbols there until the terminal
+has been restarted. Close the terminal, **every window of it**, and open it again.
+Terminator is the one that surprises: it keeps a single process for all its
+windows, so closing a window does not restart it. Quit it (`pkill terminator`)
+or open a fresh one with `terminator --no-dbus`. On a Mac, quit Terminal with
+Cmd+Q: closing its windows leaves it running.
 
-```powershell
-scoop bucket add nerd-fonts
-scoop install JetBrainsMono-NF
-```
+### If the icons do not come
 
-Choose **JetBrainsMono Nerd Font** in Windows Terminal (the profile's
-**Appearance**, **Font face**), then tell ouija and open a new terminal:
+Run `ouija doctor` and read the line **icons**: it says why ouija draws what it
+does and, when there is one, the command that fixes it.
 
-```powershell
-setx OUIJA_ICONS nerd
-```
+In Windows Terminal, and in Terminal on a Mac, ouija looks at the font of your profile each time it starts.
+If you pick another one that is not a Nerd Font (Consolas, Menlo), the plain symbols come
+back by themselves, and `ouija font install` sets the Nerd Font again. The round
+ends need a Nerd Font or a Cascadia as well.
 
-### WSL and SSH
+xterm and rxvt draw only the one font they were given, so ouija keeps the plain
+symbols there whatever is installed.
 
-The icons are drawn by the terminal on your own computer, not by the machine
-ouija runs on. Install the font there and choose it in that terminal, then set
-`OUIJA_ICONS=nerd` where ouija runs: in WSL's or the server's shell config,
-`export OUIJA_ICONS=nerd`.
+[`OUIJA_ICONS`](../reference/environment.md) decides instead of ouija:
+`OUIJA_ICONS=plain` keeps the plain symbols, and `OUIJA_ICONS=always` draws the
+icons without looking, for a terminal you know has them. With `always`, a terminal
+that lacks them shows squares.
 
-### If you see squares
-
-On macOS and Windows a terminal shows the icons only from its own font, so
-ouija cannot tell by itself, and a few Linux terminals, such as xterm, never
-take them from another font. [`OUIJA_ICONS`](../reference/environment.md)
-decides it instead: `OUIJA_ICONS=plain` goes back to the plain symbols, and
-`OUIJA_ICONS=nerd` turns the icons on. `ouija doctor` shows which ones ouija
-uses, in the line **look**.
+JetBrains Mono is the font these pictures use.
 
 ## Verify
 
@@ -2557,6 +2597,134 @@ ouija task "..." 2>&1 | tail -1
 🔮 ouija docs — [Index](../index.md) · [Chat TUI](chat.md)
 
 
+<!-- source: https://github.com/discorgento/ouija/blob/main/docs/how-to/troubleshooting.md -->
+🔮 ouija docs · [Index](../index.md)
+
+---
+
+# Fix common problems
+
+> What to check when the workspace does not do what you expect. Audience: user
+
+Start with `ouija doctor`, run in a terminal of the workspace. It looks at your
+install, the icons and whether ouija hears what an agent says, and names the command that fixes
+what it finds.
+
+| What you see | Go to |
+|---|---|
+| `ouija: command not found` | [The command is not found](#the-command-is-not-found) |
+| `Alt+Shift` and a letter does nothing, or types a symbol | [A key does nothing](#a-key-does-nothing) |
+| An agent shows as done while it works, or the other way round | [An agent shows the wrong state](#an-agent-shows-the-wrong-state) |
+| Squares in place of the icons | [The icons are squares or plain symbols](#the-icons-are-squares-or-plain-symbols) |
+| A plugin has no button | [A plugin is missing](#a-plugin-is-missing) |
+| An agent came back without its conversation, or not at all | [An agent did not come back](#an-agent-did-not-come-back) |
+| What you drag over is not copied | [Copying does not work](#copying-does-not-work) |
+| No sound when an agent is done | [There is no sound](#there-is-no-sound) |
+
+## The command is not found
+
+ouija is installed, but its folder is not on your `PATH`, or the terminal was
+open before it was added. Open a new terminal first. If it is still not found,
+run ouija by its full path and let it add itself:
+
+```sh
+~/.local/bin/ouija install
+```
+
+Installed from source or in another folder? See [Install](install.md#install-the-cli).
+
+## A key does nothing
+
+- **On a Mac**, the Option key types symbols until your terminal is told to send
+  it as `Alt`. [One setting](workspace.md#on-a-mac) fixes it, and there is a table for each
+  terminal.
+- **On Linux and Windows**, your terminal or your desktop may keep the keys for itself, so
+  they never reach ouija. Look for `Alt+Shift` in the shortcuts of both.
+- **In every case**, the same action is on the board: press `Ctrl+Q`, then
+  its letter. `?` there lists them all.
+
+A plugin that is off has no keys either: see [below](#a-plugin-is-missing).
+
+## An agent shows the wrong state
+
+ouija reads the screen of an agent to tell what it is doing, so it can be wrong,
+above all with an agent that works without drawing anything. Let the agent say
+it instead, with [`ouija status` in its hooks](workspace.md#let-the-agent-say-what-it-does):
+its screen is then not read.
+
+An agent missing from the **AGENTS** list is one ouija does not know, or an alias
+without the name of the agent in it, such as `cc`. Add it by its name:
+
+```sh
+ouija agents add my-agent
+```
+
+The workspace lists it from its next start.
+
+## The icons are squares or plain symbols
+
+Run `ouija doctor` and read the line **icons**: it says why ouija draws what it
+does.
+
+- **Squares** right after installing the font: the terminal has not read it yet.
+  Close every window of it and open it again.
+- **Plain symbols**: ouija does not know that your terminal has the icons. They work the same.
+  `ouija font install` installs a font for them, where that helps.
+
+More in [Sharper icons](install.md#sharper-icons-optional).
+
+## A plugin is missing
+
+Press `w` on the board, or click **plugins**. The box says which ones are off, and
+why one that is on shows no button:
+
+- **changes** needs a project that is a git repository.
+- **docker** needs the `docker` command on your `PATH`.
+
+## An agent did not come back
+
+ouija starts an agent again only if it was running when ouija closed, and only in the
+folder it ran in. These are the usual reasons it does not, or comes back in another conversation:
+
+- You had left the agent before you closed ouija.
+- Its folder is gone. The terminal stays asleep, and the agent starts on a later
+  run, once the folder is back.
+- Another terminal runs the same agent in the same folder. Except for `claude`,
+  both would write to one conversation, so the second stays asleep until you go
+  into it.
+- ouija has no way to resume that agent, so it starts with no conversation.
+
+What each agent is started with is in [Come back later](workspace.md#come-back-later).
+
+## Copying does not work
+
+- **Over SSH**, the copy goes through your terminal (OSC 52). Some terminals do
+  not have it, and some ask you to allow it in their settings.
+- **In a program that takes the mouse**, such as an editor, the drag belongs to
+  it.
+
+In both cases, hold `Shift` while you drag: your own terminal selects, and its
+usual copy key works. See [Copy text](workspace.md#copy-text).
+
+## There is no sound
+
+Look at the **AGENTS** heading. `off` means it is muted: press `m` on the board. The
+staircase is the volume: `]` raises it and plays a sample.
+
+ouija is silent on purpose for the terminal you are typing into. Where the system
+has no audio, as over SSH, only the bell of your terminal rings.
+
+## Still stuck
+
+Open an [issue](https://github.com/discorgento/ouija/issues) with what
+`ouija version` and `ouija doctor` print, your system and your terminal. Read the output
+first, and take out anything you would not share.
+
+---
+
+🔮 ouija docs — [Index](../index.md) · [Use the workspace](workspace.md)
+
+
 <!-- source: https://github.com/discorgento/ouija/blob/main/docs/how-to/workspace.md -->
 🔮 ouija docs · [Index](../index.md)
 
@@ -2599,17 +2767,17 @@ checked out there. Nothing is guessed or scanned: a project is what you open.
 
 | You want | Do |
 |---|---|
-| Another terminal on a screen of its own | **+** on the tab bar, or `t` in the menu |
-| Another terminal beside the current one | **split**, or `s` in the menu |
+| Another terminal on a screen of its own | **+** on the tab bar, or `t` on the board |
+| Another terminal beside the current one | **split**, or `s` on the board |
 
-To give one terminal of a split tab the whole space, press `z` in the menu or
+To give one terminal of a split tab the whole space, press `z` on the board or
 `Alt+Shift+Z` anywhere, and again to see them all. Splitting ends the zoom.
 
 To give one terminal more room than the others, drag the divider between them:
 the gap between two columns, or the borders between two rows. With four
 terminals, each row has its own divider between its columns, so the top two and
 the bottom two are sized apart. Where two dividers meet, you move both at once.
-The borders of a divider light up under the mouse. From the menu, `<` and `>`
+The borders of a divider light up under the mouse. From the board, `<` and `>`
 move the divider between the columns of the row you are in, `-` and `+` the one
 between the rows, and `=` splits the tab evenly again, as does a double click on
 a divider. A terminal keeps at least a few columns and rows. Each tab keeps its
@@ -2620,7 +2788,7 @@ it was opened from. Unless you give it a name, the tab is named after what its
 focused terminal runs.
 
 To learn what a button of the tab bar does, rest the mouse on it: a line under
-it says what it does and its key, as `Split · s` in the menu, or
+it says what it does and its key, as `Split · s` on the board, or
 `Split · ctrl+q s` while you type in a terminal.
 
 When the tabs do not all fit on the bar, a marker at each end counts the ones
@@ -2637,8 +2805,9 @@ another tab brings the bar back to it.
 
 | You want to rename | Do |
 |---|---|
-| A tab | Right click it and choose **Rename**, or press `r` in the menu for the active one |
-| A project | Right click its card, or press `R` (`Shift+R`) in the menu for the selected one |
+| A tab | Right click it and choose **Rename**, or press `r` on the board for the active one |
+| A project | Right click its card, or press `R` (`Shift+R`) on the board for the selected one |
+| A terminal of a split tab | Right click its header, or press `N` (`Shift+N`) on the board for the focused one |
 
 Type the name, then press `Enter` or click **Save**. `Esc` or **Cancel** keeps
 the old one. Right click does not switch to what you rename. With the sidebar
@@ -2654,6 +2823,9 @@ back the next time. A split tab still shows ` +N` after it, and a tab keeps the
 color of what it runs. To go back to the automatic name, save the field empty.
 A name has at most 40 characters.
 
+The name of a terminal replaces the command in its header; the folder stays
+beside it. A tab with no name of its own takes the name of its focused terminal.
+
 ## Order your projects and tabs
 
 Drag a project's card up or down the list, or a tab along the tab bar. What you
@@ -2662,7 +2834,7 @@ sight, hold it over the marker at that end of the bar, `‹2` or `3›`: it move
 one place at a time and the bar scrolls with it. A tab that only crosses the end
 of the bar, on its way to **☾ limbo**, stays among the tabs in sight.
 
-From the keys, in the menu:
+From the keys, on the board:
 
 | To move | Press |
 |---|---|
@@ -2674,7 +2846,7 @@ name, folder and branch, even with another tab first.
 
 ## Pin projects and tabs
 
-Press `p` in the menu to pin the active tab and `P` (`Shift+P`) to pin the
+Press `p` on the board to pin the active tab and `P` (`Shift+P`) to pin the
 selected project, or click the flag (`⚑`) beside its `×`. A pinned one turns
 pink and moves to the front of its list, and it stays among the pinned ones
 when you drag it or move it with the keys.
@@ -2684,9 +2856,9 @@ A pinned project or tab does not close by accident: `×`, `x` or `d` ask you to
 
 ## Bring back a closed tab
 
-ouija remembers the last 10 tabs you closed, until you quit. Press `T` in the menu, or `Alt+Shift+T`
+ouija remembers the last 10 tabs you closed, until you quit. Press `T` on the board, or `Alt+Shift+T`
 anywhere, to bring back the last one, in its place and with its agents started
-again in their conversations. Press `C` in the menu to choose which of the closed
+again in their conversations. Press `C` on the board to choose which of the closed
 tabs to bring back, or click the button for it on the tab bar.
 
 ## Rest tabs in Limbo
@@ -2698,7 +2870,7 @@ their conversations. Its screen and scrollback do not come back.
 
 | To rest | Do |
 |---|---|
-| The active tab | Press `o` in the menu |
+| The active tab | Press `o` on the board |
 | Any tab | Right click it and choose **Rest in Limbo** |
 | Any tab | Drag it onto **☾ limbo**, which sits after **split** on the tab bar |
 | A tab ouija asks about | Click **Rest** on its notification ([below](#rest-the-tabs-ouija-asks-about)) |
@@ -2726,10 +2898,14 @@ cannot rest, **Rest in Limbo** is dimmed, with the reason under it. Over
 **☾ limbo**, a tab that cannot rest shows a red `✗`: releasing it there leaves
 the tab in its place, and the status line says why.
 
+<p align="center">
+  <img src="../../assets/screens/workspace-limbo.png" alt="The Limbo list: one tab at rest, with its agent, its project and how long ago it was laid to rest" width="800">
+</p>
+
 ### Invoke a tab back
 
-While tabs rest, **☾ limbo** on the tab bar counts them (`☾ limbo 3`). Click it, press `O` (`Shift+O`) in the
-menu, or press `Alt+Shift+O` anywhere to open the Limbo list under it. It shows
+While tabs rest, **☾ limbo** on the tab bar counts them (`☾ limbo 3`). Click it, press `O` (`Shift+O`) on the
+board, or press `Alt+Shift+O` anywhere to open the Limbo list under it. It shows
 the tabs at rest under their projects, the most recent first, with their agents
 and how long they have rested. Empty, it says how to rest one.
 
@@ -2777,21 +2953,147 @@ choice is kept for the next run.
 
 ## Go to a project or tab by name
 
-Press `/` in the menu, or `Alt+Shift+F` anywhere. Type to filter, move with `↑`
+Press `/` on the board, or `Alt+Shift+F` anywhere. Type to filter, move with `↑`
 and `↓`, and press `Enter` to go there.
 
 ## Find text in the output
 
-Press `f` or `Ctrl+F` in the menu, or `Alt+Shift+S` anywhere. Type, and the box lists
+Press `f` or `Ctrl+F` on the board, or `Alt+Shift+S` anywhere. Type, and the box lists
 the lines of the terminal's output that have it, the newest first. Move with `↑` and
 `↓`, and press `Enter` to scroll the terminal to that line, which shows in the middle
 of its screen. A terminal remembers its last 10000 lines; a program that uses the
 whole screen, as Claude Code in fullscreen, keeps its own history, so search in it.
 
+## Turn plugins on or off
+
+The last line starts with **plugins**, and the plugins you use stand beside it.
+Click it, press `w` on the board, or press `Alt+Shift+W` anywhere. A box lists the
+others with a switch each: move with `↑` `↓`, turn one on or off with `Space` (or
+click it), and press `a` to turn all on, or all off when all are on. It takes
+effect at once.
+
+A plugin that is off has no button and no key, and does nothing in the
+background. What you chose is kept between runs. **plugins** itself is always
+there, so that you can bring one back. A plugin that is on may still show no
+button in a project that has nothing for it, as **changes** outside a git
+repository: the box says so.
+
+<p align="center">
+  <img src="../../assets/screens/workspace-plugins.png" alt="The box of plugins: files, changes, docker and liber, each with its key and a switch" width="800">
+</p>
+
+## Review and commit changes
+
+Click **changes** (it shows how many files changed), press `g` on the board, or press
+`Alt+Shift+G` anywhere, in a project that is a git repository. A card opens with
+two blocks on the left, **CHANGES** and **HISTORY**, and the diff of the one
+marked on the right.
+
+- **Mark what to commit.** `Space` marks a file, or a hunk once you are in the diff
+  (`→`); `a` marks all. Type a message with `c`, and `Enter` commits.
+  `p` pulls (only where it takes no merge), `P` pushes, `d` discards the file or
+  hunk after asking, and `s` types where it is into the agent of the tab.
+- **The history is a graph.** Each commit has its place on the lines that join
+  them, each line in a color of its own, so that branches and merges can be
+  followed. The branch you are on, the other branches, the remotes and the
+  tags show as badges: blue, green, gray and yellow. A commit not sent yet is `○`.
+- **Each block scrolls on its own.** The wheel moves the block it is over, and the
+  heading says which rows are in sight (`13–22 of 40`).
+- **Drag the divider.** Hold the heading of **HISTORY** and drag it up or down to
+  give more room to one block or the other. `=` gives the sizes back to the card.
+- **Branches.** `b`, or a click on the name of the branch in the heading, shows
+  the branches in place of the changes: the ones of this repository, then those of
+  the remotes, with how far each is from what it follows. `enter` goes to the one
+  marked (one of a remote becomes a local branch that follows it), `n` makes a new
+  one from where you are, `d` deletes a local one after you say `y`, and `f`
+  fetches. The right button on a branch opens its menu: go to it, make a new
+  branch from it, merge it into the one you are on, or delete it. A merge asks
+  first. If the branches clash, the card lists the conflicted files and shows
+  **abort merge** in the heading: solve the files in your editor, mark them with
+  `space` (a file that still has its `<<<<<<<` marks is refused), and commit, or
+  abort to get the branch back as it was. When git refuses, the reason shows in a box in
+  the middle of the card, whole, and the first key reads it away. Git decides what is safe: a switch that would lose your changes is
+  refused, and a branch with commits that are nowhere else is kept, since ouija
+  never forces a delete.
+- **Drag the line between the lists and the diff** to the left or right; it
+  turns thick and pink when the mouse is on it, and a click one cell to either
+  side takes it too. The
+  list in **files** and in **docker** has the same line, and none of them can be
+  dragged so far that the list or what stands beside it is lost. Each card
+  keeps its width when you close it and open it again, until ouija quits.
+
+<p align="center">
+  <img src="../../assets/screens/workspace-changes.png" alt="The changes card: three files with one marked to commit, the history as a graph below them, and the diff of the marked file beside them" width="800">
+</p>
+
+## Look at your containers
+
+Click **docker** (it shows how many containers run), press `D` (`Shift+D`) on the
+board, or press `Alt+Shift+D` anywhere. The button is there when the `docker`
+command is on your `PATH`. A card opens with every container of the machine on the
+left, not only those of the project, and the state, ports, image and last 200 lines
+of the log of the one marked on the right. Both are read again every two seconds.
+
+The containers are grouped by Compose project, those with something running first,
+and the ones of no project under **others**. A group with nothing running starts
+folded.
+
+| To | Do |
+|---|---|
+| Choose a container or a group | `↑` `↓`, or click it |
+| Fold or open a group | `←` `→` or `Enter` on its heading, or click it |
+| Scroll the log | `PgUp` and `PgDn`, or the wheel over it |
+| Follow the log as it is written | `Enter`, or click **logs** |
+| Open a shell inside the container | `s`, or click **shell** (`bash` where there is one, else `sh`) |
+| Start it, or stop it | `Space`, or click **start** / **stop**. Stopping asks first: press `y` |
+| Restart it | `r`, or click **restart**. It does not ask |
+| Close the card | `Esc`, or click outside it |
+
+On the heading of a group, `Space` and `r` act on all its containers.
+
+A shell or a followed log runs inside the card and takes every key but `Ctrl+Q`,
+which goes back to the list. **to tab** moves it to a tab of the project, where it
+goes on. A shell keeps running when you go back or close the card: press `s` on the
+same container to return to it.
+
+<p align="center">
+  <img src="../../assets/screens/workspace-docker.png" alt="The docker card: the containers of a project with their ports, and the logs of the one selected, with its buttons" width="800">
+</p>
+
+## When ouija asks you to trust something
+
+The **changes** and **docker** plugins run `git` and `docker` for you. Both can be
+pointed, by a setting that is not in ouija, at something that is not yours, so
+ouija asks before it uses them there. It asks once for each, and only when
+there is something to ask about: a normal repository and a Docker on your own
+machine never ask.
+
+**A repository whose config runs programs.** A repository's own `.git/config`
+can name programs that git runs: to filter a file, to send, to sign. A folder
+copied from somewhere else (a zip, `cp`, `rsync`; not `git clone`, which does
+not carry the config) may hold one that is not yours. If the config names one
+that ouija cannot tell is yours, the card of **changes** says which setting it
+is, and uses no git there until you press `t` and then `y`. The ones ouija knows
+as yours do not ask: `git-lfs`, a plain `ssh` with options, a credential helper
+by name. A hook in `.git/hooks` (a file that is not a `.sample`) stops only what
+runs it, which is to commit or push; looking at the changes still works. If the
+programs or a hook change afterwards, ouija asks again.
+
+**A Docker on another machine.** Docker goes to the machine that `DOCKER_HOST`
+names, or else the one of the context in use (`docker context ls`). ouija reads
+that, and nothing else. If it is not on your machine, the **docker** card says so,
+and sends nothing there until you press `t` and then `y`. A Docker reached with
+`ssh://`, or with TLS (`DOCKER_TLS_VERIFY=1`), asks. One reached with `tcp://` and
+no encryption is never used: anyone on the way could answer in its place. Use
+`ssh://` or TLS.
+
+Your answer lasts until ouija closes, and covers only that repository, with the
+config it has now, or that address. It is not saved: the next run asks again.
+
 ## Look at files
 
 To read a file or point your agent at it, click **files** on the tab bar, press
-`e` in the menu, or press `Alt+Shift+E` anywhere. A card opens over the screen,
+`e` on the board, or press `Alt+Shift+E` anywhere. A card opens over the screen,
 with the files on the left and the one selected on the right. Your terminal keeps
 running under it, at the same size.
 
@@ -2827,6 +3129,47 @@ The card reads files and never changes them. It shows the first 1 MB of a text
 file and nothing of a binary one. Searching by name leaves out `.git`,
 `node_modules` and files that hold secrets, such as `.env`; browsing a folder
 shows all but `.git`.
+
+<p align="center">
+  <img src="../../assets/screens/workspace-files.png" alt="The file card: two files found by name, and the code of the first beside them, with the button that sends it to the agent" width="800">
+</p>
+
+## Keep notes in liber
+
+Each tab has a page of **liber** for what you want to remember about it: what is
+left to do, a token that expires, why the tab is there. It is yours alone:
+nothing of it is sent to an agent.
+
+Click **liber** on the last line, press `B` in the menu, or press `Alt+Shift+L`
+anywhere. A box opens on the right with the page of the tab in sight; type in it.
+`Esc`, or the same key, closes it. What you type is kept as you type it. Go to
+another tab with the box open and it shows that tab's page.
+
+Drag over the page and release to copy, as over a terminal; a line that only
+wraps in the box is copied whole, and holding the mouse above or below the text
+scrolls it. A click puts the cursor there, and your own paste key adds what you
+copied elsewhere.
+
+A tab with a page shows `✎` beside its name, and in **☾ limbo** the first line
+of the page follows the tab's name, to remind you why it rests.
+
+The page is the tab's, and goes where the tab goes:
+
+| The tab | Its page |
+|---|---|
+| ouija quits and opens again | Stays |
+| Rests in Limbo, then is invoked | Rests and comes back with it |
+| Is closed | Goes to the closed tabs: `T` brings it back, until you quit ouija or 10 more tabs close |
+| Is forgotten in Limbo | Is gone. The question says so |
+| Its project is removed | Is gone. The question says so, even when nothing runs there |
+
+When a tab with a page closes, ouija says so: in the question it asks, or on the
+status line when it asks none, as when its last program ends. Turning **liber**
+off hides the button and the `✎`, and keeps every page.
+
+<p align="center">
+  <img src="../../assets/screens/workspace-liber.png" alt="The notes of a tab, in a box over the right half of the workspace" width="800">
+</p>
 
 ## Find your agents
 
@@ -2866,6 +3209,10 @@ and on the project's card, one for each agent. A card shows four at most, the
 most pressing first, and how many more there are. With motion turned off, a
 working agent shows a still `⠿`.
 
+The header of a terminal with `claude` also shows the model and the effort of
+its last answer, as `claude (opus 5.5 · high)`. After a `/model` or a `/effort`,
+it changes with the next answer.
+
 While an agent waits for you, or is done and you have not been back, the names
 of its tab and project change color slowly, as if breathing, until you go to
 it. A tab or project you just opened lights up for a moment, so your eye finds
@@ -2889,8 +3236,8 @@ What an agent tells you is kept until you go to it, and shows in two places.
   waits while the mouse is over it, and leaves by itself after eight seconds. Click
   it to go to the agent, `+2 more` to open the list, `×` or right click to hide it.
   The news stays in the list.
-- **The list, under the envelope, on the right.** Click the envelope, or press `i` in the
-  menu or `Alt+Shift+I` anywhere. It shows each agent that has not been opened, the
+- **The list, under the envelope, on the right.** Click the envelope, or press `i` on the
+  board or `Alt+Shift+I` anywhere. It shows each agent that has not been opened, the
   newest first, with its project, its task and how long ago. Click an entry to go
   to its agent, which closes the list and clears the entry; its `×` or a right
   click clears it without going. `clear all` (or `c`)
@@ -2909,22 +3256,22 @@ clicked on. So when the window comes back within a minute of news that came whil
 it was out of sight, ouija goes to the agent that sent it. Coming back later
 leaves you where you were.
 
-Press `m` in the menu, or click `♪ on` in the AGENTS heading, to mute the
+Press `m` on the board, or click `♪ on` in the AGENTS heading, to mute the
 bell and the sound; it then reads `♪ off`, in red, and the choice is kept for the next run.
 
 If the sound is too loud, turn it down without silencing it. In the AGENTS
-heading, beside `on` / `off`, `-` and `+` (or `[` and `]` in the menu) lower and raise the volume of
+heading, beside `on` / `off`, `-` and `+` (or `[` and `]` on the board) lower and raise the volume of
 the tones, and the staircase next to them lights up as it rises; click a step to
 go straight to it. The levels run from 0 (no tones) to 4, the one where the tones
-were before there was a volume; a workspace that never set it starts at 2. Each
+were before there was a volume; a workspace that never set it starts at 3. Each
 change to a level above 0 plays a sample. The terminal's bell has no volume,
 because the terminal rings it, so it stays with `m`. The controls are left out when
 the heading has no room for them, as with "waiting" on a narrow sidebar, and the
 keys still work. The volume is kept
 for the next run.
 
-The heading counts the agents that wait (`AGENTS · 1 waiting`). Press `a` in the
-menu, or `Alt+Shift+A` anywhere, to go to the one that needs you most: waiting
+The heading counts the agents that wait (`AGENTS · 1 waiting`). Press `a` on the
+board, or `Alt+Shift+A` anywhere, to go to the one that needs you most: waiting
 first, then error, then done. Press it again for another. `done` clears once you
 type into that terminal, click it or go into it.
 
@@ -2978,12 +3325,12 @@ notify = ["ouija", "status", "done"]
 Any other agent: run the same commands from the hooks it has, at the start of
 its work, when it asks for an approval, and at its end.
 
-## Move between menu and terminal
+## Move between board and terminal
 
 The status line says where your keys go:
 
 - **TERMINAL** — to the program. ouija keeps only `Ctrl+Q`, which returns to the
-  menu, and these `Alt+Shift` chords:
+  board, and these `Alt+Shift` chords:
 
   | Chord | Does |
   |---|---|
@@ -2995,13 +3342,39 @@ The status line says where your keys go:
   | `Alt+Shift+S` | Find text in the output |
   | `Alt+Shift+I` | Open what the agents told you |
   | `Alt+Shift+O` | Open Limbo |
+  | `Alt+Shift+E` | Look at the project's files |
+  | `Alt+Shift+G` | Review and commit changes |
+  | `Alt+Shift+D` | Look at your containers |
+  | `Alt+Shift+L` | Write notes for the tab |
+  | `Alt+Shift+W` | Turn plugins on or off |
 
-- **MENU** — to ouija. Move with the arrows, and press `?` for every key.
+  On a Mac, `Alt` is the Option key, and ouija writes the chords that way on its
+  own screens: `Option+Shift+A`, `Option+Shift+Z`, and so on. See
+  [On a Mac](#on-a-mac) if they do nothing.
+
+- **BOARD** — to ouija. Move with the arrows, and press `?` for every key.
 
 The mouse works in both. In a small window the sidebar cannot show every project
 or agent: `↑2 ↓3` beside a heading counts those above and below, and the wheel
 over the list scrolls to them. The wheel scrolls back through a terminal's output;
-programs that ask for the mouse receive it instead.
+programs that ask for the mouse receive it instead. A terminal with a history shows
+a bar at the right of its text: click it to scroll there, or drag it. It works for
+any program, and so do `Shift+PgUp` / `Shift+PgDn` and `Shift+wheel`.
+
+### On a Mac
+
+Linux and Windows send `Alt` to the program as it is. On a Mac the Option key types
+symbols (`Option+Shift+W` types `„`), and a terminal sends it as `Alt` only if you ask it to.
+Until then the `Alt+Shift` chords do nothing; the first time ouija sees Option
+typing a symbol it says so on the status line, with the setting of your terminal.
+The same keys never need it: press `Ctrl+Q`, then the letter of the board.
+
+| Terminal | Setting |
+|---|---|
+| Ghostty | `macos-option-as-alt = true` (or `left`, to keep the right Option for symbols) |
+| iTerm2 | Profiles › Keys › **Left Option key: Esc+** |
+| Terminal | Settings › Profiles › Keyboard › **Use Option as Meta key** |
+| kitty | `macos_option_as_alt yes` |
 
 ## Copy text
 
@@ -3146,6 +3519,9 @@ and its location, are in the [CLI reference](../reference/cli.md#ouija).
 
 ## Know the limits
 
+Something does not work as described here? See
+[Fix common problems](troubleshooting.md).
+
 - **No sandbox.** The programs run with your own permissions. See
   [Security](../explanation/security.md#the-workspace-is-not-confined).
 - **Agents on macOS and Windows are untried.** ouija looks for them there too,
@@ -3241,53 +3617,63 @@ followed and no agent is listed.
 
 | Where | Key | Mouse | Action |
 |---|---|---|---|
-| Menu | `↑` / `↓`, `k` / `j` | wheel | Move over the button and the projects; over a list of the sidebar that does not fit, the wheel scrolls it instead, also while typing |
-| Menu | `←` / `→`, `h` / `l` | click a tab | Change the project's tab |
-| Menu | `Tab` / `Shift+Tab` | click a terminal | Change the focused terminal of a split tab |
-| Menu | `Enter` | click | On the button: new project. On a project: type into its terminal |
-| Menu | `t` | click `+` | New tab |
-| Menu | `s` | click `split` | Another terminal in the tab |
-| Menu | `x` | click a terminal's `×` | Close the focused terminal; a tab goes with its last one, and a project with its last tab |
-| Menu | | click a tab's `×` | Close the tab |
-| Menu | `n` | click `+ New project` | New project |
-| Menu | | click an agent on the welcome screen | New project that starts that agent |
-| Both | `T` (menu) or `Alt+Shift+T` | | Bring back the tab closed last, with its agents in their conversations |
-| Menu | `C` | | Choose which of the closed tabs to bring back |
-| Menu | `o` | drag a tab onto `☾ limbo` | Rest the active tab, or the one dragged, in Limbo: its terminals end, and it waits to be invoked back. Only a tab whose terminals all run agents ouija can resume, and not a pinned one ([how](../how-to/workspace.md#rest-tabs-in-limbo)) |
-| Both | `O` (menu) or `Alt+Shift+O` | click `☾ limbo` on the tab bar | Open or close the Limbo list: `Enter` or a click invokes a tab back, with its agents in their conversations; `x`, its `×` or a right click forgets it, after asking. Kept between runs |
+| Board | `↑` / `↓`, `k` / `j` | wheel | Move over the button and the projects; over a list of the sidebar that does not fit, the wheel scrolls it instead, also while typing |
+| Board | `←` / `→`, `h` / `l` | click a tab | Change the project's tab |
+| Board | `Tab` / `Shift+Tab` | click a terminal | Change the focused terminal of a split tab |
+| Board | `Enter` | click | On the button: new project. On a project: type into its terminal |
+| Board | `t` | click `+` | New tab |
+| Board | `s` | click `split` | Another terminal in the tab |
+| Board | `x` | click a terminal's `×` | Close the focused terminal; a tab goes with its last one, and a project with its last tab |
+| Board | | click a tab's `×` | Close the tab |
+| Board | `n` | click `+ New project` | New project |
+| Board | | click an agent on the welcome screen | New project that starts that agent |
+| Both | `T` (board) or `Alt+Shift+T` | | Bring back the tab closed last, with its agents in their conversations |
+| Board | `C` | | Choose which of the closed tabs to bring back |
+| Board | `o` | drag a tab onto `☾ limbo` | Rest the active tab, or the one dragged, in Limbo: its terminals end, and it waits to be invoked back. Only a tab whose terminals all run agents ouija can resume, and not a pinned one ([how](../how-to/workspace.md#rest-tabs-in-limbo)) |
+| Both | `O` (board) or `Alt+Shift+O` | click `☾ limbo` on the tab bar | Open or close the Limbo list: `Enter` or a click invokes a tab back, with its agents in their conversations; `x`, its `×` or a right click forgets it, after asking. Kept between runs |
 | Limbo list | `←` / `→` | click `‹` / `›` | How long a tab stays out of sight before ouija asks to rest it: `off`, `1h`, `2h` (default), `4h` or `8h`. Kept between runs |
-| Both | `/` (menu) or `Alt+Shift+F` | | Go to a project or tab by name: type to filter, ↑ ↓ to move, enter to go |
-| Both | `f` or `Ctrl+F` (menu) or `Alt+Shift+S` | | Find text in the output of the terminal: type to filter its lines, ↑ ↓ to move, enter to scroll to the line. The last 10000 lines are kept |
-| Both | `e` (menu) or `Alt+Shift+E` | click `files` | Open or close the file card: type to find by name, `→` `←` to move among folders, `Enter` to type the file, marked line or folder into the tab's agent without submitting it, `Ctrl+O` to open it in another app, `Esc` to close ([how](../how-to/workspace.md#look-at-files)) |
-| Menu | `m` | | Mute or unmute the bell and the sound when an agent is done, fails or waits; also the `♪ on` / `♪ off` button in the AGENTS heading. Kept between runs |
-| Menu | `[` / `]` | | Lower or raise the volume of the tones, from 0 (silent) to 4; also the `-` / `+` buttons and the staircase in the AGENTS heading, beside `on` / `off`, where a click on a step sets the level. The terminal's bell has no volume and stays with `m`. Plays a sample (not at 0), and unmutes. Kept between runs |
-| Menu | `r` | | Rename the active tab |
-| Menu | `R` | | Rename the selected project |
+| Both | `/` (board) or `Alt+Shift+F` | | Go to a project or tab by name: type to filter, ↑ ↓ to move, enter to go |
+| Both | `f` or `Ctrl+F` (board) or `Alt+Shift+S` | | Find text in the output of the terminal: type to filter its lines, ↑ ↓ to move, enter to scroll to the line. The last 10000 lines are kept |
+| Both | `e` (board) or `Alt+Shift+E` | click `files` | Open or close the file card: type to find by name, `→` `←` to move among folders, `Enter` to type the file, marked line or folder into the tab's agent without submitting it, `Ctrl+O` to open it in another app, `Esc` to close ([how](../how-to/workspace.md#look-at-files)) |
+| Both | `g` (board) or `Alt+Shift+G` | click `changes` | Open the card that reviews and commits what changed, with the history and the branches, in a git repository ([how](../how-to/workspace.md#review-and-commit-changes)) |
+| Both | `D` (board) or `Alt+Shift+D` | click `docker` | Open the card of the containers, with their logs, where the `docker` command is installed ([its keys](../how-to/workspace.md#look-at-your-containers)) |
+| Both | `B` (board) or `Alt+Shift+L` | click `liber` | Open or close the notes of the tab in sight: type to write, drag over the text to copy it, `Esc` to close. Kept with the tab, in Limbo and between runs; never sent to an agent ([how](../how-to/workspace.md#keep-notes-in-liber)) |
+| Both | `w` (board) or `Alt+Shift+W` | click `plugins` | Open the box that turns the plugins on or off: `↑` `↓` to choose, `Space` to turn one on or off, `a` for all, `Esc` to close. A plugin that is off has no button and no keys, and runs nothing. Kept between runs ([how](../how-to/workspace.md#turn-plugins-on-or-off)) |
+| Board | `m` | | Mute or unmute the bell and the sound when an agent is done, fails or waits; also the `♪ on` / `♪ off` button in the AGENTS heading. Kept between runs |
+| Board | `[` / `]` | | Lower or raise the volume of the tones, from 0 (silent) to 4; also the `-` / `+` buttons and the staircase in the AGENTS heading, beside `on` / `off`, where a click on a step sets the level. The terminal's bell has no volume and stays with `m`. Plays a sample (not at 0), and unmutes. Kept between runs |
+| Board | `r` | | Rename the active tab |
+| Board | `R` | | Rename the selected project |
+| Board | `N` | right click its header | Rename the focused terminal of a split tab |
 | Both | | right click a tab | Open that tab's menu, without switching to it: **Rename** `r`, **Pin** or **Unpin** `p`, **Rest in Limbo** `o`, **Close** `x` |
 | Both | | right click a project | Rename that project, without selecting it |
-| Menu | `p` / `P` | click the `⚑` of a tab / a project | Pin the active tab / the selected project: it moves to the front, and closing it asks to unpin it first. Kept between runs |
-| Menu | `d` / `Delete` | click a project's `×` | Remove the project from ouija |
-| Menu | `a` | | Go to the agent that needs you: waiting, then error, then done |
-| Both | `i` (menu) or `Alt+Shift+I` | click the `✉` | Open or close the list of what the agents told you ([its keys](../how-to/workspace.md#see-what-each-one-is-doing)) |
-| Menu | `b` | click `«` / `»` | Hide or show the sidebar |
-| Menu | `z` | | Show the focused terminal of a split tab alone, or all again |
-| Menu | `<` / `>`, `-` / `+` | drag a divider | Resize a split: the divider between columns, between rows |
-| Menu | `=` | double click a divider | Split the tab evenly again |
-| Menu | `Shift+↑` / `↓`, `K` / `J` | drag a project | Move the selected project up or down |
-| Menu | `Shift+←` / `→`, `H` / `L` | drag a tab | Move the active tab left or right |
-| Menu | `u` | click the update card | Restart into a new version, once [installed](../how-to/install.md#updates) (not on Windows), or see why it was not |
+| Board | `p` / `P` | click the `⚑` of a tab / a project | Pin the active tab / the selected project: it moves to the front, and closing it asks to unpin it first. Kept between runs |
+| Board | `d` / `Delete` | click a project's `×` | Remove the project from ouija |
+| Board | `a` | | Go to the agent that needs you: waiting, then error, then done |
+| Both | `i` (board) or `Alt+Shift+I` | click the `✉` | Open or close the list of what the agents told you ([its keys](../how-to/workspace.md#see-what-each-one-is-doing)) |
+| Board | `b` | click `«` / `»` | Hide or show the sidebar |
+| Board | `z` | | Show the focused terminal of a split tab alone, or all again |
+| Board | `<` / `>`, `-` / `+` | drag a divider | Resize a split: the divider between columns, between rows |
+| Board | `=` | double click a divider | Split the tab evenly again |
+| Board | `Shift+↑` / `↓`, `K` / `J` | drag a project | Move the selected project up or down |
+| Board | `Shift+←` / `→`, `H` / `L` | drag a tab | Move the active tab left or right |
+| Board | `u` | click the update card | Restart into a new version, once [installed](../how-to/install.md#updates) (not on Windows), or see why it was not |
 | Both | | drag over a terminal | Copy its text |
-| Menu | `?` | | Show the keys |
-| Menu | `q`, `Ctrl+Q` or `Ctrl+C` | | Quit |
+| Board | `?` | | Show the keys |
+| Board | `q`, `Ctrl+Q` or `Ctrl+C` | | Quit |
 | Both | `Alt+Shift+←` / `→` | click a tab | Previous or next tab |
 | Both | `Alt+Shift+↑` / `↓` | click a project | Previous or next project |
 | Both | `Alt+Shift+A` | click an agent | Same as `a` |
 | Both | `Alt+Shift+Z` | | Same as `z` |
-| Terminal | `Ctrl+Q` | click the sidebar | Back to the menu; every other key, but those above, goes to the terminal |
+| Terminal | `Ctrl+Q` | click the sidebar | Back to the board; every other key, but those above, goes to the terminal |
 
 Clicks and the wheel over a terminal reach the programs that ask for the mouse.
 For the others the wheel scrolls back through the output (typing returns to the
-present), or sends arrow keys while they use the whole screen.
+present), or sends arrow keys while they use the whole screen. A terminal with a
+history shows a bar at the right of its text, amber while scrolled back: click it
+to go to that place, or drag it, whatever the program asked for. `Shift+PgUp` and
+`Shift+PgDn` scroll the focused terminal back and forward by a page, and
+`Shift+wheel` scrolls the one under the mouse, whatever the program asked for: a
+terminal that has the mouse, or all the screen, still has its history that way.
 
 Dragging over a terminal selects its text, and releasing copies it, through the
 system's clipboard and the terminal (OSC 52). Only what is on the screen can be
@@ -3300,10 +3686,16 @@ Keys held with `Shift`, `Alt` or `Ctrl` reach the program as xterm sends them;
 Your terminal has to report them: some keep a few for themselves.
 
 The screen keeps your terminal's background, unless
-[`OUIJA_BACKGROUND`](environment.md) asks for another. Buttons and tabs get round
-ends on Ghostty, kitty, WezTerm, VS Code and Windows Terminal, which draw them
-with any font; on iTerm2 when the profile has `Draw Powerline Glyphs` on; and on
-other local Linux terminals when a Nerd Font or Powerline font is installed. `OUIJA_ROUND=1` or `OUIJA_ROUND=0` turns them on or off.
+[`OUIJA_BACKGROUND`](environment.md) asks for another. On a light one, the text
+takes the terminal's own color and the accents go darker; a terminal that does not
+tell its background is taken for a dark one. A terminal of sixteen colors gets dark
+fills in black, and a real xterm gets every color, though it calls itself `TERM=xterm`.
+
+Buttons and tabs get round ends on Ghostty, kitty, WezTerm and VS Code, which draw
+them with any font; on
+Windows Terminal when the font of the profile has them (a Nerd Font or a Cascadia); on iTerm2 when the profile has `Draw Powerline Glyphs` on; and on
+other local Linux terminals when a whole Nerd Font or Powerline font is installed
+that the terminal had loaded when it started. `OUIJA_ROUND=1` or `OUIJA_ROUND=0` turns them on or off.
 
 The icons of the buttons are the Nerd Font ones where the terminal can draw
 them, and Unicode symbols any terminal shows elsewhere:
@@ -3322,27 +3714,45 @@ ouija 1.2.3   # 0.0.0 for a build from source before the first release
 
 `ouija -v` / `ouija --version` are aliases.
 
-### `ouija install [--dir DIR] [--with-chat|--no-chat] [--no-path]`
+### `ouija install [--dir DIR] [--with-chat|--no-chat] [--with-font|--no-font|--remove-font] [--no-path]`
 
 The end of an install, run by the install scripts after they have downloaded,
-checked and put the binaries in place (steps 4 and 5 of 5). It asks whether to
+checked and put the binaries in place (steps 4 to 6 of 6). It asks whether to
 add `DIR` to your `PATH` (a line in the shell's rc file, or the user `PATH` in
-the registry on Windows) and what to use: the workspace alone, or with ouija's
+the registry on Windows), whether to install the
+[icon font](../how-to/install.md#sharper-icons-optional), and whether to set up ouija's
 own chat, which runs `ouija setup`. Without a terminal it asks nothing and says
-what to do next. You rarely run it yourself.
+what to do next. [`ouija font install`](#ouija-font-install--remove) installs the font later.
 
 | Flag | Default | Description |
 |---|---|---|
 | `--dir` | where this `ouija` is | The folder the binaries were put in |
 | `--with-chat` | `false` | Also set up the chat, without asking |
 | `--no-chat` | `false` | Only the workspace: do not ask about the chat. Not with `--with-chat` |
+| `--with-font` | `false` | Install the icon font, without asking |
+| `--no-font` | `false` | Do not ask about the icon font. Not with `--with-font` |
+| `--remove-font` | `false` | Undo the icon font: its files, the fontconfig file, the Windows Terminal file and its line in `settings.json`, and `OUIJA_ICONS`. Goes alone |
 | `--no-path` | `false` | Do not touch the `PATH` |
+
+### `ouija font install | remove`
+
+Installs the [icon font](../how-to/install.md#sharper-icons-optional), or undoes
+it, on Linux, macOS and Windows. `install` sets the terminal up as well, and where
+ouija cannot be sure that the icons would show it installs nothing and says so:
+the plain symbols stay. `remove` takes away only what ouija installed.
+
+```sh
+ouija font install
+ouija font remove
+```
 
 ### `ouija update [--check] [--rollback]`
 
 Installs the latest stable release over the running ouija, `ouija-mcp` included,
 after checking it ([how](../how-to/install.md#updates)). An ouija that is open
-keeps its version until it is started again.
+keeps its version until it is started again. A terminal shows the download as a
+bar; when the icon font could be set up here and is not, the command ends with a
+line saying so.
 
 | Flag | Default | Description |
 |---|---|---|
@@ -3352,6 +3762,19 @@ keeps its version until it is started again.
 A build from source is not replaced: the command says how to update it and exits
 with code 1. With `--check` it prints the latest release and exits with 0. The
 `update` mode of the config does not apply to this command.
+
+### `ouija uninstall [--yes]`
+
+Takes ouija off the machine the way the install put it there: the `ouija` and
+`ouija-mcp` programs (and what an update or a rollback leaves beside them), the
+`PATH` line the install wrote, or the entry in the user `PATH` on Windows, and the
+[icon font](../how-to/install.md#sharper-icons-optional) with its settings. Your
+settings and projects stay, and the command says where. It asks first; without a
+terminal it needs `--yes`.
+
+| Flag | Default | Description |
+|---|---|---|
+| `--yes` | `false` | Do not ask before removing |
 
 ### `ouija setup`
 
@@ -3459,7 +3882,8 @@ Checks the local setup and prints one line per check:
 | `totems` | The registered totems |
 | one line per harness | Whether `ouija mcp` is registered with OpenCode, Claude Code and Cursor |
 | `agent <name>` | Each command added with [`ouija agents`](#ouija-agents-list--add-name--remove-name), and whether it is on `PATH` (an alias of your shell is not) |
-| `look` | How the workspace looks in this terminal: the Nerd Font icons or the plain ones, round ends or not, and whose background, with the variables that change each |
+| `look` | How the workspace looks in this terminal: round ends or not, and whose background, with the variables that change each |
+| `icons` | Why the workspace draws the icons it does, and where it shows the plain symbols, the command that fixes it (`ouija font install`), that the font is installed but the terminal does not draw it yet, or that the font of the terminal's profile is no longer a Nerd Font |
 | `ouija status` | Run in a terminal of the workspace: whether what an agent's hooks say reaches it. It writes a file of its own, so no agent's state changes |
 
 ```sh
@@ -4142,7 +4566,7 @@ below only tune behaviour.
 | `OUIJA_NO_ANIMATION` | chat, CLI, workspace | Any value turns off the animations (the intro, the flowing colors, the shimmer, the fire and the planchette of the welcome, the names that light up or breathe) for a still screen |
 | `OUIJA_BACKGROUND` | workspace | `1` paints ouija's dark background in place of the terminal's, and a color as `#rrggbb` paints that one, with light text; the terminal's colors return on leaving. Unset, the terminal's background is kept |
 | `OUIJA_ROUND` | workspace | `1` or `0` turns the [round ends](cli.md) of buttons and tabs on or off, instead of deciding by the terminal |
-| `OUIJA_ICONS` | workspace | `nerd` or `plain`: the Nerd Font icons, or the Unicode symbols any terminal shows. Unset, the Nerd Font ones are used on Ghostty, kitty and WezTerm, which bring them, and on a local Linux terminal with a Nerd Font installed |
+| `OUIJA_ICONS` | workspace | Unset, ouija draws the Nerd Font icons only where it knows they show ([where](../how-to/install.md#sharper-icons-optional)) and the plain symbols elsewhere. `plain` keeps the plain symbols. `always` draws the icons without looking. `nerd` is the one `ouija font install` sets on Windows and macOS: the icons, unless the font is gone, came after the terminal started, or is not the one of the profile |
 | `OUIJA_THEME` | chat, CLI | Color theme for this run (`ouija`, `catppuccin`, `dracula`, `mono`); overrides the config's `theme` |
 | `OUIJA_UPDATE` | workspace, chat, totems, `ouija doctor` | `auto`, `notify` or `off`: what to do about a new release in this run; overrides the config's `update` |
 | `OUIJA_PANE` | workspace | Set by the workspace in each of its terminals: it names the terminal to [`ouija status`](cli.md#ouija-status-workingwaitingdoneidle). Do not set it |
@@ -4153,6 +4577,10 @@ below only tune behaviour.
 | `XDG_CACHE_HOME` | chat TUI, model lists, bash sandbox | The user cache dir: conversations (`ouija/sessions/`), the `/debug` log (`ouija/chat-debug.log`, mode `0600`), the model list cache (`ouija/models/`), the last look for a release (`ouija/update.json`) and the bash sandbox's private build cache (`ouija/sandbox/`). Default `~/.cache`. Linux and other Unix only: macOS always uses `~/Library/Caches` and Windows `%LocalAppData%`, ignoring the variable |
 | `XDG_CONFIG_HOME` | config discovery, `ouija mcp install` | Where the global config lives: `$XDG_CONFIG_HOME/ouija/config.json` (default `~/.config`). A relative value is ignored: ouija then runs with no global config and trusts nothing. Linux and other Unix only: macOS always uses `~/Library/Application Support` and Windows `%AppData%`, ignoring the variable. The exception is `ouija mcp install`, which uses it on every OS to find OpenCode's config (default `~/.config/opencode/`) |
 | `XDG_STATE_HOME` | workspace | Where the projects are saved: `$XDG_STATE_HOME/ouija/workspace.json`, on every OS (default `~/.local/state`; a relative value is ignored) |
+| `XDG_DATA_HOME` / `XDG_DATA_DIRS` | workspace, `ouija font` | Linux: where the **Open** button of the file card finds your apps (`applications/`), and the first is also where the icon font goes (`fonts/ouija`). Defaults `~/.local/share` and `/usr/local/share:/usr/share` |
+| `SHELL` / `COMSPEC` | workspace, `ouija install`, `ouija font`, `ouija uninstall` | The shell a new terminal runs: `SHELL`, or `sh` without it; on Windows `COMSPEC`, or `cmd.exe`. `SHELL` also tells the commands which shell file to edit |
+| `CLAUDE_CONFIG_DIR` | workspace | Where Claude Code keeps its conversations, to resume them (default `~/.claude`) |
+| `DOCKER_HOST` / `DOCKER_TLS_VERIFY` | workspace | Which Docker the **docker** plugin talks to, as for the `docker` command. One on another machine [asks first](../how-to/workspace.md#when-ouija-asks-you-to-trust-something) |
 | `EDITOR` | chat TUI | Editor that the **Edit** approval option opens (default `vi`; `notepad` on Windows) |
 | `GIT_CONFIG_GLOBAL` / `GIT_CONFIG_COUNT` | bash sandbox, `review` totem | When set, the sandbox keeps your choice. Otherwise it points git at `/dev/null` for the global config and passes on your `user.name` and `user.email`. The `review` totem numbers the `GIT_CONFIG_*` entries that turn off the repository's filters after yours |
 | `HOME` | config discovery, sandbox, MCP server | Your home directory: discovery stops there, the sandbox grants and protected paths are computed from it, and `ouija mcp` refuses to serve from it or above it |
@@ -4172,6 +4600,10 @@ OLLAMA_HOST=http://192.168.1.10:11434 ouija chat     # remote Ollama
 
 ## Notes
 
+- To know the terminal it runs in, for the icons, the round ends and the hints,
+  the workspace also reads what terminals set themselves, such as `TERM_PROGRAM`,
+  `KITTY_WINDOW_ID`, `WT_SESSION`, `WSL_DISTRO_NAME` and `SSH_CONNECTION`. There
+  is nothing to set there.
 - The TUI discards engine logs, so `OUIJA_LOG_LEVEL` matters for totems and
   `ouija mcp`.
 - The `bash` tool starts subprocesses with a **sanitized** environment. It
@@ -4310,6 +4742,10 @@ ouija ─ Bubble Tea program (workspace.go: state and keys; view.go: drawing)
   it changes. On the next start, the terminals that ran an agent start again at
   once; the others start only when the user goes into them.
 
+- **Plugins** (`plugins/`) each give a button, a key and a card drawn over the
+  terminals. They see the workspace only through the `plugins.Host` interface, and
+  `plugins/all` lists the ones there are. One that is off runs nothing.
+
 ## Updates
 
 `internal/update` keeps a release install current, for `ouija update` and for the
@@ -4352,11 +4788,14 @@ internal/
   ├─ app/         → Orchestration: config discovery, engine setup, totem lifecycle
   ├─ mcp/         → MCP server (stdio) + harness registration (install/status)
   ├─ workspace/   → The workspace bare `ouija` opens: terminals, projects, tabs
+  │    ├─ plugins/ → The buttons of the last line and their cards: files, changes, docker, liber
+  │    └─ ui/      → Drawing shared by the workspace and its plugins
+  ├─ iconfont/    → Installing and removing the icon font
   ├─ chat/        → Bubble Tea TUI (interactive chat)
   ├─ update/      → Release check, install and rollback
   ├─ clipboard/   → Copying where no clipboard tool is installed (X11)
   ├─ testenv/     → Test helper for what a machine may lack
-  ├─ commands/    → CLI commands (setup, init, config, trust, learn, generate, doctor, agents, status, install, update)
+  ├─ commands/    → CLI commands (setup, init, config, trust, learn, generate, doctor, agents, status, install, update, font, uninstall)
   ├─ ouijaconfig/ → XDG-compliant config management
   ├─ knowledge/   → Project knowledge storage
   ├─ models/      → Provider/model catalog, plus the live model lists cached in the user cache dir
@@ -5611,5 +6050,3 @@ walks through each:
 ---
 
 🔮 ouija docs — [Index](../index.md) · [Add a totem](../how-to/add-totem.md)
-
-
