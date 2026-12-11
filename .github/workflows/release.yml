@@ -37,6 +37,11 @@
 #
 # Repo settings needed once: Settings → Actions → General →
 #   "Allow GitHub Actions to create and approve pull requests".
+#
+# The release PR and its comments are signed by ouija-spirit, a GitHub App of
+# ours, where the repository has its client id (variable OUIJA_BOT_CLIENT_ID) and
+# its private key (secret OUIJA_BOT_PRIVATE_KEY). Without them everything works
+# the same, signed by github-actions. See docs/how-to/contribute.md, Releases.
 name: release
 
 on:
@@ -73,10 +78,22 @@ jobs:
       tag: ${{ steps.release.outputs.tag_name || steps.draft.outputs.tag }}
       version: ${{ steps.release.outputs.version || steps.draft.outputs.version }}
     steps:
+      - name: Wake ouija-spirit
+        if: vars.OUIJA_BOT_CLIENT_ID != ''
+        id: bot
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.OUIJA_BOT_CLIENT_ID }}
+          private-key: ${{ secrets.OUIJA_BOT_PRIVATE_KEY }}
+          permission-contents: write
+          permission-issues: write
+          permission-pull-requests: write
+
       - uses: googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7 # v5.0.0
         if: github.event_name == 'push'
         id: release
         with:
+          token: ${{ steps.bot.outputs.token || github.token }}
           config-file: release-please-config.json
           manifest-file: .release-please-manifest.json
 
@@ -147,8 +164,9 @@ jobs:
       # PR's own checks. GitHub creates them a few seconds after the push,
       # hence the wait. A failure here only means approving them by hand
       # (the run's "Approve and run" button); it never fails the release.
+      # The runs of a PR that ouija-spirit pushed are not held.
       - name: Approve CI on the release PR
-        if: github.event_name == 'push' && steps.release.outputs.release_created != 'true'
+        if: github.event_name == 'push' && steps.release.outputs.release_created != 'true' && steps.bot.outputs.token == ''
         continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
@@ -429,6 +447,63 @@ jobs:
     # The $/ self-repository syntax zizmor prefers is not known to actionlint
     # yet (1.7.12): ./ is the form both accept.
     uses: ./.github/workflows/installers.yml # zizmor: ignore[self-repository]
+
+  # release-please says "Created releases" while the release is still a draft, with a
+  # link that only we can open. Its comment is written again here once the end is
+  # known: the release is out, or it is stuck. A failure here changes nothing of it.
+  spirit:
+    name: tell the release PR
+    needs: [release-please, artifacts]
+    if: ${{ !cancelled() && needs.release-please.outputs.created == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write # comments of a PR are those of an issue
+      pull-requests: write
+    steps:
+      - name: Wake ouija-spirit
+        if: vars.OUIJA_BOT_CLIENT_ID != ''
+        id: bot
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.OUIJA_BOT_CLIENT_ID }}
+          private-key: ${{ secrets.OUIJA_BOT_PRIVATE_KEY }}
+          permission-issues: write
+          permission-pull-requests: write
+
+      - name: Write the comment
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ steps.bot.outputs.token || github.token }}
+          TAG: ${{ needs.release-please.outputs.tag }}
+          VERSION: ${{ needs.release-please.outputs.version }}
+          PUBLISHED: ${{ needs.artifacts.result }}
+          BRANCH: release-please--branches--main--components--ouija
+        run: |
+          repo="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY"
+          if [ "$PUBLISHED" = success ]; then
+            body="👻 **The board has spoken: [$TAG]($repo/releases/tag/$TAG) is here.**
+
+          Summon it with \`ouija update\`. 🔮"
+          else
+            body="👻 **The spirit of $TAG is stuck between two worlds.**
+
+          It is still a draft, and nobody gets it yet. [See what holds it]($repo/actions/runs/$GITHUB_RUN_ID). 🕯️"
+          fi
+          body="<!-- ouija-spirit -->
+          $body"
+          pr="$(gh pr list --repo "$GITHUB_REPOSITORY" --state merged --head "$BRANCH" --json number,title \
+            -q "[.[] | select(.title | endswith(\" $VERSION\"))][0].number // empty")"
+          [ -n "$pr" ] || { echo "no merged release PR for $VERSION"; exit 0; }
+          # The comment of release-please, or ours from an earlier try of this release.
+          id="$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$pr/comments" \
+            -q '.[] | select(.user.type == "Bot") | select(.body | test("^(🤖 Created releases|<!-- ouija-spirit -->)")) | .id' | tail -1)"
+          if [ -n "$id" ]; then
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$id" -f body="$body" --silent
+          else
+            gh api -X POST "repos/$GITHUB_REPOSITORY/issues/$pr/comments" -f body="$body" --silent
+          fi
+          echo "told #$pr" >> "$GITHUB_STEP_SUMMARY"
 
   # Shows up only when something above failed after the release was cut: says
   # in the run's summary that the release is still a draft, nobody can install
