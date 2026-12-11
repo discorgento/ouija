@@ -44,12 +44,14 @@ func itermFontOK(ctx context.Context, profile, chars string) bool {
 
 // itermFonts are the PostScript names of the fonts that the profiles of that name (two
 // may share it) draw the icons with, "" for one that does not say: the font for
-// non-ASCII text where the profile uses it, and otherwise the font of the text.
+// non-ASCII text, unless the profile says it does not use it, and then the font of the
+// text. A profile that says nothing uses it: that is the default of iTerm2.
 func itermFonts(prefs []byte, profile string) (fonts []string) {
 	// What is known of each dictionary open at this point of the list.
 	type dict struct {
 		key, name, text, other string
-		useOther               bool
+		oneFont                bool // the font of the text draws everything
+		ranges                 bool // some characters have a font of their own
 	}
 	// "HackNFM-Regular 12": the name, and the size after the last space.
 	family := func(font string) string {
@@ -91,10 +93,12 @@ func itermFonts(prefs []byte, profile string) (fonts []string) {
 				case d.key == "Non Ascii Font":
 					d.other = family(value)
 				case d.key == "Use Non-ASCII Font":
-					d.useOther = value != "0"
+					d.oneFont = value == "0"
+				case d.key == "Special Font Config":
+					d.ranges = value != ""
 				}
-			case "true":
-				d.useOther = d.useOther || d.key == "Use Non-ASCII Font"
+			case "false":
+				d.oneFont = d.oneFont || d.key == "Use Non-ASCII Font"
 			}
 		case xml.EndElement:
 			if t.Name.Local != "dict" || len(open) == 0 {
@@ -106,10 +110,13 @@ func itermFonts(prefs []byte, profile string) (fonts []string) {
 			if d.name != profile || d.text == "" && d.other == "" {
 				continue
 			}
-			if d.useOther {
-				fonts = append(fonts, d.other)
-			} else {
+			switch {
+			case d.oneFont:
 				fonts = append(fonts, d.text)
+			case d.ranges:
+				fonts = append(fonts, "") // the icons may be among those characters
+			default:
+				fonts = append(fonts, d.other)
 			}
 		}
 	}

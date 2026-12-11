@@ -37,7 +37,25 @@ const itermList = `<?xml version="1.0" encoding="UTF-8"?>
 			<key>Non Ascii Font</key><string>Monaco 12</string>
 			<key>Normal Font</key><string>HackNFM-Regular 12</string>
 		</dict>
-		<dict><key>Name</key><string>Twice</string><key>Normal Font</key><string>HackNFM-Regular 12</string></dict>
+		<dict><key>Name</key><string>Says nothing</string><key>Normal Font</key><string>HackNFM-Regular 12</string></dict>
+		<dict>
+			<key>Name</key><string>Says nothing, icons apart</string>
+			<key>Normal Font</key><string>Monaco 12</string>
+			<key>Non Ascii Font</key><string>HackNFM-Regular 12</string>
+		</dict>
+		<dict>
+			<key>Name</key><string>Not apart</string>
+			<key>Normal Font</key><string>HackNFM-Regular 12</string>
+			<key>Use Non-ASCII Font</key><integer>0</integer>
+		</dict>
+		<dict>
+			<key>Name</key><string>Ranges</string>
+			<key>Special Font Config</key><string>{"entries":[]}</string>
+			<key>Non Ascii Font</key><string>HackNFM-Regular 12</string>
+			<key>Normal Font</key><string>HackNFM-Regular 12</string>
+			<key>Use Non-ASCII Font</key><true/>
+		</dict>
+		<dict><key>Name</key><string>Twice</string><key>Normal Font</key><string>HackNFM-Regular 12</string><key>Use Non-ASCII Font</key><false/></dict>
 		<dict><key>Name</key><string>Twice</string><key>Normal Font</key><string>Monaco 12</string></dict>
 	</array>
 </dict></plist>`
@@ -54,6 +72,9 @@ func TestFontOKOfITermFollowsTheProfile(t *testing.T) {
 	macFont(t, "yes")
 	for profile, want := range map[string]bool{
 		"Nerd": true, "Plain": false, "Icons apart": true, "Apart and plain": false,
+		// iTerm2 draws the icons with the font for non-ASCII text unless the profile says no.
+		"Says nothing": false, "Says nothing, icons apart": true, "Not apart": true,
+		"Ranges":  false, // some characters have another font, maybe the icons
 		"Twice":   false, // ouija cannot tell which of the two this is
 		"Missing": false, "": false,
 	} {
