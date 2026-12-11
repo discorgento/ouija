@@ -19,6 +19,10 @@ func TestIsNerdName(t *testing.T) {
 		"JetBrainsMonoNFM-Regular":     true,
 		"FiraCode Nerd Font":           true,
 		"MesloLGS NF":                  true,
+		"JetBrainsMonoNF-Regular":      true, // what Terminal calls "JetBrainsMono Nerd Font"
+		"JetBrainsMonoNLNF-Bold":       true,
+		"ConfNF1-Regular":              false,
+		"Conf-Regular":                 false,
 		"MesloLGS-NF-Regular":          true,
 		"CaskaydiaCoveNFP-Bold":        true,
 		"Menlo-Regular":                false,
