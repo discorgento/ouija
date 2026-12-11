@@ -303,9 +303,13 @@ Full documentation in [`docs/`](docs/index.md):
 
 ## Roadmap
 
-- Desktop notifications when an agent needs you.
-- Agents that keep running with the workspace closed.
-- ouija's sandbox around the agents in the workspace.
+- **One branch per agent.** Each agent works in its own git worktree, so none
+  steps on another.
+- **Agents race.** Send the same task to several agents side by side, and compare
+  what each one did.
+- **Answer from your phone.** When an agent needs you, the alert reaches your
+  phone, and you approve or reply from there.
+- **Agents that keep going.** Close ouija and your agents keep working.
 
 ## Contributing
 

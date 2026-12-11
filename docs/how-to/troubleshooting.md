@@ -70,6 +70,8 @@ does.
   Close every window of it and open it again.
 - **Plain symbols**: ouija does not know that your terminal has the icons. They work the same.
   `ouija font install` installs a font for them, where that helps.
+- **On a Mac**, the steps depend on the terminal, and iTerm2 and VS Code need one by hand:
+  see [On a Mac](install.md#on-a-mac).
 
 More in [Sharper icons](install.md#sharper-icons-optional).
 

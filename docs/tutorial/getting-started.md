@@ -13,7 +13,8 @@ own agent, which you can then run in the workspace like any other.
 ## 1. Install
 
 The quickest way is the install script, which checks what it downloads and
-asks two things at the end: whether to put ouija on your `PATH`, and whether you
+asks up to three things at the end: whether to put ouija on your `PATH`, whether to
+install the [icon font](../how-to/install.md#sharper-icons-optional), and whether you
 want only the workspace (the default) or ouija's own chat too.
 
 ```sh

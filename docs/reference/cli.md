@@ -135,8 +135,8 @@ to go to that place, or drag it, whatever the program asked for. `Shift+PgUp` an
 terminal that has the mouse, or all the screen, still has its history that way.
 
 Dragging over a terminal selects its text, and releasing copies it, through the
-system's clipboard and the terminal (OSC 52). Only what is on the screen can be
-selected. An agent still gets the clicks; other programs that ask for the mouse
+system's clipboard and the terminal (OSC 52). Hold the mouse at the top or bottom edge
+and the terminal scrolls, to select its earlier output too. An agent still gets the clicks; other programs that ask for the mouse
 keep the drag too. `Shift`+drag selects with your own terminal instead (in most
 terminals).
 

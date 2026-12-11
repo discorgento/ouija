@@ -8,6 +8,10 @@ Key facts:
 - Agent states (idle, working, done, error, waiting) are read from the screen, so they can be wrong.
 - Notifications: when an agent is done, fails or needs the user, ouija plays a soft tone (three notes rising, two falling, a double knock), slides a balloon under an envelope in the tab bar and keeps the news in an inbox (Alt+Shift+I). Click to go to the agent; `m` mutes the sound.
 - Files: a card over the terminals (click `files`, or Alt+Shift+E) finds and shows the project's files; Enter types the file, line or folder into the agent without submitting it. It does not edit.
+- Changes: a card (click `changes`, or Alt+Shift+G) that reviews the diff of the repository, commits, pulls, pushes, switches and merges branches, and shows the history as a graph.
+- Docker: a card (click `docker`, or Alt+Shift+D) with the containers of the machine and their logs; it starts, stops and restarts them, and opens a shell in one.
+- Liber: a page of private notes for each tab (click `liber`, or Alt+Shift+L), never sent to an agent.
+- Files, changes, docker and liber are plugins: click `plugins`, or Alt+Shift+W, to turn each on or off.
 - Closed tabs can be brought back, and tabs can rest in Limbo (Alt+Shift+O) and come back with their agents; the workspace is restored when ouija reopens.
 - Agents run with the user's own permissions. There is no sandbox in the workspace.
 - Optional: a chat harness with its own sandbox, "totems" (agents written in Go) and an MCP server (`ouija-mcp`).
@@ -17,11 +21,12 @@ Full documentation in one file: https://ouija.discorgento.com/llms-full.txt
 ## Install
 - Linux and macOS: `curl -fsSL https://raw.githubusercontent.com/discorgento/ouija/main/scripts/install.sh | sh` (installs to ~/.local/bin, verified against SHA256SUMS)
 - Windows (PowerShell): `irm https://raw.githubusercontent.com/discorgento/ouija/main/scripts/install.ps1 | iex`
+- Uninstall: `ouija uninstall`
 - From source (Go 1.26+): `git clone https://github.com/discorgento/ouija.git && cd ouija && make install`
 
 ## Docs
 - [Getting started](https://ouija.discorgento.com/docs/getting-started): first project and first agent
-- [Workspace guide](https://ouija.discorgento.com/docs/workspace): projects, tabs, splits, pins, go-to
+- [Workspace guide](https://ouija.discorgento.com/docs/workspace): projects, tabs, splits, pins, Limbo, agent states, and the plugins: files, changes, docker and liber
 - [Fix common problems](https://ouija.discorgento.com/docs/troubleshooting): keys, agent states, icons, agents that do not come back
 - [CLI and keys reference](https://ouija.discorgento.com/docs/cli)
 - [Install guide](https://ouija.discorgento.com/docs/install)

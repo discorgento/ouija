@@ -412,7 +412,7 @@ Each tab has a page of **liber** for what you want to remember about it: what is
 left to do, a token that expires, why the tab is there. It is yours alone:
 nothing of it is sent to an agent.
 
-Click **liber** on the last line, press `B` in the menu, or press `Alt+Shift+L`
+Click **liber** on the last line, press `B` on the board, or press `Alt+Shift+L`
 anywhere. A box opens on the right with the page of the tab in sight; type in it.
 `Esc`, or the same key, closes it. What you type is kept as you type it. Go to
 another tab with the box open and it shows that tab's page.
@@ -688,7 +688,7 @@ project takes it off the list and ends its terminals; your files stay.
 When the program in a terminal ends, as when you type `exit` in its shell, the
 terminal closes the same way, with no question: the last terminal of a tab closes
 the tab, and the last tab closes the project. A tab closed this way can be
-brought back, as [below](#bring-back-a-closed-tab) explains. Three things stay
+[brought back](#bring-back-a-closed-tab). Three things stay
 open, showing `(exited)`, so that you can read what is on them:
 
 - the last terminal of a pinned tab, and of the only tab of a pinned project;

@@ -268,12 +268,11 @@ Run it from a checkout of the repository. Inside a checkout, `make install`
 installs both binaries for you: this one and the
 [MCP server](#install-the-mcp-server-optional).
 
-> `@latest` works only for modules published at a remote path
-> (`go install example.com/mod/…@latest`). The module path is
-> `github.com/discorgento/ouija`, so
-> `go install github.com/discorgento/ouija/cmd/ouija@latest` works once the
-> repository is published there. A relative `go install` with `@latest` fails
-> with `directory not found`.
+Without a checkout, Go fetches and builds the latest release by itself:
+
+```sh
+go install github.com/discorgento/ouija/cmd/ouija@latest
+```
 
 Go puts the binary in `$(go env GOBIN)`, or in `$(go env GOPATH)/bin` when
 `GOBIN` is unset. This prints the exact directory:
@@ -305,7 +304,7 @@ all of a size:
 
 ouija is safe by default: it draws the icons only where it knows they show, and
 the plain symbols everywhere else. It never asks you whether you see them, and
-there is nothing to set by hand:
+there is nothing to set by hand, except in [some terminals of a Mac](#on-a-mac):
 
 | Where | Icons |
 |---|---|
@@ -314,7 +313,8 @@ there is nothing to set by hand:
 | Terminal on macOS | With a Nerd Font in the profile: yours, or the one the command below sets. ouija asks the Mac whether that font works and has every icon |
 | Windows Terminal | With a Nerd Font in the profile: yours, or the one the command below sets |
 | ouija in WSL, inside Windows Terminal | With the icon font, which the command below sets in the profile |
-| Any other terminal (foot, xterm, VS Code), iTerm2 on macOS, tmux, SSH | The plain symbols |
+| iTerm2, VS Code, Warp and the other terminals of a Mac | The plain symbols, until [you turn the icons on](#on-a-mac) |
+| Any other terminal (foot, xterm, VS Code), tmux, SSH | The plain symbols |
 
 One command installs the font and one removes it, the same on every system:
 
@@ -341,6 +341,65 @@ the plain symbols.
 Terminal file and its line in `settings.json`, and `OUIJA_ICONS`. A font you
 installed yourself stays. The download is the Nerd Fonts release, pinned to one
 version and checksum.
+
+### On a Mac
+
+First have `v0.25.1` or newer: `ouija version` says which one you have, and
+`ouija update` installs the latest. The versions before it have no `ouija font`
+command, and could show squares after installing the font.
+
+Then, what to do depends on the terminal you open ouija in:
+
+| Terminal | Do |
+|---|---|
+| Ghostty, kitty, WezTerm | Nothing: the icons are there |
+| Terminal, the one that comes with the Mac | [Let ouija set it up](#terminal) |
+| iTerm2, VS Code, Warp, any other | [Choose the font and turn the icons on](#iterm2-and-the-others) |
+
+#### Terminal
+
+1. In Terminal, outside tmux, run:
+
+   ```sh
+   ouija font install
+   ```
+
+2. Quit Terminal with **Cmd+Q**. Closing its windows is not enough: it reads the fonts
+   only when it starts.
+3. Open Terminal again, and then ouija.
+
+Still the plain symbols? The command sets the font of the **default** profile, and your
+window may use another one. Choose the font in the profile you use: **Terminal ›
+Settings › Profiles**, your profile, **Text › Font › Change**, and pick **Hack Nerd Font
+Mono**. Then quit with Cmd+Q and open it again.
+
+You can use another Nerd Font. Pick the one whose name ends in **Nerd Font Mono**: up to
+`v0.25.1`, ouija does not recognize those that end in just **Nerd Font**.
+
+#### iTerm2 and the others
+
+ouija cannot see which font these terminals use, so it keeps the plain symbols until you
+say that the icons are there. `ouija font install` does nothing in them.
+
+1. Install a Nerd Font, with [Homebrew](https://brew.sh):
+
+   ```sh
+   brew install --cask font-hack-nerd-font
+   ```
+
+2. Choose **Hack Nerd Font Mono** in the terminal. In iTerm2: **Settings › Profiles ›
+   Text › Font**. In VS Code: the setting `terminal.integrated.fontFamily`.
+3. Turn the icons on for that terminal only, and open a new window of it. In `~/.zshrc`,
+   for iTerm2:
+
+   ```sh
+   [ "$TERM_PROGRAM" = "iTerm.app" ] && export OUIJA_ICONS=always
+   ```
+
+   In VS Code the name is `vscode`, and in any other, what `echo $TERM_PROGRAM` prints.
+
+Write `always`, not `nerd`: `nerd` works only in Terminal. If you see squares, the
+terminal is not using the font: go back to step 2, or take the line out.
 
 ### After installing the font
 

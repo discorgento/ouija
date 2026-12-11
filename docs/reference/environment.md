@@ -31,7 +31,7 @@ below only tune behaviour.
 | `SHELL` / `COMSPEC` | workspace, `ouija install`, `ouija font`, `ouija uninstall` | The shell a new terminal runs: `SHELL`, or `sh` without it; on Windows `COMSPEC`, or `cmd.exe`. `SHELL` also tells the commands which shell file to edit |
 | `CLAUDE_CONFIG_DIR` | workspace | Where Claude Code keeps its conversations, to resume them (default `~/.claude`) |
 | `DOCKER_HOST` / `DOCKER_TLS_VERIFY` | workspace | Which Docker the **docker** plugin talks to, as for the `docker` command. One on another machine [asks first](../how-to/workspace.md#when-ouija-asks-you-to-trust-something) |
-| `EDITOR` | chat TUI | Editor that the **Edit** approval option opens (default `vi`; `notepad` on Windows) |
+| `VISUAL` / `EDITOR` | workspace, chat TUI | In the workspace, the editor the **Open** button of the file card offers in a new tab: `VISUAL`, or else `EDITOR`. In the chat, which reads only `EDITOR`, the one the **Edit** approval option opens (default `vi`; `notepad` on Windows) |
 | `GIT_CONFIG_GLOBAL` / `GIT_CONFIG_COUNT` | bash sandbox, `review` totem | When set, the sandbox keeps your choice. Otherwise it points git at `/dev/null` for the global config and passes on your `user.name` and `user.email`. The `review` totem numbers the `GIT_CONFIG_*` entries that turn off the repository's filters after yours |
 | `HOME` | config discovery, sandbox, MCP server | Your home directory: discovery stops there, the sandbox grants and protected paths are computed from it, and `ouija mcp` refuses to serve from it or above it |
 | `TERM` | totems | `TERM=dumb` turns off the live progress board |
