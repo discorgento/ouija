@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.25.2](https://github.com/discorgento/ouija/compare/v0.25.1...v0.25.2) (2026-12-11)
+
+
+### Bug Fixes
+
+* **workspace:** recognize more Nerd Fonts on a Mac, and bring the docs and the site up to date ([#143](https://github.com/discorgento/ouija/issues/143)) ([b11d522](https://github.com/discorgento/ouija/commit/b11d522541cdbf45c8d83a91271ed713a06ecbf1))
+* **workspace:** show the icons in more terminals of Linux, Mac and Windows ([#145](https://github.com/discorgento/ouija/issues/145)) ([769ed28](https://github.com/discorgento/ouija/commit/769ed28865e653b6074462b2765b1027211c30a5))
+
 ## [0.25.1](https://github.com/discorgento/ouija/compare/v0.25.0...v0.25.1) (2026-12-10)
 
 
