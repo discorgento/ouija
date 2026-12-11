@@ -21,7 +21,10 @@ run="$out/iterm-run.sh"
 
 fail() {
   echo "::error::iTerm2: $1" >&2
-  screencapture -x "$out/iterm-failed.png" 2>/dev/null || true
+  # What is on the screen tells why: a question nobody answers, or no iTerm2 at all. It
+  # must not hang as well.
+  screencapture -x "$out/iterm-failed.png" 2>/dev/null &
+  sleep 5
   pgrep -lf -i iterm >&2 || true
   exit 1
 }
@@ -63,12 +66,15 @@ shut() {
   pkill -f iTermServer 2>/dev/null || true
   sleep 3
 }
+# start_iterm: open waits for the app to say it is up, which it never does behind a
+# question on the screen, so it is not waited for.
+start_iterm() { open -a iTerm & }
 # in_iterm COMMAND: runs it in a window of an iTerm2 just started, and waits for its end.
 in_iterm() {
   local i
   rm -f "$out/iterm.done"
   printf '#!/bin/bash\nexport OUIJA_NO_ANIMATION=1 SHELL=/bin/zsh\nunset OUIJA_ICONS\n%s\ntouch "%s"\nsleep 120\n' "$1" "$out/iterm.done" >"$run"
-  open -a iTerm
+  start_iterm
   for i in $(seq 120); do [ ! -e "$out/iterm.done" ] || return 0; sleep 1; done
   fail "what runs in its window did not end: $1"
 }
@@ -84,7 +90,7 @@ want() {
 # shot NAME ICONS: a picture of ouija there.
 shot() {
   printf '#!/bin/bash\nexport OUIJA_NO_ANIMATION=1 %s\nexec "%s"\n' "$2" "$OUIJA" >"$run"
-  open -a iTerm
+  start_iterm
   sleep 12
   screencapture -x "$out/$1.png"
   shut

@@ -23,10 +23,23 @@ permissions:
   contents: read
 
 jobs:
+  # Each terminal takes a minute and a half or more, nearly all of it waiting for windows
+  # to draw: the terminals are shared out among machines that work at the same time.
   linux:
-    name: icons (linux terminals)
+    name: icons (linux, ${{ matrix.name }})
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: terminator
+            terminals: terminator
+          - name: gnome-terminal
+            terminals: x-terminal-emulator gnome-terminal
+          # xterm goes after another one, which installs the font it must not draw.
+          - name: konsole
+            terminals: alacritty konsole xterm
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -49,19 +62,23 @@ jobs:
         env:
           OUIJA: ./ouija
           SHOTS: ${{ runner.temp }}/icon-shots
-        run: xvfb-run -a -s "-screen 0 1280x800x24" dbus-run-session -- bash scripts/ci/test-icons.sh terminator x-terminal-emulator gnome-terminal alacritty konsole xterm
+        run: xvfb-run -a -s "-screen 0 1280x800x24" dbus-run-session -- bash scripts/ci/test-icons.sh ${{ matrix.terminals }}
 
       - name: pictures
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: icon-shots
+          name: icon-shots-${{ matrix.name }}
           path: ${{ runner.temp }}/icon-shots
 
   macos:
-    name: icons (macos Terminal)
+    name: icons (macos ${{ matrix.app }})
     runs-on: macos-latest
-    timeout-minutes: 30
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [Terminal, iTerm2]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -112,24 +129,30 @@ jobs:
           sudo sqlite3 "$db" "SELECT service, client, auth_value FROM access WHERE service IN ('kTCCServiceScreenCapture','kTCCServiceAppleEvents');" || true
 
       - name: icons in Terminal
+        if: matrix.app == 'Terminal'
         env:
           OUIJA: ./ouija
           SHOTS: ${{ runner.temp }}/icon-shots
         run: bash scripts/ci/test-icons-macos.sh
 
+      # An app that was just downloaded asks whether to open it, and nobody is there to
+      # answer: the mark that makes it ask is taken away.
       - name: icons in iTerm2
+        if: matrix.app == 'iTerm2'
+        timeout-minutes: 8
         env:
           OUIJA: ./ouija
           SHOTS: ${{ runner.temp }}/icon-shots
         run: |
           brew install --cask iterm2
+          xattr -dr com.apple.quarantine /Applications/iTerm.app || true
           bash scripts/ci/test-icons-iterm.sh
 
       - name: pictures
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: icon-shots-macos
+          name: icon-shots-macos-${{ matrix.app }}
           path: ${{ runner.temp }}/icon-shots
 
   windows:
