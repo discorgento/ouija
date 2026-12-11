@@ -335,6 +335,7 @@ the plain symbols.
 |---|---|---|
 | Linux | Hack Nerd Font Mono (19 MB) in `~/.local/share/fonts/ouija`, and a fontconfig file so that terminals take the icons from it. Your terminal's font stays, and so does the font fontconfig calls `monospace` | Delete that folder and `~/.config/fontconfig/conf.d/10-ouija-nerd-font.conf`, or run `ouija font remove` |
 | Terminal (macOS) | Hack Nerd Font (19 MB) in `~/Library/Fonts`, set as the font of the default profile, and `OUIJA_ICONS=nerd` in your shell's file | `ouija font remove`, then pick the font you had in Terminal > Settings > Profiles |
+| iTerm2 | Hack Nerd Font (19 MB) in `~/Library/Fonts`. The settings of iTerm2 stay as they are: [you choose the font](#iterm2) | `ouija font remove`, then pick the font you had in iTerm2 > Settings > Profiles > Text |
 | Windows Terminal | Hack Nerd Font (19 MB) for your user, set as the font of the PowerShell, Command Prompt, Git Bash and WSL profiles through a file of ouija's, and as the font of `profiles.defaults` in your `settings.json`, since some builds of Windows Terminal (the zip one) ignore that file. ouija changes one line there, marked `/* ouija */`, keeps your comments, reads the file back and puts it back as it was if the font did not take. A font you set there yourself is never replaced, and each `settings.json` is copied once to `settings.json.ouija-bak` first | `ouija font remove`, or delete `%LOCALAPPDATA%\Microsoft\Windows Terminal\Fragments\ouija` and the line marked `/* ouija */` |
 | Windows Terminal, ouija inside WSL | The same font and file, installed on the Windows side from WSL (`reg.exe` and `/mnt/c`). Close all the Windows Terminal windows and open it again to see it | `ouija font remove`, run in WSL |
 
@@ -380,14 +381,22 @@ You can use another Nerd Font. Pick the one whose name ends in **Nerd Font Mono*
 
 #### iTerm2
 
-`v0.25.1` does not look at the font of iTerm2 yet: with it, follow the steps of
-[the others](#vs-code-warp-and-the-others). From the next version on:
+These steps need a version newer than `v0.25.1`, which does not look at the font of
+iTerm2 yet: with that one, follow the steps of [the others](#vs-code-warp-and-the-others).
 
-1. In iTerm2, outside tmux, run `ouija font install`.
-2. Choose **Hack Nerd Font Mono** in **iTerm2 › Settings › Profiles › Text › Font**.
-   ouija does not change the settings of iTerm2. If the profile has a font of its own
-   for non-ASCII text, choose it there too.
-3. Quit iTerm2 with **Cmd+Q** and open it again.
+1. In iTerm2, outside tmux, run:
+
+   ```sh
+   ouija font install
+   ```
+
+   It installs the font and does not change the settings of iTerm2: the next step is yours.
+2. Open **iTerm2 › Settings › Profiles**, your profile, **Text**, and in **Font** choose
+   **Hack Nerd Font Mono**.
+3. On the same screen, look at **Use a different font for non-ASCII text**. Leave it off. If
+   you need it on, choose **Hack Nerd Font Mono** there too: iTerm2 draws the icons with
+   that second font.
+4. Quit iTerm2 with **Cmd+Q**, open it again, and then ouija.
 
 #### VS Code, Warp and the others
 
@@ -400,19 +409,30 @@ say that the icons are there. `ouija font install` does nothing in them.
    brew install --cask font-hack-nerd-font
    ```
 
-2. Choose **Hack Nerd Font Mono** in the terminal. In VS Code: the setting
-   `terminal.integrated.fontFamily`.
-3. Turn the icons on for that terminal only, and open a new window of it. In `~/.zshrc`,
-   for VS Code:
+2. Choose **Hack Nerd Font Mono** in the settings of the terminal. In VS Code, in
+   `settings.json`:
+
+   ```json
+   "terminal.integrated.fontFamily": "Hack Nerd Font Mono"
+   ```
+
+3. Turn the icons on for that terminal only. In `~/.zshrc`, for VS Code:
 
    ```sh
    [ "$TERM_PROGRAM" = "vscode" ] && export OUIJA_ICONS=always
    ```
 
    In iTerm2 the name is `iTerm.app`, and in any other, what `echo $TERM_PROGRAM` prints.
+4. Quit the terminal with **Cmd+Q**, open it again, and then ouija.
 
 Write `always`, not `nerd`: `nerd` does nothing in these. If you see squares, the
 terminal is not using the font: go back to step 2, or take the line out.
+
+#### Check that it worked
+
+In the same terminal, run `ouija doctor`. The line **icons** says `Nerd Font icons` when
+they are on, and otherwise why not and what to do. With `always` it says so without looking
+at the font: there, look at the icons of ouija yourself.
 
 ### After installing the font
 
@@ -422,17 +442,18 @@ should be. ouija knows this and keeps the plain symbols there until the terminal
 has been restarted. Close the terminal, **every window of it**, and open it again.
 Terminator is the one that surprises: it keeps a single process for all its
 windows, so closing a window does not restart it. Quit it (`pkill terminator`)
-or open a fresh one with `terminator --no-dbus`. On a Mac, quit Terminal with
-Cmd+Q: closing its windows leaves it running.
+or open a fresh one with `terminator --no-dbus`. On a Mac, quit Terminal or
+iTerm2 with Cmd+Q: closing the windows leaves it running.
 
 ### If the icons do not come
 
 Run `ouija doctor` and read the line **icons**: it says why ouija draws what it
 does and, when there is one, the command that fixes it.
 
-In Windows Terminal, and in Terminal on a Mac, ouija looks at the font of your profile each time it starts.
-If you pick another one that is not a Nerd Font (Consolas, Menlo), the plain symbols come
-back by themselves, and `ouija font install` sets the Nerd Font again. The round
+In Windows Terminal, and in Terminal and iTerm2 on a Mac, ouija looks at the font of your
+profile each time it starts. If you pick another one that is not a Nerd Font (Consolas,
+Menlo), the plain symbols come back by themselves. `ouija font install` sets the Nerd Font
+again, except in iTerm2, where you choose it. The round
 ends need a Nerd Font or a Cascadia as well.
 
 xterm and rxvt draw only the one font they were given, so ouija keeps the plain
