@@ -5,6 +5,8 @@ package workspace
 
 import (
 	"os"
+	"os/exec"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -79,5 +81,141 @@ func TestNoFallbackTerminalsAreTheOnesThatDrawOnlyTheirFont(t *testing.T) {
 				t.Errorf("%s looks for the symbols in other fonts, and is in the list as %s", comm, p)
 			}
 		}
+	}
+}
+
+// Ctrl+Alt+T opens the terminal of Debian and Ubuntu by the link x-terminal-emulator,
+// and Linux names the process after the link: the terminal must still be known.
+func TestTerminalOpenedByAnotherNameIsKnown(t *testing.T) {
+	python, err := exec.LookPath("python3")
+	if err != nil {
+		t.Fatal("python3 is needed: Terminator is written in it")
+	}
+	sleep, err := exec.LookPath("sleep")
+	if err != nil {
+		t.Fatal(err)
+	}
+	dir := t.TempDir()
+	script := filepath.Join(dir, "terminator")
+	if err := os.WriteFile(script, []byte("#!"+python+"\nimport time\nprint('up', flush=True)\ntime.sleep(60)\n"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	binary := filepath.Join(dir, "konsole")
+	data, err := os.ReadFile(sleep)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(binary, data, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	link := func(target, sub string) string {
+		at := filepath.Join(dir, sub, "x-terminal-emulator")
+		if err := os.MkdirAll(filepath.Dir(at), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.Symlink(target, at); err != nil {
+			t.Fatal(err)
+		}
+		return at
+	}
+	for _, c := range []struct {
+		how, want string
+		args      []string
+	}{
+		{"by its name", "terminator", []string{script}},
+		{"by the link", "terminator", []string{link(script, "a")}},
+		{"by Python", "terminator", []string{python, script}},
+		{"by Python, with an option", "terminator", []string{python, "-s", script}},
+	} {
+		cmd := exec.Command(c.args[0], c.args[1:]...)
+		out, err := cmd.StdoutPipe()
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := cmd.Start(); err != nil {
+			t.Fatal(err)
+		}
+		_, err = out.Read(make([]byte, 8)) // the script runs
+		_, _, comm, ok := procStat(cmd.Process.Pid)
+		got := ownName(cmd.Process.Pid, comm)
+		_ = cmd.Process.Kill()
+		_ = cmd.Wait()
+		if err != nil || !ok || got != c.want {
+			t.Errorf("a terminal opened %s: the process is %q and ouija takes it for %q, want %q (%v)", c.how, comm, got, c.want, err)
+		}
+	}
+
+	// A terminal that is a binary, as most are. Start returns once it runs.
+	if strings.HasPrefix(string(data), "\x7fELF") && !isMultiCall(sleep) {
+		cmd := exec.Command(link(binary, "b"), "60")
+		if err := cmd.Start(); err != nil {
+			t.Fatal(err)
+		}
+		_, _, comm, _ := procStat(cmd.Process.Pid)
+		got := ownName(cmd.Process.Pid, comm)
+		_ = cmd.Process.Kill()
+		_ = cmd.Wait()
+		if comm != "x-terminal-emul" || got != "konsole" {
+			t.Errorf("a binary opened by the link: the process is %q and ouija takes it for %q, want konsole", comm, got)
+		}
+	}
+
+	if got := ownName(os.Getpid(), "konsole"); got != "konsole" {
+		t.Errorf("a name that says what it is became %q", got)
+	}
+}
+
+// isMultiCall reports whether the program is many in one, which looks at the name it was
+// started by (busybox, uutils) and would not run under another.
+func isMultiCall(program string) bool {
+	real, err := filepath.EvalSymlinks(program)
+	return err != nil || filepath.Base(real) != "sleep"
+}
+
+// A terminal that draws with VTE is known by the library, whatever its name is.
+func TestVTETerminalOfAnyNameIsKnown(t *testing.T) {
+	python, err := exec.LookPath("python3")
+	if err != nil {
+		t.Fatal("python3 is needed")
+	}
+	dir := t.TempDir()
+	script := filepath.Join(dir, "some-new-term")
+	if err := os.WriteFile(script, []byte("#!"+python+`
+import mmap, sys, time
+f = open(sys.argv[1], "rb")
+m = mmap.mmap(f.fileno(), 0, access=mmap.ACCESS_READ)
+print("up", flush=True)
+time.sleep(60)
+`), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	for lib, want := range map[string]bool{
+		"libvte-2.91.so.0.7600.3": true, "libvte-2.91-gtk4.so.0": true, "libc.so.6": false, "notlibvte-2.so": false,
+	} {
+		file := filepath.Join(dir, lib)
+		if err := os.WriteFile(file, []byte("a library"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		cmd := exec.Command(script, file)
+		out, err := cmd.StdoutPipe()
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := cmd.Start(); err != nil {
+			t.Fatal(err)
+		}
+		_, err = out.Read(make([]byte, 8)) // the library is loaded
+		got := drawsWithVTE(cmd.Process.Pid)
+		_ = cmd.Process.Kill()
+		_ = cmd.Wait()
+		if err != nil || got != want {
+			t.Errorf("with %s: %v, want %v (%v)", lib, got, want, err)
+		}
+	}
+	if !namedAs(vteTerminal, fallbackTerminals) {
+		t.Error("a terminal of VTE is not taken for one that looks in the other fonts")
+	}
+	if drawsWithVTE(0) {
+		t.Error("a process that is not there draws with VTE")
 	}
 }

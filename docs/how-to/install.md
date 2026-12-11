@@ -309,7 +309,7 @@ there is nothing to set by hand, except in [some terminals of a Mac](#on-a-mac):
 | Where | Icons |
 |---|---|
 | Ghostty, kitty, WezTerm | Always: they bring the icons |
-| GNOME Terminal, Console, Ptyxis, Terminator, Tilix, Konsole, Alacritty, and the terminals of Xfce, MATE and LXDE, Guake and Tilda | With the icon font, or any other Nerd Font, on the machine |
+| GNOME Terminal, Console, Ptyxis, Terminator, Tilix, Konsole, Alacritty, the terminals of Xfce, MATE and LXDE, Guake, Tilda, and any other Linux terminal that draws with VTE | With the icon font, or any other Nerd Font, on the machine |
 | Terminal on macOS | With a Nerd Font in the profile: yours, or the one the command below sets. ouija asks the Mac whether that font works and has every icon |
 | Windows Terminal | With a Nerd Font in the profile: yours, or the one the command below sets |
 | ouija in WSL, inside Windows Terminal | With the icon font, which the command below sets in the profile |

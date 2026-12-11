@@ -180,11 +180,14 @@ func nerdTerminal() bool {
 // fallbackTerminals are the Linux terminals known to look in the other fonts of the
 // machine for a symbol theirs lacks, the private ones of the icons included, by the
 // name of their process (which Linux cuts at 15 letters). Most draw with
-// VTE, and the last ones by themselves; scripts/ci/test-icons.sh looks at their icons on a
+// VTE, which ouija also knows by its library, and the last ones by themselves; scripts/ci/test-icons.sh looks at their icons on a
 // real screen, and another terminal joins the list when that test does the same for it.
 var fallbackTerminals = []string{"gnome-terminal", "kgx", "ptyxis", "terminator", "tilix", "xfce4-terminal",
-	"mate-terminal", "lxterminal", "guake", "tilda",
+	"mate-terminal", "lxterminal", "guake", "tilda", vteTerminal,
 	"konsole", "alacritty"}
+
+// vteTerminal stands for a terminal of any other name that draws with VTE.
+const vteTerminal = "vte"
 
 // otherTerminals are, with those, the ones that can be started from a terminal that
 // brings the icons, and get its variables without its icons.

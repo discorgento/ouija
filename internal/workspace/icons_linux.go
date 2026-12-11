@@ -5,6 +5,7 @@ package workspace
 
 import (
 	"os"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"syscall"
@@ -52,15 +53,66 @@ func terminalProc() (started time.Time, comm string, ok bool) {
 	if boot.IsZero() {
 		return time.Time{}, "", false
 	}
-	own := procTTY(os.Getpid())
-	return findTerminal(os.Getppid(), func(pid int) (ancestor, bool) {
+	own, found := procTTY(os.Getpid()), 0
+	started, comm, ok = findTerminal(os.Getppid(), func(pid int) (ancestor, bool) {
+		found = pid // the last one looked at is the terminal
 		ppid, start, name, ok := procStat(pid)
+		name = ownName(pid, name)
 		const ticks = 100 // the clock ticks a second, on every Linux in use
 		return ancestor{
 			parent: ppid, started: boot.Add(time.Duration(start) * time.Second / ticks),
 			name: name, inside: own != "" && procTTY(pid) == own,
 		}, ok
 	})
+	if ok && !namedAs(comm, fallbackTerminals) && drawsWithVTE(found) {
+		comm = vteTerminal
+	}
+	return started, comm, ok
+}
+
+// drawsWithVTE reports whether the process has the VTE library loaded, which draws the
+// terminals of GNOME, Xfce, MATE and many more: they all look in the other fonts of the
+// machine for a symbol, so one of them needs no name that ouija knows. It is no where
+// the process cannot be looked at.
+func drawsWithVTE(pid int) bool {
+	maps, err := os.ReadFile("/proc/" + strconv.Itoa(pid) + "/maps")
+	return err == nil && strings.Contains(string(maps), "/libvte-")
+}
+
+// ownName is the name of the program a process runs, where comm, the one Linux gives it,
+// is not it: Debian and Ubuntu open the terminal by the link x-terminal-emulator, which
+// is then its name, and a program in Python may have the name of Python. Otherwise it
+// is comm.
+func ownName(pid int, comm string) string {
+	if comm != "x-terminal-emul" && !strings.HasPrefix(comm, "python") {
+		return comm
+	}
+	proc := "/proc/" + strconv.Itoa(pid)
+	program, err := os.Readlink(proc + "/exe")
+	if err != nil {
+		return comm
+	}
+	if strings.HasPrefix(filepath.Base(program), "python") {
+		// The program is the script: the first argument that is not an option.
+		args, err := os.ReadFile(proc + "/cmdline")
+		if err != nil {
+			return comm
+		}
+		program = ""
+		for i, arg := range strings.Split(string(args), "\x00") {
+			if i > 0 && arg != "" && !strings.HasPrefix(arg, "-") {
+				program = arg
+				break
+			}
+		}
+		if !filepath.IsAbs(program) {
+			return comm
+		}
+		if real, err := filepath.EvalSymlinks(program); err == nil {
+			program = real
+		}
+	}
+	return filepath.Base(program)
 }
 
 // procTTY is the terminal device of a process, as /proc numbers it, or "" for none.
