@@ -26,7 +26,7 @@
 #   after       ouija as it is, there: must look like "icons"
 #   symbols     every icon by itself, there: none empty, none a box
 #
-# Run by icons.yml on macos-latest, and by hand: OUIJA=./ouija bash scripts/ci/test-icons-macos.sh
+# Run by screen.yml on macos-latest, and by hand: OUIJA=./ouija bash scripts/ci/test-icons-macos.sh
 # (it changes the font of your Terminal's default profile: run it on a spare Mac).
 set -euo pipefail
 
@@ -295,7 +295,7 @@ if [ "$visual" = 1 ]; then
   done
   magick montage ${label_font[@]+"${label_font[@]}"} "${args[@]}" -tile 3x3 -geometry +6+6 -background '#222' -fill white -pointsize 16 "$out/terminal-app-sheet.png" || true
   if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
-    echo '- **Terminal.app**: see the artifact `icon-shots-macos`: `terminal-app-sheet.png`, and `symbols.png` for every icon by itself' >>"$GITHUB_STEP_SUMMARY"
+    echo '- **Terminal.app**: see the artifact `icon-shots-macos-Terminal`: `terminal-app-sheet.png`, and `symbols.png` for every icon by itself' >>"$GITHUB_STEP_SUMMARY"
   fi
   symbols_drawn "$out/symbols.png"
   differ boxes plain "forcing the icons with the font of Terminal as it was shows no boxes, so the test proves nothing"

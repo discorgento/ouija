@@ -1,9 +1,9 @@
 # Copyright (c) 2026 discorgento (https://discorgento.com/)
 # SPDX-License-Identifier: MIT
 
-name: icons
+name: screen
 
-# Real terminals, on a virtual display: ouija must never show a box where an icon
+# The screen of ouija in real terminals, photographed and compared: ouija must never show a box where an icon
 # should be, whatever the order of the font and the terminal. The test is
 # scripts/ci/test-icons.sh (and its macOS and Windows siblings), which run by hand
 # the same way. It runs on every pull request and every push to main, with no path
@@ -16,7 +16,7 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: icons-${{ github.ref }}
+  group: screen-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
@@ -26,7 +26,7 @@ jobs:
   # Each terminal takes a minute and a half or more, nearly all of it waiting for windows
   # to draw: the terminals are shared out among machines that work at the same time.
   linux:
-    name: icons (linux, ${{ matrix.name }})
+    name: screen (linux, ${{ matrix.title }})
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     strategy:
@@ -34,11 +34,14 @@ jobs:
       matrix:
         include:
           - name: terminator
+            title: Terminator
             terminals: terminator
           - name: gnome-terminal
+            title: GNOME Terminal
             terminals: x-terminal-emulator gnome-terminal
           # xterm goes after another one, which installs the font it must not draw.
           - name: konsole
+            title: Konsole, Alacritty, xterm
             terminals: alacritty konsole xterm
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -58,7 +61,7 @@ jobs:
       - name: build ouija
         run: go build -o ouija ./cmd/ouija
 
-      - name: icons in each terminal
+      - name: the screen in each terminal
         env:
           OUIJA: ./ouija
           SHOTS: ${{ runner.temp }}/icon-shots
@@ -72,7 +75,7 @@ jobs:
           path: ${{ runner.temp }}/icon-shots
 
   macos:
-    name: icons (macos ${{ matrix.app }})
+    name: screen (mac, ${{ matrix.app }})
     runs-on: macos-latest
     timeout-minutes: 20
     strategy:
@@ -128,7 +131,7 @@ jobs:
           sudo sqlite3 "$user_db" "SELECT service, client, auth_value FROM access WHERE service = 'kTCCServiceAppleEvents';" || true
           sudo sqlite3 "$db" "SELECT service, client, auth_value FROM access WHERE service IN ('kTCCServiceScreenCapture','kTCCServiceAppleEvents');" || true
 
-      - name: icons in Terminal
+      - name: the screen in Terminal
         if: matrix.app == 'Terminal'
         env:
           OUIJA: ./ouija
@@ -137,7 +140,7 @@ jobs:
 
       # An app that was just downloaded asks whether to open it, and nobody is there to
       # answer: the mark that makes it ask is taken away.
-      - name: icons in iTerm2
+      - name: the screen in iTerm2
         if: matrix.app == 'iTerm2'
         timeout-minutes: 8
         env:
@@ -156,7 +159,7 @@ jobs:
           path: ${{ runner.temp }}/icon-shots
 
   windows:
-    name: icons (windows terminal)
+    name: screen (windows, Windows Terminal)
     runs-on: windows-latest
     timeout-minutes: 20
     steps:
@@ -173,7 +176,7 @@ jobs:
         shell: bash
         run: go build -o ouija.exe ./cmd/ouija
 
-      - name: icons in Windows Terminal
+      - name: the screen in Windows Terminal
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}

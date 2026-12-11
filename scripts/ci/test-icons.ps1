@@ -14,7 +14,7 @@
 # terminal (see test-icons.sh for the names). It needs a desktop that can be
 # photographed and a Windows Terminal that starts, so a probe tries both first and
 # the part runs only if they work: the job says so in its log, never in silence.
-# Run by icons.yml on windows-latest, and by hand:
+# Run by screen.yml on windows-latest, and by hand:
 #   pwsh scripts/ci/test-icons.ps1 -Ouija .\ouija.exe
 # (it installs a font and a profile fragment for your user: use a spare machine).
 param([Parameter(Mandatory)][string]$Ouija)

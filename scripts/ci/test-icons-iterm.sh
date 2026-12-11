@@ -7,7 +7,7 @@
 # script of the test instead of a shell, so nothing has to drive iTerm2, and what ouija
 # says is read from a file.
 #
-# Run by icons.yml on macos-latest, after test-icons-macos.sh, and by hand:
+# Run by screen.yml on macos-latest, after test-icons-macos.sh, and by hand:
 #   OUIJA=./ouija bash scripts/ci/test-icons-iterm.sh
 # (it replaces the preferences of iTerm2: run it on a spare Mac).
 set -euo pipefail

@@ -20,7 +20,7 @@
 # Each shot is the whole window of an ouija with projects, tabs and a split, so the
 # terminal being tested is its own measure and no image is kept in the repository.
 # Then every symbol ouija draws is put on the screen by itself, and the picture of its
-# cell must be neither empty nor the box of before the font (see symbols). Run by icons.yml under xvfb-run, and by hand the same way:
+# cell must be neither empty nor the box of before the font (see symbols). Run by screen.yml under xvfb-run, and by hand the same way:
 #   OUIJA=./ouija xvfb-run -a dbus-run-session -- bash scripts/ci/test-icons.sh terminator x-terminal-emulator gnome-terminal alacritty konsole xterm
 set -euo pipefail
 
@@ -314,7 +314,7 @@ sheet() {
   montage "${args[@]}" -tile 1x5 -geometry +6+6 -background '#222' -fill white \
     -pointsize 16 "$out/$1-sheet.png" || true
   if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
-    echo "- **$1**: boxes, plain, stale, fresh, icons: see the artifact \`icon-shots\`, file \`$1-sheet.png\`" >>"$GITHUB_STEP_SUMMARY"
+    echo "- **$1**: boxes, plain, stale, fresh, icons: see the artifacts \`icon-shots-…\`, file \`$1-sheet.png\`" >>"$GITHUB_STEP_SUMMARY"
   fi
 }
 
