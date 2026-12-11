@@ -350,6 +350,44 @@ func TestVariablesOfAnotherTerminalBringNoIcons(t *testing.T) {
 	}
 }
 
+// The same where the process cannot be told, as on Windows: the terminal says its name.
+func TestTerminalThatSaysItsNameIsNotTheOneItWasStartedFrom(t *testing.T) {
+	machineFonts(t)
+	for _, v := range []string{"OUIJA_ICONS", "GHOSTTY_RESOURCES_DIR", "KITTY_WINDOW_ID", "WEZTERM_PANE", "WT_SESSION", "ITERM_PROFILE"} {
+		t.Setenv(v, "")
+	}
+	for _, c := range []struct {
+		variable, program, term string
+		want                    bool
+	}{
+		{"GHOSTTY_RESOURCES_DIR", "ghostty", "xterm-ghostty", true},
+		{"GHOSTTY_RESOURCES_DIR", "ghostty", "xterm-256color", true},
+		{"GHOSTTY_RESOURCES_DIR", "vscode", "xterm-256color", false},
+		{"GHOSTTY_RESOURCES_DIR", "WarpTerminal", "xterm-256color", false},
+		{"KITTY_WINDOW_ID", "", "xterm-kitty", true},
+		{"KITTY_WINDOW_ID", "vscode", "xterm-kitty", true}, // kitty, started from VS Code
+		{"KITTY_WINDOW_ID", "vscode", "xterm-256color", false},
+		{"WEZTERM_PANE", "WezTerm", "xterm-256color", true},
+		{"WEZTERM_PANE", "Hyper", "xterm-256color", false},
+		{"WT_SESSION", "", "", true},
+		{"WT_SESSION", "vscode", "xterm-256color", false},
+		{"WT_SESSION", "mintty", "xterm", false},
+	} {
+		t.Run(c.variable+" "+c.program+" "+c.term, func(t *testing.T) {
+			t.Setenv(c.variable, "x")
+			t.Setenv("TERM_PROGRAM", c.program)
+			t.Setenv("TERM", c.term)
+			got := roundTerminal()
+			if c.variable == "WT_SESSION" {
+				got = terminalEnv("WT_SESSION") != ""
+			}
+			if got != c.want {
+				t.Errorf("taken for the terminal of %s: %v, want %v", c.variable, got, c.want)
+			}
+		})
+	}
+}
+
 func TestTerminalsAreKnownByTheirProcess(t *testing.T) {
 	for comm, want := range map[string]bool{
 		"gnome-terminal-": true, "kgx": true, "ptyxis-agent": true, "terminator": true, "Terminator": true, "tilix": true,

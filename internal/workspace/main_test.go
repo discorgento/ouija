@@ -34,6 +34,7 @@ func TestMain(m *testing.M) {
 		// Nor do they make a sound: the audio of the system is never opened.
 		audioOnce.Do(func() {})
 		// The terminal the tests are run from decides nothing.
+		_ = os.Unsetenv("TERM_PROGRAM")
 		fallbackTerminal = func() bool { return false }
 		otherTerminal = func() bool { return false }
 		ownFont = func() bool { return false }

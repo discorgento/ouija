@@ -4,11 +4,13 @@
 package workspace
 
 import (
+	"cmp"
 	"context"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -223,12 +225,28 @@ func namedAs(comm string, names []string) bool {
 
 // terminalEnv is a variable of the environment, with the one of Windows Terminal there
 // also where it draws this window and did not set it (see inWindowsTerminal).
+// It is not there in another terminal that was started from it and got it.
 func terminalEnv(key string) string {
 	v := os.Getenv(key)
-	if v == "" && key == "WT_SESSION" && inWindowsTerminal() {
-		return "window"
+	if key != "WT_SESSION" {
+		return v
+	}
+	switch {
+	case inWindowsTerminal():
+		return cmp.Or(v, "window")
+	case saysItIsAnother():
+		return ""
 	}
 	return v
+}
+
+// saysItIsAnother reports whether TERM_PROGRAM, which a terminal sets for what runs in
+// it, names one that is not of own: the variables of those came from where it was
+// started, as with a VS Code opened from them. Many terminals do not set it, and tmux
+// puts its own name there, so neither says anything.
+func saysItIsAnother(own ...string) bool {
+	program := os.Getenv("TERM_PROGRAM")
+	return program != "" && program != "tmux" && !slices.Contains(own, program)
 }
 
 // IconKind is how ouija can get the icons for the terminal it runs in. A Linux
