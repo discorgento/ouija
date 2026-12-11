@@ -52,7 +52,7 @@ func IsNerdName(name string) bool {
 }
 
 // FontOK reports whether the terminal's font can draw the icons where ouija can look
-// at it: Terminal.app on a Mac and Windows Terminal. It is false when the
+// at it: Terminal.app and iTerm2 on a Mac, and Windows Terminal. It is false when the
 // font is not a Nerd Font, when it cannot be read and in any other terminal there, since
 // a guess that is wrong is a box, or nothing, where an icon should be. On other systems
 // it is true: there ouija does not set OUIJA_ICONS=nerd, the user does. chars are the
@@ -60,7 +60,13 @@ func IsNerdName(name string) bool {
 func FontOK(ctx context.Context, goos, home, chars string, getenv func(string) string) bool {
 	switch goos {
 	case "darwin":
-		return getenv("TERM_PROGRAM") == "Apple_Terminal" && appleTerminalFontOK(ctx, chars)
+		switch getenv("TERM_PROGRAM") {
+		case "Apple_Terminal":
+			return appleTerminalFontOK(ctx, chars)
+		case "iTerm.app":
+			return itermFontOK(ctx, getenv("ITERM_PROFILE"), chars)
+		}
+		return false
 	case "windows":
 		if getenv("WT_SESSION") == "" {
 			return false
@@ -211,7 +217,9 @@ func (f fontKeys) face() string {
 }
 
 // settingsFace is the font that settings.json gives the profile guid: the profile's
-// own, else profiles.defaults. ok is false where it gives none, or cannot be read.
+// own, else profiles.defaults. ok is false where it gives none, or cannot be read. Where
+// the profile is not known (guid is ""), one with a font that is no Nerd Font counts: it
+// may be this one.
 func settingsFace(data []byte, guid string) (string, bool) {
 	var s struct {
 		Profiles json.RawMessage `json:"profiles"`
@@ -236,6 +244,9 @@ func settingsFace(data []byte, guid string) (string, bool) {
 	}
 	for _, p := range list {
 		if guid != "" && strings.EqualFold(p.GUID, guid) && p.face() != "" {
+			return p.face(), true
+		}
+		if guid == "" && p.face() != "" && !IsNerdName(p.face()) {
 			return p.face(), true
 		}
 	}

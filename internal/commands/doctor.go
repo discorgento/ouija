@@ -442,6 +442,10 @@ func (r *report) icons(nerd bool) {
 	case kind == iconfont.None:
 		r.info("icons", "plain symbols, which every terminal shows")
 		r.detail("ouija cannot be sure that this one draws the icons")
+	case kind == iconfont.ITerm && workspace.HaveFont(kind, home):
+		r.info("icons", "plain symbols: a Nerd Font is installed, but not in use here")
+		r.detail("choose it in " + iconfont.ITermFont + ",")
+		r.detail("then quit iTerm2 (Cmd+Q) and open it again")
 	case workspace.FontWaits():
 		r.info("icons", "plain symbols until "+kind.Terminal()+" starts again: it was open before the icon font came")
 		r.detail("quit it, not only this window, and open it again: the icons")

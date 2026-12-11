@@ -29,7 +29,8 @@ func TestDetect(t *testing.T) {
 		"windows terminal": {"windows", map[string]string{"WT_SESSION": "x"}, WindowsTerminal},
 		"windows console":  {"windows", nil, None},
 		"terminal.app":     {"darwin", map[string]string{"TERM_PROGRAM": "Apple_Terminal"}, AppleTerminal},
-		"iterm2":           {"darwin", map[string]string{"TERM_PROGRAM": "iTerm.app"}, None},
+		"iterm2":           {"darwin", map[string]string{"TERM_PROGRAM": "iTerm.app"}, ITerm},
+		"vs code on a mac": {"darwin", map[string]string{"TERM_PROGRAM": "vscode"}, None},
 	} {
 		if got := Detect(c.goos, env(c.env)); got != c.want {
 			t.Errorf("%s: %v", name, got)
@@ -109,7 +110,7 @@ func TestFontScriptCannotBeBroken(t *testing.T) {
 }
 
 func TestDescribeSaysWhatChanges(t *testing.T) {
-	for _, k := range []Kind{Symbols, WindowsTerminal, AppleTerminal} {
+	for _, k := range []Kind{Symbols, WindowsTerminal, AppleTerminal, ITerm} {
 		if text := strings.Join(k.Describe(), " "); !strings.Contains(text, k.Size()) {
 			t.Errorf("%v: %q", k, text)
 		}

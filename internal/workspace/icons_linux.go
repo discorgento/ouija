@@ -129,6 +129,9 @@ func procTTY(pid int) string {
 	return f[4]
 }
 
+// inWindowsTerminal: WSL tells it by its variable (iconfont.Detect).
+func inWindowsTerminal() bool { return false }
+
 // fontTerminal: ouija sets the font of no terminal on Linux. The one of WSL is Windows
 // Terminal, which runs on the other side and cannot be looked at from here.
 func fontTerminal() (started time.Time, ok bool) { return time.Time{}, false }

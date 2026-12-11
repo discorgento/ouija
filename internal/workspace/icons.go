@@ -148,7 +148,7 @@ const nerdChars = "f0f3 f08d f186 f002 e0a0 f028 f026 f0db f0e2 f00d f067 f100 f
 // box, or nothing at all, and the plain symbols are always there instead.
 //
 //   - Ghostty, kitty and WezTerm bring the icons.
-//   - Windows Terminal and Terminal.app say which font they use, and have it if it was
+//   - Windows Terminal, Terminal.app and iTerm2 say which font they use, and have it if it was
 //     there when they started. A Mac also says whether the font works and has the icons.
 //   - The Linux terminals of fallbackTerminals take them from any font of the
 //     machine that was there when they started.
@@ -221,11 +221,21 @@ func namedAs(comm string, names []string) bool {
 	return false
 }
 
+// terminalEnv is a variable of the environment, with the one of Windows Terminal there
+// also where it draws this window and did not set it (see inWindowsTerminal).
+func terminalEnv(key string) string {
+	v := os.Getenv(key)
+	if v == "" && key == "WT_SESSION" && inWindowsTerminal() {
+		return "window"
+	}
+	return v
+}
+
 // IconKind is how ouija can get the icons for the terminal it runs in. A Linux
 // terminal that ouija does not know to take them from the machine's fonts has no
 // way: a font would change nothing there.
 func IconKind() iconfont.Kind {
-	kind := iconfont.Detect(runtime.GOOS, os.Getenv)
+	kind := iconfont.Detect(runtime.GOOS, terminalEnv)
 	if kind == iconfont.Symbols && !fallbackTerminal() {
 		return iconfont.None
 	}
@@ -242,12 +252,13 @@ var fontGone = func() bool {
 // ownFont reports whether ouija runs where the terminal says which font it uses, so that a
 // Nerd Font of the user's own is seen with nothing set. Tests replace it.
 var ownFont = func() bool {
-	return runtime.GOOS == "darwin" && os.Getenv("TERM_PROGRAM") == "Apple_Terminal" ||
-		runtime.GOOS == "windows" && os.Getenv("WT_SESSION") != ""
+	program := os.Getenv("TERM_PROGRAM")
+	return runtime.GOOS == "darwin" && (program == "Apple_Terminal" || program == "iTerm.app") ||
+		runtime.GOOS == "windows" && terminalEnv("WT_SESSION") != ""
 }
 
-// fontSet reports whether the font of the terminal profile (Terminal.app on a Mac,
-// Windows Terminal) is a Nerd Font, which the installer set and the user may have changed
+// fontSet reports whether the font of the terminal profile (Terminal.app and iTerm2 on a
+// Mac, Windows Terminal) is a Nerd Font, which the installer set and the user may have changed
 // since, and the terminal has loaded it; false too where it cannot be read, or the
 // terminal is another one. On Linux it is true: OUIJA_ICONS=nerd is the user's own word
 // there. It looks once per run. Tests replace it.
@@ -263,7 +274,7 @@ var fontSet = sync.OnceValue(func() bool {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 	defer cancel()
-	return iconfont.FontOK(ctx, runtime.GOOS, home, nerdChars+" e0b4 e0b6", os.Getenv)
+	return iconfont.FontOK(ctx, runtime.GOOS, home, nerdChars+" e0b4 e0b6", terminalEnv)
 })
 
 // FontWaits reports whether a Nerd Font is there that came after the terminal started, which will draw it the next time it starts (Terminal.app, Windows Terminal).
@@ -302,7 +313,7 @@ func nerdFontsLoaded(dirs []string, started time.Time) bool {
 // Terminal: it draws them with the font of the profile, and a font without them, which
 // the user picked after the installer, would show boxes. Once per run. Tests replace it.
 var windowsTerminalRound = func() bool {
-	if os.Getenv("WT_SESSION") == "" {
+	if terminalEnv("WT_SESSION") == "" {
 		return false
 	}
 	return roundSet()
@@ -310,7 +321,7 @@ var windowsTerminalRound = func() bool {
 
 var roundSet = sync.OnceValue(func() bool {
 	home, err := os.UserHomeDir()
-	return err == nil && iconfont.RoundOK(runtime.GOOS, home, os.Getenv)
+	return err == nil && iconfont.RoundOK(runtime.GOOS, home, terminalEnv)
 })
 
 // fontFiles are the files of the fonts that have every one of chars and that the

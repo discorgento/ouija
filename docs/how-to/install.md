@@ -313,8 +313,9 @@ there is nothing to set by hand, except in [some terminals of a Mac](#on-a-mac):
 | Terminal on macOS | With a Nerd Font in the profile: yours, or the one the command below sets. ouija asks the Mac whether that font works and has every icon |
 | Windows Terminal | With a Nerd Font in the profile: yours, or the one the command below sets |
 | ouija in WSL, inside Windows Terminal | With the icon font, which the command below sets in the profile |
-| iTerm2, VS Code, Warp and the other terminals of a Mac | The plain symbols, until [you turn the icons on](#on-a-mac) |
-| Any other terminal (foot, xterm, VS Code), tmux, SSH | The plain symbols |
+| iTerm2 | With a Nerd Font in the profile, which [you choose](#iterm2) |
+| VS Code, Warp and the other terminals of a Mac | The plain symbols, until [you turn the icons on](#vs-code-warp-and-the-others) |
+| Any other terminal (foot, xterm, VS Code on Linux and Windows), tmux, SSH | The plain symbols |
 
 One command installs the font and one removes it, the same on every system:
 
@@ -354,7 +355,8 @@ Then, what to do depends on the terminal you open ouija in:
 |---|---|
 | Ghostty, kitty, WezTerm | Nothing: the icons are there |
 | Terminal, the one that comes with the Mac | [Let ouija set it up](#terminal) |
-| iTerm2, VS Code, Warp, any other | [Choose the font and turn the icons on](#iterm2-and-the-others) |
+| iTerm2 | [Install the font and choose it](#iterm2) |
+| VS Code, Warp, any other | [Choose the font and turn the icons on](#vs-code-warp-and-the-others) |
 
 #### Terminal
 
@@ -376,7 +378,18 @@ Mono**. Then quit with Cmd+Q and open it again.
 You can use another Nerd Font. Pick the one whose name ends in **Nerd Font Mono**: up to
 `v0.25.1`, ouija does not recognize those that end in just **Nerd Font**.
 
-#### iTerm2 and the others
+#### iTerm2
+
+`v0.25.1` does not look at the font of iTerm2 yet: with it, follow the steps of
+[the others](#vs-code-warp-and-the-others). From the next version on:
+
+1. In iTerm2, outside tmux, run `ouija font install`.
+2. Choose **Hack Nerd Font Mono** in **iTerm2 › Settings › Profiles › Text › Font**.
+   ouija does not change the settings of iTerm2. If the profile has a font of its own
+   for non-ASCII text, choose it there too.
+3. Quit iTerm2 with **Cmd+Q** and open it again.
+
+#### VS Code, Warp and the others
 
 ouija cannot see which font these terminals use, so it keeps the plain symbols until you
 say that the icons are there. `ouija font install` does nothing in them.
@@ -387,18 +400,18 @@ say that the icons are there. `ouija font install` does nothing in them.
    brew install --cask font-hack-nerd-font
    ```
 
-2. Choose **Hack Nerd Font Mono** in the terminal. In iTerm2: **Settings › Profiles ›
-   Text › Font**. In VS Code: the setting `terminal.integrated.fontFamily`.
+2. Choose **Hack Nerd Font Mono** in the terminal. In VS Code: the setting
+   `terminal.integrated.fontFamily`.
 3. Turn the icons on for that terminal only, and open a new window of it. In `~/.zshrc`,
-   for iTerm2:
+   for VS Code:
 
    ```sh
-   [ "$TERM_PROGRAM" = "iTerm.app" ] && export OUIJA_ICONS=always
+   [ "$TERM_PROGRAM" = "vscode" ] && export OUIJA_ICONS=always
    ```
 
-   In VS Code the name is `vscode`, and in any other, what `echo $TERM_PROGRAM` prints.
+   In iTerm2 the name is `iTerm.app`, and in any other, what `echo $TERM_PROGRAM` prints.
 
-Write `always`, not `nerd`: `nerd` works only in Terminal. If you see squares, the
+Write `always`, not `nerd`: `nerd` does nothing in these. If you see squares, the
 terminal is not using the font: go back to step 2, or take the line out.
 
 ### After installing the font
