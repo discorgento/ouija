@@ -1002,7 +1002,8 @@
   width: 1em;
   height: 1em;
   display: inline-block;
-  vertical-align: -0.12em;
+  /* on the middle of the small letters, which is that of the pills too */
+  vertical-align: -0.21em;
   fill: none;
   stroke: currentColor;
   stroke-width: 1.7;
@@ -1993,6 +1994,15 @@
   transform: scaleX(-1);
 }
 
+/* alone in its pill, with no letter beside it */
+.term .side .logo button.fold .tic,
+.term .unfold button .tic {
+  width: 1em;
+  height: 1em;
+  margin: 0;
+  vertical-align: -0.24em;
+}
+
 .term .plugbar button:hover,
 .term .plugbar button.hot {
   color: #d787ff;
@@ -2177,7 +2187,7 @@
   width: 1.15em;
   height: 1.15em;
   padding: 0;
-  vertical-align: -0.18em;
+  vertical-align: -0.28em;
 }
 
 .plugbar button .tic {
