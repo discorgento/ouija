@@ -61,7 +61,7 @@ jobs:
   macos:
     name: icons (macos Terminal)
     runs-on: macos-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -116,6 +116,14 @@ jobs:
           OUIJA: ./ouija
           SHOTS: ${{ runner.temp }}/icon-shots
         run: bash scripts/ci/test-icons-macos.sh
+
+      - name: icons in iTerm2
+        env:
+          OUIJA: ./ouija
+          SHOTS: ${{ runner.temp }}/icon-shots
+        run: |
+          brew install --cask iterm2
+          bash scripts/ci/test-icons-iterm.sh
 
       - name: pictures
         if: always()
