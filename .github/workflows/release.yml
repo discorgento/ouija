@@ -81,6 +81,7 @@ jobs:
       - name: Wake ouija-spirit
         if: vars.OUIJA_BOT_CLIENT_ID != ''
         id: bot
+        continue-on-error: true # no bot: github-actions signs instead
         uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
           client-id: ${{ vars.OUIJA_BOT_CLIENT_ID }}
@@ -464,6 +465,7 @@ jobs:
       - name: Wake ouija-spirit
         if: vars.OUIJA_BOT_CLIENT_ID != ''
         id: bot
+        continue-on-error: true # no bot: github-actions signs instead
         uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
           client-id: ${{ vars.OUIJA_BOT_CLIENT_ID }}
