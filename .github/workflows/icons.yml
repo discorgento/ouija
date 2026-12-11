@@ -49,7 +49,7 @@ jobs:
         env:
           OUIJA: ./ouija
           SHOTS: ${{ runner.temp }}/icon-shots
-        run: xvfb-run -a -s "-screen 0 1280x800x24" dbus-run-session -- bash scripts/ci/test-icons.sh terminator gnome-terminal alacritty konsole xterm
+        run: xvfb-run -a -s "-screen 0 1280x800x24" dbus-run-session -- bash scripts/ci/test-icons.sh terminator x-terminal-emulator gnome-terminal alacritty konsole xterm
 
       - name: pictures
         if: always()
