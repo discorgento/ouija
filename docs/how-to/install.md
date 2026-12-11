@@ -91,7 +91,7 @@ look (steps 4 to 6), drawn like `ouija setup`:
    terminal.
 5. **Icons.** Whether to install the [icon font](#sharper-icons-optional), where
    ouija is sure that your terminal will show them (Windows Terminal, Terminal on macOS, and GNOME
-   Terminal, Terminator and the others listed there on Linux).
+   Terminal, Konsole, Alacritty, Terminator and the others listed there on Linux).
    It defaults to yes, and is skipped when your terminal already draws the
    icons or the font is already installed. Other terminals keep the plain
    symbols, which every terminal shows.
@@ -310,11 +310,11 @@ there is nothing to set by hand:
 | Where | Icons |
 |---|---|
 | Ghostty, kitty, WezTerm | Always: they bring the icons |
-| GNOME Terminal, Console, Ptyxis, Terminator, Tilix, and the terminals of Xfce, MATE and LXDE, Guake and Tilda | With the icon font, or any other Nerd Font, on the machine |
+| GNOME Terminal, Console, Ptyxis, Terminator, Tilix, Konsole, Alacritty, and the terminals of Xfce, MATE and LXDE, Guake and Tilda | With the icon font, or any other Nerd Font, on the machine |
 | Terminal on macOS | With a Nerd Font in the profile: yours, or the one the command below sets. ouija asks the Mac whether that font works and has every icon |
 | Windows Terminal | With a Nerd Font in the profile: yours, or the one the command below sets |
 | ouija in WSL, inside Windows Terminal | With the icon font, which the command below sets in the profile |
-| Any other terminal, iTerm2 on macOS, tmux, SSH | The plain symbols |
+| Any other terminal (foot, xterm, VS Code), iTerm2 on macOS, tmux, SSH | The plain symbols |
 
 One command installs the font and one removes it, the same on every system:
 

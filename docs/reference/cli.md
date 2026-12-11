@@ -142,8 +142,13 @@ Keys held with `Shift`, `Alt` or `Ctrl` reach the program as xterm sends them;
 Your terminal has to report them: some keep a few for themselves.
 
 The screen keeps your terminal's background, unless
-[`OUIJA_BACKGROUND`](environment.md) asks for another. Buttons and tabs get round
-ends on Ghostty, kitty, WezTerm and VS Code, which draw them with any font; on
+[`OUIJA_BACKGROUND`](environment.md) asks for another. On a light one, the text
+takes the terminal's own color and the accents go darker; a terminal that does not
+tell its background is taken for a dark one. A terminal of sixteen colors gets dark
+fills in black, and a real xterm gets every color, though it calls itself `TERM=xterm`.
+
+Buttons and tabs get round ends on Ghostty, kitty, WezTerm and VS Code, which draw
+them with any font; on
 Windows Terminal when the font of the profile has them (a Nerd Font or a Cascadia); on iTerm2 when the profile has `Draw Powerline Glyphs` on; and on
 other local Linux terminals when a whole Nerd Font or Powerline font is installed
 that the terminal had loaded when it started. `OUIJA_ROUND=1` or `OUIJA_ROUND=0` turns them on or off.
