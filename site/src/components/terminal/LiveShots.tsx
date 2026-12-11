@@ -7,9 +7,13 @@
 // are drawn like the demo at the top, take no clicks and make no sound.
 
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
+import { FALLBACK_TAG } from '@/lib/constants';
+import { useGitHubMeta } from '@/lib/github-meta';
 import { FilesCard, sendText, type CardState } from './FilesCard';
 import { GhosttyBar, Icon } from './Icons';
 import { EnvelopeIcon } from './NotifierOverlay';
+import { PluginBar } from './Plugins';
+import { PaneName, SideFoot, SoundControls } from './SideParts';
 import { AGENT_COLORS, AgentDot, renderLines, StatusWord } from './TerminalScreens';
 import type { AgentStatus, TermLine } from './types';
 
@@ -115,7 +119,7 @@ function Card({ name, branch, tabs, agents, frame, on, hot }: { name: string; br
         <span className="dot">●</span>
         <span>{name}</span>
         <span className="ntabs">
-          {tabs} {tabs === 1 ? 'tab' : 'tabs'}
+          {tabs > 1 ? `${tabs} tabs` : null}
         </span>
         <span className="muted marks">
           <span>
@@ -146,7 +150,7 @@ function Pane({ name, st, frame, lines, on, prompt }: { name: string; st: AgentS
     <div className={`pane${on ? ' on' : ''}`}>
       <header>
         <AgentDot name={name} st={st} frame={frame} />
-        <b>{name}</b>
+        <PaneName name={name} />
         <span className="cwd">~/code/online-store</span>
         <span className="x">
           <Icon name="close" />
@@ -184,14 +188,6 @@ function Workspace(p: WorkspaceProps) {
   return (
     <div className="tbody">
       <aside className="side">
-        <div className="logo">
-          <span>🔮</span>
-          <b>ouija</b>
-          <span className="muted">v0.19.0</span>
-          <span className="fold">
-            <Icon name="hide" />
-          </span>
-        </div>
         <div className="newp">
           <Icon name="plus" /> New project
         </div>
@@ -216,9 +212,7 @@ function Workspace(p: WorkspaceProps) {
                 </>
               ) : null}
             </em>
-            <span>
-              <Icon name="sound" /> on
-            </span>
+            <SoundControls />
           </h5>
           {[
             { key: 'online-store', agents: store },
@@ -234,7 +228,7 @@ function Workspace(p: WorkspaceProps) {
                   <span className="wd">
                     <AgentDot name={a.name} st={a.st} frame={p.frame} />
                   </span>
-                  <span className="c-dim">#{i + 1}&nbsp;</span>
+                  <span className="num">#{i + 1}&nbsp;</span>
                   <span className="nm">{a.name}</span>
                   <StatusWord st={a.st} />
                 </div>
@@ -242,6 +236,7 @@ function Workspace(p: WorkspaceProps) {
             </div>
           ))}
         </div>
+        <SideFoot />
       </aside>
 
       <div className="main">
@@ -263,6 +258,7 @@ function Workspace(p: WorkspaceProps) {
               <span className="n" style={{ color: AGENT_COLORS.zsh }}>
                 2
               </span>
+              <span className="c-dim">○ </span>
               zsh{' '}
               <span className="flag">
                 <Icon name="pin" />
@@ -272,14 +268,10 @@ function Workspace(p: WorkspaceProps) {
               </span>
             </span>
           ) : null}
+          <button type="button" className="plus">
+            <Icon name="plus" />
+          </button>
           <span className="right">
-            <button type="button" className="plus">
-              <Icon name="plus" />
-            </button>
-            <button type="button" className={`files${p.filesHot ? ' hot' : ''}`}>
-              <Icon name="folder" />
-              {shellTab ? null : ' files'}
-            </button>
             <button type="button" className="split">
               <Icon name="split" /> split
             </button>
@@ -321,6 +313,7 @@ function Workspace(p: WorkspaceProps) {
             </>
           )}
         </div>
+        <PluginBar open={p.card ? 'files' : null} hot={p.filesHot ? 'files' : undefined} counts={{ changes: 2, docker: 3 }} />
       </div>
     </div>
   );
@@ -463,6 +456,7 @@ const DIFF: [number, '' | '+' | '-', string][] = [
 ];
 
 export function ChatShot() {
+  const version = (useGitHubMeta().tag || FALLBACK_TAG).replace(/^v/, '');
   const ref = useRef<HTMLDivElement>(null);
   const { step } = useScene(ref, CHAT_TIMES, CHAT_TIMES.length - 1);
   const [typed, setTyped] = useState(0);
@@ -485,7 +479,7 @@ export function ChatShot() {
     >
       <div className="chat">
         <div className="chead">
-          <span className="c-violet">●</span> <b>ouija</b> <span className="c-dim">0.19.0</span> <i>│</i>
+          <span className="c-violet">●</span> <b>ouija</b> <span className="c-dim">{version}</span> <i>│</i>
           <span className="c-pink">⎇ main</span> <i>│</i>
           <span>~/code/ouija</span>
           <span className="model">

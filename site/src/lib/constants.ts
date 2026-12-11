@@ -7,6 +7,8 @@ export const ASSET_BASE = `${BASE_PATH}/assets`;
 
 export const REPO_URL = 'https://github.com/discorgento/ouija';
 export const DOCS_URL = '/docs';
+/** The version the screens show until GitHub tells the latest. */
+export const FALLBACK_TAG = 'v0.25.1';
 export const INSTALL_SH_URL = 'https://raw.githubusercontent.com/discorgento/ouija/main/scripts/install.sh';
 export const INSTALL_PS1_URL = 'https://raw.githubusercontent.com/discorgento/ouija/main/scripts/install.ps1';
 

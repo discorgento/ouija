@@ -57,6 +57,16 @@ export const DOCS_ENTRIES: readonly DocEntry[] = [
       'Projects, tabs, splits, pins, Limbo, file card, agent states, notifications, and session restore.',
   },
   {
+    slug: 'troubleshooting',
+    sourcePath: 'docs/how-to/troubleshooting.md',
+    title: 'Fix common problems',
+    navLabel: 'Fix common problems',
+    quadrant: 'How-to',
+    audience: 'user',
+    group: 'Workspace',
+    summary: 'Keys that do nothing, wrong agent states, icons, agents that do not come back, and copying.',
+  },
+  {
     slug: 'configure',
     sourcePath: 'docs/how-to/configure.md',
     title: 'Setup & config',
@@ -233,7 +243,10 @@ export const DOCS_NAV_GROUPS: ReadonlyArray<{
   },
   {
     title: 'Workspace',
-    items: [{ href: '/docs/workspace', label: 'Use the workspace', slug: 'workspace' }],
+    items: [
+      { href: '/docs/workspace', label: 'Use the workspace', slug: 'workspace' },
+      { href: '/docs/troubleshooting', label: 'Fix common problems', slug: 'troubleshooting' },
+    ],
   },
   {
     title: 'Own agent (Harness)',

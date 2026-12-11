@@ -17,6 +17,10 @@ const TILES = [
     title: 'Restore',
     text: 'Reopen ouija and your projects, tabs and agents are back, mid-conversation.',
   },
+  { icon: '#i-code', title: 'Changes', text: 'Review what your agents wrote, commit, push and switch branches.' },
+  { icon: '#i-layers', title: 'Containers', text: 'Your Docker containers with their logs. Start, stop or open a shell.' },
+  { icon: '#i-book', title: 'Notes', text: 'A page for each tab, only for you, that stays with it.' },
+  { icon: '#i-plug', title: 'Limbo', text: 'Rest a tab to free its memory, and invoke it back mid-conversation.' },
   { icon: '#i-pin', title: 'Pins', text: 'Pinned tabs and projects stay first and ask before closing.' },
   { icon: '#i-search', title: 'Go to', text: <>Press <code>/</code> and type the name of a project or tab.</> },
   { icon: '#i-mouse', title: 'Mouse too', text: 'Click, drag to reorder, drag over text to copy.' },
@@ -202,7 +206,7 @@ export function AlertsSection() {
             <span className="tn">2</span>
             <b>A balloon</b>
             <p>
-              It slides in under the envelope, so it covers no terminal, waits while the mouse is over it and leaves by
+              It slides in under the bell, so it covers no terminal, waits while the mouse is over it and leaves by
               itself. Click it to go to the agent.
             </p>
           </div>
@@ -210,7 +214,7 @@ export function AlertsSection() {
             <span className="tn">3</span>
             <b>An inbox</b>
             <p>
-              The envelope counts what you have not opened. Press <kbd>Alt+Shift+I</kbd> anywhere to list it, newest
+              The bell counts what you have not opened. Press <kbd>Alt+Shift+I</kbd> anywhere to list it, newest
               first, and go to any agent with a click or <kbd>Enter</kbd>.
             </p>
           </div>

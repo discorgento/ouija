@@ -6,9 +6,8 @@
 // The card of ouija that looks at files, as the demo and the screen further
 // down draw it: a list, the file beside it, and what Enter types into the agent.
 
+import { Code, Keys } from './Code';
 import { Icon } from './Icons';
-import { renderLines } from './TerminalScreens';
-import type { TermLine } from './types';
 
 export interface CardState {
   sel: number;
@@ -17,45 +16,56 @@ export interface CardState {
   said?: string;
 }
 
-const k = (text: string) => ({ text, cls: 'c-lav' });
-const s = (text: string) => ({ text, cls: 'c-ok' });
-const d = (text: string) => ({ text, cls: 'c-dim' });
-const t = (text: string) => ({ text });
+interface FileShown {
+  path: string;
+  name: string;
+  at?: string; // the folder it is in
+  dir?: boolean;
+  head?: string;
+  plain?: boolean;
+  lines: readonly string[];
+}
 
-const FILES: { path: string; name: string; dir?: boolean; head?: string; lines: TermLine[] }[] = [
+const FILES: readonly FileShown[] = [
   {
     head: 'IN THE TERMINAL',
     path: 'src/cart/total.ts',
     name: 'total.ts',
+    at: 'src/cart',
     lines: [
-      [k('import'), t(' { Item } '), k('from'), s(" './item'")],
-      [d(' ')],
-      [k('const'), t(' FREE_SHIPPING = '), { text: '50', cls: 'c-warn' }],
-      [d(' ')],
-      [k('export function'), t(' total(items: Item[]) {')],
-      [k('  const'), t(' sum = items.reduce(add, 0)')],
-      [k('  const'), t(' fee = sum > FREE_SHIPPING ? 0 : 5')],
-      [k('  return'), t(' sum + fee')],
-      [t('}')],
+      "import { Item } from './item'",
+      '',
+      'const FREE_SHIPPING = 50',
+      '',
+      'export function total(items: Item[]) {',
+      '  const sum = items.reduce(add, 0)',
+      '  const fee = sum > FREE_SHIPPING ? 0 : 5',
+      '  return sum + fee',
+      '}',
+      '',
+      'function add(sum: number, item: Item) {',
+      '  return sum + item.price',
+      '}',
     ],
   },
   {
-    head: 'PROJECT',
-    path: 'src/',
-    name: 'src/',
-    dir: true,
-    lines: [[d('cart/')], [d('checkout/')], [d('index.ts')]],
+    path: 'tests/total.test.ts',
+    name: 'total.test.ts',
+    at: 'tests',
+    lines: ["test('adds the shipping', () => {", '  expect(total([item(10)])).toBe(15)', '})'],
   },
-  { path: 'tests/', name: 'tests/', dir: true, lines: [[d('total.test.ts')]] },
+  { head: 'PROJECT', path: 'src/', name: 'src', dir: true, lines: ['cart', 'checkout'] },
+  { path: 'tests/', name: 'tests', dir: true, lines: ['total.test.ts'] },
   {
     path: 'package.json',
     name: 'package.json',
-    lines: [[t('{')], [k('  "name"'), t(': '), s('"online-store"'), t(',')], [k('  "private"'), t(': true')], [t('}')]],
+    lines: ['{', '  "name": "online-store",', '  "private": true', '}'],
   },
   {
     path: 'README.md',
     name: 'README.md',
-    lines: [[k('# online-store')], [d(' ')], [t('A small shop. Run '), s('`npm test`'), t(' before a push.')]],
+    plain: true,
+    lines: ['# online-store', '', 'A small shop. Run `npm test` before a push.'],
   },
 ];
 
@@ -75,6 +85,7 @@ interface Props {
 export function FilesCard({ card, onChange, onSend, onClose }: Props) {
   const file = FILES[card.sel];
   const what = file.dir ? 'folder' : card.mark ? `line ${card.mark}` : 'file';
+  const folder = file.path.slice(0, file.path.length - file.name.length - (file.dir ? 1 : 0));
 
   return (
     <div className="peekcard">
@@ -82,8 +93,11 @@ export function FilesCard({ card, onChange, onSend, onClose }: Props) {
         <span className="c-lav">
           <Icon name="find" />
         </span>
-        <span className="c-dim">file name, or folder/ to browse</span>
-        <button type="button" aria-label="Close the files" onClick={onClose}>
+        <span>
+          <span className="caret" />
+          <span className="c-mut">file name, or folder/ to browse</span>
+        </span>
+        <button type="button" className="pclose" aria-label="Close the files" onClick={onClose}>
           <Icon name="close" />
         </button>
       </div>
@@ -94,21 +108,31 @@ export function FilesCard({ card, onChange, onSend, onClose }: Props) {
               {f.head ? <div className="phead">{f.head}</div> : null}
               <button
                 type="button"
-                className={i === card.sel ? 'on' : undefined}
+                className={`prowb${i === card.sel ? ' on' : ''}`}
                 onClick={() => onChange?.({ sel: i, mark: 0 })}
               >
-                <span className={f.dir ? 'c-lav' : 'c-dim'}>{f.dir ? '▸' : '·'}</span> {f.name}
+                <span className={f.dir ? 'c-lav' : 'c-pink'}>
+                  <Icon name={f.dir ? 'folder' : 'doc'} />
+                </span>
+                <span>{f.dir ? `${f.name}/` : f.name}</span>
+                <span className="c-mut pdir">{f.at}</span>
               </button>
             </div>
           ))}
         </div>
         <div className="pview">
           <div className="ptitle">
-            <b>{file.path}</b>
-            <button type="button" className={`psend${card.hot ? ' hot' : ''}`} onClick={onSend}>
+            <span className="pname">
+              <span className="c-mut">{folder}</span>
+              <b>{file.dir ? `${file.name}/` : file.name}</b>
+            </span>
+            <button type="button" className={`pbtn main${card.hot ? ' hot' : ''}`} onClick={onSend}>
               ↵ send {what}
             </button>
-            <span className="c-lav">↗ open</span>
+            <span className="pbtn">↗ open</span>
+            <span className="pbtn">
+              <Icon name="folder" /> folder
+            </span>
           </div>
           <div className="pcode">
             {file.lines.map((line, i) => (
@@ -121,15 +145,33 @@ export function FilesCard({ card, onChange, onSend, onClose }: Props) {
                   if (!file.dir) onChange?.({ sel: card.sel, mark: card.mark === i + 1 ? 0 : i + 1 });
                 }}
               >
-                <i>{file.dir ? '' : i + 1}</i>
-                {renderLines([line])}
+                {file.dir ? (
+                  line
+                ) : (
+                  <>
+                    <i>{i + 1}</i>
+                    <Code text={line} plain={file.plain} />
+                  </>
+                )}
               </button>
             ))}
           </div>
         </div>
       </div>
       <div className="pfoot">
-        {card.said ? <span className="c-warn">{card.said}</span> : 'enter send to agent · click mark a line · esc close'}
+        {card.said ? (
+          <span className="c-warn">{card.said}</span>
+        ) : (
+          <Keys
+            keys={[
+              ['↑↓', 'choose'],
+              ['enter', 'send to agent'],
+              ['→←', 'folders'],
+              ['click', 'mark a line'],
+              ['esc', 'close'],
+            ]}
+          />
+        )}
       </div>
     </div>
   );

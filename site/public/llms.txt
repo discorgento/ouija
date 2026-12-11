@@ -22,6 +22,7 @@ Full documentation in one file: https://ouija.discorgento.com/llms-full.txt
 ## Docs
 - [Getting started](https://ouija.discorgento.com/docs/getting-started): first project and first agent
 - [Workspace guide](https://ouija.discorgento.com/docs/workspace): projects, tabs, splits, pins, go-to
+- [Fix common problems](https://ouija.discorgento.com/docs/troubleshooting): keys, agent states, icons, agents that do not come back
 - [CLI and keys reference](https://ouija.discorgento.com/docs/cli)
 - [Install guide](https://ouija.discorgento.com/docs/install)
 - [Configure](https://ouija.discorgento.com/docs/configure)

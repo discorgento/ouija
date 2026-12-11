@@ -12,9 +12,9 @@
   --acc: #ee9a6c;
   /* the colors of ouija's theme over a dark violet Ghostty */
   --t-bg: #241b2f;
-  --t-line: #43385f;
+  --t-line: #3d3660;
   --t-text: #eeeeee;
-  --t-dim: #7a739c;
+  --t-dim: #767676;
   --t-muted: #5f5f87;
   --t-claude: #ee9a6c;
   --t-open: #7c9cff;
@@ -22,8 +22,8 @@
   --t-ok: #8fd694;
   --t-warn: #ffd700;
   --t-err: #ff7a9a;
-  --t-pill: #2f2750;
-  --t-sel: #33295a;
+  --t-pill: #2c2648;
+  --t-sel: #2c2648;
   --amber: #ffcc33;
   --pk: #d98cf0;
   --soft: #8fd694;
@@ -1897,121 +1897,6 @@
   padding-inline: 8px;
 }
 
-/* the card that looks at files, over the terminals */
-.peekcard {
-  position: absolute;
-  inset: 52px 10px 52px;
-  z-index: 3;
-  display: flex;
-  flex-direction: column;
-  background: var(--t-bg);
-  border: 1px solid #875fff;
-  border-radius: 10px;
-  box-shadow: 0 24px 50px -16px rgba(0, 0, 0, 0.8);
-  white-space: nowrap;
-  overflow: hidden;
-  font-size: 13px;
-}
-
-.term .peekcard button {
-  display: flex;
-  gap: 8px;
-  width: 100%;
-  padding: 0 10px;
-  text-align: left;
-}
-
-.peekcard .ph,
-.peekcard .ptitle {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 6px 10px;
-  border-bottom: 1px solid var(--t-line);
-}
-
-.term .peekcard .ph button {
-  width: auto;
-  margin-left: auto;
-  padding: 0;
-}
-
-.peekcard .pcols {
-  display: flex;
-  flex: 1;
-  min-height: 0;
-}
-
-.peekcard .plist {
-  flex: none;
-  width: 34%;
-  padding: 6px 0;
-  border-right: 1px solid var(--t-line);
-  overflow: hidden;
-}
-
-.peekcard .phead {
-  padding: 4px 10px 0;
-  color: var(--t-dim);
-  font-size: 11px;
-}
-
-.peekcard .plist button.on {
-  background: var(--t-sel);
-}
-
-.peekcard .pview {
-  flex: 1;
-  min-width: 0;
-}
-
-.peekcard .ptitle b {
-  min-width: 0;
-  margin-right: auto;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.term .peekcard button.psend {
-  width: auto;
-  background: #8700ff;
-  color: #eeeeee;
-  border-radius: 999px;
-}
-
-.term .peekcard button.psend.hot,
-.term .peekcard button.psend:hover {
-  background: #d787ff;
-  color: #12101e;
-}
-
-.peekcard .pcode {
-  padding: 6px 0;
-  white-space: pre;
-  overflow: hidden;
-}
-
-.peekcard .pcode i {
-  flex: none;
-  width: 2ch;
-  text-align: right;
-  font-style: normal;
-  color: var(--t-dim);
-}
-
-.term .peekcard .pcode button.on {
-  background: var(--t-sel);
-  box-shadow: inset 2px 0 #d787ff;
-}
-
-.peekcard .pfoot {
-  padding: 4px 10px;
-  color: var(--t-dim);
-  border-top: 1px solid var(--t-line);
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
 /* with many tabs they give way, and the buttons stay inside the terminal */
 .term .tabrow > .tab {
   min-width: 0;
@@ -2022,4 +1907,287 @@
 .term .tabrow > .right,
 .term .tabrow > .bell {
   flex: none;
+}
+
+/* ---- the foot of the window: the name at the left, the plugins at the right ---- */
+.side {
+  padding-bottom: 0;
+}
+
+.side .logo {
+  flex: none;
+  height: 42px;
+  margin: 12px 0 0;
+  border-top: 1px solid var(--t-line);
+  cursor: default;
+}
+
+.side .logo .ver {
+  padding: 0 9px;
+  border-radius: 999px;
+  background: var(--t-pill);
+  color: var(--t-dim);
+  font-weight: 700;
+}
+
+.term .side .logo button.fold {
+  padding: 0 9px;
+  border-radius: 999px;
+  background: var(--t-pill);
+  color: var(--t-lav);
+}
+
+.tbody.folded .side .logo {
+  margin-top: auto;
+}
+
+.term .side button.newp,
+.term .side .newp {
+  margin-bottom: 14px;
+}
+
+.tbody {
+  height: 662px;
+}
+
+.term.live .tbody {
+  height: 622px;
+}
+
+.term#demo[data-fit] .tbody {
+  height: 662px;
+}
+
+.sbar {
+  flex: none;
+  height: 42px;
+}
+
+.plugbar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: 42px;
+  margin: 0 18px;
+  border-top: 1px solid var(--t-line);
+  white-space: nowrap;
+}
+
+.sbar {
+  margin: 0 18px;
+  padding: 0;
+}
+
+.term .plugbar button {
+  position: relative;
+  padding: 0 9px;
+  border-radius: 999px;
+  color: var(--t-lav);
+  font-weight: 700;
+}
+
+.term .plugbar button:hover,
+.term .plugbar button.hot {
+  color: #d787ff;
+}
+
+.term .plugbar button[aria-expanded="true"] {
+  background: #2c2648;
+  color: #eeeeee;
+}
+
+.term .plugbar .hint {
+  top: auto;
+  right: auto;
+  bottom: calc(100% + 3px);
+  left: 0;
+}
+
+.plugbar button:hover:not([aria-expanded="true"]) > .hint {
+  display: block;
+}
+
+.plugbar .credit {
+  margin-left: auto;
+  color: var(--t-muted);
+}
+
+.plugbar .credit .tic {
+  margin-right: 4px;
+  fill: currentColor;
+}
+
+.plugbar .cur {
+  animation: blink 1s steps(1) infinite;
+}
+
+/* the volume of the tones, a staircase of dots that light up */
+.side h5 {
+  white-space: nowrap;
+}
+
+/* set close, to fit beside the count of those that wait */
+.side h5 .snd,
+.side h5 .vol {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+}
+
+.term .side h5 .snd button {
+  padding: 0;
+}
+
+.side h5 .snd .tic {
+  padding: 0;
+}
+
+.term .side h5 .stairs button {
+  padding: 0;
+  color: var(--t-muted);
+}
+
+.term .side h5 .stairs button.lit:nth-child(1) { color: #8700ff; }
+.term .side h5 .stairs button.lit:nth-child(2) { color: #875fff; }
+.term .side h5 .stairs button.lit:nth-child(3) { color: #af87ff; }
+.term .side h5 .stairs button.lit:nth-child(4) { color: #d787ff; }
+
+.side h5 .snd.off .mute {
+  color: #ff7a9a;
+}
+
+/* the lines go from edge to edge, as the cells of the real one do */
+.term .tabrow,
+.sbar,
+.plugbar {
+  margin: 0;
+  padding-inline: 18px;
+}
+
+.tic.solid {
+  fill: currentColor;
+}
+
+/* ---- the sidebar, to the letter ---- */
+.side h5 {
+  font-size: inherit;
+  line-height: inherit;
+}
+
+.proj .r .dot {
+  width: 1ch;
+  margin-right: 2px;
+  color: #bcbcbc;
+}
+
+.proj:not(.on) .r .dot + span {
+  color: #bcbcbc;
+}
+
+.proj.on .r .dot + span {
+  color: #eeeeee;
+}
+
+.proj .br {
+  padding-left: calc(1ch + 8px);
+  color: #af87d7;
+}
+
+.proj .r .ntabs,
+.ar .tree,
+.ar .num,
+.ar .idle,
+.pane header .cwd {
+  color: var(--t-muted);
+}
+
+.ar .c-ok,
+.ar .c-warn {
+  font-weight: 700;
+}
+
+.term .marks button:last-child,
+.term .marks > span:last-child {
+  color: var(--t-dim);
+}
+
+.side .grp b {
+  color: #bcbcbc;
+}
+
+.side div:has(> .ar.sel) .grp b,
+.side div:has(.ar.sel) > .grp b {
+  color: #eeeeee;
+}
+
+.side .lastp {
+  padding-left: 7ch;
+}
+
+.side .logo b {
+  background: linear-gradient(90deg, #c39bff, #a78bfa 45%, #8b5cf6);
+  background-clip: text;
+  color: transparent;
+}
+
+.side .logo .ver {
+  color: #af87d7;
+}
+
+.sbar > span:not([class]) {
+  color: var(--t-muted);
+}
+
+/* the status of claude: what is used, as thin bars */
+.foot .c-txt {
+  color: var(--t-text);
+}
+
+.foot .meter {
+  display: grid;
+  grid-template-columns: 8ch 10ch 5ch 1fr;
+  gap: 1ch;
+  align-items: center;
+  white-space: nowrap;
+}
+
+.foot .meter i {
+  height: 2px;
+  background: linear-gradient(90deg, var(--t-ok) var(--used), #4a4458 var(--used));
+}
+
+.foot .meter i.lav {
+  background: linear-gradient(90deg, var(--t-lav) var(--used), #4a4458 var(--used));
+}
+
+.foot .meter span:nth-child(3) {
+  text-align: right;
+}
+
+/* the icons sit close to their words, as wide as a cell and a half */
+.plugbar .tic,
+.tabrow .right .tic {
+  width: 1.15em;
+  height: 1.15em;
+  padding: 0;
+  vertical-align: -0.18em;
+}
+
+.plugbar button .tic {
+  margin-right: -3px;
+}
+
+.proj .r .dot {
+  font-size: 1.25em;
+  line-height: 1;
+}
+
+/* beside the count of those that wait, the sound keeps its sign and the volume */
+.side h5:has(.c-warn) {
+  font-size: 13px;
+}
+
+.side h5:has(.c-warn) .snd .word {
+  display: none;
 }

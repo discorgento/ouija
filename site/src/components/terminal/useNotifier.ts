@@ -15,6 +15,9 @@ const SOUNDS: Record<NotifyKind, string> = {
   waiting: `${ASSET_BASE}/sounds/waiting.mp3`,
 };
 
+/** How loud each level is, from silent to the loudest. */
+const LOUDNESS = [0, 0.2, 0.4, 0.7, 1];
+
 export interface NotifierWho {
   key: string;
   name: string;
@@ -32,6 +35,7 @@ export function useNotifier(
   const [shown, setShown] = useState<NotificationItem | null>(null);
   const [inboxOpen, setInboxOpen] = useState(false);
   const [muted, setMuted] = useState(false);
+  const [volume, setVolumeState] = useState(3);
   const [ringing, setRinging] = useState(false);
   const [animSeq, setAnimSeq] = useState(0);
 
@@ -39,6 +43,7 @@ export function useNotifier(
   const shownRef = useRef<NotificationItem | null>(shown);
   const inboxOpenRef = useRef(inboxOpen);
   const mutedRef = useRef(muted);
+  const volumeRef = useRef(volume);
   const sndRef = useRef<Partial<Record<NotifyKind, HTMLAudioElement>>>({});
   const leftRef = useRef(0);
   const lastRef = useRef(0);
@@ -89,9 +94,9 @@ export function useNotifier(
       let audio = sndRef.current[k];
       if (!audio) {
         audio = new Audio(SOUNDS[k]);
-        audio.volume = 0.7;
         sndRef.current[k] = audio;
       }
+      audio.volume = LOUDNESS[volumeRef.current];
       audio.currentTime = 0;
       const p = audio.play();
       if (p && typeof p.catch === 'function') p.catch(() => {});
@@ -198,6 +203,19 @@ export function useNotifier(
     });
   }, []);
 
+  /** As in ouija, a change lets a sample be heard, and unmutes. */
+  const setVolume = useCallback(
+    (level: number) => {
+      const next = Math.max(0, Math.min(LOUDNESS.length - 1, level));
+      volumeRef.current = next;
+      mutedRef.current = false;
+      setVolumeState(next);
+      setMuted(false);
+      if (next) playSound('done');
+    },
+    [playSound],
+  );
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && inboxOpenRef.current) {
@@ -243,6 +261,8 @@ export function useNotifier(
       removeById,
       go,
       toggleMute,
+      volume,
+      setVolume,
     }),
     [
       list,
@@ -259,6 +279,8 @@ export function useNotifier(
       removeById,
       go,
       toggleMute,
+      volume,
+      setVolume,
     ],
   );
 }
