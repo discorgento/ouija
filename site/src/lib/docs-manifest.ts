@@ -43,7 +43,7 @@ export const DOCS_ENTRIES: readonly DocEntry[] = [
     quadrant: 'How-to',
     audience: 'user',
     group: 'Start',
-    summary: 'Install script, pre-built archives, build provenance, updates, and Nerd Font icons.',
+    summary: 'Install script, pre-built archives, build provenance, updates, uninstall, and Nerd Font icons.',
   },
   {
     slug: 'workspace',
@@ -54,7 +54,7 @@ export const DOCS_ENTRIES: readonly DocEntry[] = [
     audience: 'user',
     group: 'Workspace',
     summary:
-      'Projects, tabs, splits, pins, Limbo, file card, agent states, notifications, and session restore.',
+      'Projects, tabs, splits, pins, Limbo, agent states, notifications, session restore, and the plugins: files, changes, docker and liber.',
   },
   {
     slug: 'troubleshooting',

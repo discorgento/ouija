@@ -6,8 +6,9 @@
 import Link from 'next/link';
 import { useMemo, useState } from 'react';
 import { INSTALL_PS1_URL, INSTALL_SH_URL, REPO_URL } from '@/lib/constants';
-import type { CliShortcutRow } from '@/lib/docs-engine';
+import type { CliShortcutRow, TocHeading } from '@/lib/docs-engine';
 import { setInstallTab, useOsStore } from '@/lib/os-store';
+import { PluginsGuide } from './PluginsGuide';
 
 function InlineCopy({ text }: { text: string }) {
   const [copied, setCopied] = useState(false);
@@ -32,64 +33,69 @@ function InlineCopy({ text }: { text: string }) {
   );
 }
 
-export function GettingStartedTrack() {
+const OPTIONAL = /^\(Optional\)\s*/;
+
+interface TutorialStep {
+  id: string;
+  num: string;
+  title: string;
+  optional: boolean;
+}
+
+/** The numbered headings of the tutorial, so that this list is always the page's own. */
+function tutorialSteps(headings: readonly TocHeading[]): TutorialStep[] {
+  return headings.flatMap((h) => {
+    const m = h.level === 2 ? h.text.match(/^(\d+)\.\s+(.+)$/) : null;
+    if (!m) return [];
+    return [{ id: h.id, num: m[1], title: m[2].replace(OPTIONAL, ''), optional: OPTIONAL.test(m[2]) }];
+  });
+}
+
+function stepRange(steps: readonly TutorialStep[]): string {
+  return steps.length ? `Steps ${steps[0].num}–${steps[steps.length - 1].num}` : '';
+}
+
+function TrackSteps({ steps }: { steps: readonly TutorialStep[] }) {
+  return (
+    <ol className="docs-track-steps">
+      {steps.map((s) => (
+        <li key={s.id}>
+          <a href={`#${s.id}`}>
+            {s.num}. {s.title}
+          </a>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+export function GettingStartedTrack({ headings }: { headings: readonly TocHeading[] }) {
   const { heroOs } = useOsStore();
   const isWin = heroOs === 'win';
   const cmd = isWin
     ? `irm ${INSTALL_PS1_URL} | iex`
     : `curl -fsSL ${INSTALL_SH_URL} | sh`;
+  const steps = tutorialSteps(headings);
+  const core = steps.filter((s) => !s.optional);
+  const optional = steps.filter((s) => s.optional);
 
   return (
     <section className="docs-widget docs-tracks" aria-label="Guide path">
       <div className="docs-tracks-grid">
         <div className="docs-track-panel">
           <div className="docs-track-head">
-            <span className="docs-badge docs-badge--ok">Core workspace · Steps 1–4</span>
+            <span className="docs-badge docs-badge--ok">Core workspace · {stepRange(core)}</span>
             <span className="docs-track-meta">No account, no API key</span>
           </div>
-          <ol className="docs-track-steps">
-            <li>
-              <a href="#1-install">1. Install</a>
-              <span>Single Go binary via script or source</span>
-            </li>
-            <li>
-              <a href="#2-open-the-workspace">2. Open the workspace</a>
-              <span>Launch with bare ouija</span>
-            </li>
-            <li>
-              <a href="#3-open-a-project-and-run-an-agent">3. Start an agent</a>
-              <span>Open a folder and run claude, codex, opencode…</span>
-            </li>
-            <li>
-              <a href="#4-add-a-second-one-and-come-back">4. Split &amp; resume</a>
-              <span>Run agents side by side and restore on reopen</span>
-            </li>
-          </ol>
+          <TrackSteps steps={core} />
         </div>
 
         <div className="docs-track-panel">
           <div className="docs-track-head">
-            <span className="docs-badge">Optional harness · Steps 5–8</span>
+            <span className="docs-badge">Optional harness · {stepRange(optional)}</span>
             <span className="docs-track-meta">Requires provider key or Ollama</span>
           </div>
-          <ol className="docs-track-steps">
-            <li>
-              <a href="#5-optional-configure-a-provider">5. Configure provider</a>
-              <span>Run ouija setup &amp; ouija doctor</span>
-            </li>
-            <li>
-              <a href="#6-optional-run-your-first-task">6. Run first task</a>
-              <span>Scout → parallel passes → reconcile</span>
-            </li>
-            <li>
-              <a href="#7-optional-open-the-chat">7. Open chat TUI</a>
-              <span>Sandboxed commands with explicit approval</span>
-            </li>
-            <li>
-              <a href="#8-optional-plug-ouija-into-your-editor">8. Connect via MCP</a>
-              <span>Use totems from Claude Code, Cursor, OpenCode</span>
-            </li>
-          </ol>
+          <TrackSteps steps={optional} />
         </div>
       </div>
 
@@ -114,14 +120,14 @@ const INSTALL_OPTIONS = [
     label: 'Linux & macOS',
     lang: 'sh',
     cmd: `curl -fsSL ${INSTALL_SH_URL} | sh`,
-    note: 'Installs to ~/.local/bin, verifies SHA256SUMS, and optionally runs ouija setup.',
+    note: 'Installs to ~/.local/bin after checking SHA256SUMS, then asks about your PATH, the icon font and the optional chat.',
   },
   {
     id: 'win' as const,
     label: 'Windows (PowerShell)',
     lang: 'powershell',
     cmd: `irm ${INSTALL_PS1_URL} | iex`,
-    note: 'Installs to %LocalAppData%\\Programs\\ouija and adds it to your user PATH.',
+    note: 'Installs to %LocalAppData%\\Programs\\ouija after checking SHA256SUMS, then asks about your PATH, the icon font and the optional chat.',
   },
   {
     id: 'go' as const,
@@ -179,6 +185,12 @@ export function InstallQuickSwitcher() {
         </pre>
       </div>
       <p className="docs-widget-note">{current.note}</p>
+      <div className="docs-jump-pills">
+        <Link href="/docs/install#updates">Updates</Link>
+        <Link href="/docs/install#sharper-icons-optional">Sharper icons</Link>
+        <Link href="/docs/install#build-provenance">Build provenance</Link>
+        <Link href="/docs/install#uninstall">Uninstall</Link>
+      </div>
     </section>
   );
 }
@@ -213,13 +225,27 @@ export function WorkspaceStatesLegend() {
         ))}
       </ul>
       <div className="docs-jump-pills">
-        <a href="#add-tabs-and-splits">Splits &amp; resize</a>
-        <a href="#rest-tabs-in-limbo">Limbo</a>
-        <a href="#look-at-files">Files card</a>
-        <a href="#let-the-agent-say-what-it-does">Agent hooks</a>
-        <a href="#come-back-later">Session restore</a>
-        <a href="#know-the-limits">Limits</a>
+        <Link href="/docs/workspace#add-tabs-and-splits">Splits &amp; resize</Link>
+        <Link href="/docs/workspace#pin-projects-and-tabs">Pins</Link>
+        <Link href="/docs/workspace#rest-tabs-in-limbo">Limbo</Link>
+        <Link href="/docs/workspace#let-the-agent-say-what-it-does">Agent hooks</Link>
+        <Link href="/docs/workspace#copy-text">Copy text</Link>
+        <Link href="/docs/workspace#come-back-later">Session restore</Link>
+        <Link href="/docs/workspace#know-the-limits">Limits</Link>
+        <Link href="/docs/troubleshooting">Fix common problems</Link>
       </div>
+    </section>
+  );
+}
+
+export function WorkspacePluginsGuide() {
+  return (
+    <section className="docs-widget" aria-label="Plugins of the workspace">
+      <div className="docs-widget-head">
+        <strong>Plugins on the last line</strong>
+        <span>Click one, or use its key</span>
+      </div>
+      <PluginsGuide />
     </section>
   );
 }
@@ -317,11 +343,9 @@ export function CliShortcutsExplorer({ rows }: { rows: readonly CliShortcutRow[]
 }
 
 const CONFIG_LAYERS = [
-  { rank: '1', label: 'CLI flags', detail: '--provider, --model, --permission-mode, --max-steps' },
-  { rank: '2', label: 'Environment variables', detail: 'OUIJA_PROVIDER, OUIJA_MODEL, OUIJA_THEME…' },
-  { rank: '3', label: 'Project config', detail: '.ouija/config.json in your repository' },
-  { rank: '4', label: 'Global config', detail: '~/.config/ouija/config.json (0600 permissions)' },
-  { rank: '5', label: 'Built-in defaults', detail: 'Safe fallback values when unset' },
+  { rank: '1', label: 'Project config', detail: '.ouija/config.json, or the file given with --config' },
+  { rank: '2', label: 'Global config', detail: '~/.config/ouija/config.json, written by ouija setup' },
+  { rank: '3', label: 'Built-in defaults', detail: 'what applies when neither sets it' },
 ] as const;
 
 export function ConfigPrecedenceVisual() {
@@ -329,7 +353,7 @@ export function ConfigPrecedenceVisual() {
     <section className="docs-widget docs-precedence" aria-label="Configuration merge order">
       <div className="docs-precedence-head">
         <strong>Merge priority (highest to lowest)</strong>
-        <a href="#merge-priority">See rules ↓</a>
+        <Link href="/docs/config-schema#merge-priority">See rules ↓</Link>
       </div>
       <ol className="docs-precedence-list">
         {CONFIG_LAYERS.map((layer) => (
@@ -340,19 +364,25 @@ export function ConfigPrecedenceVisual() {
           </li>
         ))}
       </ol>
+      <p className="docs-widget-note">
+        Some of a project&apos;s keys apply only after <code>ouija trust</code>. For one run,{' '}
+        <code>OUIJA_THEME</code> and <code>OUIJA_UPDATE</code> replace <code>theme</code> and{' '}
+        <code>update</code>.
+      </p>
     </section>
   );
 }
 
-const DEFENSE_LAYERS = [
-  { id: 'layer-1-filesystem-sandbox', num: '1', name: 'Filesystem sandbox & project trust' },
-  { id: 'layer-2-protected-paths-always-denied', num: '2', name: 'Protected paths (always denied)' },
-  { id: 'layer-3-permission-config', num: '3', name: 'Permission modes & approval rules' },
-  { id: 'layer-4-bash-allowlist-and-denylist', num: '4', name: 'Bash allowlist, denylist & OS sandbox' },
-  { id: 'layer-5-doom-loop-detection', num: '5', name: 'Doom-loop detection' },
-] as const;
+/** The layers the page explains, read from its headings: "Layer 1: Filesystem sandbox". */
+function defenseLayers(headings: readonly TocHeading[]) {
+  return headings.flatMap((h) => {
+    const m = h.text.match(/^Layer (\d+): (.+)$/);
+    return m ? [{ id: h.id, num: m[1], name: m[2] }] : [];
+  });
+}
 
-export function SecurityOverviewBanner() {
+export function SecurityOverviewBanner({ headings }: { headings: readonly TocHeading[] }) {
+  const layers = defenseLayers(headings);
   return (
     <section className="docs-widget docs-security-overview" aria-label="Security boundary summary">
       <div className="docs-boundary-grid">
@@ -367,7 +397,7 @@ export function SecurityOverviewBanner() {
         </div>
         <div className="docs-boundary-box is-ok">
           <strong>
-            Optional harness (<code>ouija chat</code> / totems) — 5 layers
+            Optional harness (<code>ouija chat</code> / totems) — {layers.length} layers
           </strong>
           <p>
             Tool calls pass through filesystem confinement, protected paths, approvals, OS bash
@@ -377,7 +407,7 @@ export function SecurityOverviewBanner() {
       </div>
 
       <ol className="docs-layers-strip">
-        {DEFENSE_LAYERS.map((layer) => (
+        {layers.map((layer) => (
           <li key={layer.id}>
             <a href={`#${layer.id}`}>
               <span className="docs-rank">{layer.num}</span>
@@ -428,8 +458,8 @@ export function WritingDocsGuide() {
             <div>
               <strong>Verify relative links &amp; static build</strong>
               <span>
-                CI runs <code>internal/doccheck</code> on links, anchors, and CLI/config coverage
-                plus Next.js lint, typecheck, and export build.
+                CI runs <code>internal/doccheck</code> on the links and anchors of the docs and of this
+                site, and on CLI/config coverage, plus Next.js lint, typecheck, and export build.
               </span>
             </div>
           </div>

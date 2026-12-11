@@ -313,6 +313,30 @@ export function KeysSection() {
           </div>
           <div className="key">
             <div className="caps">
+              <kbd>D</kbd>
+            </div>
+            <p>See your containers and their logs</p>
+          </div>
+          <div className="key">
+            <div className="caps">
+              <kbd>B</kbd>
+            </div>
+            <p>Write notes for the tab</p>
+          </div>
+          <div className="key">
+            <div className="caps">
+              <kbd>w</kbd>
+            </div>
+            <p>Turn plugins on or off</p>
+          </div>
+          <div className="key">
+            <div className="caps">
+              <kbd>i</kbd>
+            </div>
+            <p>Open what the agents told you</p>
+          </div>
+          <div className="key">
+            <div className="caps">
               <kbd>z</kbd>
             </div>
             <p>Zoom one terminal of a split</p>
