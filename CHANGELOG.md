@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.25.3](https://github.com/discorgento/ouija/compare/v0.25.2...v0.25.3) (2026-12-11)
+
+
+### Documentation
+
+* **contribute:** say how ouija-spirit signs the releases ([#146](https://github.com/discorgento/ouija/issues/146)) ([39b38a2](https://github.com/discorgento/ouija/commit/39b38a22927292ac0e4959d90af2e863a4d26114))
+
 ## [0.25.2](https://github.com/discorgento/ouija/compare/v0.25.1...v0.25.2) (2026-12-11)
 
 
