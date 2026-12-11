@@ -111,7 +111,9 @@ shot() {
 # symbols FILE: a picture of every icon by itself, in the font iTerm2 has now.
 symbols() {
   symbols_page "$out/page"
-  printf '#!/bin/bash\nclear\ncat "%s"\nsleep 60\n' "$out/page" >"$run"
+  # No clear before it: iTerm2 then asks about its history, over the first rows. The page
+  # cleans the screen by itself.
+  printf '#!/bin/bash\ncat "%s"\nsleep 60\n' "$out/page" >"$run"
   start_iterm
   sleep 12
   # The left of the window: the Dock and the questions of macOS are out of it.
