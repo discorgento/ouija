@@ -337,7 +337,7 @@ const (
 	barH     = 40
 	padding  = 16
 	radius   = 8
-	fontsCSS = `"JetBrains Mono", "JetBrainsMono Nerd Font Mono", "JetBrainsMono NFM", "Adwaita Mono", "DejaVu Sans Mono", "DejaVu Sans", Menlo, Consolas, monospace`
+	fontsCSS = `"JetBrains Mono", "JetBrainsMono Nerd Font Mono", "JetBrainsMono NFM", "Hack Nerd Font Mono", "Adwaita Mono", "DejaVu Sans Mono", "DejaVu Sans", Menlo, Consolas, monospace`
 )
 
 // layout is the geometry every scene shares, in CSS pixels.
