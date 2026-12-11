@@ -142,7 +142,7 @@ jobs:
       # answer: the mark that makes it ask is taken away.
       - name: the screen in iTerm2
         if: matrix.app == 'iTerm2'
-        timeout-minutes: 8
+        timeout-minutes: 10
         env:
           OUIJA: ./ouija
           SHOTS: ${{ runner.temp }}/icon-shots

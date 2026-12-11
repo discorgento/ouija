@@ -3,7 +3,8 @@
 # SPDX-License-Identifier: MIT
 
 # Tests, for iTerm2, that ouija sees the font of the profile: the plain symbols until a
-# Nerd Font is chosen there, and the icons, really drawn, once it is. The profile runs a
+# Nerd Font is chosen there, and the icons, really drawn, once it is: every icon is
+# looked at by itself, as in Terminal. The profile runs a
 # script of the test instead of a shell, so nothing has to drive iTerm2, and what ouija
 # says is read from a file.
 #
@@ -17,6 +18,11 @@ OUIJA="$(cd "$(dirname "$OUIJA")" && pwd)/$(basename "$OUIJA")"
 out="${SHOTS:-$(mktemp -d)}"
 mkdir -p "$out"
 fonts="$HOME/Library/Fonts"
+app=iTerm2
+source_go="$(cd "$(dirname "$0")/../.." && pwd)/internal/workspace/icons.go"
+# Four icons a row: a narrow page, clear of the questions macOS puts mid screen.
+sym_per_row=4
+sym_rows=20
 run="$out/iterm-run.sh"
 
 fail() {
@@ -28,13 +34,17 @@ fail() {
   pgrep -lf -i iterm >&2 || true
   exit 1
 }
+# shellcheck source=scripts/ci/mac-symbols.sh
+. "$(dirname "$0")/mac-symbols.sh"
 [ -d /Applications/iTerm.app ] || fail "it is not installed"
 
 mkdir -p "$HOME/.local/state/ouija"
 echo '{"version":1,"iconsAsked":true,"projects":[{"name":"shop","pinned":true,"tabs":[{"name":"cart","folders":["/tmp"]}]}]}' >"$HOME/.local/state/ouija/workspace.json"
 
-# profile FONT: the preferences of iTerm2, with one profile in that font.
+# profile FONT [MORE]: the preferences of iTerm2, with one profile in that font. As in the
+# profile iTerm2 comes with, the font draws everything, unless MORE says other keys.
 profile() {
+  local more="${2-<key>Use Non-ASCII Font</key><false/>}"
   cat >"$out/iterm.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -50,6 +60,7 @@ profile() {
     <key>Name</key><string>Default</string>
     <key>Guid</key><string>ouija-test</string>
     <key>Normal Font</key><string>$1 12</string>
+    $more
     <key>Custom Command</key><string>Yes</string>
     <key>Command</key><string>/bin/bash $run</string>
     <key>Columns</key><integer>100</integer>
@@ -68,7 +79,8 @@ shut() {
 }
 # start_iterm: open waits for the app to say it is up, which it never does behind a
 # question on the screen, so it is not waited for.
-start_iterm() { open -a iTerm & }
+# By its path: a Mac may not know the name of an app just installed.
+start_iterm() { open -a /Applications/iTerm.app & }
 # in_iterm COMMAND: runs it in a window of an iTerm2 just started, and waits for its end.
 in_iterm() {
   local i
@@ -96,6 +108,17 @@ shot() {
   shut
 }
 
+# symbols FILE: a picture of every icon by itself, in the font iTerm2 has now.
+symbols() {
+  symbols_page "$out/page"
+  printf '#!/bin/bash\nclear\ncat "%s"\nsleep 60\n' "$out/page" >"$run"
+  start_iterm
+  sleep 12
+  # The left of the window: the Dock and the questions of macOS are out of it.
+  screencapture -x -R0,30,385,670 "$1"
+  shut
+}
+
 rm -f "$fonts"/HackNerdFontMono-*.ttf
 shut
 echo "-> iTerm2 in Monaco, with no Nerd Font"
@@ -116,15 +139,29 @@ want "Nerd Font icons"
 shot iterm-after "OUIJA_TEST=1"
 shot iterm-icons "OUIJA_ICONS=always"
 shot iterm-plain "OUIJA_ICONS=plain"
-apart() { n=$(compare -metric AE -fuzz 12% "$out/$1.png" "$out/$2.png" null: 2>&1 || true); n="${n%% *}"; echo "${n%%.*}"; }
-same=$(apart iterm-after iterm-icons)
-other=$(apart iterm-after iterm-plain)
+same=$(apart "$out/iterm-after.png" "$out/iterm-icons.png")
+other=$(apart "$out/iterm-after.png" "$out/iterm-plain.png")
 echo "  after vs icons: $same pixels apart, after vs plain: $other pixels apart"
 case "$same$other" in '' | *[!0-9]*) fail "pictures that cannot be compared" ;; esac
 [ "$other" -gt "$((same + 50))" ] || fail "the pictures do not tell the icons from the plain symbols"
+
+symbols "$out/iterm-symbols.png"
+symbols_drawn "$out/iterm-symbols.png"
+
+# iTerm2 draws what is not ASCII, the icons too, with a second font unless the profile says
+# no: one that says nothing has boxes with the Nerd Font only as the font of the text.
+echo "-> the Nerd Font for the text only"
+profile HackNFM-Regular ""
+want "a Nerd Font is installed, but not in use here"
+symbols "$out/iterm-symbols-boxes.png"
+# The boxes are there, and the check above sees them: if not, it proves nothing.
+if (symbols_drawn "$out/iterm-symbols-boxes.png"; [ "$wrong" = 0 ]) >/dev/null 2>&1; then
+  fail "no box seen where iTerm2 has no font for the icons: the test proves nothing"
+fi
 
 echo "-> the user goes back to Monaco"
 profile Monaco
 want "a Nerd Font is installed, but not in use here"
 "$OUIJA" font remove
+[ "$wrong" = 0 ] || fail "$wrong of the checks above failed: see the pictures"
 echo "icons (iTerm2): ok"

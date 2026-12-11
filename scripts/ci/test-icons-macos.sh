@@ -36,6 +36,7 @@ out="${SHOTS:-$(mktemp -d)}"
 mkdir -p "$out"
 unset OUIJA_ICONS OUIJA_ROUND TERM_PROGRAM SSH_CONNECTION
 export SHELL=/bin/zsh OUIJA_NO_ANIMATION=1 LC_ALL=en_US.UTF-8
+app=Terminal
 source_go="$(cd "$(dirname "$0")/../.." && pwd)/internal/workspace/icons.go"
 
 fail() {
@@ -104,27 +105,8 @@ shot() {
   screencapture -x -R4,76,876,519 "$1"
 }
 
-apart() {
-  local n sa sb
-  # compare takes pictures of two sizes for the same, and says 0: look at the size.
-  sa=$(magick identify -format '%wx%h' "$1" 2>/dev/null || echo "?")
-  sb=$(magick identify -format '%wx%h' "$2" 2>/dev/null || echo "?")
-  [ "$sa" = "$sb" ] && [ "$sa" != "?" ] || fail "pictures of another size ($1 is $sa, $2 is $sb)"
-  n=$(compare -metric AE -fuzz 12% "$1" "$2" null: 2>&1 || true)
-  n="${n%% *}"
-  n="${n%%.*}" # ImageMagick 7 counts with decimals (7722.04)
-  case $n in
-    '' | *[!0-9]*) fail "pictures that cannot be compared ($1, $2): $n" ;;
-  esac
-  echo "$n"
-}
-# A comparison that fails is written down and the test goes on, so that one run
-# shows every picture that is wrong; the test still ends with an error (see the end).
-wrong=0
-wrong_note() {
-  echo "::error::$1" >&2
-  wrong=$((wrong + 1))
-}
+# apart, wrong_note, symbols_page and symbols_drawn, which the test of iTerm2 uses too.
+. "$(dirname "$0")/mac-symbols.sh"
 # The limit is 10 pixels, both ways: the same window twice measures 0 here, and the icons
 # of this Terminal are small (the one icon that changes between plain and icons is 15
 # pixels), so a limit of 50 would not tell the icons from the plain symbols.
@@ -191,65 +173,13 @@ set_font() {
 }
 fonts="$HOME/Library/Fonts"
 
-# symbols FILE: a picture of every icon in cells of its own, eight a row, in the font
-# Terminal has now. The first cell is a character no font has (what a missing one looks
-# like). Two blocks, in the corners of $sym_cols by $sym_rows cells, say where the cells are.
-sym_cols=40
-sym_rows=14
+# symbols FILE: a picture of every icon by itself, in the font Terminal has now.
 symbols() {
-  local i=0 h
-  sym_list="10fffd $(sed -n 's/^const nerdChars = "\(.*\)"/\1/p' "$source_go") e0b6 e0b4"
-  {
-    printf '\033[2J\033[?25l'
-    printf '\033[1;1H\033[38;5;201m\xe2\x96\x88\033[%d;%dH\xe2\x96\x88\033[0m' "$sym_rows" "$sym_cols"
-    for h in $sym_list; do
-      printf '\033[%d;%dH%b' $((3 + i / 8 * 2)) $((5 + i % 8 * 4)) "$(utf8 "$h")"
-      i=$((i + 1))
-    done
-  } >"$out/page"
-  [ "$i" -ge 15 ] || fail "only $i symbols read from $source_go"
+  symbols_page "$out/page"
   open_win "clear; cat '$out/page'; sleep 60"
   sleep 10
   screencapture -x -R0,40,900,560 "$1"
   shut
-}
-# symbols_drawn FILE: each icon of that picture has something in its cell, and not what
-# Terminal draws for a character that no font has.
-symbols_drawn() {
-  local box w h x y i=0 c cx cy ink miss empty="" boxed=""
-  box=$(magick "$1" -alpha off -fuzz 30% -fill black +opaque '#ff00ff' -format '%@' info:)
-  w=${box%%x*}; h=${box#*x}; h=${h%%+*}; x=${box#*+}; y=${x#*+}; x=${x%%+*}
-  echo "  the cells: $sym_cols by $sym_rows in $box"
-  [ "$w" -ge $((sym_cols * 4)) ] && [ "$h" -ge $((sym_rows * 8)) ] || fail "the blocks that mark the cells were not found in $1 ($box): the test proves nothing"
-  # Two cells wide: an icon may go over the one after it, which is empty.
-  for c in $sym_list; do
-    cx=$((x + (4 + i % 8 * 4) * w / sym_cols))
-    cy=$((y + (2 + i / 8 * 2) * h / sym_rows))
-    magick "$1" -alpha off -crop "$((2 * w / sym_cols))x$((h / sym_rows))+$cx+$cy" +repage "$out/cell.png"
-    if [ "$i" = 0 ]; then
-      cp "$out/cell.png" "$out/cell-missing.png"
-    else
-      # How far its lightest pixel is from its darkest, out of 100: 0 is an empty cell.
-      ink=$(magick "$out/cell.png" -colorspace Gray -format '%[fx:int(100*(maxima-minima))]' info:)
-      miss=$(apart "$out/cell.png" "$out/cell-missing.png")
-      if [ "$ink" -lt 15 ]; then empty="$empty $c"; elif [ "$miss" -le 5 ]; then boxed="$boxed $c"; fi
-    fi
-    i=$((i + 1))
-  done
-  rm -f "$out/cell.png" "$out/cell-missing.png"
-  [ -z "$empty" ] || wrong_note "Terminal draws nothing for:$empty"
-  [ -z "$boxed" ] || wrong_note "Terminal draws the box of a missing character for:$boxed"
-  if [ -z "$empty$boxed" ]; then echo "  $((i - 1)) symbols looked at, one by one: all drawn"; fi
-}
-# utf8 HEX: the character, as printf %b takes it: the bash of a Mac (3.2) has no \u. Every
-# icon is in the range of three bytes, and the character no font has in that of four.
-utf8() {
-  local n=$((16#$1))
-  if [ "$n" -gt 65535 ]; then
-    printf '\\x%02x\\x%02x\\x%02x\\x%02x' $((0xf0 | n >> 18)) $((0x80 | (n >> 12 & 0x3f))) $((0x80 | (n >> 6 & 0x3f))) $((0x80 | (n & 0x3f)))
-    return
-  fi
-  printf '\\x%02x\\x%02x\\x%02x' $((0xe0 | n >> 12)) $((0x80 | (n >> 6 & 0x3f))) $((0x80 | (n & 0x3f)))
 }
 
 echo "-> before the font"
