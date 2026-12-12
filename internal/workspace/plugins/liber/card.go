@@ -10,6 +10,7 @@ import (
 	"charm.land/bubbles/v2/textarea"
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
+	"github.com/charmbracelet/x/ansi"
 
 	"github.com/discorgento/ouija/internal/theme"
 	"github.com/discorgento/ouija/internal/workspace/plugins"
@@ -34,7 +35,8 @@ type card struct {
 	host  plugins.Host
 	tab   plugins.Tab // the one the page is of; nil with none
 	input textarea.Model
-	drag  *drag  // while the left button is down on the text
+	drag  *drag // while the left button is down on the text
+	bar   ui.Scrollbar
 	said  string // what came of a copy, in place of the footer
 }
 
@@ -98,15 +100,35 @@ func (c *card) Update(msg tea.Msg) tea.Cmd {
 	case tea.MouseClickMsg:
 		c.goOn()
 		m := msg.Mouse()
-		if !c.Place(c.host.Area()).Has(m.X, m.Y) {
-			c.host.Close() // a click away, on a tab or a terminal
-		} else if m.Button == tea.MouseLeft {
+		switch {
+		case !c.Place(c.host.Area()).Has(m.X, m.Y), m.Button == tea.MouseLeft && c.cross().Has(m.X, m.Y):
+			c.host.Close() // a click away, on a tab or a terminal, or on the ×
+		case m.Button == tea.MouseLeft && c.tab != nil && c.bar.Grab(pageScroll{c}, c.field(), m):
+		case m.Button == tea.MouseLeft:
 			c.press(m)
 		}
 		return nil
+	case tea.MouseWheelMsg:
+		c.goOn()
+		switch msg.Mouse().Button {
+		case tea.MouseWheelUp:
+			pageScroll{c}.Roll(wheelLines)
+		case tea.MouseWheelDown:
+			pageScroll{c}.Roll(-wheelLines)
+		}
+		return nil
 	case tea.MouseMotionMsg:
+		if m := msg.Mouse(); c.bar.Held() {
+			if m.Button != tea.MouseLeft {
+				c.bar.Release() // the release did not reach ouija
+			} else {
+				c.bar.Drag(pageScroll{c}, c.field(), m)
+			}
+			return nil
+		}
 		return c.move(msg.Mouse())
 	case tea.MouseReleaseMsg:
+		c.bar.Release()
 		return c.release()
 	case edgeMsg:
 		return c.roll(msg.d)
@@ -303,6 +325,7 @@ func (c *card) release() tea.Cmd {
 
 // LetGo gives up a drag, with its mark: its release did not reach ouija.
 func (c *card) LetGo() {
+	c.bar.Release()
 	if c.drag != nil {
 		c.drag = nil
 		c.input.ClearSelection()
@@ -343,15 +366,21 @@ func (c *card) Draw() []string {
 	if c.tab != nil {
 		title += " · " + c.tab.Name()
 	}
-	rows := []string{" " + ui.Paint(theme.Lavender).Bold(true).Render(title)}
+	inner := r.W - 2
+	rows := []string{ui.Line(" "+ui.Paint(theme.Lavender).Bold(true).Render(ansi.Truncate(title, max(inner-ui.CloseWidth-2, 1), "…")),
+		inner-ui.CloseWidth, nil) + c.host.Look().Cross(c.cross(), nil)}
 	body := make([]string, r.H-4)
 	if c.tab == nil && len(body) > 0 {
 		body[0] = " " + ui.Paint(theme.Muted).Render(noTab)
 	} else if c.tab != nil {
+		bar := ui.ScrollCells(pageScroll{c}, len(body), c.bar.Held())
 		for i, line := range strings.Split(c.input.View(), "\n") {
 			if i < len(body) {
 				body[i] = " " + line
 			}
+		}
+		for i := range body { // the bar, in the column at the right of the text
+			body[i] = ui.Line(body[i], inner-1, nil) + bar[i]
 		}
 	}
 	rows = append(rows, body...)
@@ -363,5 +392,7 @@ func (c *card) Draw() []string {
 	return ui.Frame(rows, r.W) // the title, the field, the footer and the frame: r.H rows
 }
 
-// Hand is never so: the page is no button.
-func (c *card) Hand(int, int) bool { return false }
+// Hand is so over the × and over the bar.
+func (c *card) Hand(x, y int) bool {
+	return c.cross().Has(x, y) || c.tab != nil && pageScroll{c}.Behind() > 0 && c.bar.Column(c.field()).Has(x, y)
+}

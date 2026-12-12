@@ -29,7 +29,6 @@ import (
 	"github.com/discorgento/ouija/internal/update"
 	"github.com/discorgento/ouija/internal/workspace/plugins"
 	"github.com/discorgento/ouija/internal/workspace/plugins/all"
-	"github.com/discorgento/ouija/internal/workspace/plugins/liber"
 	"github.com/discorgento/ouija/internal/workspace/ui"
 )
 
@@ -320,7 +319,9 @@ type workspace struct {
 	// the selection and the focus are the ones they were then.
 	listHand   *handScroll
 	agentHand  *handScroll
-	agentFrom  int     // the first line of the agents the wheel asked for
+	agentFrom  int // the first line of the agents the wheel asked for
+	railHand   *handScroll
+	railFrom   int     // the first line of the rail the wheel asked for
 	held       *drag   // what the left button is dragging, if anything
 	sizing     *sizing // the divider the left button is dragging, if any
 	grabbed    grab    // the last divider taken, to tell a double click
@@ -333,19 +334,25 @@ type workspace struct {
 	bar        *barDrag  // the scrollbar of a terminal, held until the button is let go
 	note       string    // what was just done, on the status line until the next key or click
 	// clipboard writes to the system's clipboard; nil leaves it to the terminal.
-	clipboard  func(string) error
-	copies     bool          // the terminal is known to take what is copied through it
-	copiedFor  time.Duration // how long "copied" shows; zero leaves it to the next key
-	copyCount  int           // tells the last copy from the ones before
-	copiedOn   plugins.Card  // the card that last asked to copy
-	typing     bool          // keys go to the focused terminal of the selected project
-	collapsed  bool          // the sidebar is hidden
-	plugins    []plugins.Plugin
-	pluginsOff map[string]bool // by name: those the user turned off
-	openCard   plugins.Card    // that of a tool, while open
-	openedBy   plugins.Plugin  // whose it is
-	gitOn      bool            // git is there to run
-	moves      motion          // paces the frames of the mouse moving
+	clipboard func(string) error
+	copies    bool          // the terminal is known to take what is copied through it
+	copiedFor time.Duration // how long "copied" shows; zero leaves it to the next key
+	copyCount int           // tells the last copy from the ones before
+	copiedOn  plugins.Card  // the card that last asked to copy
+	typing    bool          // keys go to the focused terminal of the selected project
+	collapsed bool          // the sidebar is hidden
+	// agentRows are the rows of the agents' list as set by dragging its rule;
+	// zero leaves it to ouija.
+	agentRows    int
+	agentSizing  bool      // the rule is held
+	agentGrabbed time.Time // when it was taken last
+	sideBar      *sideDrag // a scrollbar of the sidebar, held
+	plugins      []plugins.Plugin
+	pluginsOff   map[string]bool // by name: those the user turned off
+	openCard     plugins.Card    // that of a tool, while open
+	openedBy     plugins.Plugin  // whose it is
+	gitOn        bool            // git is there to run
+	moves        motion          // paces the frames of the mouse moving
 	// openOutside hands a file to the system's app for it.
 	openOutside func(string) error
 	editor      string // the one files are opened with; "" asks
@@ -679,11 +686,11 @@ func exitedOnItsOwn(t *terminal) bool {
 func (w *workspace) closeTab(p *project, i int) {
 	t := p.tabs[i]
 	w.remember(p, i)
-	if t.note != "" { // said whether liber is on or not: the page is lost all the same
+	if t.note != "" { // said whether the plugin is on or not: the page is lost all the same
 		w.note = w.tabName(t) + " closed, with its liber page. T brings it back until you quit."
-		// liber's card is over the status line, and would go on to another
+		// The card of notes is over the status line, and would go on to another
 		// tab's page without a word.
-		if w.openCard != nil && w.openedBy.Info().Name == liber.Name {
+		if w.openCard != nil && w.openedBy.Info().Notes {
 			w.closeCard()
 		}
 	}
@@ -1292,11 +1299,14 @@ func (w *workspace) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			}
 			w.focused().pane.Paste(msg.Content)
 		}
+	case feedbackOpenedMsg:
+		return w, w.feedbackOpened(msg)
 	case tea.MouseMsg:
 		cmd := w.mouse(msg)
 		return w, tea.Batch(cmd, w.pointer(msg.Mouse()), w.creditMouse(msg.Mouse()))
 	case tea.KeyPressMsg:
 		w.held, w.sizing, w.selecting, w.passing, w.bar, w.note = nil, nil, nil, nil, nil, ""
+		w.agentSizing, w.sideBar = false, nil
 		w.noteOptionKey(msg)
 		if w.inboxOpen && ouijaKey(msg) {
 			w.inboxOpen = false // the key is for ouija, and goes on to do its part
@@ -1492,6 +1502,8 @@ func (w *workspace) menuKey(key string) tea.Cmd {
 		return w.stepVolume(1)
 	case "?":
 		w.help = true
+	case "F":
+		return w.askFeedback()
 	case "u":
 		return w.actOnUpdate()
 	case "q", "ctrl+q", "ctrl+c":
@@ -1570,6 +1582,12 @@ func (w *workspace) mouse(msg tea.MouseMsg) tea.Cmd {
 	if cmd, taken := w.dragMouse(msg); taken {
 		return cmd
 	}
+	if w.sideBarMouse(msg) {
+		return nil
+	}
+	if w.agentSizeMouse(msg) {
+		return nil
+	}
 	if w.sizeMouse(msg) {
 		return nil
 	}
@@ -1617,6 +1635,9 @@ func (w *workspace) mouse(msg tea.MouseMsg) tea.Cmd {
 		if w.creditRect().Has(msg.Mouse().X, msg.Mouse().Y) {
 			return w.openCredit()
 		}
+		if w.feedbackRect().Has(msg.Mouse().X, msg.Mouse().Y) {
+			return w.askFeedback()
+		}
 	}
 	if w.openCard != nil && w.dialog == nil {
 		return w.openCard.Update(msg)
@@ -1642,6 +1663,8 @@ func (w *workspace) mouse(msg tea.MouseMsg) tea.Cmd {
 	switch p := w.selected(); {
 	case a.side.Has(m.X, m.Y):
 		return w.sidebarMouse(msg)
+	case w.railShown() && m.X <= railW:
+		return w.railMouse(msg)
 	case left && w.collapsed && m.Y == w.logoRow() && m.X < w.expanderWidth():
 		w.toggleSidebar()
 	case p == nil:
@@ -1709,17 +1732,22 @@ func (w *workspace) wheelSidebar(y, by int) bool {
 	return true
 }
 
+// wheelStep is which way a turn of the wheel moves a list of the sidebar.
+func wheelStep(b tea.MouseButton) int {
+	switch b {
+	case tea.MouseWheelUp:
+		return -1
+	case tea.MouseWheelDown:
+		return 1
+	}
+	return 0
+}
+
 // sidebarMouse acts on the sidebar. The right button only renames projects.
 func (w *workspace) sidebarMouse(msg tea.MouseMsg) tea.Cmd {
 	m := msg.Mouse()
 	if _, wheel := msg.(tea.MouseWheelMsg); wheel {
-		by := 0
-		switch m.Button {
-		case tea.MouseWheelUp:
-			by = -1
-		case tea.MouseWheelDown:
-			by = 1
-		}
+		by := wheelStep(m.Button)
 		// With everything in sight, the wheel moves the selection in the menu.
 		if by != 0 && !w.wheelSidebar(m.Y, by) && !w.typing {
 			w.cursor = min(max(w.cursor+by, 0), len(w.projects))
@@ -1743,6 +1771,8 @@ func (w *workspace) sidebarMouse(msg tea.MouseMsg) tea.Cmd {
 		return cmd
 	}
 	switch {
+	case w.grabSideBar(m):
+	case w.grabAgentRule(m.X, m.Y):
 	case w.muteButton(side.W).Has(m.X, m.Y):
 		w.toggleMute()
 	case w.searchButton(side.W).Has(m.X, m.Y):

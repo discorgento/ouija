@@ -25,6 +25,9 @@ func (c *Card) key(msg tea.KeyPressMsg) tea.Cmd {
 		}
 		return nil
 	}
+	if c.limit != nil {
+		return c.limitKey(key)
+	}
 	c.said = ""
 	heading := c.sel < len(c.rows) && c.rows[c.sel].at < 0
 	page := max(c.host.Height()-14, 1)
@@ -62,6 +65,8 @@ func (c *Card) key(msg tea.KeyPressMsg) tea.Cmd {
 		}
 	case "s":
 		c.enter(false)
+	case "m":
+		return c.askLimit()
 	case "t":
 		if r := c.remote; r != nil {
 			c.ask = "Use the Docker at " + r.Host + "?"
@@ -100,11 +105,19 @@ func (c *Card) mouse(msg tea.MouseMsg) tea.Cmd {
 			c.back = max(c.back-by, 0)
 		}
 	case tea.MouseMotionMsg:
+		if c.limit != nil {
+			if cmd, ok := c.limitMouse(msg); ok {
+				return cmd
+			}
+		}
 		c.plugin.side.Move(m, a.list)
 		if c.bar.Held() && m.Button == tea.MouseLeft {
 			c.bar.Drag(logScroll{c}, c.logsAt, m)
 		}
 	case tea.MouseReleaseMsg:
+		if c.limit != nil {
+			c.limitMouse(msg)
+		}
 		c.plugin.side.Release()
 		c.bar.Release()
 	case tea.MouseClickMsg:
@@ -122,6 +135,15 @@ func (c *Card) mouse(msg tea.MouseMsg) tea.Cmd {
 		}
 		if !a.card.Has(m.X, m.Y) {
 			c.host.Close()
+			return nil
+		}
+		// A click away from its sliders and buttons leaves the form of a limit, as
+		// it says no to a question.
+		if c.limit != nil {
+			if cmd, ok := c.limitMouse(msg); ok {
+				return cmd
+			}
+			c.limit = nil
 			return nil
 		}
 		// The question takes any click as a no.
@@ -146,6 +168,10 @@ func (c *Card) Hand(x, y int) bool {
 		return s.Hand(x, y)
 	}
 	if a := c.areas(); c.plugin.side.On(a.list, a.detail, x, y) {
+		return true
+	}
+	if f := c.limit; f != nil && f.ready && (f.apply.Has(x, y) || f.cancel.Has(x, y) ||
+		slices.ContainsFunc(f.tracks[:], func(t ui.Rect) bool { return t.Y == y && x >= t.X-2 && x < t.X+t.W+2 })) {
 		return true
 	}
 	return slices.ContainsFunc(c.zones, func(z zone) bool { return z.at.Has(x, y) })

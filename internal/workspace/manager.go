@@ -4,6 +4,7 @@
 package workspace
 
 import (
+	"cmp"
 	"slices"
 	"strconv"
 	"strings"
@@ -242,21 +243,10 @@ func (c *managerCard) row(t plugins.Plugin, marked, hovered bool, width int, ful
 	}
 	note := info.Help
 	if on && !t.Available(p) {
-		note += " · no button here: it needs " + needs(info.Name)
+		note += " · no button here: it needs " + cmp.Or(info.Needs, "something this project lacks")
 	}
 	second := ui.Line("      "+ui.Paint(theme.Gray).Render(capital(note)), width, nil)
 	return []string{first, second}
-}
-
-// needs says what a plugin that is not shown wants of the project.
-func needs(name string) string {
-	switch name {
-	case "changes":
-		return "a git repository"
-	case "docker":
-		return "Docker installed"
-	}
-	return "something this project lacks"
 }
 
 // chordLabel is "alt+shift+d" as "Alt+Shift+D", or as "Option+Shift+D" on a Mac.

@@ -138,6 +138,9 @@ func (w *workspace) closeHint(p *project, i int) string {
 // overlayHint draws the hint, unless the balloon is where it would go.
 func (w *workspace) overlayHint(rows []string) {
 	text, at := w.hint()
+	if text == "" && w.dialog == nil && !w.help && w.tabMenu == nil && !w.cardOpen() {
+		text, at = w.railHint()
+	}
 	if text == "" || at.Overlaps(w.bannerAt().whole) {
 		return
 	}

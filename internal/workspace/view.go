@@ -227,6 +227,8 @@ func (w *workspace) layout() areas {
 	if !w.collapsed {
 		sw = min(max(width/6, 30), 36, width/2)
 		x = min(sw+1, width)
+	} else if w.railShown() {
+		x = railW + 1
 	}
 	rest := width - x
 	return areas{
@@ -270,6 +272,9 @@ func (w *workspace) boxes(t *tab) []Rect {
 // expander is the button that shows a hidden sidebar, with how many agents wait,
 // which the sidebar would have told.
 func (w *workspace) expander() string {
+	if w.railShown() { // the rail has the button
+		return ""
+	}
 	s := " " + w.footButton(w.icons.show, w.hovered(Rect{X: 0, Y: w.logoRow(), W: closeWidth + 1, H: 1}))
 	if w.newer.Version != "" {
 		s += paint(softGreen).Bold(true).Render("↑ ")
@@ -497,8 +502,12 @@ func (w *workspace) View() tea.View {
 	w.locate()
 	a := w.layout()
 	var left []string
-	if a.side.W > 0 {
+	leftW := a.side.W
+	switch {
+	case a.side.W > 0:
 		left = w.sidebar(a.side.W, a.side.H)
+	case w.railShown():
+		left, leftW = w.rail(a.side.H), railW
 	}
 	right := w.content()
 	rows := make([]string, len(right))
@@ -508,7 +517,7 @@ func (w *workspace) View() tea.View {
 			if w.selected() != nil && y == tabRow+1 || y == len(rows)-2 || y == len(rows)-2-w.toolbarRows() && w.toolbarRows() > 0 && !w.cardOpen() {
 				divider = "├"
 			}
-			rows[y] = fit(left[y], a.side.W, 1) + paint(border).Render(divider)
+			rows[y] = fit(left[y], leftW, 1) + paint(border).Render(divider)
 		}
 		rows[y] = fit(rows[y]+right[y], w.width, 1)
 	}
@@ -563,6 +572,7 @@ type sidebarPlan struct {
 	agentFirst   int
 	agents       int // how many lines of it are shown
 	showAgents   bool
+	rows         int // the rows the agents' list takes
 }
 
 func (w *workspace) sidebarRows() sidebarPlan {
@@ -578,6 +588,11 @@ func (w *workspace) sidebarRows() sidebarPlan {
 	// rule, the heading, a blank line and a margin go with them.
 	if room := (height-listRow)/2 - 4; room > 0 {
 		rows := max(min(total, room), 1)
+		// Set by hand, it may take all but the room of one card.
+		if w.agentRows > 0 {
+			rows = max(min(w.agentRows, height-listRow-4-cardRows-1), 1)
+		}
+		s.rows = rows
 		s.showAgents = true
 		s.agentTop = height - rows - 1
 		s.agents = min(total, rows)
@@ -680,7 +695,11 @@ func (w *workspace) sidebar(width, height int) []string {
 	}
 
 	if s.showAgents {
-		set(s.agentTop-3, " "+paint(border).Render(strings.Repeat("─", inner)))
+		rule := paint(border)
+		if w.agentSizing || w.dialog == nil && w.hovered(w.agentRule()) {
+			rule = paint(theme.Pink)
+		}
+		set(s.agentTop-3, " "+rule.Render(strings.Repeat("─", inner)))
 		title := w.agentsTitle(s)
 		sound, mute := paint(theme.Gray), w.muteButton(width)
 		switch {
@@ -712,6 +731,7 @@ func (w *workspace) sidebar(width, height int) []string {
 			}
 		}
 	}
+	w.drawSideBars(rows, width)
 	switch place := w.updatePlace(); place.H {
 	case 1:
 		style := paint(softGreen)
@@ -723,6 +743,10 @@ func (w *workspace) sidebar(width, height int) []string {
 		for i, s := range w.updateCard(place) {
 			set(place.Y+i, s)
 		}
+	}
+	if f := w.feedbackRect(); f.W > 0 {
+		// It takes the end of the rule over the version.
+		set(f.Y, " "+paint(border).Render(strings.Repeat("─", max(f.X-1, 0)))+w.bare(feedbackLabel, w.hovered(f)))
 	}
 	return rows
 }
@@ -1582,6 +1606,7 @@ var shortcuts = [][2]string{
 	{"m", "mute or unmute the bell and sound (or click on/off)"},
 	{"[ ]", "lower or raise the volume of the tones (or click - + or a step)"},
 	{"u", "restart into an update, or see why not"},
+	{"F", "report a problem or send feedback"},
 	{"q", "quit"},
 	{"wheel", "scroll back through the output"},
 	{"shift+pgup / pgdn", "scroll back a page, and forward"},

@@ -18,7 +18,7 @@ const TILES = [
     text: 'Reopen ouija and your projects, tabs and agents are back, mid-conversation.',
   },
   { icon: '#i-code', title: 'Changes', text: 'Review what your agents wrote, commit, push and switch branches.' },
-  { icon: '#i-layers', title: 'Containers', text: 'Your Docker containers with their logs. Start, stop or open a shell.' },
+  { icon: '#i-layers', title: 'Containers', text: 'Your Docker containers with their logs and what they take. Start, stop, limit or open a shell.' },
   { icon: '#i-book', title: 'Notes', text: 'A page for each tab, only for you, that stays with it.' },
   { icon: '#i-plug', title: 'Limbo', text: 'Rest a tab to free its memory, and invoke it back mid-conversation.' },
   { icon: '#i-pin', title: 'Pins', text: 'Pinned tabs and projects stay first and ask before closing.' },

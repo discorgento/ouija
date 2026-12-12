@@ -51,7 +51,8 @@ setup: your agents keep their own logins.
   changed as a diff: mark files or hunks, commit, pull and push, switch or merge
   branches, and read the history as a graph.
 - **Your containers at hand.** `docker` (or `Alt+Shift+D`) lists them by Compose
-  project with their logs, and starts, stops, restarts or opens a shell in one.
+  project with their logs and the CPU and memory they take, and starts, stops,
+  restarts, limits or opens a shell in one.
 - **Notes for each tab.** `liber` (or `Alt+Shift+L`) keeps a page of your own
   notes per tab, which rests in Limbo and comes back with it.
 - **Know who needs you.** The sidebar lists every agent by project and says
@@ -170,7 +171,7 @@ How to install one on Linux, macOS and Windows: [Sharper icons](docs/how-to/inst
 | `e` (board) or `Alt+Shift+E` | click `files` | Look at the project's files, and send one to the agent |
 | `B` (board) or `Alt+Shift+L` | click `liber` | Write notes for this tab, only for you. Kept with the tab |
 | `g` (board) or `Alt+Shift+G` | click `changes` | Review what changed, see the history as a graph, and commit |
-| `D` (board) or `Alt+Shift+D` | click `docker` | See your containers and their logs; start, stop or open a shell in one |
+| `D` (board) or `Alt+Shift+D` | click `docker` | See your containers, their logs and what they take; start, stop, limit or open a shell in one |
 | `w` (board) or `Alt+Shift+W` | click `plugins` | Turn the plugins of the last line on or off. Kept between runs |
 | `p` / `P` (board) | `⚑` | Pin the tab / the project: it stays first and asks before it closes |
 | `i` (board) or `Alt+Shift+I` | click the ✉ | Open what the agents told you |
@@ -181,7 +182,8 @@ How to install one on Linux, macOS and Windows: [Sharper icons](docs/how-to/inst
 | | right click a tab | Its menu: rename, pin, rest in Limbo, close |
 | `Tab` (board) | click a terminal | Choose a terminal of a split tab |
 | `x` / `d` (board) | `×` | Close a terminal / remove the project |
-| `b` (board) | `«` / `»` | Hide or show the sidebar |
+| `b` (board) | `«` / `»` | Fold the sidebar into a narrow rail, or show it whole |
+| `F` (board) | `feedback` | Report a problem or send feedback |
 | `z` (board) or `Alt+Shift+Z` | | Zoom a terminal of a split tab |
 | `<` `>` `-` `+` / `=` (board) | drag / double click a divider | Resize a split / even it out |
 | `Shift+↑` / `↓` (board) | drag a project | Move the project |
