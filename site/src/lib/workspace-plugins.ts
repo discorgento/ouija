@@ -27,7 +27,7 @@ export const WORKSPACE_PLUGINS = [
     icon: '#i-layers',
     letter: 'D',
     chord: 'Alt+Shift+D',
-    text: 'See your containers and their logs, start or stop one, open a shell in it.',
+    text: 'See your containers, their logs and what they take; start, stop, limit or open a shell in one.',
     href: '/docs/workspace#look-at-your-containers',
   },
   {
