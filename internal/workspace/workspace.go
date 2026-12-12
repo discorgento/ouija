@@ -29,7 +29,6 @@ import (
 	"github.com/discorgento/ouija/internal/update"
 	"github.com/discorgento/ouija/internal/workspace/plugins"
 	"github.com/discorgento/ouija/internal/workspace/plugins/all"
-	"github.com/discorgento/ouija/internal/workspace/plugins/liber"
 	"github.com/discorgento/ouija/internal/workspace/ui"
 )
 
@@ -679,11 +678,11 @@ func exitedOnItsOwn(t *terminal) bool {
 func (w *workspace) closeTab(p *project, i int) {
 	t := p.tabs[i]
 	w.remember(p, i)
-	if t.note != "" { // said whether liber is on or not: the page is lost all the same
+	if t.note != "" { // said whether the plugin is on or not: the page is lost all the same
 		w.note = w.tabName(t) + " closed, with its liber page. T brings it back until you quit."
-		// liber's card is over the status line, and would go on to another
+		// The card of notes is over the status line, and would go on to another
 		// tab's page without a word.
-		if w.openCard != nil && w.openedBy.Info().Name == liber.Name {
+		if w.openCard != nil && w.openedBy.Info().Notes {
 			w.closeCard()
 		}
 	}

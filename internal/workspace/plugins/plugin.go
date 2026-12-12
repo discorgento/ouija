@@ -22,6 +22,13 @@ type Info struct {
 	Chord  string // the key that works anywhere
 	Hint   string // over the button
 	Help   string // in the list of keys
+	// Needs is what Available wants of the project, said where its button is
+	// not shown: "a git repository".
+	Needs string
+	// Notes marks the plugin whose card is the page of notes of the tab in
+	// sight (Tab.Note): while it is on, the tabs with a page say so, and its
+	// card closes with its tab.
+	Notes bool
 }
 
 // Project is the one a plugin works on.

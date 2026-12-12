@@ -31,6 +31,7 @@ func (*Plugin) Info() plugins.Info {
 		Chord:  "alt+shift+l",
 		Hint:   "Notes of this tab",
 		Help:   "notes of this tab, only for you; kept when turned off",
+		Notes:  true,
 	}
 }
 
