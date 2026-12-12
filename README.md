@@ -181,7 +181,8 @@ How to install one on Linux, macOS and Windows: [Sharper icons](docs/how-to/inst
 | | right click a tab | Its menu: rename, pin, rest in Limbo, close |
 | `Tab` (board) | click a terminal | Choose a terminal of a split tab |
 | `x` / `d` (board) | `×` | Close a terminal / remove the project |
-| `b` (board) | `«` / `»` | Hide or show the sidebar |
+| `b` (board) | `«` / `»` | Fold the sidebar into a narrow rail, or show it whole |
+| `F` (board) | `feedback` | Report a problem or send feedback |
 | `z` (board) or `Alt+Shift+Z` | | Zoom a terminal of a split tab |
 | `<` `>` `-` `+` / `=` (board) | drag / double click a divider | Resize a split / even it out |
 | `Shift+↑` / `↓` (board) | drag a project | Move the project |

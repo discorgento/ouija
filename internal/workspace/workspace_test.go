@@ -340,7 +340,7 @@ func TestWorkspaceHidesTheSidebar(t *testing.T) {
 		t.Fatalf("screen:\n%s", text(w))
 	}
 	sizes := (*opened)[0].sizes
-	if got := sizes[len(sizes)-1]; got != [2]int{94, 20} {
+	if got := sizes[len(sizes)-1]; got != [2]int{79, 20} {
 		t.Errorf("size = %v", got)
 	}
 	shows(t, w, "1 sh ⚑ ×")

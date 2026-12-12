@@ -421,12 +421,12 @@ nothing of it is sent to an agent.
 
 Click **liber** on the last line, press `B` on the board, or press `Alt+Shift+L`
 anywhere. A box opens on the right with the page of the tab in sight; type in it.
-`Esc`, or the same key, closes it. What you type is kept as you type it. Go to
+`Esc`, the same key or its `×` closes it. What you type is kept as you type it. Go to
 another tab with the box open and it shows that tab's page.
 
 Drag over the page and release to copy, as over a terminal; a line that only
 wraps in the box is copied whole, and holding the mouse above or below the text
-scrolls it. A click puts the cursor there, and your own paste key adds what you
+scrolls it, as do the wheel and the bar at its right on a long page. A click puts the cursor there, and your own paste key adds what you
 copied elsewhere.
 
 A tab with a page shows `✎` beside its name, and in **☾ limbo** the first line
@@ -469,8 +469,20 @@ commands do not replace it, and editing in the middle of a line may leave it ine
 only: ouija does not save it. Do not type secrets to an agent with others
 watching.
 
-With the sidebar hidden, the button that brings it back says how many agents
-wait (`» ! 2`).
+Drag the line over **AGENTS** to give the list more or fewer rows. ouija keeps
+the height between runs, and a double click on the line leaves it to ouija again.
+
+## Fold the sidebar
+
+`b`, or a click on `«`, folds the sidebar into a narrow rail: each project with
+its agents under it, a bar beside the current one, and the same marks the list
+uses. Projects of one name are numbered. A click goes to a project or an agent,
+the mouse over one says its whole name, and `»` shows the sidebar whole. Beside
+`+ new`, `!2` counts the agents that wait, even those out of sight.
+
+A window too small for the rail (under 70 columns or 12 rows) hides the sidebar
+altogether, and the button that brings it back says how many agents wait
+(`» ! 2`).
 
 ### See what each one is doing
 
@@ -635,7 +647,7 @@ The status line says where your keys go:
 
 The mouse works in both. In a small window the sidebar cannot show every project
 or agent: `↑2 ↓3` beside a heading counts those above and below, and the wheel
-over the list scrolls to them. The wheel scrolls back through a terminal's output;
+over the list scrolls to them, as does dragging the bar at its right edge. The wheel scrolls back through a terminal's output;
 programs that ask for the mouse receive it instead. A terminal with a history shows
 a bar at the right of its text: click it to scroll there, or drag it. It works for
 any program, and so do `Shift+PgUp` / `Shift+PgDn` and `Shift+wheel`.
@@ -795,6 +807,15 @@ is killed, in the shell's group and in the one running in front. A program that
 starts a session of its own, such as a daemon, is not reached. On Windows ouija
 ends the program it started, and not each process under it. The file it saves,
 and its location, are in the [CLI reference](../reference/cli.md#ouija).
+
+## Report a problem or send feedback
+
+Press `F`, or click **feedback** at the foot of the sidebar. ouija shows what the
+report carries, and **Open** takes you to a new issue on GitHub, which you read
+and send yourself; that needs a GitHub account. It carries the version of ouija,
+the system, the name of the terminal and the names of the open agents that ouija
+knows, never the ones you added, and nothing from your sessions. With no browser,
+ouija copies the link and shows it.
 
 ## Know the limits
 

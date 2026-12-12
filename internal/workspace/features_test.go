@@ -67,6 +67,7 @@ func TestZoomShowsOneTerminalAlone(t *testing.T) {
 func TestHiddenSidebarSaysWhoWaits(t *testing.T) {
 	testRules(t)
 	w, opened := statusWorkspace()
+	w.Update(tea.WindowSizeMsg{Width: railMinWidth - 1, Height: 30}) // no rail
 	press(w, keyEnter, keyCtrlQ, keyN, keyCtrlQ, keyB)
 	shows(t, w, " » ")
 	if strings.Contains(text(w), "! 1") {
