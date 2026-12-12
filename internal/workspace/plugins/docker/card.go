@@ -96,9 +96,14 @@ type Card struct {
 
 	logsOf string // the container the logs are of
 	logs   []string
-	back   int // lines scrolled up from the end of them
+	ips    []string // the addresses of the container the logs are of, in its networks
+	back   int      // lines scrolled up from the end of them
 	bar    ui.Scrollbar
 	logsAt ui.Rect // where the lines of the logs were drawn, the last time
+
+	usage     usageMsg   // what those that run take
+	measuring bool       // a reading of it is on its way
+	limit     *limitForm // the form of a limit, while open
 
 	busy  string
 	said  string
@@ -115,6 +120,7 @@ type (
 	logsMsg struct {
 		id    string
 		lines []string
+		ips   []string
 	}
 	doneMsg struct {
 		said string
@@ -137,7 +143,7 @@ func (c *Card) readLogs() tea.Cmd {
 		return nil
 	}
 	run, id := c.plugin.run, current.id
-	return plugins.Reply(c, func() tea.Msg { return logsMsg{id, logs(run, id)} })
+	return plugins.Reply(c, func() tea.Msg { return logsMsg{id, logs(run, id), addresses(run, id)} })
 }
 
 func (c *Card) tick() tea.Cmd {
@@ -166,10 +172,16 @@ func (c *Card) Update(msg tea.Msg) tea.Cmd {
 			s.Fit()
 		}
 	case listMsg:
-		return c.take(msg)
+		return tea.Batch(c.take(msg), c.measure())
+	case limitsMsg:
+		if c.limit != nil && c.limit.id == msg.id {
+			c.limit.take(msg)
+		}
+	case usageMsg:
+		c.usage, c.measuring = msg, false
 	case logsMsg:
 		if current, ok := c.current(); ok && current.id == msg.id {
-			c.logsOf, c.logs = msg.id, msg.lines
+			c.logsOf, c.logs, c.ips = msg.id, msg.lines, msg.ips
 		}
 	case doneMsg:
 		c.busy, c.said = "", msg.said
@@ -186,6 +198,9 @@ func (c *Card) Update(msg tea.Msg) tea.Cmd {
 	}
 	return nil
 }
+
+// Say shows what came of a copy.
+func (c *Card) Say(said string) { c.said = said }
 
 // Closed has the number on the button read again.
 func (c *Card) Closed() { c.plugin.count.read = time.Time{} }
@@ -279,8 +294,8 @@ func (c *Card) choose(i int) tea.Cmd {
 	if i == c.sel {
 		return nil
 	}
-	c.sel, c.back, c.moved, c.said = i, 0, true, ""
-	c.logsOf, c.logs = "", nil
+	c.sel, c.back, c.moved, c.said, c.limit = i, 0, true, "", nil
+	c.logsOf, c.logs, c.ips = "", nil, nil
 	return c.readLogs()
 }
 

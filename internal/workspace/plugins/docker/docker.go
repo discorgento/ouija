@@ -8,6 +8,7 @@ import (
 	"cmp"
 	"context"
 	"errors"
+	"net/netip"
 	"os/exec"
 	"slices"
 	"strconv"
@@ -195,6 +196,23 @@ func logs(run runner, id string) (lines []string) {
 		}
 	}
 	return lines[max(len(lines)-tailLines, 0):]
+}
+
+// addresses are those of a container in its networks: none while it is stopped.
+// Only what reads as an address is kept.
+func addresses(run runner, id string) (all []string) {
+	ctx, cancel := context.WithTimeout(context.Background(), listFor)
+	defer cancel()
+	out, _, err := run(ctx, "inspect", "--format", "{{range .NetworkSettings.Networks}}{{.IPAddress}} {{end}}", id)
+	if err != nil {
+		return nil
+	}
+	for _, f := range strings.Fields(string(out)) {
+		if ip, err := netip.ParseAddr(f); err == nil && !slices.Contains(all, ip.String()) {
+			all = append(all, ip.String())
+		}
+	}
+	return all
 }
 
 // act starts, stops or restarts containers.

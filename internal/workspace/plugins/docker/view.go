@@ -184,7 +184,11 @@ func (c *Card) drawList(at ui.Rect) (lines []string) {
 		}
 		one := g.all[r.at]
 		s := c.plugin.shells[one.id]
-		lines = append(lines, ui.Line(mark+containerRow(one, s != nil && !s.Exited(), at.W-1, bg), at.W, bg))
+		var takes usage
+		if one.running() {
+			takes = c.usage[one.id]
+		}
+		lines = append(lines, ui.Line(mark+containerRow(one, takes, s != nil && !s.Exited(), at.W-1, bg), at.W, bg))
 	}
 	return lines
 }
@@ -212,12 +216,16 @@ func (c *Card) heading(g group, width int, bg color.Color) string {
 	return ui.Line(s, left, bg) + count
 }
 
-// containerRow is a container: its state and name, with the ports and for how
-// long at the right.
-func containerRow(one container, shell bool, width int, bg color.Color) string {
+// containerRow is a container: its state and name, with what it takes, the ports
+// and for how long at the right.
+func containerRow(one container, takes usage, shell bool, width int, bg color.Color) string {
 	space := func(n int) string { return ui.Ink(theme.Text, bg).Render(strings.Repeat(" ", n)) }
 	ports := strings.Join(one.ports, " ")
 	right := ui.Ink(theme.Muted, bg).Render(strings.Repeat(" ", max(4-ansi.StringWidth(one.age()), 0))+one.age()) + space(1)
+	// What it takes comes before the ports: it is what changes.
+	if s := takes.cpu + " " + takes.mem + " "; takes.cpu != "" && width-18-ansi.StringWidth(right) >= ansi.StringWidth(s) {
+		right = ui.Ink(theme.Silver, bg).Render(s) + right
+	}
 	if room := width - 22 - ansi.StringWidth(right); ports != "" && room >= 5 {
 		right = ui.Ink(theme.Lavender, bg).Render(ansi.Truncate(ports, min(room, 16), "…")) + space(1) + right
 	}
@@ -256,15 +264,16 @@ func said(one container) (string, color.Color) {
 	return one.state, theme.Amber
 }
 
-// buttons draws pills from the right end of at, and makes them take clicks. The
-// first that do not fit are left out.
-func (c *Card) buttons(at ui.Rect, all []button) (string, int) {
+// buttons draws pills from the right end of at, and makes them take clicks,
+// leaving keep cells at the left for the title. The last that do not fit are
+// left out.
+func (c *Card) buttons(at ui.Rect, all []button, keep int) (string, int) {
 	look := c.host.Look()
 	width := 0
 	for _, b := range all {
 		width += ansi.StringWidth(b.label) + 1
 	}
-	for len(all) > 0 && width > at.W-14 {
+	for len(all) > 0 && width > at.W-keep {
 		width -= ansi.StringWidth(all[len(all)-1].label) + 1
 		all = all[:len(all)-1]
 	}
@@ -328,7 +337,9 @@ func (c *Card) drawDetail(at ui.Rect) (lines []string) {
 	}
 	again := button{label: " ↻ restart ", do: c.restart}
 	head := func(b []button) {
-		s, width := c.buttons(ui.Rect{X: at.X, Y: at.Y, W: at.W, H: 1}, b)
+		// A short name leaves the room it does not need to the buttons.
+		keep := min(ansi.StringWidth(name)+3, 14)
+		s, width := c.buttons(ui.Rect{X: at.X, Y: at.Y, W: at.W, H: 1}, b, keep)
 		title := " " + ui.Paint(theme.Bright).Bold(true).Render(ansi.Truncate(name, max(at.W-width-2, 1), "…"))
 		lines = append(lines, ui.Line(title, at.W-width, nil)+s)
 	}
@@ -352,13 +363,33 @@ func (c *Card) drawDetail(at ui.Rect) (lines []string) {
 		{label: " ↵ logs ", main: true, do: func() tea.Cmd { c.enter(true); return nil }},
 		{label: " >_ shell ", do: func() tea.Cmd { c.enter(false); return nil }},
 		again, power,
+		{label: " limit ", do: c.askLimit},
 	})
 	words, fg := said(one)
 	about := " " + dot(one, nil) + " " + ui.Paint(fg).Render(words)
 	if len(one.ports) > 0 {
 		about += ui.Paint(theme.Muted).Render("   ") + ui.Paint(theme.Lavender).Render(strings.Join(one.ports, " "))
 	}
+	// Its address, which a click copies, as the ports' go to the machine.
+	if c.logsOf == one.id && len(c.ips) > 0 {
+		ip := strings.Join(c.ips, " ")
+		x := at.X + ansi.StringWidth(about) + 3
+		place := ui.Rect{X: x, Y: at.Y + 1, W: ansi.StringWidth(ip), H: 1}
+		fg := color.Color(theme.Silver)
+		if c.host.Look().Hovered(place) {
+			fg = theme.Pink
+		}
+		if x+place.W <= at.X+at.W {
+			c.zones = append(c.zones, zone{place, func() tea.Cmd { return c.host.Copy(ip) }})
+		}
+		about += ui.Paint(theme.Muted).Render("   ") + ui.Paint(fg).Render(ip)
+	}
 	about += ui.Paint(theme.Muted).Render("   " + one.image)
+	if c.limit != nil {
+		lines = append(lines, ui.Line(ansi.Truncate(about, at.W, "…"), at.W, nil))
+		lines = append(lines, c.limit.draw(ui.Rect{X: at.X, Y: at.Y + len(lines), W: at.W, H: at.H - len(lines)}, c.host.Look())...)
+		return blank()
+	}
 	title := " LOGS "
 	if c.back > 0 {
 		title = " LOGS · scrolled up "
@@ -406,7 +437,7 @@ func (c *Card) footer(width int) string {
 		return ui.Ask(c.ask, width)
 	}
 	keys := [][2]string{{"↑↓", "choose"}, {"enter", "logs"}, {"s", "shell"}, {"r", "restart"}, {"space", "start/stop"},
-		{"pgup", "older"}, {"esc", "close"}}
+		{"m", "limit"}, {"pgup", "older"}, {"esc", "close"}}
 	if c.sel < len(c.rows) && c.rows[c.sel].at < 0 {
 		keys = [][2]string{{"↑↓", "choose"}, {"enter", "open/close"}, {"r", "restart all"}, {"space", "start/stop all"}, {"esc", "close"}}
 	}

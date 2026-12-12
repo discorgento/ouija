@@ -319,9 +319,16 @@ folded.
 | Open a shell inside the container | `s`, or click **shell** (`bash` where there is one, else `sh`) |
 | Start it, or stop it | `Space`, or click **start** / **stop**. Stopping asks first: press `y` |
 | Restart it | `r`, or click **restart**. It does not ask |
+| Limit its CPU and memory | `m`, or click **limit**: drag the sliders, or move them with `←` `→` (`Tab` goes to the other), then `Enter` or **apply**. At their end the limit is none |
+| Copy its address | Click the IP beside its ports |
 | Close the card | `Esc`, or click outside it |
 
 On the heading of a group, `Space` and `r` act on all its containers.
+
+Beside each running container are the CPU and the memory it takes, and the one marked says its address in its networks. A limit is set
+with `docker update`, with as much swap as memory: a process over it is killed,
+and a container Compose recreates loses it, so put what must stay in the compose
+file. It is not there for Windows containers.
 
 A shell or a followed log runs inside the card and takes every key but `Ctrl+Q`,
 which goes back to the list. **to tab** moves it to a tab of the project, where it
