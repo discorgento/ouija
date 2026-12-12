@@ -348,8 +348,10 @@ func (f *limitForm) draw(at ui.Rect, look ui.Look) (lines []string) {
 		"",
 	)
 	y := at.Y + len(lines)
-	f.apply = ui.Rect{X: at.X + 2, Y: y, W: 9, H: 1}
-	f.cancel = ui.Rect{X: at.X + 12, Y: y, W: 10, H: 1}
+	// The × is the one of the icons in use, as on the other buttons.
+	apply, cancel := " apply ", " "+look.Icons.Close+" cancel "
+	f.apply = ui.Rect{X: at.X + 2, Y: y, W: ansi.StringWidth(apply), H: 1}
+	f.cancel = ui.Rect{X: f.apply.X + f.apply.W + 1, Y: y, W: ansi.StringWidth(cancel), H: 1}
 	pill := func(label string, r ui.Rect, main bool) string {
 		fg, fill := color.Color(theme.Lavender), color.Color(ui.Selected)
 		if main {
@@ -360,7 +362,7 @@ func (f *limitForm) draw(at ui.Rect, look ui.Look) (lines []string) {
 		}
 		return look.Pill(label, fg, fill)
 	}
-	lines = append(lines, "  "+pill(" ✓ apply ", f.apply, true)+" "+pill(" × cancel ", f.cancel, false),
+	lines = append(lines, "  "+pill(apply, f.apply, true)+" "+pill(cancel, f.cancel, false),
 		"",
 		note(theme.Muted, "drag or ← → · tab the other · enter apply · esc cancel"),
 		note(theme.Muted, "A process over its memory limit is killed."),

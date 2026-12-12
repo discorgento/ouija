@@ -10,6 +10,8 @@ import (
 	"testing"
 
 	tea "charm.land/bubbletea/v2"
+
+	"github.com/discorgento/ouija/internal/workspace/ui"
 )
 
 // What each container that runs takes is beside it in the list.
@@ -174,3 +176,25 @@ type copier struct {
 }
 
 func (c *copier) Copy(s string) tea.Cmd { c.copied = s; return nil }
+
+// The buttons of the form take the icons in use: the plain × where the terminal
+// has no Nerd Font, and with one, no plain ×.
+func TestTheLimitButtonsTakeTheIcons(t *testing.T) {
+	plain, _ := limitCard(t, "8 17179869184", "0 0")
+	press(plain, "m")
+	if got := screen(plain); !strings.Contains(got, "× cancel") || !strings.Contains(got, " apply ") {
+		t.Fatalf("no plain icons\n%s", got)
+	}
+	c, _ := limitCard(t, "8 17179869184", "0 0")
+	r := c.host.(*room)
+	r.icons = ui.Icons{Close: ""}
+	press(c, "m")
+	got := screen(c)
+	if !strings.Contains(got, " cancel") || strings.Contains(got, "× cancel") || strings.Contains(got, "✓") {
+		t.Fatalf("not the icons in use\n%s", got)
+	}
+	answer(c, c.Update(tea.MouseClickMsg{X: c.limit.cancel.X + c.limit.cancel.W - 1, Y: c.limit.cancel.Y, Button: tea.MouseLeft}))
+	if c.limit != nil {
+		t.Fatal("cancel did not close the form")
+	}
+}
