@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.26.0](https://github.com/discorgento/ouija/compare/v0.25.3...v0.26.0) (2026-12-12)
+
+
+### Features
+
+* **workspace:** sidebar rail, feedback, and better docker and liber cards ([#149](https://github.com/discorgento/ouija/issues/149)) ([c53e8c3](https://github.com/discorgento/ouija/commit/c53e8c36b3b391cdfd89f474b1ef243173455b9d))
+
 ## [0.25.3](https://github.com/discorgento/ouija/compare/v0.25.2...v0.25.3) (2026-12-11)
 
 
