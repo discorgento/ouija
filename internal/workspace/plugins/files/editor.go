@@ -41,6 +41,10 @@ func (p *Card) askEditor() tea.Cmd {
 	if !ok || r.dir {
 		return nil
 	}
+	if p.plugin.drafts[r.path] != nil { // it would not have the changes
+		p.said = "Save it first."
+		return nil
+	}
 	if p.edited(r.path) {
 		p.plugin.showing = p.plugin.editors[r.path]
 		p.plugin.showing.Fit()
@@ -82,12 +86,4 @@ func (p *Card) around(a term.Action) {
 	case term.Close:
 		p.host.Close()
 	}
-}
-
-// Cursor is that of the editor in sight, on the screen.
-func (p *Card) Cursor() (x, y int, ok bool) {
-	if e := p.plugin.showing; e != nil {
-		return e.Cursor()
-	}
-	return 0, 0, false
 }

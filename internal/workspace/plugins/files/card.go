@@ -54,7 +54,20 @@ type Card struct {
 	// shownSel is the one marked when the list was last drawn.
 	shownSel int
 
-	viewer                       // the file marked
+	bar   ui.Scrollbar // of the list and of the file
+	barOf int          // which of them it holds
+
+	discarding bool  // discard was clicked once
+	unlisted   bool  // the index came while editing: the list is to be made
+	flushing   bool  // the drafts are to be written in a moment
+	seen       stamp // the writing of the file shown
+	find       finder
+
+	drawn drawing
+
+	viewer       // the file marked
+	editing bool // the keys go to it
+	editor
 	colors map[string]coloredMsg // of those seen, by path
 }
 
@@ -94,17 +107,32 @@ func (p *Card) fit() {
 func (p *Card) indexed(msg peekIndexMsg) {
 	if p.root == msg.root {
 		p.index, p.ready = msg.files, true
+		if p.editing { // the list must not move from under the user
+			p.unlisted = true
+			return
+		}
 		p.list()
 	}
 }
 
 // Update takes the keys, the mouse and what the card asked for.
 func (p *Card) Update(msg tea.Msg) tea.Cmd {
+	p.drawn.still = false
 	switch msg := msg.(type) {
 	case tea.KeyPressMsg:
+		p.discarding = false
 		if e := p.plugin.showing; e != nil {
 			p.around(e.Key(msg))
 			return nil
+		}
+		msg.Mod &^= ui.LockMods
+		switch {
+		case msg.String() == "ctrl+f":
+			return p.openFind()
+		case p.find.open:
+			return p.findKey(msg)
+		case p.editing:
+			return p.editKey(msg)
 		}
 		return p.key(msg)
 	case tea.MouseMsg:
@@ -118,6 +146,13 @@ func (p *Card) Update(msg tea.Msg) tea.Cmd {
 			e.Paste(msg.Content)
 			return nil
 		}
+		if p.find.open {
+			return p.findType(msg)
+		}
+		if p.editing {
+			p.put(msg.Content)
+			return nil
+		}
 		return p.edit(msg)
 	case tea.WindowSizeMsg:
 		p.fit()
@@ -126,16 +161,27 @@ func (p *Card) Update(msg tea.Msg) tea.Cmd {
 		}
 	case peekIndexMsg:
 		p.indexed(msg)
+	case flushMsg:
+		p.flush()
 	case coloredMsg:
-		p.colored(msg)
+		p.colorize(msg)
+	case editColorsMsg:
+		p.dyedText(msg)
+	case pasteMsg:
+		if p.editing && p.doc == msg.d {
+			p.put(msg.text)
+		}
 	default: // the field replies to itself, to paste and to blink its cursor
+		if p.find.open {
+			return p.findType(msg)
+		}
 		return p.edit(msg)
 	}
 	return nil
 }
 
 // Say shows what came of opening the file.
-func (p *Card) Say(said string) { p.said = said }
+func (p *Card) Say(said string) { p.said, p.drawn.still = said, false }
 
 // Query is what is typed in the field.
 func (p *Card) Query() string { return p.input.Value() }

@@ -514,6 +514,7 @@ func (w *workspace) terms() (all []*terminal) {
 
 // close saves the workspace, for the last time, and ends every terminal.
 func (w *workspace) close() {
+	w.closeCard() // one with something still to write does it now
 	w.locate() // while the terminals can still tell where they are
 	w.noteSessions(true)
 	w.save()
