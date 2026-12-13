@@ -79,7 +79,7 @@ export function InstallTabs() {
           <svg className="ic" viewBox="0 0 24 24">
             <path d="M12 3c.8 4.6 2.9 6.9 7.500 8-4.600 1.1-6.700 3.4-7.500 8-.8-4.6-2.900-6.900-7.500-8 4.6-1.1 6.700-3.4 7.500-8z" />
           </svg>
-          With your agent
+          Ask your agent
         </button>
         <button
           className="os"
