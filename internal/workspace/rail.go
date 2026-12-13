@@ -201,17 +201,17 @@ func (w *workspace) rail(height int) []string {
 		case railFeedback:
 			rows[it.y] = " " + w.bare("feedback", over)
 		case railProject:
-			name, lead := ink(theme.Silver, bg), " "
+			name, lead := ink(theme.Silver, bg), ink(theme.Silver, bg).Render(" ")
 			if i := w.cursor - 1; i >= 0 && i < len(w.projects) && w.projects[i] == it.project {
 				bg = highlight
 				name = ink(theme.Bright, bg).Bold(true)
-				lead = paint(theme.Lavender).Bold(true).Render("▌")
+				lead = ink(theme.Lavender, bg).Bold(true).Render("▌")
 			}
 			mark, style := "●", paint(theme.Muted)
 			if t := foremost(it.project.terms()); t != nil {
 				mark, style = w.marker(t.command, t.shown())
 			}
-			rows[it.y] = lead + railLine(mark, style, w.name(it.project), w.railNumber(it.project), railW-1, name, bg)
+			rows[it.y] = railFill(lead+railLine(mark, style, w.name(it.project), w.railNumber(it.project), railW-1, name, bg), bg)
 		case railAgent:
 			a := it.agent
 			name := ink(theme.Silver, bg)
@@ -219,7 +219,7 @@ func (w *workspace) rail(height int) []string {
 				name = ink(theme.Bright, bg).Bold(true)
 			}
 			mark, style := w.marker(a.name, a.project.tabs[a.tab].terms[a.term].shown())
-			rows[it.y] = paint(theme.Muted).Render(" └ ") + railLine(mark, style, a.name, "", railW-3, name, bg)
+			rows[it.y] = railFill(ink(theme.Muted, bg).Render(" └ ")+railLine(mark, style, a.name, "", railW-3, name, bg), bg)
 		}
 	}
 	w.drawSideBars(rows, railW)
@@ -243,6 +243,15 @@ func (w *workspace) railNumber(p *project) string {
 		return ""
 	}
 	return " " + strconv.Itoa(at)
+}
+
+// railFill carries the fill of a row on to the scrollbar, so that the one marked
+// or under the mouse is filled whole.
+func railFill(row string, bg color.Color) string {
+	if bg == nil {
+		return row
+	}
+	return row + ink(theme.Silver, bg).Render(strings.Repeat(" ", max(railW-1-ansi.StringWidth(row), 0)))
 }
 
 // railLine is a mark, a name cut to fit width cells, and the number that tells it

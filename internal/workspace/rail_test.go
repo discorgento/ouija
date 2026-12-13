@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	tea "charm.land/bubbletea/v2"
+	"github.com/charmbracelet/x/ansi"
 )
 
 // A hidden sidebar leaves a rail, whose project and » act on a click.
@@ -174,4 +175,22 @@ func TestRailCountsWhoWaits(t *testing.T) {
 	(*opened)[0].command, (*opened)[0].screen = "claude", "WAITING"
 	read(w, 0)
 	shows(t, w, "new  !1")
+}
+
+// The row under the mouse is filled whole, not behind its letters alone.
+func TestRailFillsTheRowUnderTheMouse(t *testing.T) {
+	w, _ := testWorkspace()
+	w.Update(tea.WindowSizeMsg{Width: 120, Height: 30})
+	press(w, keyEnter)
+	w.toggleSidebar()
+	for _, it := range w.railItems() {
+		if it.kind != railProject && it.kind != railAgent {
+			continue
+		}
+		w.Update(tea.MouseMotionMsg{X: 2, Y: it.y})
+		row := w.rail(30)[it.y]
+		if got := ansi.StringWidth(row); got < railW-1 {
+			t.Errorf("the row is filled for %d cells of %d: %q", got, railW-1, row)
+		}
+	}
 }
