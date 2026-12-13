@@ -33,7 +33,8 @@ Every page follows
 | [Use the workspace](how-to/workspace.md) | Projects, tabs, splits, pins, closed tabs, Limbo, the agent list, what comes back |
 | [Look at and edit files](how-to/files.md) | Finding, copying, searching and editing files in the workspace |
 | [Fix common problems](how-to/troubleshooting.md) | Keys that do nothing, wrong agent states, icons, agents that do not come back, copying |
-| [Install](how-to/install.md) | The install script, release archives and their provenance, building from source, `PATH` |
+| [Install](how-to/install.md) | One command or your agent, updates, release archives and their provenance, building from source |
+| [Icons](how-to/icons.md) | Sharper icons with a Nerd Font, on every terminal |
 
 For ouija's own agent:
 

@@ -43,7 +43,17 @@ export const DOCS_ENTRIES: readonly DocEntry[] = [
     quadrant: 'How-to',
     audience: 'user',
     group: 'Start',
-    summary: 'Install script, pre-built archives, build provenance, updates, uninstall, and Nerd Font icons.',
+    summary: 'One command or your agent, then updates, uninstall, pre-built archives and build provenance.',
+  },
+  {
+    slug: 'icons',
+    sourcePath: 'docs/how-to/icons.md',
+    title: 'Icons',
+    navLabel: 'Icons',
+    quadrant: 'How-to',
+    audience: 'user',
+    group: 'Start',
+    summary: 'Sharper icons with a Nerd Font: which terminals show them, what is installed and how to undo it.',
   },
   {
     slug: 'workspace',
@@ -259,6 +269,7 @@ export const DOCS_NAV_GROUPS: ReadonlyArray<{
       { href: '/docs', label: 'Overview' },
       { href: '/docs/getting-started', label: 'Getting started', slug: 'getting-started' },
       { href: '/docs/install', label: 'Install', slug: 'install' },
+      { href: '/docs/icons', label: 'Icons', slug: 'icons' },
     ],
   },
   {

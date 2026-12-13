@@ -37,6 +37,7 @@ Do not run `ouija` with no arguments (a full-screen program that would hold your
 - [Fix common problems](https://ouija.discorgento.com/docs/troubleshooting): keys, agent states, icons, agents that do not come back
 - [CLI and keys reference](https://ouija.discorgento.com/docs/cli)
 - [Install guide](https://ouija.discorgento.com/docs/install)
+- [Icons](https://ouija.discorgento.com/docs/icons)
 - [Configure](https://ouija.discorgento.com/docs/configure)
 - [Chat TUI](https://ouija.discorgento.com/docs/chat)
 - [Run a totem](https://ouija.discorgento.com/docs/run-totems)

@@ -5,9 +5,9 @@
 
 import Link from 'next/link';
 import { useMemo, useState } from 'react';
-import { INSTALL_PS1_URL, INSTALL_SH_URL, REPO_URL } from '@/lib/constants';
+import { INSTALL_PS1_URL, INSTALL_SH_URL } from '@/lib/constants';
 import type { CliShortcutRow, TocHeading } from '@/lib/docs-engine';
-import { setInstallTab, useOsStore } from '@/lib/os-store';
+import { useOsStore } from '@/lib/os-store';
 import { PluginsGuide } from './PluginsGuide';
 
 function InlineCopy({ text }: { text: string }) {
@@ -109,87 +109,6 @@ export function GettingStartedTrack({ headings }: { headings: readonly TocHeadin
         <pre tabIndex={0}>
           <code>{cmd}</code>
         </pre>
-      </div>
-    </section>
-  );
-}
-
-const INSTALL_OPTIONS = [
-  {
-    id: 'linux' as const,
-    label: 'Linux & macOS',
-    lang: 'sh',
-    cmd: `curl -fsSL ${INSTALL_SH_URL} | sh`,
-    note: 'Installs to ~/.local/bin after checking SHA256SUMS, then asks about your PATH, the icon font and the optional chat.',
-  },
-  {
-    id: 'win' as const,
-    label: 'Windows (PowerShell)',
-    lang: 'powershell',
-    cmd: `irm ${INSTALL_PS1_URL} | iex`,
-    note: 'Installs to %LocalAppData%\\Programs\\ouija after checking SHA256SUMS, then asks about your PATH, the icon font and the optional chat.',
-  },
-  {
-    id: 'go' as const,
-    label: 'From source (Go 1.26+)',
-    lang: 'sh',
-    cmd: `git clone ${REPO_URL}.git\ncd ouija\nmake install`,
-    note: 'Builds both ouija and ouija-mcp into $GOBIN (or run go install ./cmd/ouija).',
-  },
-] as const;
-
-export function InstallQuickSwitcher() {
-  const { installTab } = useOsStore();
-  const activeId = installTab === 'mac' ? 'linux' : installTab;
-  const current = INSTALL_OPTIONS.find((o) => o.id === activeId) ?? INSTALL_OPTIONS[0];
-
-  const handleKeyDown = (e: React.KeyboardEvent, idx: number) => {
-    if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
-    e.preventDefault();
-    const nextIdx =
-      e.key === 'ArrowRight'
-        ? (idx + 1) % INSTALL_OPTIONS.length
-        : (idx - 1 + INSTALL_OPTIONS.length) % INSTALL_OPTIONS.length;
-    setInstallTab(INSTALL_OPTIONS[nextIdx].id);
-  };
-
-  return (
-    <section className="docs-widget docs-install-switcher" aria-label="Quick install selector">
-      <div className="docs-tabs" role="tablist" aria-label="Install method">
-        {INSTALL_OPTIONS.map((opt, idx) => {
-          const selected = opt.id === current.id;
-          return (
-            <button
-              key={opt.id}
-              type="button"
-              role="tab"
-              aria-selected={selected}
-              tabIndex={selected ? 0 : -1}
-              className={selected ? 'docs-tab is-active' : 'docs-tab'}
-              onClick={() => setInstallTab(opt.id)}
-              onKeyDown={(e) => handleKeyDown(e, idx)}
-            >
-              {opt.label}
-            </button>
-          );
-        })}
-      </div>
-
-      <div className="docs-code" data-lang={current.lang}>
-        <div className="docs-code-bar">
-          <span className="docs-code-lang">{current.lang}</span>
-          <InlineCopy text={current.cmd} />
-        </div>
-        <pre tabIndex={0}>
-          <code>{current.cmd}</code>
-        </pre>
-      </div>
-      <p className="docs-widget-note">{current.note}</p>
-      <div className="docs-jump-pills">
-        <Link href="/docs/install#updates">Updates</Link>
-        <Link href="/docs/install#sharper-icons-optional">Sharper icons</Link>
-        <Link href="/docs/install#build-provenance">Build provenance</Link>
-        <Link href="/docs/install#uninstall">Uninstall</Link>
       </div>
     </section>
   );

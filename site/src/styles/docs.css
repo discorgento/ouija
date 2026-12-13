@@ -954,35 +954,6 @@
   color: var(--muted);
 }
 
-/* Accessible Tabs in InstallQuickSwitcher */
-.docs-tabs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-bottom: 10px;
-}
-
-.docs-tab {
-  padding: 7px 13px;
-  border-radius: 8px;
-  border: 1px solid var(--line);
-  background: var(--surface);
-  color: var(--muted);
-  font: 500 13.5px var(--sans);
-  cursor: pointer;
-  transition: color 150ms var(--docs-ease), border-color 150ms var(--docs-ease), background 150ms var(--docs-ease);
-}
-
-.docs-tab:hover {
-  color: var(--text);
-}
-
-.docs-tab.is-active {
-  color: var(--text);
-  border-color: color-mix(in srgb, var(--accent) 55%, var(--line));
-  background: var(--docs-accent-soft);
-}
-
 .docs-widget-note {
   margin: 8px 0 0;
   font-size: 13.5px;
