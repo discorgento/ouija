@@ -62,8 +62,10 @@ func TestThePublishedOuijaUpdatesToThisOne(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	// No workflow has attested these archives: this code, which checks that, is
+	// built not to. The published one is run as it is.
 	next := build(t, after)
-	this := build(t, candidate)
+	this := build(t, candidate, "GOFLAGS=-tags=ouija_unattested")
 	unpacked := t.TempDir()
 	for _, program := range programs {
 		if err := os.WriteFile(filepath.Join(unpacked, program), packed(t, this, candidate, program), 0o755); err != nil {
@@ -98,11 +100,12 @@ func TestThePublishedOuijaUpdatesToThisOne(t *testing.T) {
 // build packs this checkout as a release is: the published updater reads the
 // names, the layout and the SHA256SUMS that `make dist` gives them. It returns
 // the folder of the files. Windows goes along, as the recipe needs a zip.
-func build(t *testing.T, version string) string {
+func build(t *testing.T, version string, env ...string) string {
 	t.Helper()
 	dist := filepath.Join(t.TempDir(), "dist")
 	cmd := exec.CommandContext(t.Context(), "make", "-C", "../../..", "dist",
 		"DIST="+dist, "VERSION="+version, "PLATFORMS=linux/"+runtime.GOARCH+" windows/amd64")
+	cmd.Env = append(os.Environ(), env...)
 	if out, err := cmd.CombinedOutput(); err != nil {
 		t.Fatalf("make dist: %v\n%s", err, out)
 	}

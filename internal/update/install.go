@@ -37,7 +37,6 @@ const (
 	// staleAfter is when a staged binary is taken to be left by a run that died.
 	staleAfter     = time.Hour
 	versionTimeout = 10 * time.Second
-	verifyTimeout  = 2 * time.Minute
 )
 
 // programs are what a release ships, in the order they are replaced: ouija
@@ -45,8 +44,8 @@ const (
 var programs = []string{"ouija-mcp", "ouija"}
 
 // Install puts the binaries of r in place of the installed ones. It reports
-// whether the build provenance of the download was verified; where it can be
-// checked and fails, nothing is installed.
+// whether the build provenance of the download was verified; a download that
+// does not pass, or cannot be checked, is not installed.
 func (u *Updater) Install(ctx context.Context, r Release) (verified bool, err error) {
 	if err := u.Managed(); err != nil {
 		return false, err
@@ -345,34 +344,6 @@ func askVersion(ctx context.Context, file string) (string, error) {
 		return "", fmt.Errorf("%s does not answer as ouija", file)
 	}
 	return v, nil
-}
-
-// ghProvenance checks, with the GitHub CLI, that the release workflow built the
-// archive from main, as the install scripts do. Without a `gh` that is logged
-// in it reports that it could not check; with one, a failed check is an error.
-func ghProvenance(ctx context.Context, archive string) (bool, error) {
-	gh, err := exec.LookPath("gh")
-	if err != nil {
-		return false, nil
-	}
-	ctx, cancel := context.WithTimeout(ctx, verifyTimeout)
-	defer cancel()
-	if os.Getenv("GH_TOKEN") == "" && os.Getenv("GITHUB_TOKEN") == "" {
-		// Reads the stored login without the network: a failed connection must
-		// not pass for being logged out. The token it prints is discarded.
-		if err := exec.CommandContext(ctx, gh, "auth", "token").Run(); err != nil {
-			return false, ctx.Err()
-		}
-	}
-	cmd := exec.CommandContext(ctx, gh, "attestation", "verify", archive, "--repo", repo,
-		"--signer-workflow", repo+"/.github/workflows/release.yml", "--source-ref", "refs/heads/main")
-	cmd.Dir = filepath.Dir(archive) // not in whatever repository ouija runs in
-	if out, err := cmd.CombinedOutput(); err != nil {
-		lines := strings.Split(strings.TrimSpace(string(out)), "\n")
-		return false, fmt.Errorf("provenance check failed, not installed: %w: %s",
-			err, strings.Join(lines[max(len(lines)-3, 0):], " "))
-	}
-	return true, nil
 }
 
 // OnProgress sets what is told how much of the archive has come down, and of

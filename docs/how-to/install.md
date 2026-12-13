@@ -374,11 +374,14 @@ writable. It does not look at all when `CI` is set, or in a build from source
 (`make install`, `go install`), which you update as you built it:
 `git pull && make install`. Only stable releases are installed.
 
-A download is checked as the install scripts check it: against the release's
-`SHA256SUMS`, and, with the GitHub CLI installed and logged in, for its
-[build provenance](#build-provenance). A failed check installs nothing. Without
-`gh` only the checksum is checked; see
-[the risk this leaves](../explanation/security.md#accepted-risks).
+A download is checked against the release's `SHA256SUMS` and for its
+[build provenance](#build-provenance), which ouija verifies itself: no GitHub
+CLI and no account are needed. It asks GitHub for the attestation of the file it
+downloaded and Sigstore (`tuf-repo-cdn.sigstore.dev`) for the current keys,
+kept in the cache folder; when Sigstore cannot be reached, it uses the keys it
+was built with. An archive that does not pass, or cannot be checked, is not
+installed, and the card says **Update failed** with the reason. Should an
+installed ouija be unable to check at all, run the install script again.
 
 Releases up to `v0.9.1` have no updater: run the install script once to get one
 that does. On Windows the old program is renamed aside while it runs, and removed

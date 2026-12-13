@@ -47,7 +47,7 @@ GO_MOD_VERSION      := $(shell $(GO) mod edit -json 2>/dev/null | sed -n 's/^[[:
 
 .DEFAULT_GOAL := help
 .PHONY: help build build-mcp dist install run dev chat task setup config learn \
-        test test-race test-published vet fmt fmt-check check tidy cover clean \
+        test test-race test-published trusted-root vet fmt fmt-check check tidy cover clean \
         lint vuln tidy-check gen-check license-check cross-vet actionlint screens
 
 help: ## List every target
@@ -127,6 +127,9 @@ test: ## Run every test
 
 test-race: ## Run tests with the race detector (slower)
 	$(GO) test -race $(PACKAGES)
+
+trusted-root: ## Refresh the Sigstore keys shipped for offline verification
+	$(GO) run ./internal/tools/trustedroot > internal/update/trusted_root.json
 
 test-published: ## Check that the latest published ouija can update to this code (Linux, needs gh)
 	@set -e; dir=$$(mktemp -d); trap 'rm -rf "$$dir"' EXIT; \

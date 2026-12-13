@@ -115,6 +115,10 @@ GitHub, so nothing is published. If it fails, keep the new release readable by
 the old updater: the names of the files, the folder inside the archive,
 `SHA256SUMS` and what `ouija version` prints.
 
+ouija ships Sigstore's trusted keys (`internal/update/trusted_root.json`) for
+machines that cannot fetch the current ones. `make trusted-root` refreshes them;
+do so when Sigstore rotates its keys.
+
 While iterating, run a single package or a single test:
 
 ```sh

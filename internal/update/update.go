@@ -26,6 +26,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/sigstore/sigstore-go/pkg/root"
+
 	"github.com/discorgento/ouija/internal/ouijaconfig"
 	"github.com/discorgento/ouija/internal/version"
 )
@@ -94,8 +96,10 @@ type Updater struct {
 	client     *http.Client
 	// kept is the release Check last read, reused while it is still the latest.
 	kept Release
-	// verify checks who built an archive, reporting whether it could.
+	// verify checks who built an archive, reporting whether it did.
 	verify func(ctx context.Context, archive string) (bool, error)
+	// roots are the keys an attestation is checked against.
+	roots func(ctx context.Context) (*root.TrustedRoot, error)
 	// versionOf is the version the ouija at path says it is.
 	versionOf func(ctx context.Context, path string) (string, error)
 	// progress is told how much of the archive has come down.
@@ -111,7 +115,7 @@ func New() *Updater {
 	} else if real, err := filepath.EvalSymlinks(exe); err == nil {
 		exe = real
 	}
-	return &Updater{
+	u := &Updater{
 		current:    version.Version,
 		release:    version.Release == "true",
 		executable: exe,
@@ -121,9 +125,14 @@ func New() *Updater {
 		api:        apiURL,
 		page:       latestURL,
 		client:     &http.Client{Timeout: requestTimeout, CheckRedirect: httpsOnly},
-		verify:     ghProvenance,
 		versionOf:  askVersion,
 	}
+	u.roots = u.trustedRoot
+	u.verify = u.checkProvenance
+	if !attested {
+		u.verify = func(context.Context, string) (bool, error) { return false, nil }
+	}
+	return u
 }
 
 // httpsOnly follows redirects, but never off HTTPS.
