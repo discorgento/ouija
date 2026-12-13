@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.28.0](https://github.com/discorgento/ouija/compare/v0.27.2...v0.28.0) (2026-12-13)
+
+
+### Features
+
+* **update:** verify build provenance without the GitHub CLI ([#162](https://github.com/discorgento/ouija/issues/162)) ([19bfe27](https://github.com/discorgento/ouija/commit/19bfe2748f3622ec017050204e88ebdaccb1be9b))
+
 ## [0.27.2](https://github.com/discorgento/ouija/compare/v0.27.1...v0.27.2) (2026-12-13)
 
 
