@@ -60,7 +60,9 @@ func screen(p *Pane) string { return ansi.Strip(p.Render()) }
 // waitScreen waits up to 2s for the screen to satisfy ok.
 func waitScreen(t *testing.T, p *Pane, ok func(string) bool) {
 	t.Helper()
-	waitScreenFor(t, p, 2*time.Second, ok)
+	// Only a program that never draws waits this long: a shared machine takes
+	// seconds to start one, most of all on Windows.
+	waitScreenFor(t, p, 10*time.Second, ok)
 }
 
 // waitScreenFor is waitScreen for what takes longer to show.
