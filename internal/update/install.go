@@ -105,8 +105,12 @@ func (u *Updater) Install(ctx context.Context, r Release) (verified bool, err er
 	if err := ctx.Err(); err != nil {
 		return false, err
 	}
-	if err := u.keepPrevious(); err != nil {
-		return false, err
+	// Installing again what is installed, as `ouija update` beside an open
+	// ouija may, must not lose the version a rollback goes back to.
+	if disk, err := u.OnDisk(ctx); err != nil || disk != r.Version {
+		if err := u.keepPrevious(); err != nil {
+			return false, err
+		}
 	}
 	for _, program := range programs {
 		if err := u.replace(staged[program], u.beside(u.binary(program))); err != nil {

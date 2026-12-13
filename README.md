@@ -104,7 +104,7 @@ Open more with **+** (a tab), **split** (side by side) or another project. Press
 ## Updates
 
 An ouija installed from a release keeps itself on the latest one: it looks when
-the workspace opens and every few hours after, installs the new version in the
+the workspace opens and every 15 minutes after, installs the new version in the
 background and shows an **Update ready** card at the foot of the sidebar.
 Installing touches nothing that runs: the new version applies when you press `u`
 (or click the card), which shows what is new and asks first, or the next time you

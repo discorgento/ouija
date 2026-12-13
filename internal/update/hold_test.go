@@ -124,3 +124,18 @@ func TestInstallScriptsWriteTheFilesTheUpdaterReads(t *testing.T) {
 		}
 	}
 }
+
+// `ouija update` by hand and an open ouija can both install the same release.
+func TestInstallingTheSameVersionAgainKeepsThePreviousOne(t *testing.T) {
+	r := updated(t, "linux")
+	latest, err := r.Latest(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := r.Install(t.Context(), latest); err != nil {
+		t.Fatal(err)
+	}
+	if _, to, err := r.Rollback(t.Context()); err != nil || to != "1.0.0" {
+		t.Fatalf("Rollback to %q, %v; want 1.0.0", to, err)
+	}
+}
