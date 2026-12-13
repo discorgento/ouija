@@ -971,6 +971,10 @@ func (w *workspace) folderRow(p *project, place Rect, width int) string {
 	}
 	// The arrow of an open folder, over the branches of its agents.
 	arrow := paint(theme.Lavender).Render("  " + w.icons.folder + " ")
+	if w.carried().project == p { // being dragged
+		arrow = paint(theme.Pink).Bold(true).Render("  " + w.icons.along + " ")
+		name = paint(theme.Pink).Bold(true)
+	}
 	return line(arrow+name.Render(ansi.Truncate(w.name(p), max(width-5, 0), "…")), width, nil)
 }
 
@@ -1018,7 +1022,11 @@ func (w *workspace) agentRow(l agentLine, place Rect, width int) string {
 	case stateWaiting:
 		word = ink(theme.Amber, bg).Bold(true).Render("waiting")
 	}
-	left := ink(theme.Muted, bg).Render(" "+branch) + style.Render(glyph) + ink(theme.Text, bg).Render(" ") +
+	lead := ink(theme.Muted, bg).Render(" " + branch)
+	if w.carried().agent == l.project.tabs[l.tab].terms[l.term] { // being dragged
+		lead = ink(theme.Pink, bg).Bold(true).Render(" " + w.icons.along + "  ")
+	}
+	left := lead + style.Render(glyph) + ink(theme.Text, bg).Render(" ") +
 		ink(theme.Muted, bg).Render(l.tag+" ")
 	// A space at least before the word.
 	room := max(width-2-ansi.StringWidth(left)-ansi.StringWidth(word)-1, 0)

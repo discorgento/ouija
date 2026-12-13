@@ -515,7 +515,7 @@ func (w *workspace) terms() (all []*terminal) {
 // close saves the workspace, for the last time, and ends every terminal.
 func (w *workspace) close() {
 	w.closeCard() // one with something still to write does it now
-	w.locate() // while the terminals can still tell where they are
+	w.locate()    // while the terminals can still tell where they are
 	w.noteSessions(true)
 	w.save()
 	// A save with the terminals ended would forget their agents.
@@ -1798,8 +1798,11 @@ func (w *workspace) sidebarMouse(msg tea.MouseMsg) tea.Cmd {
 	case s.agents > 0 && m.Y >= s.agentTop && agentAt < s.agentFirst+s.agents:
 		if l := w.agentLines()[agentAt]; l.folder {
 			w.cursor, w.typing = slices.Index(w.projects, l.project)+1, true
+			w.held = &drag{project: l.project, header: true} // a drag moves it
 		} else {
+			held := &drag{project: l.project, agent: l.project.tabs[l.tab].terms[l.term]}
 			w.show(l.agent)
+			w.held = held // a drag moves it
 		}
 	default:
 		w.typing = false

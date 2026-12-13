@@ -194,3 +194,124 @@ func TestRailFillsTheRowUnderTheMouse(t *testing.T) {
 		}
 	}
 }
+
+// A project is dragged along the rail as along the sidebar, and holding the
+// mouse still there does not send it back and forth.
+func TestRailDragsAProject(t *testing.T) {
+	w, _ := testWorkspace()
+	w.Update(tea.WindowSizeMsg{Width: 120, Height: 30})
+	press(w, keyEnter)
+	w.newProject() // a second one, under the first
+	w.toggleSidebar()
+	first, second := w.projects[0], w.projects[1]
+	rows := map[*project]int{}
+	for _, it := range w.railItems() {
+		if it.kind == railProject {
+			rows[it.project] = it.y
+		}
+	}
+	w.Update(tea.MouseClickMsg{X: 2, Y: rows[second], Button: tea.MouseLeft})
+	for range 3 {
+		w.Update(tea.MouseMotionMsg{X: 2, Y: rows[first], Button: tea.MouseLeft})
+		if w.projects[0] != second {
+			t.Fatal("not moved up")
+		}
+	}
+	w.Update(tea.MouseReleaseMsg{X: 2, Y: rows[first], Button: tea.MouseLeft})
+	if w.held != nil || w.selected() != second {
+		t.Fatal("still held, or not selected")
+	}
+}
+
+// An agent is dragged in the sidebar and on the rail, and its tab goes with it.
+func TestAgentsAreDraggedInBothViews(t *testing.T) {
+	for _, rail := range []bool{false, true} {
+		w, _, p := agentTabs(t, "claude", "codex")
+		w.Update(tea.WindowSizeMsg{Width: 120, Height: 40})
+		if rail {
+			w.toggleSidebar()
+		}
+		rows := map[*terminal]int{}
+		var order []*terminal
+		for row, term := range w.agentRowsOf(p) {
+			if _, ok := rows[term]; !ok {
+				rows[term], order = row, append(order, term)
+			}
+		}
+		if len(order) != 2 {
+			t.Fatalf("rail %v: %d agents\n%s", rail, len(order), text(w))
+		}
+		w.Update(tea.MouseClickMsg{X: 4, Y: rows[order[1]], Button: tea.MouseLeft})
+		for range 3 {
+			w.Update(tea.MouseMotionMsg{X: 4, Y: rows[order[0]], Button: tea.MouseLeft})
+			var got []*terminal
+			for _, term := range w.agentRowsOf(p) {
+				if len(got) == 0 || got[len(got)-1] != term {
+					got = append(got, term)
+				}
+			}
+			if got[0] != order[1] {
+				t.Fatalf("rail %v: not moved up\n%s", rail, text(w))
+			}
+		}
+		w.Update(tea.MouseReleaseMsg{X: 4, Y: rows[order[0]], Button: tea.MouseLeft})
+		if w.held != nil {
+			t.Fatalf("rail %v: still held", rail)
+		}
+	}
+}
+
+// An agent stays in its project, however far it is dragged.
+func TestAgentStaysInItsProject(t *testing.T) {
+	w, opened, p := agentTabs(t, "claude")
+	press(w, keyCtrlQ)
+	w.newProject()
+	(*opened)[1].dir, (*opened)[1].command = t.TempDir(), "codex"
+	w.View()
+	other := w.projects[1]
+	for _, rail := range []bool{false, true} {
+		w.collapsed = rail
+		for row, held := range w.agentRowsOf(p) {
+			w.Update(tea.MouseClickMsg{X: 4, Y: row, Button: tea.MouseLeft})
+			for y := range 36 {
+				w.Update(tea.MouseMotionMsg{X: 4, Y: y, Button: tea.MouseLeft})
+			}
+			w.Update(tea.MouseReleaseMsg{X: 4, Y: 35, Button: tea.MouseLeft})
+			if len(p.tabs) != 1 || len(other.tabs) != 1 || p.tabs[0].terms[0] != held {
+				t.Fatalf("rail %v: the agent left its project", rail)
+			}
+			break
+		}
+	}
+}
+
+// In the list of agents a project is dragged by its name, and what is carried is
+// marked with the way it goes.
+func TestProjectIsDraggedByItsNameOverTheAgents(t *testing.T) {
+	w, opened, p := agentTabs(t, "claude")
+	press(w, keyCtrlQ)
+	w.newProject()
+	(*opened)[1].dir, (*opened)[1].command = t.TempDir(), "codex"
+	w.View()
+	w.Update(tea.WindowSizeMsg{Width: 120, Height: 40})
+	other := w.projects[1]
+	rows := map[*project]int{}
+	s := w.sidebarRows()
+	for i, l := range w.agentLines() {
+		if l.folder {
+			rows[l.project] = s.agentTop + i - s.agentFirst
+		}
+	}
+	w.Update(tea.MouseClickMsg{X: 5, Y: rows[other], Button: tea.MouseLeft})
+	for range 3 {
+		w.Update(tea.MouseMotionMsg{X: 5, Y: rows[p], Button: tea.MouseLeft})
+		if w.projects[0] != other {
+			t.Fatalf("not moved up\n%s", text(w))
+		}
+	}
+	shows(t, w, w.icons.along+" "+w.name(other), "MOVING")
+	w.Update(tea.MouseReleaseMsg{X: 5, Y: rows[p], Button: tea.MouseLeft})
+	if w.held != nil {
+		t.Fatal("still held")
+	}
+}
