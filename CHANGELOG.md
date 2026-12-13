@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.27.0](https://github.com/discorgento/ouija/compare/v0.26.0...v0.27.0) (2026-12-13)
+
+
+### Features
+
+* edit files in the file card, and drag projects and agents ([#152](https://github.com/discorgento/ouija/issues/152)) ([d705f49](https://github.com/discorgento/ouija/commit/d705f49aecfe118caa118617aab8485dc1e3cf7a))
+
 ## [0.26.0](https://github.com/discorgento/ouija/compare/v0.25.3...v0.26.0) (2026-12-12)
 
 
