@@ -106,6 +106,15 @@ Actions are pinned to a commit SHA with the tag in a comment. Dependabot
 updates them, the Go modules and the site's npm packages weekly, each new
 version a week after it is out.
 
+One check of `ci.yml` protects those who already have ouija, as an updater that
+stops working cannot be fixed by an update. `make test-published` (Linux, with
+the GitHub CLI) downloads the latest release and has it update to your code,
+packed by `make dist`, and then your code update to a later version: by
+`ouija update` and with the workspace open. A proxy on your machine answers as
+GitHub, so nothing is published. If it fails, keep the new release readable by
+the old updater: the names of the files, the folder inside the archive,
+`SHA256SUMS` and what `ouija version` prints.
+
 While iterating, run a single package or a single test:
 
 ```sh
