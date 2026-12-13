@@ -4,11 +4,11 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useRef } from 'react';
-import { INSTALL_PS1_URL, INSTALL_SH_URL, type OsKey, REPO_URL } from '@/lib/constants';
+import { useEffect, useRef, useState } from 'react';
+import { INSTALL_PROMPT, INSTALL_PS1_URL, INSTALL_SH_URL, type OsKey, REPO_URL } from '@/lib/constants';
 import { createPlanchetteController, createWordmarkController } from '@/lib/hero-canvas';
 import { useGitHubMeta } from '@/lib/github-meta';
-import { setHeroOs, useOsStore } from '@/lib/os-store';
+import { setHeroOs, setInstallTab, useOsStore } from '@/lib/os-store';
 import { CopyButton } from './CopyButton';
 
 const HERO_CMD: Record<OsKey, readonly [string, string]> = {
@@ -105,7 +105,13 @@ export function HeroInstallBox() {
     c.classList.add('sw');
   }, [heroAnimateSeq]);
 
-  const [prompt, cmd] = HERO_CMD[heroOs];
+  // The other way in: a text for a coding agent, in place of a command.
+  const [agent, setAgent] = useState(false);
+  const [prompt, cmd] = agent ? ['› ', INSTALL_PROMPT] : HERO_CMD[heroOs];
+  const pick = (os: OsKey) => () => {
+    setAgent(false);
+    setHeroOs(os);
+  };
 
   return (
     <div className="install-box" id="ibox">
@@ -115,8 +121,8 @@ export function HeroInstallBox() {
           role="tab"
           type="button"
           data-os="linux"
-          aria-selected={heroOs === 'linux'}
-          onClick={() => setHeroOs('linux')}
+          aria-selected={!agent && heroOs === 'linux'}
+          onClick={pick('linux')}
         >
           <svg className="ic" viewBox="0 0 24 24">
             <ellipse cx="12" cy="6.6" rx="3.6" ry="4" />
@@ -133,8 +139,8 @@ export function HeroInstallBox() {
           role="tab"
           type="button"
           data-os="mac"
-          aria-selected={heroOs === 'mac'}
-          onClick={() => setHeroOs('mac')}
+          aria-selected={!agent && heroOs === 'mac'}
+          onClick={pick('mac')}
         >
           <svg className="ic" viewBox="0 0 24 24" style={{ fill: 'currentColor', stroke: 'none' }}>
             <path d="M15.700 12.600c0-2.100 1.700-3.100 1.800-3.200-1-1.400-2.500-1.700-3.100-1.700-1.300-.1-2.500.8-3.200.8s-1.700-.8-2.800-.7C6.900 7.800 5.500 8.700 4.800 10c-1.500 2.600-.4 6.500 1.100 8.600.7 1 1.600 2.200 2.700 2.200 1.100 0 1.500-.7 2.800-.7s1.700.7 2.800.7c1.200 0 1.900-1 2.600-2 .8-1.200 1.200-2.300 1.200-2.400 0 0-2.300-.9-2.300-3.600zM13.600 6.300c.6-.7 1-1.700.9-2.700-.9 0-1.900.6-2.500 1.300-.6.600-1 1.600-.9 2.600 1 .1 1.900-.5 2.500-1.200z" />
@@ -147,8 +153,8 @@ export function HeroInstallBox() {
           role="tab"
           type="button"
           data-os="win"
-          aria-selected={heroOs === 'win'}
-          onClick={() => setHeroOs('win')}
+          aria-selected={!agent && heroOs === 'win'}
+          onClick={pick('win')}
         >
           <svg className="ic" viewBox="0 0 24 24" style={{ fill: 'currentColor', stroke: 'none' }}>
             <path d="M3 5.400 10.400 4.400v7.100H3zM11.500 4.200 21 3v8.500h-9.500zM3 12.500h7.400v7.100L3 18.600zM11.500 12.500H21V21l-9.500-1.300z" />
@@ -156,8 +162,24 @@ export function HeroInstallBox() {
           Windows
           <i className="det">your system</i>
         </button>
+        <button
+          className="os"
+          role="tab"
+          type="button"
+          data-os="ai"
+          aria-selected={agent}
+          onClick={() => {
+            setAgent(true);
+            setInstallTab('ai');
+          }}
+        >
+          <svg className="ic" viewBox="0 0 24 24">
+            <path d="M12 3c.8 4.6 2.9 6.9 7.500 8-4.600 1.1-6.700 3.4-7.500 8-.8-4.6-2.900-6.900-7.500-8 4.6-1.1 6.700-3.4 7.500-8z" />
+          </svg>
+          With your agent
+        </button>
       </div>
-      <pre className="cmd">
+      <pre className="cmd" style={agent ? { whiteSpace: 'pre-wrap' } : undefined}>
         <CopyButton />
         <span className="p" id="oscp">
           {prompt}
