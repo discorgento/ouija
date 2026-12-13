@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.27.2](https://github.com/discorgento/ouija/compare/v0.27.1...v0.27.2) (2026-12-13)
+
+
+### Bug Fixes
+
+* **update:** let one ouija at a time change the installed binaries ([#159](https://github.com/discorgento/ouija/issues/159)) ([a65c182](https://github.com/discorgento/ouija/commit/a65c182f64f9cec938078d2ad8d17fb44efc4999))
+
 ## [0.27.1](https://github.com/discorgento/ouija/compare/v0.27.0...v0.27.1) (2026-12-13)
 
 
