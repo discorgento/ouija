@@ -563,6 +563,22 @@ func TestAskVersion(t *testing.T) {
 }
 
 // Without the mark, no published ouija would ever update itself.
+// The tag that turns the check of a download off is for the update test alone.
+func TestNoReleaseIsBuiltUnattested(t *testing.T) {
+	for _, file := range []string{"Makefile", ".github/workflows/release.yml"} {
+		b, err := os.ReadFile(filepath.Join("..", "..", filepath.FromSlash(file)))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if strings.Contains(string(b), "ouija_unattested") {
+			t.Errorf("%s builds with ouija_unattested", file)
+		}
+	}
+	if !attested {
+		t.Error("these tests were built with ouija_unattested")
+	}
+}
+
 func TestDistMarksReleaseBuilds(t *testing.T) {
 	b, err := os.ReadFile(filepath.Join("..", "..", "Makefile"))
 	if err != nil {

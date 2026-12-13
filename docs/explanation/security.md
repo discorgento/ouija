@@ -599,12 +599,13 @@ Where the default sandbox cannot be enforced, bash runs unconfined, and ouija
 says so when the chat starts.
 
 An installed release [updates itself](../how-to/install.md#updates) by default,
-from this repository's latest GitHub release over HTTPS. With the GitHub CLI
-logged in, an archive the release workflow did not build from `main` is refused.
-Without it, only the checksum is checked, and it comes from the same release: who
-can change a release could then run code on every machine that updates, with no
-one asking. Set `"update": "notify"` or `"off"` to decide each time. Neither
-check protects against malicious code merged into `main`.
+from this repository's latest GitHub release over HTTPS. An archive the release
+workflow did not build from `main` is refused: ouija checks its Sigstore
+attestation itself, so publishing a release with other files does not get them
+installed. The install scripts check that only with the GitHub CLI logged in;
+without it they go by the checksum, which comes from the same release. Set
+`"update": "notify"` or `"off"` to decide each time. No check protects against
+malicious code merged into `main`.
 
 The install scripts download the archive, check it against `SHA256SUMS` (and the
 build provenance, as above) and only then run the `ouija` they unpacked: the

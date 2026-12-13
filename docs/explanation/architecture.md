@@ -44,7 +44,8 @@ reads the releases when that tag is new.
 
 - **Which builds.** Only those `make dist` marks (`version.Release`) and whose
   version is a plain `X.Y.Z`.
-- **Install** downloads this machine's archive, checks it, stages both binaries
+- **Install** downloads this machine's archive, checks its sum and its Sigstore
+  attestation (in process, with `sigstore-go`), stages both binaries
   beside the installed ones, runs the new `ouija version`, then renames them into
   place: `ouija-mcp` first, so that an interrupted run is seen as not updated.
 - **Rollback.** Before replacing them, an install copies the binaries aside.

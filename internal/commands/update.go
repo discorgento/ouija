@@ -153,7 +153,7 @@ func runUpdate(ctx context.Context, u updater, check bool, w io.Writer) error {
 	}
 	how := "checksum and build provenance verified"
 	if !verified {
-		how = "checksum only: build provenance NOT verified, which takes the GitHub CLI logged in (`gh auth login`)"
+		how = "checksum only: build provenance NOT verified"
 	}
 	done(w, fmt.Sprintf("ouija %s installed in %s (%s)", latest.Version, u.Dir(), how))
 	aside(w, "an ouija that is open keeps its version until you start it again")
