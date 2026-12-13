@@ -516,10 +516,9 @@ news from an agent takes the place of what it told before. Two projects with the
 same name are told apart as `api #1` and `api #2`. Both are ouija's own, so they
 work in every terminal; on a screen too small for the list, it does not open.
 
-A terminal also tells ouija when its window has the focus again, not what was
-clicked on. So when the window comes back within a minute of news that came while
-it was out of sight, ouija goes to the agent that sent it. Coming back later
-leaves you where you were.
+News never takes you anywhere on its own, so what you are typing stays with the
+agent you are typing to. To go to the one that sent it, click the balloon or its
+line in the list.
 
 Press `m` on the board, or click `♪ on` in the AGENTS heading, to mute the
 bell and the sound; it then reads `♪ off`, in red, and the choice is kept for the next run.

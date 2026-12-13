@@ -78,30 +78,28 @@ func TestAgentsThatShareATabSayTheirPlace(t *testing.T) {
 	}
 }
 
-// Coming back to the window soon after a notice goes to the agent that it was
-// for, once; later, or with nothing told, it stays where it was.
-func TestComingBackGoesToTheAgentOfTheNotice(t *testing.T) {
-	w, opened := testWorkspace()
-	withProjects(w, opened, "a", "b")
-	for _, p := range w.projects {
-		p.tabs[0].terms[0].command = "claude"
+// News never moves the user, not even as they come back to the window: what
+// they type next goes where it was going. The note is there to go to by hand.
+func TestComingBackStaysOnTheAgentInFocus(t *testing.T) {
+	w, a := agentsWithNews(t, "a", "b")
+	w.typing = true // in the first project's agent
+	w.Update(tea.BlurMsg{})
+	a[1].state = stateDone
+	w.announce(stateDone, a[1], time.Now())
+	w.Update(tea.FocusMsg{})
+	if w.selected() != w.projects[0] || !w.typing {
+		t.Fatal("it went to the agent of the news")
 	}
-	w.cursor = 1 // on the first project
-	at := time.Unix(100, 0)
-	w.noticed = notice{w.projects[1].tabs[0].terms[0], at}
-	w.goToNotice(at.Add(30 * time.Second))
-	if w.selected() != w.projects[1] || !w.typing {
-		t.Errorf("on the second %v, typing %v", w.selected() == w.projects[1], w.typing)
+	w.Update(tea.PasteMsg{Content: "hello"})
+	if pane := w.projects[0].tabs[0].terms[0].pane.(*terminalFake); !slices.Equal(pane.pastes, []string{"hello"}) {
+		t.Errorf("the terminal got %q", pane.pastes)
 	}
-	w.cursor, w.typing = 1, false
-	w.goToNotice(at.Add(31 * time.Second)) // it went once
-	if w.selected() != w.projects[0] || w.typing {
-		t.Error("it went twice")
+	if len(w.inbox) != 1 || w.inbox[0].from != a[1] {
+		t.Fatalf("inbox = %v; want the news kept", w.inbox)
 	}
-	w.noticed = notice{w.projects[1].tabs[0].terms[0], at}
-	w.goToNotice(at.Add(noticeFor + time.Second)) // too late
-	if w.selected() != w.projects[0] {
-		t.Error("it went long after the notice")
+	w.openNote(w.inbox[0])
+	if w.selected() != w.projects[1] {
+		t.Error("the note did not go to its agent")
 	}
 }
 
@@ -117,7 +115,7 @@ func TestComingBackLeavesAnOpenTabMenu(t *testing.T) {
 	w.announce(stateWaiting, a[1], time.Now())
 	w.Update(tea.FocusMsg{})
 	if w.selected() != w.projects[0] {
-		t.Fatal("it went to the agent of the notice, away from the menu")
+		t.Fatal("it went to the agent of the news, away from the menu")
 	}
 	if w.tabMenu == nil || w.tabMenuRect().W == 0 {
 		t.Fatal("the menu is not in sight")

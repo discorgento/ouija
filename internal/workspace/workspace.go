@@ -378,7 +378,6 @@ type workspace struct {
 	run         int                  // which run of the animation this is
 	reading     bool                 // the agents' screens are being read, one read after another
 	blurred     bool                 // the terminal said its window lost the focus
-	noticed     notice               // the last news told to a window out of sight, to go back to
 	inbox       []*note              // what the agents told and the user has not gone to; the oldest first
 	inboxOpen   bool                 // the list is open on the right
 	noticeHeld  bool                 // the button pressed over the bell, balloon or inbox is still down
@@ -1224,7 +1223,6 @@ func (w *workspace) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 	case tea.FocusMsg:
 		w.blurred = false
-		w.goToNotice(time.Now())
 	case tea.BlurMsg:
 		w.blurred = true
 	case redrawMsg:
