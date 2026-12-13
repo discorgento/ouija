@@ -12,8 +12,12 @@ export const FALLBACK_TAG = 'v0.25.1';
 export const INSTALL_SH_URL = 'https://raw.githubusercontent.com/discorgento/ouija/main/scripts/install.sh';
 export const INSTALL_PS1_URL = 'https://raw.githubusercontent.com/discorgento/ouija/main/scripts/install.ps1';
 
+/** What the user hands a coding agent, for it to install ouija. */
+export const INSTALL_PROMPT =
+  'Install ouija on this machine, following the section "Let your agent install it" of https://raw.githubusercontent.com/discorgento/ouija/main/docs/how-to/install.md';
+
 export type OsKey = 'linux' | 'mac' | 'win';
-export type InstallTab = OsKey | 'go';
+export type InstallTab = OsKey | 'ai' | 'go';
 
 export type FaqTag = 'workspace' | 'harness' | 'general';
 

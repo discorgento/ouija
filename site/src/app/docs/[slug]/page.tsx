@@ -9,7 +9,6 @@ import {
   ConfigPrecedenceVisual,
   GettingStartedTrack,
   HarnessQuickFlow,
-  InstallQuickSwitcher,
   SecurityOverviewBanner,
   WorkspacePluginsGuide,
   WorkspaceStatesLegend,
@@ -98,7 +97,6 @@ export default async function DocDetailPage({
           <DocsToc headings={doc.headings} variant="mobile" />
 
           {slug === 'getting-started' ? <GettingStartedTrack headings={doc.headings} /> : null}
-          {slug === 'install' ? <InstallQuickSwitcher /> : null}
           {slug === 'workspace' ? (
             <>
               <WorkspaceStatesLegend />

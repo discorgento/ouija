@@ -43,7 +43,17 @@ export const DOCS_ENTRIES: readonly DocEntry[] = [
     quadrant: 'How-to',
     audience: 'user',
     group: 'Start',
-    summary: 'Install script, pre-built archives, build provenance, updates, uninstall, and Nerd Font icons.',
+    summary: 'One command or your agent, then updates, uninstall, pre-built archives and build provenance.',
+  },
+  {
+    slug: 'icons',
+    sourcePath: 'docs/how-to/icons.md',
+    title: 'Icons',
+    navLabel: 'Icons',
+    quadrant: 'How-to',
+    audience: 'user',
+    group: 'Start',
+    summary: 'Sharper icons with a Nerd Font: which terminals show them, what is installed and how to undo it.',
   },
   {
     slug: 'workspace',
@@ -55,6 +65,16 @@ export const DOCS_ENTRIES: readonly DocEntry[] = [
     group: 'Workspace',
     summary:
       'Projects, tabs, splits, pins, Limbo, agent states, notifications, session restore, and the plugins: files, changes, docker and liber.',
+  },
+  {
+    slug: 'files',
+    sourcePath: 'docs/how-to/files.md',
+    title: 'Look at and edit files',
+    navLabel: 'Files & editor',
+    quadrant: 'How-to',
+    audience: 'user',
+    group: 'Workspace',
+    summary: 'Find, copy, search, edit and save files without leaving the workspace.',
   },
   {
     slug: 'troubleshooting',
@@ -177,6 +197,16 @@ export const DOCS_ENTRIES: readonly DocEntry[] = [
     summary: 'Packages, data flow, workspace internals, and engine pipeline.',
   },
   {
+    slug: 'file-editor',
+    sourcePath: 'docs/explanation/file-editor.md',
+    title: 'The file editor',
+    navLabel: 'File editor',
+    quadrant: 'Explanation',
+    audience: 'developer',
+    group: 'Extending & Contributing',
+    summary: 'How the files card reads, edits and saves, and why it is built this way.',
+  },
+  {
     slug: 'engine',
     sourcePath: 'docs/explanation/engine.md',
     title: 'Engine',
@@ -239,12 +269,14 @@ export const DOCS_NAV_GROUPS: ReadonlyArray<{
       { href: '/docs', label: 'Overview' },
       { href: '/docs/getting-started', label: 'Getting started', slug: 'getting-started' },
       { href: '/docs/install', label: 'Install', slug: 'install' },
+      { href: '/docs/icons', label: 'Icons', slug: 'icons' },
     ],
   },
   {
     title: 'Workspace',
     items: [
       { href: '/docs/workspace', label: 'Use the workspace', slug: 'workspace' },
+      { href: '/docs/files', label: 'Files & editor', slug: 'files' },
       { href: '/docs/troubleshooting', label: 'Fix common problems', slug: 'troubleshooting' },
     ],
   },
@@ -272,6 +304,7 @@ export const DOCS_NAV_GROUPS: ReadonlyArray<{
     title: 'Extending & Contributing',
     items: [
       { href: '/docs/architecture', label: 'Architecture', slug: 'architecture' },
+      { href: '/docs/file-editor', label: 'File editor', slug: 'file-editor' },
       { href: '/docs/engine', label: 'Engine', slug: 'engine' },
       { href: '/docs/add-totem', label: 'Add a totem', slug: 'add-totem' },
       { href: '/docs/add-provider', label: 'Add a provider', slug: 'add-provider' },

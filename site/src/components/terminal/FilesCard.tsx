@@ -129,9 +129,9 @@ export function FilesCard({ card, onChange, onSend, onClose }: Props) {
             <button type="button" className={`pbtn main${card.hot ? ' hot' : ''}`} onClick={onSend}>
               ↵ send {what}
             </button>
-            <span className="pbtn">↗ open</span>
+            <span className="pbtn">↗ open with…</span>
             <span className="pbtn">
-              <Icon name="folder" /> folder
+              <Icon name="folder" /> show folder
             </span>
           </div>
           <div className="pcode">
@@ -167,7 +167,7 @@ export function FilesCard({ card, onChange, onSend, onClose }: Props) {
               ['↑↓', 'choose'],
               ['enter', 'send to agent'],
               ['→←', 'folders'],
-              ['click', 'mark a line'],
+              ['click a number', 'mark its line'],
               ['esc', 'close'],
             ]}
           />

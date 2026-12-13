@@ -44,9 +44,9 @@ setup: your agents keep their own logins.
   as you like, with the git branch beside it.
 - **Up to four terminals side by side** in a tab: one agent writes while another
   reviews.
-- **Look without leaving.** `files` (or `Alt+Shift+E`) opens a card to find, browse
-  and read the project's files, and `Enter` types the file, line or folder you
-  picked into your agent's prompt.
+- **Look without leaving.** `files` (or `Alt+Shift+E`) opens a card to find, read,
+  search, edit and save the project's files, and `Enter` types the file, line or
+  folder you picked into your agent's prompt ([how](docs/how-to/files.md)).
 - **Review and commit.** `changes` (or `Alt+Shift+G`) shows what your agents
   changed as a diff: mark files or hunks, commit, pull and push, switch or merge
   branches, and read the history as a graph.
@@ -273,7 +273,8 @@ about the `PATH` and the chat. Flags, slash commands, shortcuts and exit codes:
 
 ## Install
 
-The installer at the top needs nothing else. To build from a checkout instead,
+The installer at the top needs nothing else, and
+[your agent can run it for you](docs/how-to/install.md#let-your-agent-install-it). To build from a checkout instead,
 with **Go 1.26+**:
 
 ```sh

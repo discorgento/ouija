@@ -100,7 +100,10 @@ beside it. A tab with no name of its own takes the name of its focused terminal.
 
 ## Order your projects and tabs
 
-Drag a project's card up or down the list, or a tab along the tab bar. What you
+Drag a project's card up or down the list (or its line on the rail, with the
+sidebar hidden),
+a project by its name in the list of agents,
+an agent up or down among those of its project (its tab moves with it), or a tab along the tab bar. What you
 are dragging lights up until you release it. To take a tab to a place out of
 sight, hold it over the marker at that end of the bar, `‹2` or `3›`: it moves
 one place at a time and the bar scrolls with it. A tab that only crosses the end
@@ -376,38 +379,9 @@ To read a file or point your agent at it, click **files** on the tab bar, press
 with the files on the left and the one selected on the right. Your terminal keeps
 running under it, at the same size.
 
-| To | Do |
-|---|---|
-| Find a file | Type part of its name or path. Add `:42` to go to line 42 |
-| Browse folders | Click one, or press `→` (or `Tab`) to go in and `←` to go back. Typing `src/` lists that folder |
-| Choose another | `↑` and `↓`, or click it |
-| Scroll the file | The wheel, `PgUp` and `PgDn` |
-| Mark a line | Click it. Click it again to take the mark off |
-| Send it to the agent | `Enter`, or click **send** |
-| Open it in another app | Click **open**, or press `Ctrl+O` |
-| Show it in your file manager | Click **folder** |
-| Close the card | `Esc`, `×`, or click outside it |
-
-Before you type, the card lists the files the terminal named most recently, so
-the one your agent just mentioned is at the top.
-
-**Send** types where it is into the agent of the tab, the one in focus or else
-one beside it: `README.md` for a
-file, `README.md:12` for a marked line, `docs/` for a folder. The button says
-which. Nothing is submitted: finish your question and press `Enter` yourself. In
-a tab with no agent, nothing is typed.
-
-**Open** asks which app each time, with the last one first. On Linux it lists the
-editors installed; on macOS and Windows it uses the system's own chooser. An
-editor that runs in the terminal opens in a new tab.
-
-On a narrow screen there is room for the list alone: `Tab` or a click shows the
-file, and `Esc` goes back.
-
-The card reads files and never changes them. It shows the first 1 MB of a text
-file and nothing of a binary one. Searching by name leaves out `.git`,
-`node_modules` and files that hold secrets, such as `.env`; browsing a folder
-shows all but `.git`.
+The card finds and shows files, copies from them, searches them, edits and saves
+them, and sends where they are to your agent. See
+[Look at and edit files](files.md) for all of it.
 
 <p align="center">
   <img src="../../assets/screens/workspace-files.png" alt="The file card: two files found by name, and the code of the first beside them, with the button that sends it to the agent" width="800">

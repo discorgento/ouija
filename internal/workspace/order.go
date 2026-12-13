@@ -4,6 +4,7 @@
 package workspace
 
 import (
+	"iter"
 	"slices"
 
 	tea "charm.land/bubbletea/v2"
@@ -12,15 +13,17 @@ import (
 // Projects and tabs change places by dragging them or from the keys. Only the
 // order changes: names, folders and what is selected stay.
 
-// drag is a tab or a project held with the left button, to be moved along its
-// list.
+// drag is a tab, a project or an agent held with the left button, to be moved
+// along its list.
 type drag struct {
 	project *project
-	tab     *tab // nil when it is the project that moves
-	from    int  // the place of the tab when it was taken, where the moon puts it back
-	moved   bool // the mouse moved with it: it is a drag, not a click
-	edge    int  // the end of the bar a tab waits at to go on, -1 or 1, or 0
-	waiting bool // the clock of that wait runs
+	tab     *tab      // nil when it is the project or an agent that moves
+	agent   *terminal // of an agent taken in the sidebar or on the rail
+	header  bool      // the project was taken by its name over its agents
+	from    int       // the place of the tab when it was taken, where the moon puts it back
+	moved   bool      // the mouse moved with it: it is a drag, not a click
+	edge    int       // the end of the bar a tab waits at to go on, -1 or 1, or 0
+	waiting bool      // the clock of that wait runs
 }
 
 // carried is what is being dragged, to be shown as such; its fields are nil
@@ -29,6 +32,8 @@ func (w *workspace) carried() drag {
 	switch {
 	case w.held == nil || !w.held.moved:
 		return drag{}
+	case w.held.agent != nil:
+		return drag{agent: w.held.agent}
 	case w.held.tab != nil:
 		return drag{tab: w.held.tab}
 	}
@@ -121,11 +126,110 @@ func (w *workspace) dragTo(x, y int) {
 		if slices.Contains(p.tabs, t) {
 			w.moveTab(p, t, w.held.from)
 		}
+	case w.held.agent != nil:
+		w.dragAgent(p, w.held.agent, y)
+	case w.held.header:
+		w.dragHeader(p, y)
+	case t == nil && w.railShown():
+		w.moveProject(p, w.railPlace(p, y))
 	case t == nil:
 		w.moveProject(p, w.projectPlace(y))
 	case slices.Contains(p.tabs, t):
 		w.moveTab(p, t, w.tabPlace(p, slices.Index(p.tabs, t), x))
 		w.held.edge = w.barEnd(p, x, y)
+	}
+}
+
+// span is the rows of a list that one of its items takes, up to end.
+type span struct{ start, end int }
+
+// placeAt is the place among blocks, those of a list in order, that dragging the
+// one at from to the row y asks for. They differ in height, so one moves only
+// once the mouse is where it will then be: or else two would keep trading places.
+func placeAt(blocks []span, from, y int) int {
+	size, to := blocks[from].end-blocks[from].start, from
+	for i, b := range blocks {
+		switch {
+		case i < from && y < min(b.end, b.start+size):
+			return i
+		case i > from && y >= max(b.start, b.end-size):
+			to = i
+		}
+	}
+	return to
+}
+
+// dragHeader takes p up or down the list of agents, by its name over them. Only
+// the projects with agents are there to trade places with.
+func (w *workspace) dragHeader(p *project, y int) {
+	s := w.sidebarRows()
+	var blocks []span
+	var projects []*project // the one of each block
+	for i, l := range w.agentLines() {
+		row := s.agentTop + i - s.agentFirst
+		if l.folder {
+			blocks, projects = append(blocks, span{start: row}), append(projects, l.project)
+		}
+		blocks[len(blocks)-1].end = row + 1
+	}
+	from := slices.Index(projects, p)
+	if from < 0 { // it has no agents anymore
+		return
+	}
+	if to := placeAt(blocks, from, y); to != from {
+		w.moveProject(p, slices.Index(w.projects, projects[to]))
+	}
+}
+
+// dragAgent takes the tab of the agent in t up or down among those of its project
+// that have agents, after the row y of the list of them. The list follows the
+// order of the tabs, which is what changes; agents of a split move together, and
+// none goes to another project.
+func (w *workspace) dragAgent(p *project, t *terminal, y int) {
+	var blocks []span
+	var tabs []int // the one of each block
+	from := -1
+	for row, term := range w.agentRowsOf(p) {
+		ti := slices.IndexFunc(p.tabs, func(tb *tab) bool { return slices.Contains(tb.terms, term) })
+		if ti < 0 {
+			continue
+		}
+		if len(tabs) == 0 || tabs[len(tabs)-1] != ti {
+			blocks, tabs = append(blocks, span{start: row}), append(tabs, ti)
+		}
+		blocks[len(blocks)-1].end = row + 1
+		if term == t {
+			from = len(tabs) - 1
+		}
+	}
+	if from < 0 { // gone since it was taken
+		return
+	}
+	if to := placeAt(blocks, from, y); to != from {
+		w.moveTab(p, p.tabs[tabs[from]], tabs[to])
+	}
+}
+
+// agentRowsOf goes through the rows of the agents of p, on the rail or in the
+// sidebar, with the terminal of each.
+func (w *workspace) agentRowsOf(p *project) iter.Seq2[int, *terminal] {
+	return func(yield func(int, *terminal) bool) {
+		if w.railShown() {
+			s := w.railRows()
+			for i, it := range s.tree {
+				a := it.agent
+				if it.kind == railAgent && a.project == p && !yield(s.top+i-s.first, a.project.tabs[a.tab].terms[a.term]) {
+					return
+				}
+			}
+			return
+		}
+		s := w.sidebarRows()
+		for i, l := range w.agentLines() {
+			if !l.folder && l.project == p && !yield(s.agentTop+i-s.agentFirst, p.tabs[l.tab].terms[l.term]) {
+				return
+			}
+		}
 	}
 }
 

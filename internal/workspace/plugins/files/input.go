@@ -5,6 +5,7 @@ package files
 
 import (
 	"path/filepath"
+	"slices"
 	"strings"
 
 	tea "charm.land/bubbletea/v2"
@@ -47,8 +48,20 @@ func (p *Card) key(msg tea.KeyPressMsg) tea.Cmd {
 	switch key := msg.String(); {
 	case key == "esc" && p.read:
 		p.read = false
-	case key == "esc", key == "ctrl+q", key == "ctrl+c":
+	case key == "esc", key == "ctrl+q":
 		p.host.Close()
+	case key == "ctrl+c":
+		return p.copyOut()
+	case key == "ctrl+a" && len(p.raw) > 0:
+		p.selectAll()
+	case key == "ctrl+s":
+		p.saveDraft()
+	case key == "ctrl+h":
+		return p.openReplace()
+	case key == "ctrl+g":
+		return p.openGoTo()
+	case key == "ctrl+e":
+		p.startEdit()
 	case key == "ctrl+o":
 		return p.askEditor()
 	case key == "enter": // what is marked goes to the agent
@@ -129,6 +142,10 @@ func (p *Card) tellAgent() {
 	if !ok || r.up {
 		return
 	}
+	if p.mark > 0 && p.draft() != nil { // the agent reads the file on disk
+		p.said = "Save it first, so that the line is the same for the agent."
+		return
+	}
 	if why := p.host.Send(r.path, r.dir, p.mark); why != "" {
 		p.said = why
 	}
@@ -153,27 +170,54 @@ func (p *Card) mouse(msg tea.MouseMsg) tea.Cmd {
 			p.at += by
 		}
 	case tea.MouseMotionMsg:
-		p.plugin.side.Move(m, a.list)
+		switch left := m.Button == tea.MouseLeft; {
+		case p.bar.Held() && left:
+			p.pull(a, m)
+		case p.editing && p.held && left:
+			p.edDrag(m)
+		case p.pick.held && left:
+			p.drag(m)
+		default:
+			p.plugin.side.Move(m, a.list)
+		}
 	case tea.MouseReleaseMsg:
 		p.plugin.side.Release()
+		p.held, p.pick.held = false, false
+		p.bar.Release()
 	case tea.MouseClickMsg:
 		if m.Button != tea.MouseLeft {
 			return nil
 		}
+		for _, b := range a.actions {
+			if b.at.Has(m.X, m.Y) {
+				if strings.TrimSpace(b.label) != "discard" {
+					p.discarding = false
+				}
+				return b.do()
+			}
+		}
 		switch {
+		case p.grab(a, m):
+		case a.find.Has(m.X, m.Y):
+			if p.find.replacing {
+				return p.intoWith(false)
+			}
+		case a.with.Has(m.X, m.Y):
+			return p.intoWith(true)
 		case p.plugin.side.Take(m, a.list, a.title):
 		case !a.card.Has(m.X, m.Y), a.close.Has(m.X, m.Y):
 			p.host.Close()
 		case a.back.Has(m.X, m.Y):
+			if p.editing {
+				p.stopEdit()
+			}
 			p.read = false
-		case a.send.Has(m.X, m.Y):
-			p.tellAgent()
-		case a.open.Has(m.X, m.Y):
-			return p.askEditor()
-		case a.folder.Has(m.X, m.Y):
-			p.openPicked(true)
 		case a.code.Has(m.X, m.Y):
-			p.markLine(m.Y - a.code.Y)
+			if p.editing {
+				p.edPress(m)
+			} else {
+				p.press(m)
+			}
 		case a.list.Has(m.X, m.Y):
 			i := p.top + m.Y - a.list.Y
 			if i >= len(p.items) || p.items[i].heading != "" {
@@ -193,6 +237,6 @@ func (p *Card) Hand(x, y int) bool {
 	}
 	a := p.areas()
 	i := p.top + y - a.list.Y
-	return p.plugin.side.On(a.list, a.title, x, y) || a.close.Has(x, y) || a.back.Has(x, y) || a.send.Has(x, y) || a.open.Has(x, y) || a.folder.Has(x, y) ||
+	return p.onBar(a, x, y) || p.plugin.side.On(a.list, a.title, x, y) || a.close.Has(x, y) || a.back.Has(x, y) || slices.ContainsFunc(a.actions, func(b action) bool { return b.at.Has(x, y) }) ||
 		a.list.Has(x, y) && i < len(p.items) && p.items[i].heading == ""
 }

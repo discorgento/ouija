@@ -93,7 +93,7 @@ followed and no agent is listed.
 | Limbo list | `←` / `→` | click `‹` / `›` | How long a tab stays out of sight before ouija asks to rest it: `off`, `1h`, `2h` (default), `4h` or `8h`. Kept between runs |
 | Both | `/` (board) or `Alt+Shift+F` | | Go to a project or tab by name: type to filter, ↑ ↓ to move, enter to go |
 | Both | `f` or `Ctrl+F` (board) or `Alt+Shift+S` | | Find text in the output of the terminal: type to filter its lines, ↑ ↓ to move, enter to scroll to the line. The last 10000 lines are kept |
-| Both | `e` (board) or `Alt+Shift+E` | click `files` | Open or close the file card: type to find by name, `→` `←` to move among folders, `Enter` to type the file, marked line or folder into the tab's agent without submitting it, `Ctrl+O` to open it in another app, `Esc` to close ([how](../how-to/workspace.md#look-at-files)) |
+| Both | `e` (board) or `Alt+Shift+E` | click `files` | Open or close the file card: type to find by name, `→` `←` to move among folders, `Enter` to type the file, marked line or folder into the tab's agent without submitting it, `Ctrl+C` to copy, `Ctrl+F` to search it, click in it or `Ctrl+E` to edit and `Ctrl+S` to save ([all editor keys](../how-to/files.md#edit)), `Ctrl+O` to open it in another app, `Esc` to close ([how](../how-to/workspace.md#look-at-files)) |
 | Both | `g` (board) or `Alt+Shift+G` | click `changes` | Open the card that reviews and commits what changed, with the history and the branches, in a git repository ([how](../how-to/workspace.md#review-and-commit-changes)) |
 | Both | `D` (board) or `Alt+Shift+D` | click `docker` | Open the card of the containers, with their logs and the CPU and memory they take, where the `docker` command is installed ([its keys](../how-to/workspace.md#look-at-your-containers)) |
 | Both | `B` (board) or `Alt+Shift+L` | click `liber` | Open or close the notes of the tab in sight: type to write, drag over the text to copy it, the wheel or its bar to scroll it, `Esc` or its `×` to close. Kept with the tab, in Limbo and between runs; never sent to an agent ([how](../how-to/workspace.md#keep-notes-in-liber)) |
@@ -115,7 +115,7 @@ followed and no agent is listed.
 | Board | `z` | | Show the focused terminal of a split tab alone, or all again |
 | Board | `<` / `>`, `-` / `+` | drag a divider | Resize a split: the divider between columns, between rows |
 | Board | `=` | double click a divider | Split the tab evenly again |
-| Board | `Shift+↑` / `↓`, `K` / `J` | drag a project | Move the selected project up or down |
+| Board | `Shift+↑` / `↓`, `K` / `J` | drag a project, on the rail too; dragging an agent moves its tab among those of the project | Move the selected project up or down |
 | Board | `Shift+←` / `→`, `H` / `L` | drag a tab | Move the active tab left or right |
 | Board | `u` | click the update card | Restart into a new version, once [installed](../how-to/install.md#updates) (not on Windows), or see why it was not |
 | Both | | drag over a terminal | Copy its text |

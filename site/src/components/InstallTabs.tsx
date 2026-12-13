@@ -4,7 +4,7 @@
 'use client';
 
 import Link from 'next/link';
-import { INSTALL_PS1_URL, INSTALL_SH_URL, type InstallTab, REPO_URL } from '@/lib/constants';
+import { INSTALL_PROMPT, INSTALL_PS1_URL, INSTALL_SH_URL, type InstallTab, REPO_URL } from '@/lib/constants';
 import { setInstallTab, useOsStore } from '@/lib/os-store';
 import { CopyButton } from './CopyButton';
 
@@ -72,6 +72,19 @@ export function InstallTabs() {
           className="os"
           role="tab"
           type="button"
+          aria-selected={installTab === 'ai'}
+          data-tab="ai"
+          onClick={select('ai')}
+        >
+          <svg className="ic" viewBox="0 0 24 24">
+            <path d="M12 3c.8 4.6 2.9 6.9 7.500 8-4.600 1.1-6.700 3.4-7.500 8-.8-4.6-2.900-6.900-7.500-8 4.6-1.1 6.700-3.4 7.500-8z" />
+          </svg>
+          Ask your agent
+        </button>
+        <button
+          className="os"
+          role="tab"
+          type="button"
           aria-selected={installTab === 'go'}
           data-tab="go"
           onClick={select('go')}
@@ -134,6 +147,20 @@ export function InstallTabs() {
           <ShieldNoteIcon />
           Open a new terminal afterwards. The agent&apos;s bash tool needs{' '}
           <a href="https://gitforwindows.org">Git for Windows</a>.
+        </p>
+      </div>
+
+      <div className="panel" data-panel="ai" hidden={installTab !== 'ai'}>
+        <pre className="cmd" data-title="paste into your agent" style={{ whiteSpace: 'pre-wrap' }}>
+          <CopyButton />
+          <span className="cm"># Claude Code, Codex, OpenCode, Gemini CLI, aider…</span>
+          {'\n'}
+          {INSTALL_PROMPT}
+        </pre>
+        <p className="note">
+          <ShieldNoteIcon />
+          Your agent runs the installer with no questions, checks it and asks before changing your{' '}
+          <code>PATH</code>. <Link href="/docs/install#let-your-agent-install-it">What it does</Link>.
         </p>
       </div>
 

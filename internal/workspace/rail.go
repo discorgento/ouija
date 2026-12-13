@@ -5,6 +5,7 @@ package workspace
 
 import (
 	"image/color"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -201,17 +202,20 @@ func (w *workspace) rail(height int) []string {
 		case railFeedback:
 			rows[it.y] = " " + w.bare("feedback", over)
 		case railProject:
-			name, lead := ink(theme.Silver, bg), " "
+			name, lead := ink(theme.Silver, bg), ink(theme.Silver, bg).Render(" ")
 			if i := w.cursor - 1; i >= 0 && i < len(w.projects) && w.projects[i] == it.project {
 				bg = highlight
 				name = ink(theme.Bright, bg).Bold(true)
-				lead = paint(theme.Lavender).Bold(true).Render("▌")
+				lead = ink(theme.Lavender, bg).Bold(true).Render("▌")
+				if w.carried().project == it.project {
+					lead = ink(theme.Pink, bg).Bold(true).Render(w.icons.along)
+				}
 			}
 			mark, style := "●", paint(theme.Muted)
 			if t := foremost(it.project.terms()); t != nil {
 				mark, style = w.marker(t.command, t.shown())
 			}
-			rows[it.y] = lead + railLine(mark, style, w.name(it.project), w.railNumber(it.project), railW-1, name, bg)
+			rows[it.y] = railFill(lead+railLine(mark, style, w.name(it.project), w.railNumber(it.project), railW-1, name, bg), bg)
 		case railAgent:
 			a := it.agent
 			name := ink(theme.Silver, bg)
@@ -219,11 +223,47 @@ func (w *workspace) rail(height int) []string {
 				name = ink(theme.Bright, bg).Bold(true)
 			}
 			mark, style := w.marker(a.name, a.project.tabs[a.tab].terms[a.term].shown())
-			rows[it.y] = paint(theme.Muted).Render(" └ ") + railLine(mark, style, a.name, "", railW-3, name, bg)
+			lead := ink(theme.Muted, bg).Render(" └ ")
+			if w.carried().agent == a.project.tabs[a.tab].terms[a.term] {
+				lead = ink(theme.Pink, bg).Bold(true).Render(" " + w.icons.along + " ")
+			}
+			rows[it.y] = railFill(lead+railLine(mark, style, a.name, "", railW-3, name, bg), bg)
 		}
 	}
 	w.drawSideBars(rows, railW)
 	return rows
+}
+
+// railPlace is the place in the list that dragging p to the row y of the rail
+// asks for. Past the projects in sight it is the next one, so that the list
+// follows. Projects differ in height with their agents, so one moves only once
+// the mouse is where it will then be: or else two would keep trading places.
+func (w *workspace) railPlace(p *project, y int) int {
+	s, from := w.railRows(), slices.Index(w.projects, p)
+	switch {
+	case y < s.top:
+		return from - 1
+	case y >= s.top+s.count:
+		return from + 1
+	}
+	// The first row of each project in the list, and the one after its last.
+	first, after := map[*project]int{}, map[*project]int{}
+	for i, it := range s.tree {
+		of := it.project
+		if it.kind == railAgent {
+			of = it.agent.project
+		}
+		at := s.top + i - s.first
+		if _, ok := first[of]; !ok {
+			first[of] = at
+		}
+		after[of] = at + 1
+	}
+	blocks := make([]span, len(w.projects))
+	for i, other := range w.projects {
+		blocks[i] = span{first[other], after[other]}
+	}
+	return placeAt(blocks, from, y)
 }
 
 // railNumber tells apart the projects of one name, by their order; it is empty
@@ -243,6 +283,15 @@ func (w *workspace) railNumber(p *project) string {
 		return ""
 	}
 	return " " + strconv.Itoa(at)
+}
+
+// railFill carries the fill of a row on to the scrollbar, so that the one marked
+// or under the mouse is filled whole.
+func railFill(row string, bg color.Color) string {
+	if bg == nil {
+		return row
+	}
+	return row + ink(theme.Silver, bg).Render(strings.Repeat(" ", max(railW-1-ansi.StringWidth(row), 0)))
 }
 
 // railLine is a mark, a name cut to fit width cells, and the number that tells it
@@ -294,10 +343,14 @@ func (w *workspace) railClick(m tea.Mouse) tea.Cmd {
 		for i, p := range w.projects {
 			if p == it.project {
 				w.cursor, w.typing = i+1, true
+				w.held = &drag{project: p} // a drag moves it
 			}
 		}
 	case railAgent:
-		w.show(it.agent)
+		a := it.agent
+		held := &drag{project: a.project, agent: a.project.tabs[a.tab].terms[a.term]}
+		w.show(a)
+		w.held = held // a drag moves it
 	case railUpdate:
 		return w.actOnUpdate()
 	case railFeedback:

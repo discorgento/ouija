@@ -303,14 +303,14 @@ func TestPeekTellsTheAgent(t *testing.T) {
 	sent("readme.txt ")
 
 	readme()
-	clickOn(t, w, "hello from", 0)
+	clickOn(t, w, "hello from", -4)      // its number
 	shows(t, w, "send line 1", "choose") // the list stays
 	clickOn(t, w, "send line 1", 0)
 	sent("readme.txt:1 ")
 
 	readme()
-	clickOn(t, w, "hello from", 0)
-	clickOn(t, w, "hello from", 0) // again takes the mark off
+	clickOn(t, w, "hello from", -4)
+	clickOn(t, w, "hello from", -4) // again takes the mark off
 	press(w, keyEntry)
 	sent("readme.txt ")
 

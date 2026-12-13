@@ -31,8 +31,10 @@ Every page follows
 | Doc | What it covers |
 |---|---|
 | [Use the workspace](how-to/workspace.md) | Projects, tabs, splits, pins, closed tabs, Limbo, the agent list, what comes back |
+| [Look at and edit files](how-to/files.md) | Finding, copying, searching and editing files in the workspace |
 | [Fix common problems](how-to/troubleshooting.md) | Keys that do nothing, wrong agent states, icons, agents that do not come back, copying |
-| [Install](how-to/install.md) | The install script, release archives and their provenance, building from source, `PATH` |
+| [Install](how-to/install.md) | One command or your agent, updates, release archives and their provenance, building from source |
+| [Icons](how-to/icons.md) | Sharper icons with a Nerd Font, on every terminal |
 
 For ouija's own agent:
 
@@ -61,6 +63,7 @@ For ouija's own agent:
 |---|---|
 | [Totems](explanation/totems.md) | Why a totem is compiled Go, what the engine gives you, when it's the wrong tool |
 | [Architecture](explanation/architecture.md) | Layers, data flow, engine pipeline, gating |
+| [The file editor](explanation/file-editor.md) | How the files card reads, edits and saves |
 | [Engine](explanation/engine.md) | ReAct loop, streaming, budget, providers, context limits |
 | [Security](explanation/security.md) | The five layers, denylist, sandbox, accepted risks |
 

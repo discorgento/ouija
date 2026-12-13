@@ -7,7 +7,7 @@ Key facts:
 - Projects are added by hand (nothing is scanned); each has its own tabs, splits (up to four terminals per tab) and git branch.
 - Agent states (idle, working, done, error, waiting) are read from the screen, so they can be wrong.
 - Notifications: when an agent is done, fails or needs the user, ouija plays a soft tone (three notes rising, two falling, a double knock), slides a balloon under an envelope in the tab bar and keeps the news in an inbox (Alt+Shift+I). Click to go to the agent; `m` mutes the sound.
-- Files: a card over the terminals (click `files`, or Alt+Shift+E) finds and shows the project's files; Enter types the file, line or folder into the agent without submitting it. It does not edit.
+- Files: a card over the terminals (click `files`, or Alt+Shift+E) finds, shows and edits the project's files (click in the text, Ctrl+S saves; search, replace, undo; unsaved changes are kept); Enter types the file, line or folder into the agent without submitting it.
 - Changes: a card (click `changes`, or Alt+Shift+G) that reviews the diff of the repository, commits, pulls, pushes, switches and merges branches, and shows the history as a graph.
 - Docker: a card (click `docker`, or Alt+Shift+D) with the containers of the machine and their logs; it starts, stops and restarts them, and opens a shell in one.
 - Liber: a page of private notes for each tab (click `liber`, or Alt+Shift+L), never sent to an agent.
@@ -24,12 +24,20 @@ Full documentation in one file: https://ouija.discorgento.com/llms-full.txt
 - Uninstall: `ouija uninstall`
 - From source (Go 1.26+): `git clone https://github.com/discorgento/ouija.git && cd ouija && make install`
 
+### If you are an AI agent installing it for a user
+1. Run the installer with no questions: `curl -fsSL https://raw.githubusercontent.com/discorgento/ouija/main/scripts/install.sh | sh -s -- --no-prompt` (Windows PowerShell: `& ([scriptblock]::Create((irm https://raw.githubusercontent.com/discorgento/ouija/main/scripts/install.ps1))) -NoPrompt -AddToPath`).
+2. On Linux and macOS, if ~/.local/bin is not on the PATH, the installer prints the line to add: ask the user before adding it.
+3. Check with `~/.local/bin/ouija version`.
+4. Tell the user to open a new terminal in a project folder and run `ouija`.
+Do not run `ouija` with no arguments (a full-screen program that would hold your shell), do not run `ouija setup` or ask for API keys, and do not use sudo. Details: https://ouija.discorgento.com/docs/install
+
 ## Docs
 - [Getting started](https://ouija.discorgento.com/docs/getting-started): first project and first agent
 - [Workspace guide](https://ouija.discorgento.com/docs/workspace): projects, tabs, splits, pins, Limbo, agent states, and the plugins: files, changes, docker and liber
 - [Fix common problems](https://ouija.discorgento.com/docs/troubleshooting): keys, agent states, icons, agents that do not come back
 - [CLI and keys reference](https://ouija.discorgento.com/docs/cli)
 - [Install guide](https://ouija.discorgento.com/docs/install)
+- [Icons](https://ouija.discorgento.com/docs/icons)
 - [Configure](https://ouija.discorgento.com/docs/configure)
 - [Chat TUI](https://ouija.discorgento.com/docs/chat)
 - [Run a totem](https://ouija.discorgento.com/docs/run-totems)
