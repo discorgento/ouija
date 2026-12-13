@@ -102,7 +102,7 @@ func Foot(said string, keys [][2]string, width int) string {
 			if i > 0 {
 				s += Paint(theme.Muted).Render("  ·  ")
 			}
-			s += Paint(theme.Lavender).Bold(true).Render(k[0]) + Paint(theme.Gray).Render(" "+k[1])
+			s += Paint(theme.Lavender).Bold(true).Render(k[0]) + Paint(theme.Silver).Render(" "+k[1])
 		}
 		return s
 	}
