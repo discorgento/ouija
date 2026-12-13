@@ -7,7 +7,7 @@ Key facts:
 - Projects are added by hand (nothing is scanned); each has its own tabs, splits (up to four terminals per tab) and git branch.
 - Agent states (idle, working, done, error, waiting) are read from the screen, so they can be wrong.
 - Notifications: when an agent is done, fails or needs the user, ouija plays a soft tone (three notes rising, two falling, a double knock), slides a balloon under an envelope in the tab bar and keeps the news in an inbox (Alt+Shift+I). Click to go to the agent; `m` mutes the sound.
-- Files: a card over the terminals (click `files`, or Alt+Shift+E) finds and shows the project's files; Enter types the file, line or folder into the agent without submitting it. It does not edit.
+- Files: a card over the terminals (click `files`, or Alt+Shift+E) finds, shows and edits the project's files (click in the text, Ctrl+S saves; search, replace, undo; unsaved changes are kept); Enter types the file, line or folder into the agent without submitting it.
 - Changes: a card (click `changes`, or Alt+Shift+G) that reviews the diff of the repository, commits, pulls, pushes, switches and merges branches, and shows the history as a graph.
 - Docker: a card (click `docker`, or Alt+Shift+D) with the containers of the machine and their logs; it starts, stops and restarts them, and opens a shell in one.
 - Liber: a page of private notes for each tab (click `liber`, or Alt+Shift+L), never sent to an agent.

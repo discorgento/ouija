@@ -57,6 +57,16 @@ export const DOCS_ENTRIES: readonly DocEntry[] = [
       'Projects, tabs, splits, pins, Limbo, agent states, notifications, session restore, and the plugins: files, changes, docker and liber.',
   },
   {
+    slug: 'files',
+    sourcePath: 'docs/how-to/files.md',
+    title: 'Look at and edit files',
+    navLabel: 'Files & editor',
+    quadrant: 'How-to',
+    audience: 'user',
+    group: 'Workspace',
+    summary: 'Find, copy, search, edit and save files without leaving the workspace.',
+  },
+  {
     slug: 'troubleshooting',
     sourcePath: 'docs/how-to/troubleshooting.md',
     title: 'Fix common problems',
@@ -177,6 +187,16 @@ export const DOCS_ENTRIES: readonly DocEntry[] = [
     summary: 'Packages, data flow, workspace internals, and engine pipeline.',
   },
   {
+    slug: 'file-editor',
+    sourcePath: 'docs/explanation/file-editor.md',
+    title: 'The file editor',
+    navLabel: 'File editor',
+    quadrant: 'Explanation',
+    audience: 'developer',
+    group: 'Extending & Contributing',
+    summary: 'How the files card reads, edits and saves, and why it is built this way.',
+  },
+  {
     slug: 'engine',
     sourcePath: 'docs/explanation/engine.md',
     title: 'Engine',
@@ -245,6 +265,7 @@ export const DOCS_NAV_GROUPS: ReadonlyArray<{
     title: 'Workspace',
     items: [
       { href: '/docs/workspace', label: 'Use the workspace', slug: 'workspace' },
+      { href: '/docs/files', label: 'Files & editor', slug: 'files' },
       { href: '/docs/troubleshooting', label: 'Fix common problems', slug: 'troubleshooting' },
     ],
   },
@@ -272,6 +293,7 @@ export const DOCS_NAV_GROUPS: ReadonlyArray<{
     title: 'Extending & Contributing',
     items: [
       { href: '/docs/architecture', label: 'Architecture', slug: 'architecture' },
+      { href: '/docs/file-editor', label: 'File editor', slug: 'file-editor' },
       { href: '/docs/engine', label: 'Engine', slug: 'engine' },
       { href: '/docs/add-totem', label: 'Add a totem', slug: 'add-totem' },
       { href: '/docs/add-provider', label: 'Add a provider', slug: 'add-provider' },

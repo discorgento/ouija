@@ -34,6 +34,7 @@ Every page follows
 | Doc | What it covers |
 |---|---|
 | [Use the workspace](how-to/workspace.md) | Projects, tabs, splits, pins, closed tabs, Limbo, the agent list, what comes back |
+| [Look at and edit files](how-to/files.md) | Finding, copying, searching and editing files in the workspace |
 | [Fix common problems](how-to/troubleshooting.md) | Keys that do nothing, wrong agent states, icons, agents that do not come back, copying |
 | [Install](how-to/install.md) | The install script, release archives and their provenance, building from source, `PATH` |
 
@@ -64,6 +65,7 @@ For ouija's own agent:
 |---|---|
 | [Totems](explanation/totems.md) | Why a totem is compiled Go, what the engine gives you, when it's the wrong tool |
 | [Architecture](explanation/architecture.md) | Layers, data flow, engine pipeline, gating |
+| [The file editor](explanation/file-editor.md) | How the files card reads, edits and saves |
 | [Engine](explanation/engine.md) | ReAct loop, streaming, budget, providers, context limits |
 | [Security](explanation/security.md) | The five layers, denylist, sandbox, accepted risks |
 
@@ -92,7 +94,8 @@ own agent, which you can then run in the workspace like any other.
 ## 1. Install
 
 The quickest way is the install script, which checks what it downloads and
-asks two things at the end: whether to put ouija on your `PATH`, and whether you
+asks up to three things at the end: whether to put ouija on your `PATH`, whether to
+install the [icon font](../how-to/install.md#sharper-icons-optional), and whether you
 want only the workspace (the default) or ouija's own chat too.
 
 ```sh
@@ -1604,12 +1607,12 @@ So a test does not call `t.Skip`:
 | Workflow | Runs | What it does |
 |---|---|---|
 | `ci.yml` | every push and pull request | the checks above |
-| `site.yml` | pull requests that touch `site/` or `assets/` | the landing page's lint, types and build |
+| `site.yml` | pull requests that touch `site/`, `docs/` or `assets/` | the lint, types and build of the landing page and the docs |
 | `installers.yml` | changes to `scripts/install.*`, after each release, weekly | each system's installer end to end (Linux x86-64 and ARM, macOS, Windows), against the latest release: `sh scripts/ci/test-install.sh` (Linux, macOS) and `pwsh -File scripts/ci/test-install.ps1` (Windows), which also run by hand |
 | `pr-title.yml` | pull requests, when opened or edited | the PR title is a Conventional Commit (see [Commit messages](#commit-messages)) |
 | `docs-links.yml` | pull requests that touch Markdown, weekly | the external links in the docs: only those a pull request adds or changes, all of them weekly |
 | `vuln-weekly.yml` | weekly | govulncheck between pushes |
-| `pages.yml` | pushes to `main` that touch `site/` or `assets/` | builds and publishes the landing page |
+| `pages.yml` | pushes to `main` that touch `site/`, `docs/` or `assets/` | builds and publishes the landing page and the docs |
 | `release.yml` | pushes to `main`, and by hand to resume a release left as a draft | see [Releases](#releases) |
 
 Actions are pinned to a commit SHA with the tag in a comment. Dependabot
@@ -1877,6 +1880,20 @@ workflow: changing any of them strands the versions already installed.
 The workflow lives in `.github/workflows/release.yml`, and its config in
 `release-please-config.json` and `.release-please-manifest.json`.
 
+The release PR and its comments are signed by **ouija-spirit**, a GitHub App of the
+organization. An owner sets it up once; until then they are signed by `github-actions`,
+and the release works the same:
+
+1. In the organization, **Settings › Developer settings › GitHub Apps › New GitHub App**:
+   the name `ouija-spirit`, the address of the site, **Webhook** off, and the repository
+   permissions **Contents**, **Issues** and **Pull requests** on *Read and write*.
+2. Upload `assets/ouija-spirit.png` as its logo, with `#1a1030` as the background.
+3. **Install App**, only on this repository.
+4. In the repository, **Settings › Secrets and variables › Actions**: the client id of the
+   app as the variable `OUIJA_BOT_CLIENT_ID`, and a private key generated on its page as
+   the secret `OUIJA_BOT_PRIVATE_KEY`. The key can write to the repository: keep it
+   nowhere else.
+
 The manifest started at `0.0.0`, which release-please treats as *no release
 yet*; a first release would have taken its default, `1.0.0`. A one-off
 `"release-as"` set `v0.1.0` instead, and was removed after that release
@@ -1896,7 +1913,9 @@ formatting rules and the skeleton for a new page.
 The checks in `internal/doccheck` make `go test ./...` fail when a move
 breaks a relative link or anchor, and when the code gains a config key, a CLI
 command or an `OUIJA_*` variable that the reference pages do not mention:
-document it in `docs/reference/` in the same change. The same package checks absolute
+document it in `docs/reference/` in the same change. They read the site too: a link
+from `site/src` to a section of the docs, a flag or a variable it names, and the
+keys of the plugins must exist. The same package checks absolute
 `http(s)://` links, including the README badges, over the network in a
 separate CI job: `go test -tags external ./internal/doccheck -run
 TestExternalLinksReachable`. On a pull request the job sets `DOCCHECK_BASE` to
@@ -1914,6 +1933,115 @@ header described in [Go style](#go-style).
 ---
 
 🔮 ouija docs — [Index](../index.md) · [Architecture](../explanation/architecture.md)
+
+
+<!-- source: https://github.com/discorgento/ouija/blob/main/docs/how-to/files.md -->
+🔮 ouija docs · [Index](../index.md)
+
+---
+
+# Look At and Edit Files
+
+> Read, search, edit and send your project's files without leaving the
+> workspace. Audience: user
+
+## Open the card
+
+Click **files** on the tab bar, press `e` on the board, or press `Alt+Shift+E`
+anywhere. A card opens over the screen, with the files on the left and the one
+selected on the right. Your terminal keeps running under it, at the same size.
+
+Before you type, the card lists the files the terminal named most recently, so
+the one your agent just mentioned is at the top.
+
+## Find and browse
+
+| To | Do |
+|---|---|
+| Find a file | Type part of its name or path. Add `:42` to go to line 42 |
+| Browse folders | Click one, or press `→` (or `Tab`) to go in and `←` to go back. Typing `src/` lists that folder |
+| Choose another | `↑` and `↓`, or click it |
+| Scroll | The wheel, `PgUp` and `PgDn`, or drag the scrollbar |
+| Resize the list | Drag the line between the list and the file |
+
+## Read and copy
+
+| To | Do |
+|---|---|
+| Start typing | Click in the text |
+| Select | Drag, `Shift`+click, or double-click a word |
+| Copy | Click **copy** or press `Ctrl+C` |
+| Mark a line | Click its number. Click it again to take the mark off |
+| Send it to your agent | `Enter`, or click **send** |
+| Open it in another app | Click **open with…**, or press `Ctrl+O` |
+| Show it in your file manager | Click **show folder** |
+| Close the card | `Esc`, `×`, or click outside it |
+
+**send** types where the file is into the agent of the tab, the one in focus or
+else one beside it: `README.md` for a file, `README.md:12` for a marked line,
+`docs/` for a folder. The button says which. Nothing is submitted: finish your
+question and press `Enter` yourself. In a tab with no agent, nothing is typed.
+
+Point the mouse at a button to see its key.
+
+## Search, replace and jump
+
+| To | Do |
+|---|---|
+| Search in the file | `Ctrl+F`, or click **find** at the top right |
+| Next or previous match | `Enter` or `Shift+Enter`, or click the arrows |
+| Replace | `Ctrl+H`. `Tab` goes to the second field, `Enter` replaces one, `Alt+Enter` all |
+| Go to a line | `Ctrl+G`, or add `:42` to the file name |
+| Close | `Esc` or `×` |
+
+The search ignores case. What you have selected is searched for at once.
+
+## Edit
+
+Click in the text, or press `Ctrl+E`. **EDITING** shows beside the file name.
+
+| To | Do |
+|---|---|
+| Save | `Ctrl+S` |
+| Copy, cut, paste | `Ctrl+C`, `Ctrl+X`, `Ctrl+V`. With nothing selected, copy and cut take the line |
+| Undo, redo | `Ctrl+Z`, `Ctrl+Y` |
+| Indent, unindent | `Tab`, `Shift+Tab` |
+| Comment or uncomment | `Ctrl+/` |
+| Move the line up or down | `Alt+↑`, `Alt+↓` |
+| Duplicate the line | `Ctrl+D` |
+| Select a whole line | Click its number |
+| Send the line to your agent | Click **send**, after saving |
+| Go back to reading | `Esc` |
+
+## Not losing work
+
+- What you do not save is kept, even if you close the card or quit ouija. The
+  file shows `●`, and coming back to it brings you to the line you were on.
+- The margin marks what changed: amber for a line changed, green for a new one,
+  red where lines were removed. **next change** goes through them.
+- **discard** asks for a second click, and **restore** brings the changes back
+  while ouija runs.
+- When your agent writes the file you are looking at, it is read again. With
+  changes of yours not saved, they are left as they are and you are told.
+- Saving asks twice before writing over a file that changed on disk, or through
+  a link that leads outside the project. A read-only file is not written.
+
+Changes not saved are kept in ouija's state folder
+(`~/.local/state/ouija/drafts`), readable only by you. They hold the text of
+your files, so delete the folder if that matters.
+
+Files that could not be written back exactly as they were are not edited here:
+binary or non-UTF-8 files, those with hidden characters or mixed line breaks,
+and those over 1 MB. Use **open with…** for them.
+
+## What it does not do
+
+There are no multiple cursors, completion or language server. Long
+lines scroll sideways while editing and wrap while reading.
+
+---
+
+🔮 ouija docs — [Index](../index.md) · [How the file editor works](../explanation/file-editor.md)
 
 
 <!-- source: https://github.com/discorgento/ouija/blob/main/docs/how-to/install.md -->
@@ -2187,12 +2315,11 @@ Run it from a checkout of the repository. Inside a checkout, `make install`
 installs both binaries for you: this one and the
 [MCP server](#install-the-mcp-server-optional).
 
-> `@latest` works only for modules published at a remote path
-> (`go install example.com/mod/…@latest`). The module path is
-> `github.com/discorgento/ouija`, so
-> `go install github.com/discorgento/ouija/cmd/ouija@latest` works once the
-> repository is published there. A relative `go install` with `@latest` fails
-> with `directory not found`.
+Without a checkout, Go fetches and builds the latest release by itself:
+
+```sh
+go install github.com/discorgento/ouija/cmd/ouija@latest
+```
 
 Go puts the binary in `$(go env GOBIN)`, or in `$(go env GOPATH)/bin` when
 `GOBIN` is unset. This prints the exact directory:
@@ -2224,16 +2351,18 @@ all of a size:
 
 ouija is safe by default: it draws the icons only where it knows they show, and
 the plain symbols everywhere else. It never asks you whether you see them, and
-there is nothing to set by hand:
+there is nothing to set by hand, except in [some terminals of a Mac](#on-a-mac):
 
 | Where | Icons |
 |---|---|
 | Ghostty, kitty, WezTerm | Always: they bring the icons |
-| GNOME Terminal, Console, Ptyxis, Terminator, Tilix, Konsole, Alacritty, and the terminals of Xfce, MATE and LXDE, Guake and Tilda | With the icon font, or any other Nerd Font, on the machine |
+| GNOME Terminal, Console, Ptyxis, Terminator, Tilix, Konsole, Alacritty, the terminals of Xfce, MATE and LXDE, Guake, Tilda, and any other Linux terminal that draws with VTE | With the icon font, or any other Nerd Font, on the machine |
 | Terminal on macOS | With a Nerd Font in the profile: yours, or the one the command below sets. ouija asks the Mac whether that font works and has every icon |
 | Windows Terminal | With a Nerd Font in the profile: yours, or the one the command below sets |
 | ouija in WSL, inside Windows Terminal | With the icon font, which the command below sets in the profile |
-| Any other terminal (foot, xterm, VS Code), iTerm2 on macOS, tmux, SSH | The plain symbols |
+| iTerm2 | With a Nerd Font in the profile, which [you choose](#iterm2) |
+| VS Code, Warp and the other terminals of a Mac | The plain symbols, until [you turn the icons on](#vs-code-warp-and-the-others) |
+| Any other terminal (foot, xterm, VS Code on Linux and Windows), tmux, SSH | The plain symbols |
 
 One command installs the font and one removes it, the same on every system:
 
@@ -2253,6 +2382,7 @@ the plain symbols.
 |---|---|---|
 | Linux | Hack Nerd Font Mono (19 MB) in `~/.local/share/fonts/ouija`, and a fontconfig file so that terminals take the icons from it. Your terminal's font stays, and so does the font fontconfig calls `monospace` | Delete that folder and `~/.config/fontconfig/conf.d/10-ouija-nerd-font.conf`, or run `ouija font remove` |
 | Terminal (macOS) | Hack Nerd Font (19 MB) in `~/Library/Fonts`, set as the font of the default profile, and `OUIJA_ICONS=nerd` in your shell's file | `ouija font remove`, then pick the font you had in Terminal > Settings > Profiles |
+| iTerm2 | Hack Nerd Font (19 MB) in `~/Library/Fonts`. The settings of iTerm2 stay as they are: [you choose the font](#iterm2) | `ouija font remove`, then pick the font you had in iTerm2 > Settings > Profiles > Text |
 | Windows Terminal | Hack Nerd Font (19 MB) for your user, set as the font of the PowerShell, Command Prompt, Git Bash and WSL profiles through a file of ouija's, and as the font of `profiles.defaults` in your `settings.json`, since some builds of Windows Terminal (the zip one) ignore that file. ouija changes one line there, marked `/* ouija */`, keeps your comments, reads the file back and puts it back as it was if the font did not take. A font you set there yourself is never replaced, and each `settings.json` is copied once to `settings.json.ouija-bak` first | `ouija font remove`, or delete `%LOCALAPPDATA%\Microsoft\Windows Terminal\Fragments\ouija` and the line marked `/* ouija */` |
 | Windows Terminal, ouija inside WSL | The same font and file, installed on the Windows side from WSL (`reg.exe` and `/mnt/c`). Close all the Windows Terminal windows and open it again to see it | `ouija font remove`, run in WSL |
 
@@ -2260,6 +2390,96 @@ the plain symbols.
 Terminal file and its line in `settings.json`, and `OUIJA_ICONS`. A font you
 installed yourself stays. The download is the Nerd Fonts release, pinned to one
 version and checksum.
+
+### On a Mac
+
+First have `v0.25.1` or newer: `ouija version` says which one you have, and
+`ouija update` installs the latest. The versions before it have no `ouija font`
+command, and could show squares after installing the font.
+
+Then, what to do depends on the terminal you open ouija in:
+
+| Terminal | Do |
+|---|---|
+| Ghostty, kitty, WezTerm | Nothing: the icons are there |
+| Terminal, the one that comes with the Mac | [Let ouija set it up](#terminal) |
+| iTerm2 | [Install the font and choose it](#iterm2) |
+| VS Code, Warp, any other | [Choose the font and turn the icons on](#vs-code-warp-and-the-others) |
+
+#### Terminal
+
+1. In Terminal, outside tmux, run:
+
+   ```sh
+   ouija font install
+   ```
+
+2. Quit Terminal with **Cmd+Q**. Closing its windows is not enough: it reads the fonts
+   only when it starts.
+3. Open Terminal again, and then ouija.
+
+Still the plain symbols? The command sets the font of the **default** profile, and your
+window may use another one. Choose the font in the profile you use: **Terminal ›
+Settings › Profiles**, your profile, **Text › Font › Change**, and pick **Hack Nerd Font
+Mono**. Then quit with Cmd+Q and open it again.
+
+You can use another Nerd Font. Pick the one whose name ends in **Nerd Font Mono**: up to
+`v0.25.1`, ouija does not recognize those that end in just **Nerd Font**.
+
+#### iTerm2
+
+These steps need a version newer than `v0.25.1`, which does not look at the font of
+iTerm2 yet: with that one, follow the steps of [the others](#vs-code-warp-and-the-others).
+
+1. In iTerm2, outside tmux, run:
+
+   ```sh
+   ouija font install
+   ```
+
+   It installs the font and does not change the settings of iTerm2: the next step is yours.
+2. Open **iTerm2 › Settings › Profiles**, your profile, **Text**, and in **Font** choose
+   **Hack Nerd Font Mono**.
+3. On the same screen, look at **Use a different font for non-ASCII text**. Leave it off. If
+   you need it on, choose **Hack Nerd Font Mono** there too: iTerm2 draws the icons with
+   that second font.
+4. Quit iTerm2 with **Cmd+Q**, open it again, and then ouija.
+
+#### VS Code, Warp and the others
+
+ouija cannot see which font these terminals use, so it keeps the plain symbols until you
+say that the icons are there. `ouija font install` does nothing in them.
+
+1. Install a Nerd Font, with [Homebrew](https://brew.sh):
+
+   ```sh
+   brew install --cask font-hack-nerd-font
+   ```
+
+2. Choose **Hack Nerd Font Mono** in the settings of the terminal. In VS Code, in
+   `settings.json`:
+
+   ```json
+   "terminal.integrated.fontFamily": "Hack Nerd Font Mono"
+   ```
+
+3. Turn the icons on for that terminal only. In `~/.zshrc`, for VS Code:
+
+   ```sh
+   [ "$TERM_PROGRAM" = "vscode" ] && export OUIJA_ICONS=always
+   ```
+
+   In iTerm2 the name is `iTerm.app`, and in any other, what `echo $TERM_PROGRAM` prints.
+4. Quit the terminal with **Cmd+Q**, open it again, and then ouija.
+
+Write `always`, not `nerd`: `nerd` does nothing in these. If you see squares, the
+terminal is not using the font: go back to step 2, or take the line out.
+
+#### Check that it worked
+
+In the same terminal, run `ouija doctor`. The line **icons** says `Nerd Font icons` when
+they are on, and otherwise why not and what to do. With `always` it says so without looking
+at the font: there, look at the icons of ouija yourself.
 
 ### After installing the font
 
@@ -2269,17 +2489,18 @@ should be. ouija knows this and keeps the plain symbols there until the terminal
 has been restarted. Close the terminal, **every window of it**, and open it again.
 Terminator is the one that surprises: it keeps a single process for all its
 windows, so closing a window does not restart it. Quit it (`pkill terminator`)
-or open a fresh one with `terminator --no-dbus`. On a Mac, quit Terminal with
-Cmd+Q: closing its windows leaves it running.
+or open a fresh one with `terminator --no-dbus`. On a Mac, quit Terminal or
+iTerm2 with Cmd+Q: closing the windows leaves it running.
 
 ### If the icons do not come
 
 Run `ouija doctor` and read the line **icons**: it says why ouija draws what it
 does and, when there is one, the command that fixes it.
 
-In Windows Terminal, and in Terminal on a Mac, ouija looks at the font of your profile each time it starts.
-If you pick another one that is not a Nerd Font (Consolas, Menlo), the plain symbols come
-back by themselves, and `ouija font install` sets the Nerd Font again. The round
+In Windows Terminal, and in Terminal and iTerm2 on a Mac, ouija looks at the font of your
+profile each time it starts. If you pick another one that is not a Nerd Font (Consolas,
+Menlo), the plain symbols come back by themselves. `ouija font install` sets the Nerd Font
+again, except in iTerm2, where you choose it. The round
 ends need a Nerd Font or a Cascadia as well.
 
 xterm and rxvt draw only the one font they were given, so ouija keeps the plain
@@ -2670,6 +2891,8 @@ does.
   Close every window of it and open it again.
 - **Plain symbols**: ouija does not know that your terminal has the icons. They work the same.
   `ouija font install` installs a font for them, where that helps.
+- **On a Mac**, the steps depend on the terminal, and iTerm2 and VS Code need some by hand:
+  see [On a Mac](install.md#on-a-mac).
 
 More in [Sharper icons](install.md#sharper-icons-optional).
 
@@ -2828,7 +3051,10 @@ beside it. A tab with no name of its own takes the name of its focused terminal.
 
 ## Order your projects and tabs
 
-Drag a project's card up or down the list, or a tab along the tab bar. What you
+Drag a project's card up or down the list (or its line on the rail, with the
+sidebar hidden),
+a project by its name in the list of agents,
+an agent up or down among those of its project (its tab moves with it), or a tab along the tab bar. What you
 are dragging lights up until you release it. To take a tab to a place out of
 sight, hold it over the marker at that end of the bar, `‹2` or `3›`: it moves
 one place at a time and the bar scrolls with it. A tab that only crosses the end
@@ -3047,9 +3273,16 @@ folded.
 | Open a shell inside the container | `s`, or click **shell** (`bash` where there is one, else `sh`) |
 | Start it, or stop it | `Space`, or click **start** / **stop**. Stopping asks first: press `y` |
 | Restart it | `r`, or click **restart**. It does not ask |
+| Limit its CPU and memory | `m`, or click **limit**: drag the sliders, or move them with `←` `→` (`Tab` goes to the other), then `Enter` or **apply**. At their end the limit is none |
+| Copy its address | Click the IP beside its ports |
 | Close the card | `Esc`, or click outside it |
 
 On the heading of a group, `Space` and `r` act on all its containers.
+
+Beside each running container are the CPU and the memory it takes, and the one marked says its address in its networks. A limit is set
+with `docker update`, with as much swap as memory: a process over it is killed,
+and a container Compose recreates loses it, so put what must stay in the compose
+file. It is not there for Windows containers.
 
 A shell or a followed log runs inside the card and takes every key but `Ctrl+Q`,
 which goes back to the list. **to tab** moves it to a tab of the project, where it
@@ -3097,38 +3330,9 @@ To read a file or point your agent at it, click **files** on the tab bar, press
 with the files on the left and the one selected on the right. Your terminal keeps
 running under it, at the same size.
 
-| To | Do |
-|---|---|
-| Find a file | Type part of its name or path. Add `:42` to go to line 42 |
-| Browse folders | Click one, or press `→` (or `Tab`) to go in and `←` to go back. Typing `src/` lists that folder |
-| Choose another | `↑` and `↓`, or click it |
-| Scroll the file | The wheel, `PgUp` and `PgDn` |
-| Mark a line | Click it. Click it again to take the mark off |
-| Send it to the agent | `Enter`, or click **send** |
-| Open it in another app | Click **open**, or press `Ctrl+O` |
-| Show it in your file manager | Click **folder** |
-| Close the card | `Esc`, `×`, or click outside it |
-
-Before you type, the card lists the files the terminal named most recently, so
-the one your agent just mentioned is at the top.
-
-**Send** types where it is into the agent of the tab, the one in focus or else
-one beside it: `README.md` for a
-file, `README.md:12` for a marked line, `docs/` for a folder. The button says
-which. Nothing is submitted: finish your question and press `Enter` yourself. In
-a tab with no agent, nothing is typed.
-
-**Open** asks which app each time, with the last one first. On Linux it lists the
-editors installed; on macOS and Windows it uses the system's own chooser. An
-editor that runs in the terminal opens in a new tab.
-
-On a narrow screen there is room for the list alone: `Tab` or a click shows the
-file, and `Esc` goes back.
-
-The card reads files and never changes them. It shows the first 1 MB of a text
-file and nothing of a binary one. Searching by name leaves out `.git`,
-`node_modules` and files that hold secrets, such as `.env`; browsing a folder
-shows all but `.git`.
+The card finds and shows files, copies from them, searches them, edits and saves
+them, and sends where they are to your agent. See
+[Look at and edit files](files.md) for all of it.
 
 <p align="center">
   <img src="../../assets/screens/workspace-files.png" alt="The file card: two files found by name, and the code of the first beside them, with the button that sends it to the agent" width="800">
@@ -3140,14 +3344,14 @@ Each tab has a page of **liber** for what you want to remember about it: what is
 left to do, a token that expires, why the tab is there. It is yours alone:
 nothing of it is sent to an agent.
 
-Click **liber** on the last line, press `B` in the menu, or press `Alt+Shift+L`
+Click **liber** on the last line, press `B` on the board, or press `Alt+Shift+L`
 anywhere. A box opens on the right with the page of the tab in sight; type in it.
-`Esc`, or the same key, closes it. What you type is kept as you type it. Go to
+`Esc`, the same key or its `×` closes it. What you type is kept as you type it. Go to
 another tab with the box open and it shows that tab's page.
 
 Drag over the page and release to copy, as over a terminal; a line that only
 wraps in the box is copied whole, and holding the mouse above or below the text
-scrolls it. A click puts the cursor there, and your own paste key adds what you
+scrolls it, as do the wheel and the bar at its right on a long page. A click puts the cursor there, and your own paste key adds what you
 copied elsewhere.
 
 A tab with a page shows `✎` beside its name, and in **☾ limbo** the first line
@@ -3190,8 +3394,20 @@ commands do not replace it, and editing in the middle of a line may leave it ine
 only: ouija does not save it. Do not type secrets to an agent with others
 watching.
 
-With the sidebar hidden, the button that brings it back says how many agents
-wait (`» ! 2`).
+Drag the line over **AGENTS** to give the list more or fewer rows. ouija keeps
+the height between runs, and a double click on the line leaves it to ouija again.
+
+## Fold the sidebar
+
+`b`, or a click on `«`, folds the sidebar into a narrow rail: each project with
+its agents under it, a bar beside the current one, and the same marks the list
+uses. Projects of one name are numbered. A click goes to a project or an agent,
+the mouse over one says its whole name, and `»` shows the sidebar whole. Beside
+`+ new`, `!2` counts the agents that wait, even those out of sight.
+
+A window too small for the rail (under 70 columns or 12 rows) hides the sidebar
+altogether, and the button that brings it back says how many agents wait
+(`» ! 2`).
 
 ### See what each one is doing
 
@@ -3356,7 +3572,7 @@ The status line says where your keys go:
 
 The mouse works in both. In a small window the sidebar cannot show every project
 or agent: `↑2 ↓3` beside a heading counts those above and below, and the wheel
-over the list scrolls to them. The wheel scrolls back through a terminal's output;
+over the list scrolls to them, as does dragging the bar at its right edge. The wheel scrolls back through a terminal's output;
 programs that ask for the mouse receive it instead. A terminal with a history shows
 a bar at the right of its text: click it to scroll there, or drag it. It works for
 any program, and so do `Shift+PgUp` / `Shift+PgDn` and `Shift+wheel`.
@@ -3416,7 +3632,7 @@ project takes it off the list and ends its terminals; your files stay.
 When the program in a terminal ends, as when you type `exit` in its shell, the
 terminal closes the same way, with no question: the last terminal of a tab closes
 the tab, and the last tab closes the project. A tab closed this way can be
-brought back, as [below](#bring-back-a-closed-tab) explains. Three things stay
+[brought back](#bring-back-a-closed-tab). Three things stay
 open, showing `(exited)`, so that you can read what is on them:
 
 - the last terminal of a pinned tab, and of the only tab of a pinned project;
@@ -3516,6 +3732,15 @@ is killed, in the shell's group and in the one running in front. A program that
 starts a session of its own, such as a daemon, is not reached. On Windows ouija
 ends the program it started, and not each process under it. The file it saves,
 and its location, are in the [CLI reference](../reference/cli.md#ouija).
+
+## Report a problem or send feedback
+
+Press `F`, or click **feedback** at the foot of the sidebar. ouija shows what the
+report carries, and **Open** takes you to a new issue on GitHub, which you read
+and send yourself; that needs a GitHub account. It carries the version of ouija,
+the system, the name of the terminal and the names of the open agents that ouija
+knows, never the ones you added, and nothing from your sessions. With no browser,
+ouija copies the link and shows it.
 
 ## Know the limits
 
@@ -3634,10 +3859,10 @@ followed and no agent is listed.
 | Limbo list | `←` / `→` | click `‹` / `›` | How long a tab stays out of sight before ouija asks to rest it: `off`, `1h`, `2h` (default), `4h` or `8h`. Kept between runs |
 | Both | `/` (board) or `Alt+Shift+F` | | Go to a project or tab by name: type to filter, ↑ ↓ to move, enter to go |
 | Both | `f` or `Ctrl+F` (board) or `Alt+Shift+S` | | Find text in the output of the terminal: type to filter its lines, ↑ ↓ to move, enter to scroll to the line. The last 10000 lines are kept |
-| Both | `e` (board) or `Alt+Shift+E` | click `files` | Open or close the file card: type to find by name, `→` `←` to move among folders, `Enter` to type the file, marked line or folder into the tab's agent without submitting it, `Ctrl+O` to open it in another app, `Esc` to close ([how](../how-to/workspace.md#look-at-files)) |
+| Both | `e` (board) or `Alt+Shift+E` | click `files` | Open or close the file card: type to find by name, `→` `←` to move among folders, `Enter` to type the file, marked line or folder into the tab's agent without submitting it, `Ctrl+C` to copy, `Ctrl+F` to search it, click in it or `Ctrl+E` to edit and `Ctrl+S` to save ([all editor keys](../how-to/files.md#edit)), `Ctrl+O` to open it in another app, `Esc` to close ([how](../how-to/workspace.md#look-at-files)) |
 | Both | `g` (board) or `Alt+Shift+G` | click `changes` | Open the card that reviews and commits what changed, with the history and the branches, in a git repository ([how](../how-to/workspace.md#review-and-commit-changes)) |
-| Both | `D` (board) or `Alt+Shift+D` | click `docker` | Open the card of the containers, with their logs, where the `docker` command is installed ([its keys](../how-to/workspace.md#look-at-your-containers)) |
-| Both | `B` (board) or `Alt+Shift+L` | click `liber` | Open or close the notes of the tab in sight: type to write, drag over the text to copy it, `Esc` to close. Kept with the tab, in Limbo and between runs; never sent to an agent ([how](../how-to/workspace.md#keep-notes-in-liber)) |
+| Both | `D` (board) or `Alt+Shift+D` | click `docker` | Open the card of the containers, with their logs and the CPU and memory they take, where the `docker` command is installed ([its keys](../how-to/workspace.md#look-at-your-containers)) |
+| Both | `B` (board) or `Alt+Shift+L` | click `liber` | Open or close the notes of the tab in sight: type to write, drag over the text to copy it, the wheel or its bar to scroll it, `Esc` or its `×` to close. Kept with the tab, in Limbo and between runs; never sent to an agent ([how](../how-to/workspace.md#keep-notes-in-liber)) |
 | Both | `w` (board) or `Alt+Shift+W` | click `plugins` | Open the box that turns the plugins on or off: `↑` `↓` to choose, `Space` to turn one on or off, `a` for all, `Esc` to close. A plugin that is off has no button and no keys, and runs nothing. Kept between runs ([how](../how-to/workspace.md#turn-plugins-on-or-off)) |
 | Board | `m` | | Mute or unmute the bell and the sound when an agent is done, fails or waits; also the `♪ on` / `♪ off` button in the AGENTS heading. Kept between runs |
 | Board | `[` / `]` | | Lower or raise the volume of the tones, from 0 (silent) to 4; also the `-` / `+` buttons and the staircase in the AGENTS heading, beside `on` / `off`, where a click on a step sets the level. The terminal's bell has no volume and stays with `m`. Plays a sample (not at 0), and unmutes. Kept between runs |
@@ -3650,11 +3875,13 @@ followed and no agent is listed.
 | Board | `d` / `Delete` | click a project's `×` | Remove the project from ouija |
 | Board | `a` | | Go to the agent that needs you: waiting, then error, then done |
 | Both | `i` (board) or `Alt+Shift+I` | click the `✉` | Open or close the list of what the agents told you ([its keys](../how-to/workspace.md#see-what-each-one-is-doing)) |
-| Board | `b` | click `«` / `»` | Hide or show the sidebar |
+| Board | `b` | click `«` / `»` | Fold the sidebar into a narrow rail, or show it whole ([how](../how-to/workspace.md#fold-the-sidebar)) |
+| Board | | drag the line over AGENTS; double click it | Share the sidebar between projects and agents, or leave it to ouija again. Kept between runs |
+| Board | `F` | click `feedback` | Report a problem or send feedback ([how](../how-to/workspace.md#report-a-problem-or-send-feedback)) |
 | Board | `z` | | Show the focused terminal of a split tab alone, or all again |
 | Board | `<` / `>`, `-` / `+` | drag a divider | Resize a split: the divider between columns, between rows |
 | Board | `=` | double click a divider | Split the tab evenly again |
-| Board | `Shift+↑` / `↓`, `K` / `J` | drag a project | Move the selected project up or down |
+| Board | `Shift+↑` / `↓`, `K` / `J` | drag a project, on the rail too; dragging an agent moves its tab among those of the project | Move the selected project up or down |
 | Board | `Shift+←` / `→`, `H` / `L` | drag a tab | Move the active tab left or right |
 | Board | `u` | click the update card | Restart into a new version, once [installed](../how-to/install.md#updates) (not on Windows), or see why it was not |
 | Both | | drag over a terminal | Copy its text |
@@ -3676,8 +3903,8 @@ to go to that place, or drag it, whatever the program asked for. `Shift+PgUp` an
 terminal that has the mouse, or all the screen, still has its history that way.
 
 Dragging over a terminal selects its text, and releasing copies it, through the
-system's clipboard and the terminal (OSC 52). Only what is on the screen can be
-selected. An agent still gets the clicks; other programs that ask for the mouse
+system's clipboard and the terminal (OSC 52). Hold the mouse at the top or bottom edge
+and the terminal scrolls, to select its earlier output too. An agent still gets the clicks; other programs that ask for the mouse
 keep the drag too. `Shift`+drag selects with your own terminal instead (in most
 terminals).
 
@@ -4581,7 +4808,7 @@ below only tune behaviour.
 | `SHELL` / `COMSPEC` | workspace, `ouija install`, `ouija font`, `ouija uninstall` | The shell a new terminal runs: `SHELL`, or `sh` without it; on Windows `COMSPEC`, or `cmd.exe`. `SHELL` also tells the commands which shell file to edit |
 | `CLAUDE_CONFIG_DIR` | workspace | Where Claude Code keeps its conversations, to resume them (default `~/.claude`) |
 | `DOCKER_HOST` / `DOCKER_TLS_VERIFY` | workspace | Which Docker the **docker** plugin talks to, as for the `docker` command. One on another machine [asks first](../how-to/workspace.md#when-ouija-asks-you-to-trust-something) |
-| `EDITOR` | chat TUI | Editor that the **Edit** approval option opens (default `vi`; `notepad` on Windows) |
+| `VISUAL` / `EDITOR` | workspace, chat TUI | In the workspace, the editor the **Open** button of the file card offers in a new tab: `VISUAL`, or else `EDITOR`. In the chat, which reads only `EDITOR`, the one the **Edit** approval option opens (default `vi`; `notepad` on Windows) |
 | `GIT_CONFIG_GLOBAL` / `GIT_CONFIG_COUNT` | bash sandbox, `review` totem | When set, the sandbox keeps your choice. Otherwise it points git at `/dev/null` for the global config and passes on your `user.name` and `user.email`. The `review` totem numbers the `GIT_CONFIG_*` entries that turn off the repository's filters after yours |
 | `HOME` | config discovery, sandbox, MCP server | Your home directory: discovery stops there, the sandbox grants and protected paths are computed from it, and `ouija mcp` refuses to serve from it or above it |
 | `TERM` | totems | `TERM=dumb` turns off the live progress board |
@@ -5314,6 +5541,109 @@ steps.
 ---
 
 🔮 ouija docs — [Index](../index.md) · [Architecture](architecture.md)
+
+
+<!-- source: https://github.com/discorgento/ouija/blob/main/docs/explanation/file-editor.md -->
+🔮 ouija docs · [Index](../index.md)
+
+---
+
+# The File Editor
+
+> How the files card reads, edits and saves, and why it is built this way.
+> Audience: developer
+
+## Where it lives
+
+The files plugin is `internal/workspace/plugins/files`. It talks to the
+workspace only through `plugins.Host`.
+
+| File | Holds |
+|---|---|
+| `plugin.go` | What outlives the card: editors, unsaved drafts, the list's width |
+| `card.go` | State of an open card and how messages are routed |
+| `search.go` | The list of files and folders |
+| `view.go` | Layout and drawing |
+| `input.go` | Keys and mouse while reading |
+| `viewer.go`, `select.go` | The file being read: wrapping, colors, selection, copy |
+| `buffer.go` | Text being edited: cursor, selection, undo. No screen, no files |
+| `doc.go` | Loading and saving |
+| `edit.go` | The editor's keys, mouse and drawing |
+| `changes.go` | Line comparison and the marks in the margin |
+| `find.go` | Search in the file |
+| `scroll.go` | Scrollbars |
+| `lines.go` | Comment, move, duplicate and replace |
+| `persist.go` | Drafts written to disk |
+| `reload.go` | Reading again what changed on disk |
+
+## Two views of one file
+
+**Reading** shows a file of any kind that is text: cleaned by
+`internal/termsafe`, wrapped to the width, colored in the background. Selection
+is kept in lines and cells.
+
+**Editing** works on a `doc`: lines of runes, with tabs and line breaks as the
+file has them. It does not wrap; it scrolls sideways. Selection is kept in
+lines and runes.
+
+Leaving the editor writes its text back to the reading view, so there is one
+thing on screen whether or not it is saved.
+
+## Buffer and undo
+
+A line is never changed in place, only replaced. An undo snapshot is therefore
+a copy of the list of lines, not of their text. Letters typed in a row count as
+one change. The number of snapshots is bounded, and further bounded for long
+files (`maxUndos`, `maxUndoRows`).
+
+## Drafts
+
+A `doc` with changes is kept in `Plugin.drafts`, by path, until it is saved or
+discarded. Cards come and go; the drafts stay. Half a second after a change,
+and when the card closes, each is written to `ouija/drafts` in the state folder
+(mode `0600`), with the text it was read from, and read back at the next start.
+
+`Settle` compares the time and size of the file shown with those last seen, and
+reads it again when they differ, unless there is a draft.
+
+## Saving safely
+
+A file is editable only if it can be written back byte for byte: valid UTF-8, at
+most 1 MB, nothing `termsafe.Clean` would drop, and line breaks all of one kind.
+The byte order mark and `CRLF` are restored on save.
+
+`doc.save` refuses a read-only file, and asks twice before writing over a file
+that changed on disk or through a link that leaves the project. It writes with
+`internal/atomicfile`, which replaces the file in one step and keeps its mode.
+
+**Trade-offs:** the replaced file is a new one, so hard links are broken and
+extended attributes are not carried over. A change made between the check and
+the write is lost.
+
+## Marks in the margin
+
+`compare` trims the lines equal at both ends and runs Myers' algorithm on the
+rest, so its cost follows how much differs rather than how long the file is.
+Past `maxDistance` differing lines it marks the whole differing region.
+
+## Keeping it quick
+
+The screen is redrawn at every mouse move, and `Settle` runs after every
+message, so neither may do work proportional to the file when nothing changed:
+
+- colors are asked for once per version of the text (`doc.version`);
+- where each wrapped row starts is computed once per width;
+- the text is compared by lines already split, not rebuilt on each key.
+
+`bench_test.go` measures typing and selecting in a file of 30,000 lines:
+
+```sh
+go test ./internal/workspace/plugins/files -run XXX -bench . -benchmem
+```
+
+---
+
+🔮 ouija docs — [Index](../index.md) · [Look at and edit files](../how-to/files.md)
 
 
 <!-- source: https://github.com/discorgento/ouija/blob/main/docs/explanation/security.md -->
@@ -6050,3 +6380,5 @@ walks through each:
 ---
 
 🔮 ouija docs — [Index](../index.md) · [Add a totem](../how-to/add-totem.md)
+
+
