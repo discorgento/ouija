@@ -12,8 +12,10 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"time"
 
 	"github.com/discorgento/ouija/internal/atomicfile"
+	"github.com/discorgento/ouija/internal/filelock"
 )
 
 // What is kept beside the binaries about what not to install on its own.
@@ -103,6 +105,37 @@ func (u *Updater) copyOver(from, to string) error {
 	return nil
 }
 
+// lockWait bounds the wait for another to be done with the binaries, which
+// takes it moments.
+const lockWait = time.Minute
+
+// lockBinaries keeps any other ouija of this user from changing the installed
+// binaries until release is called. Where it cannot lock, as with no cache
+// folder, the change goes ahead.
+func (u *Updater) lockBinaries(ctx context.Context) (release func(), err error) {
+	free := func() {}
+	if u.cache == "" || os.MkdirAll(filepath.Dir(u.cache), 0o700) != nil {
+		return free, nil
+	}
+	f, err := os.OpenFile(filepath.Join(filepath.Dir(u.cache), "update.lock"), os.O_CREATE|os.O_RDWR, 0o600)
+	if err != nil {
+		return free, nil
+	}
+	ctx, cancel := context.WithTimeout(ctx, lockWait)
+	defer cancel()
+	for {
+		if err := filelock.Try(f); !errors.Is(err, filelock.ErrHeld) {
+			return func() { _ = f.Close() }, nil
+		}
+		select {
+		case <-ctx.Done():
+			_ = f.Close()
+			return nil, fmt.Errorf("another ouija is changing the installed binaries: %w", ctx.Err())
+		case <-time.After(100 * time.Millisecond):
+		}
+	}
+}
+
 // keepPrevious copies the installed binaries aside, for a rollback.
 func (u *Updater) keepPrevious() error {
 	for _, program := range programs {
@@ -135,6 +168,11 @@ func (u *Updater) Rollback(ctx context.Context) (from, to string, err error) {
 	if from == to {
 		return "", "", fmt.Errorf("ouija %s, the version kept, is the one installed", to)
 	}
+	release, err := u.lockBinaries(ctx)
+	if err != nil {
+		return "", "", err
+	}
+	defer release()
 	// First, so that an open ouija does not bring it back meanwhile.
 	if err := atomicfile.Write(u.beside(skipFile), []byte(from+"\n"), 0o644, false); err != nil {
 		return "", "", err

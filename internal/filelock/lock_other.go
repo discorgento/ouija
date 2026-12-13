@@ -3,9 +3,9 @@
 
 //go:build !windows && (!unix || aix || solaris)
 
-package workspace
+package filelock
 
 import "os"
 
-// lockFile does nothing: there is no way to lock here.
-func lockFile(*os.File) error { return nil }
+// Try does nothing: there is no way to lock here.
+func Try(*os.File) error { return nil }

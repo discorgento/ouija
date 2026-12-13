@@ -101,6 +101,12 @@ func (u *Updater) Install(ctx context.Context, r Release) (verified bool, err er
 	if got != r.Version {
 		return false, fmt.Errorf("the downloaded ouija says it is %q, not %s", got, r.Version)
 	}
+	// One at a time: `ouija update` may run beside an open ouija.
+	release, err := u.lockBinaries(ctx)
+	if err != nil {
+		return false, err
+	}
+	defer release()
 	// Past here nothing waits on ctx: both binaries go in, or ouija stays.
 	if err := ctx.Err(); err != nil {
 		return false, err

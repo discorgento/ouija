@@ -7,6 +7,8 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+
+	"github.com/discorgento/ouija/internal/filelock"
 )
 
 // errInUse says that another ouija holds the workspace.
@@ -26,9 +28,9 @@ func lockState(path string) (release func(), err error) {
 	if err != nil {
 		return free, nil
 	}
-	if err := lockFile(f); errors.Is(err, errInUse) {
+	if err := filelock.Try(f); errors.Is(err, filelock.ErrHeld) {
 		_ = f.Close()
-		return free, err
+		return free, errInUse
 	}
 	return func() { _ = f.Close() }, nil
 }
