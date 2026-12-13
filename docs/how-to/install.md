@@ -50,6 +50,56 @@ irm https://raw.githubusercontent.com/discorgento/ouija/main/scripts/install.ps1
 The rest of this page explains what those scripts do, and how to install by
 hand or from source.
 
+## Let your agent install it
+
+With a coding agent already running (Claude Code, Codex, OpenCode, Gemini CLI,
+aider…), paste this to it:
+
+```text
+Install ouija on this machine, following the section "Let your agent install it"
+of https://github.com/discorgento/ouija/blob/main/docs/how-to/install.md
+```
+
+The rest of this section is written for the agent.
+
+**1. Run the installer without questions.** It needs no root access, downloads
+the latest release, checks it against its `SHA256SUMS` and puts `ouija` and
+`ouija-mcp` in one folder of the user.
+
+```sh
+# Linux, macOS: installs to ~/.local/bin
+curl -fsSL https://raw.githubusercontent.com/discorgento/ouija/main/scripts/install.sh | sh -s -- --no-prompt
+```
+
+```powershell
+# Windows (PowerShell): installs to %LOCALAPPDATA%\Programs\ouija
+& ([scriptblock]::Create((irm https://raw.githubusercontent.com/discorgento/ouija/main/scripts/install.ps1))) -NoPrompt -AddToPath
+```
+
+**2. Put it on the `PATH`.** On Windows `-AddToPath` did it. On Linux and macOS
+the installer changes nothing without being asked: if the folder is not on the
+`PATH`, it prints the line to add and the file it goes in. Ask the user before
+adding it.
+
+**3. Check it**, by its full path, since this shell may not have the new `PATH`:
+
+```sh
+~/.local/bin/ouija version
+```
+
+**4. Tell the user** to open a new terminal, go to a project folder and run
+`ouija`.
+
+Rules for the agent:
+
+- Do not run `ouija` with no arguments: it is a full-screen program for the user,
+  and it would hold your shell.
+- Do not run `ouija setup` or ask for an API key. The workspace needs none; the
+  optional chat does, and the user enters it themselves.
+- Do not use `sudo`, and do not install Go: a release needs neither.
+- The icon font is optional. Install it only if the user asks, with
+  `ouija font install`, and tell them to restart their terminal.
+
 ## Pre-built archives (no Go needed)
 
 CI builds every [GitHub Release](https://github.com/discorgento/ouija/releases).
