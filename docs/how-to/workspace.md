@@ -391,7 +391,7 @@ them, and sends where they are to your agent. See
 
 Each tab has a page of **liber** for what you want to remember about it: what is
 left to do, a token that expires, why the tab is there. It is yours alone:
-nothing of it is sent to an agent.
+nothing of it reaches an agent unless you send it, as below.
 
 Click **liber** on the last line, press `B` on the board, or press `Alt+Shift+L`
 anywhere. A box opens on the right with the page of the tab in sight; type in it.
@@ -402,6 +402,17 @@ Drag over the page and release to copy, as over a terminal; a line that only
 wraps in the box is copied whole, and holding the mouse above or below the text
 scrolls it, as do the wheel and the bar at its right on a long page. A click puts the cursor there, and your own paste key adds what you
 copied elsewhere.
+
+Right-click the page to send text to the agent of the tab: **Send to agent**, or
+`S`, types it on the agent's prompt and closes the box, so that you read it and
+press `Enter` yourself. It sends what you last dragged over, when the click is on
+it, and otherwise the line under the click, whole even where the box wraps it.
+The text goes on one line, since a line break would submit it. With no agent in
+the tab, or nothing on the line, the menu says so and sends nothing. `Esc` closes
+the menu and leaves the box open.
+
+The other way round, right-click text you just copied from a terminal to
+[write it to liber](#copy-text).
 
 A tab with a page shows `✎` beside its name, and in **☾ limbo** the first line
 of the page follows the tab's name, to remind you why it rests.
@@ -655,6 +666,16 @@ stays inside that terminal, and its screen holds still while you drag.
   its screen and it scrolls and keeps selecting, then copies all of it. Other
   programs that ask for the mouse, such as editors, keep the drag too: use
   theirs, or hold `Shift`.
+- Right-click what you just copied to **Write to liber** (or press `W`): the text
+  goes to the end of the tab's [liber](#keep-notes-in-liber) page, on lines of its
+  own, and the terminal does not see the click. A key, another click or the wheel
+  and the selection is forgotten, so a right click is the program's again. A page
+  that is full, or liber turned off, says so and takes nothing.
+  Where a program keeps the drag, as Claude Code in fullscreen does, ouija does
+  not see what it copied. It sees where the drag went, so a right click on it
+  reads the system's clipboard, only then, and shows its first line in the menu
+  before anything is written. It needs `wl-paste`, `xclip`, `xsel` or `pbpaste`;
+  with none, the menu says it cannot read the clipboard.
 - `Shift`+drag selects with your own terminal (in most terminals), across
   everything on the screen.
 

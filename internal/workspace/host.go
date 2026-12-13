@@ -68,6 +68,8 @@ func (h host) Send(path string, folder bool, line int) string {
 	return h.w.typeWhere(path, folder, line)
 }
 
+func (h host) SendText(text string) string { return h.w.typeText(text) }
+
 func (h host) Edit(path string, line int, root string) tea.Cmd {
 	return h.w.askEditor(path, line, root)
 }
@@ -157,6 +159,26 @@ func (w *workspace) typeWhere(path string, dir bool, line int) string {
 	w.typing = true
 	t.write(name)
 	t.pane.Paste(name)
+	return ""
+}
+
+// typeText types text, as one line, into the agent of the tab, closing the card
+// first. A line break in a paste would submit what came before it, for a program
+// that has not asked for bracketed pastes, so the lines are joined. Nothing is
+// submitted: that Enter is the user's. It returns why it could not.
+func (w *workspace) typeText(text string) string {
+	line := strings.Join(strings.Fields(termsafe.Clean(text)), " ")
+	if line == "" {
+		return "Nothing to send."
+	}
+	t := w.agentHere()
+	if t == nil {
+		return "No agent in this tab: start claude, codex or another."
+	}
+	w.closeCard()
+	w.typing = true
+	t.write(line)
+	t.pane.Paste(line)
 	return ""
 }
 

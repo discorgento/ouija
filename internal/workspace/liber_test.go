@@ -375,3 +375,61 @@ func TestALostReleaseOverTheLiberPageGivesUpTheDrag(t *testing.T) {
 		t.Error("copied after the drag was given up")
 	}
 }
+
+// agentWithLiber is a workspace with the page of liber open over a tab, and the
+// terminals it started; the first is an agent when asked.
+func agentWithLiber(t *testing.T, agent bool) (*workspace, *[]*terminalFake) {
+	t.Helper()
+	w, opened := testWorkspace()
+	w.plugins = append(w.plugins, liber.New())
+	liberText(t, w, "a note")
+	if agent {
+		(*opened)[0].command = "claude"
+		w.View() // the workspace learns what runs there
+	}
+	return w, opened
+}
+
+// A line of the page goes to the agent as typed, to be sent with the user's own
+// Enter, and the card gives way to it.
+func TestSendingTextTypesItIntoTheAgentAndClosesTheCard(t *testing.T) {
+	w, opened := agentWithLiber(t, true)
+	if !(host{w}).CanSend() {
+		t.Fatal("an agent is in the tab")
+	}
+	if why := (host{w}).SendText("what is\n  this fail\x1bure?\r\nplease look"); why != "" {
+		t.Fatalf("not sent: %q", why)
+	}
+	// One line: a line break would submit what came before it.
+	if got := strings.Join((*opened)[0].pastes, "|"); got != "what is this failure? please look" {
+		t.Errorf("typed %q", got)
+	}
+	if len((*opened)[0].keys) != 0 {
+		t.Errorf("keys %q: nothing is submitted", (*opened)[0].keys)
+	}
+	if w.openCard != nil || !w.typing {
+		t.Errorf("card %v, typing %v", w.openCard, w.typing)
+	}
+}
+
+func TestSendingTextWithNoAgentSaysSo(t *testing.T) {
+	w, opened := agentWithLiber(t, false)
+	if why := (host{w}).SendText("hello"); !strings.Contains(why, "No agent") {
+		t.Errorf("why = %q", why)
+	}
+	if len((*opened)[0].pastes) != 0 || w.openCard == nil {
+		t.Errorf("typed %q, card %v", (*opened)[0].pastes, w.openCard)
+	}
+}
+
+func TestSendingNothingSaysSo(t *testing.T) {
+	w, opened := agentWithLiber(t, true)
+	for _, s := range []string{"", " \n\t ", "\x1b"} {
+		if why := (host{w}).SendText(s); why == "" {
+			t.Errorf("%q was sent", s)
+		}
+	}
+	if len((*opened)[0].pastes) != 0 || w.openCard == nil {
+		t.Errorf("typed %q, card %v", (*opened)[0].pastes, w.openCard)
+	}
+}

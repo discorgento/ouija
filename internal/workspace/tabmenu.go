@@ -31,6 +31,12 @@ type tabMenu struct {
 	tab     *tab
 	sel     int  // the item the keys act on
 	keyed   bool // a key picked it, so it shows
+
+	// The menu of text selected in a terminal has these, and no tab's items: it
+	// opens under the click, and goes with the tab it was opened on.
+	items   []menuItem
+	preview string // what it would write, on the line under the items
+	at      cell   // where it was opened
 }
 
 // menuItem is an item of the menu: what it says, its key, why it cannot be
@@ -56,6 +62,9 @@ func (w *workspace) menuTab() (p *project, i int, ok bool) {
 		return nil, 0, false
 	}
 	i = slices.Index(m.project.tabs, m.tab)
+	if m.items != nil && m.project.current() != m.tab {
+		return nil, 0, false
+	}
 	return m.project, i, i >= 0
 }
 
@@ -64,6 +73,9 @@ func (w *workspace) tabMenuItems() []menuItem {
 	p, i, ok := w.menuTab()
 	if !ok {
 		return nil
+	}
+	if w.tabMenu.items != nil {
+		return w.tabMenu.items
 	}
 	t := p.tabs[i]
 	pin := "Pin"
@@ -87,6 +99,9 @@ func (w *workspace) tabMenuRect() Rect {
 	p, i, ok := w.menuTab()
 	if !ok {
 		return Rect{}
+	}
+	if w.tabMenu.items != nil {
+		return w.textMenuRect()
 	}
 	width := tabMenuMin
 	for _, it := range w.tabMenuItems() {
@@ -232,6 +247,9 @@ func (w *workspace) overlayTabMenu(rows []string) {
 		}
 		gap := max(room-ansi.StringWidth(it.label)-ansi.StringWidth(it.key), 1)
 		content = append(content, " "+label.Render(it.label)+strings.Repeat(" ", gap)+key.Render(it.key))
+	}
+	if why == "" {
+		why = w.tabMenu.preview
 	}
 	content = append(content, " "+paint(theme.Gray).Render(ansi.Truncate(why, room, "…")))
 	w.overlay(rows, r, content)

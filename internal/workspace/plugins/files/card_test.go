@@ -27,6 +27,7 @@ func (r room) Short(path string) string        { return path }
 func (r room) Terminal(int) (string, []string) { return r.dir, nil }
 func (r room) CanSend() bool                   { return false }
 func (r room) Send(string, bool, int) string   { return "no" }
+func (r room) SendText(string) string          { return "no" }
 func (r room) Edit(string, int, string) tea.Cmd {
 	return nil
 }

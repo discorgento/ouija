@@ -115,6 +115,10 @@ type Host interface {
 	// Send types where a file or folder is into the agent, without submitting,
 	// and closes the card. It returns why it could not.
 	Send(path string, folder bool, line int) (why string)
+	// SendText types text into the agent, as Send does a path: on one line, so
+	// that nothing of it submits, and without the Enter, which is the user's. It
+	// closes the card, and returns why it could not.
+	SendText(text string) (why string)
 	// Edit asks what to open the file with; root is where an editor of the
 	// terminal starts.
 	Edit(path string, line int, root string) tea.Cmd

@@ -32,12 +32,14 @@ const (
 
 // card is the page of the tab in sight, in a box at the right of the terminals.
 type card struct {
-	host  plugins.Host
-	tab   plugins.Tab // the one the page is of; nil with none
-	input textarea.Model
-	drag  *drag // while the left button is down on the text
-	bar   ui.Scrollbar
-	said  string // what came of a copy, in place of the footer
+	host   plugins.Host
+	tab    plugins.Tab // the one the page is of; nil with none
+	input  textarea.Model
+	drag   *drag // while the left button is down on the text
+	bar    ui.Scrollbar
+	said   string // what came of a copy, in place of the footer
+	picked pick   // what the last drag copied, until the page changes
+	menu   *menu  // the one a right click opened
 }
 
 func newCard(host plugins.Host) *card {
@@ -62,6 +64,7 @@ func newCard(host plugins.Host) *card {
 // show puts the page of tab in the box.
 func (c *card) show(tab plugins.Tab) {
 	c.goOn()
+	c.picked, c.menu = pick{}, nil
 	c.tab = tab
 	if tab != nil {
 		c.input.SetValue(tab.Note())
@@ -92,6 +95,18 @@ func (c *card) Update(msg tea.Msg) tea.Cmd {
 		return nil
 	case tea.KeyPressMsg:
 		c.goOn()
+		if c.menu != nil {
+			switch msg.String() {
+			case "esc": // the menu only, not the page
+				c.menu = nil
+				return nil
+			case "enter", menuKey:
+				c.sendMenu()
+				return nil
+			}
+			c.menu = nil // any other key goes on to the page
+		}
+		c.picked = pick{}
 		switch msg.String() {
 		case "esc", "ctrl+q", "ctrl+c": // as the other cards: ctrl+q goes on to the menu
 			c.host.Close()
@@ -103,9 +118,18 @@ func (c *card) Update(msg tea.Msg) tea.Cmd {
 		switch {
 		case !c.Place(c.host.Area()).Has(m.X, m.Y), m.Button == tea.MouseLeft && c.cross().Has(m.X, m.Y):
 			c.host.Close() // a click away, on a tab or a terminal, or on the ×
+		case c.menu != nil && c.menuRect().Has(m.X, m.Y):
+			c.menuClick(m)
 		case m.Button == tea.MouseLeft && c.tab != nil && c.bar.Grab(pageScroll{c}, c.field(), m):
-		case m.Button == tea.MouseLeft:
-			c.press(m)
+			c.menu = nil
+		case m.Button == tea.MouseRight:
+			c.openMenu(m)
+		default: // a click away from the menu closes it, and does what it would
+			c.menu = nil
+			if m.Button == tea.MouseLeft {
+				c.picked = pick{}
+				c.press(m)
+			}
 		}
 		return nil
 	case tea.MouseWheelMsg:
@@ -134,6 +158,7 @@ func (c *card) Update(msg tea.Msg) tea.Cmd {
 		return c.roll(msg.d)
 	case tea.PasteMsg:
 		c.goOn()
+		c.picked, c.menu = pick{}, nil
 	default: // the blink of its cursor
 		var cmd tea.Cmd
 		c.input, cmd = c.input.Update(msg)
@@ -319,6 +344,8 @@ func (c *card) release() tea.Cmd {
 		return nil
 	}
 	text := c.input.SelectedText()
+	from, to, _ := c.input.Selection()
+	c.picked = pick{text: text, from: from, to: to}
 	c.input.ClearSelection() // the cursor stays where the drag ended
 	return c.host.Copy(text)
 }
@@ -389,7 +416,11 @@ func (c *card) Draw() []string {
 		last = ui.Paint(ui.Green).Render(c.said)
 	}
 	rows = append(rows, " "+last)
-	return ui.Frame(rows, r.W) // the title, the field, the footer and the frame: r.H rows
+	framed := ui.Frame(rows, r.W) // the title, the field, the footer and the frame: r.H rows
+	if c.menu != nil {
+		c.drawMenu(framed, r.W)
+	}
+	return framed
 }
 
 // Hand is so over the × and over the bar.

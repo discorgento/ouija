@@ -52,8 +52,10 @@ func keepsDrag(t *terminal) bool {
 // motion and release reach it also past the edges of its screen, where they
 // are as at the edge, or it would never know the button was let go.
 type passing struct {
-	term   *terminal
-	screen Rect
+	term     *terminal
+	screen   Rect
+	from, to cell // where the button went down, and where the mouse is, on its screen
+	moved    bool // it is a drag, not a click
 }
 
 // passMouse follows the mouse while a program is selecting, and reports whether
@@ -74,12 +76,17 @@ func (w *workspace) passMouse(msg tea.MouseMsg) bool {
 		return false
 	case tea.MouseReleaseMsg:
 		w.passing = nil
+		if s.moved {
+			w.dragged = &dragged{s.term, s.from, s.to} // the program copies; a right click may ask for more
+		}
 		if ok {
 			p.SendMouse(uv.MouseReleaseEvent(at))
 		}
 		return true
 	case tea.MouseMotionMsg:
 		if m.Button == tea.MouseLeft {
+			s.to = cell{at.X, at.Y}
+			s.moved = s.moved || s.to != s.from
 			if ok {
 				p.SendMouse(uv.MouseMotionEvent(at))
 			}
@@ -202,6 +209,7 @@ func (w *workspace) selectMouse(msg tea.MouseMsg) (cmd tea.Cmd, taken bool) {
 	case tea.MouseReleaseMsg:
 		w.selecting = nil
 		if s.moved {
+			w.lastCopy = s // a right click on it may ask for more
 			return w.copy(s.text()), true
 		}
 		// A click after all: the program gets it, whole.

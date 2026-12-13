@@ -13,9 +13,10 @@ import (
 	"time"
 
 	tea "charm.land/bubbletea/v2"
+	sysclip "github.com/atotto/clipboard"
 	"github.com/charmbracelet/x/ansi"
-	"github.com/discorgento/ouija/internal/clipboard"
 
+	"github.com/discorgento/ouija/internal/clipboard"
 	"github.com/discorgento/ouija/internal/iconfont"
 	"github.com/discorgento/ouija/internal/ouijaconfig"
 	"github.com/discorgento/ouija/internal/theme"
@@ -58,6 +59,7 @@ func run(u *update.Updater) (again bool, err error) {
 	w.background = ownBackground()
 	w.copies = roundTerminal() // the terminals that draw those also copy
 	w.clipboard = clipboard.WriteAll
+	w.readClipboard = sysclip.ReadAll
 	w.copiedFor = 3 * time.Second
 	w.statePath = statePath()
 	release, err := lockState(w.statePath)
