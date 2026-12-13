@@ -1620,6 +1620,15 @@ Actions are pinned to a commit SHA with the tag in a comment. Dependabot
 updates them, the Go modules and the site's npm packages weekly, each new
 version a week after it is out.
 
+One check of `ci.yml` protects those who already have ouija, as an updater that
+stops working cannot be fixed by an update. `make test-published` (Linux, with
+the GitHub CLI) downloads the latest release and has it update to your code,
+packed by `make dist`, and then your code update to a later version: by
+`ouija update` and with the workspace open. A proxy on your machine answers as
+GitHub, so nothing is published. If it fails, keep the new release readable by
+the old updater: the names of the files, the folder inside the archive,
+`SHA256SUMS` and what `ouija version` prints.
+
 While iterating, run a single package or a single test:
 
 ```sh
@@ -1874,7 +1883,7 @@ A release happens in five steps:
    would (`installers.yml`, called by the release workflow).
 
 Installed ouijas [update themselves](install.md#updates) from the latest stable
-release, so a published one reaches users within hours. `internal/update` depends
+release, so a published one reaches users within minutes. `internal/update` depends
 on the names of the archives and of `SHA256SUMS`, and on the path of the release
 workflow: changing any of them strands the versions already installed.
 
@@ -2568,7 +2577,7 @@ go install ./cmd/ouija-mcp
 
 An ouija installed from a release (by either script, or by hand from an archive)
 updates itself. The workspace looks for a new release when it opens and every
-four hours after. Finding one, it downloads it, checks it and puts `ouija` and
+15 minutes after. Finding one, it downloads it, checks it and puts `ouija` and
 `ouija-mcp` over the installed ones, and a card at the foot of the sidebar says
 **Update ready**, with the version you run and the new one (a short terminal gets
 one line under the logo instead). Installing touches nothing that runs. On the
@@ -2583,10 +2592,11 @@ When a new version is found but cannot be installed (a download that does not
 check out, a folder you cannot write in), the card says **Update failed**: `u` or
 a click shows why, and offers to try again.
 
-A look that fails (no connection, a download that does not check out) is tried
-again after 15 minutes, waiting twice as long each time it fails again, up to
-four hours. A release whose files are not attached yet is passed over for the one
-before it.
+A look that fails (no connection, for one) is tried again after 90 seconds,
+waiting twice as long each time it fails again, up to 15 minutes. An
+installation that fails (a download that does not check out, for one) downloads
+the release again, so it is tried after 15 minutes, up to four hours apart. A
+release whose files are not attached yet is passed over for the one before it.
 
 `ouija update` is also how to update a machine where only the chat or the totems
 are used. `ouija chat` and the totems install nothing on their own: run at a terminal, they
@@ -3564,10 +3574,9 @@ news from an agent takes the place of what it told before. Two projects with the
 same name are told apart as `api #1` and `api #2`. Both are ouija's own, so they
 work in every terminal; on a screen too small for the list, it does not open.
 
-A terminal also tells ouija when its window has the focus again, not what was
-clicked on. So when the window comes back within a minute of news that came while
-it was out of sight, ouija goes to the agent that sent it. Coming back later
-leaves you where you were.
+News never takes you anywhere on its own, so what you are typing stays with the
+agent you are typing to. To go to the one that sent it, click the balloon or its
+line in the list.
 
 Press `m` on the board, or click `♪ on` in the AGENTS heading, to mute the
 bell and the sound; it then reads `♪ off`, in red, and the choice is kept for the next run.
@@ -5073,7 +5082,8 @@ ouija ─ Bubble Tea program (workspace.go: state and keys; view.go: drawing)
 ## Updates
 
 `internal/update` keeps a release install current, for `ouija update` and for the
-workspace, which asks it on start and every few hours.
+workspace, which asks it on start and every 15 minutes. A look asks only which tag is latest, and
+reads the releases when that tag is new.
 
 - **Which builds.** Only those `make dist` marks (`version.Release`) and whose
   version is a plain `X.Y.Z`.
