@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.27.1](https://github.com/discorgento/ouija/compare/v0.27.0...v0.27.1) (2026-12-13)
+
+
+### Bug Fixes
+
+* **update:** keep the previous version when installing the same one again ([e806a11](https://github.com/discorgento/ouija/commit/e806a11a4f610d3c6a43346e17dffafb5627212e))
+* **update:** look for new releases every 15 minutes ([#155](https://github.com/discorgento/ouija/issues/155)) ([e806a11](https://github.com/discorgento/ouija/commit/e806a11a4f610d3c6a43346e17dffafb5627212e))
+* **workspace:** stay on the agent in focus when news comes ([#156](https://github.com/discorgento/ouija/issues/156)) ([c13b573](https://github.com/discorgento/ouija/commit/c13b573ced940e7919d68de87a6ec3cb8ac512d3))
+
 ## [0.27.0](https://github.com/discorgento/ouija/compare/v0.26.0...v0.27.0) (2026-12-13)
 
 
