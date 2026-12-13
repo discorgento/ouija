@@ -5,6 +5,7 @@ package workspace
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 
@@ -178,6 +179,13 @@ func (s *selection) text() string {
 	return termsafe.Clean(strings.TrimRight(strings.Join(rows, "\n"), "\n"))
 }
 
+// markCols is row with its columns from a up to b marked, as selected text is.
+func markCols(row string, a, b int) string {
+	return ansi.Truncate(row, a, "") + ansi.ResetStyle +
+		ink(theme.Bright, theme.Purple).Render(ansi.Strip(ansi.Cut(row, a, b))) +
+		ansi.TruncateLeft(row, b, "")
+}
+
 // marked is the screen with the selected text marked.
 func (s *selection) marked() []string {
 	out := make([]string, s.screen.H)
@@ -186,9 +194,20 @@ func (s *selection) marked() []string {
 		row := s.doc[y]
 		out[i] = row
 		if a, b, ok := s.columns(y); ok {
-			out[i] = ansi.Truncate(row, a, "") + ansi.ResetStyle +
-				ink(theme.Bright, theme.Purple).Render(ansi.Strip(ansi.Cut(row, a, b))) +
-				ansi.TruncateLeft(row, b, "")
+			out[i] = markCols(row, a, b)
+		}
+	}
+	return out
+}
+
+// over marks what s selected on the rows of the screen as it is now, whose first
+// line is the place top: the program has gone on writing, and what was there is
+// not painted back. A place that is no longer in sight has no mark.
+func (s *selection) over(rows []string, top int) []string {
+	out := slices.Clone(rows)
+	for i, row := range rows {
+		if a, b, ok := s.columns(top + i); ok {
+			out[i] = markCols(row, a, b)
 		}
 	}
 	return out

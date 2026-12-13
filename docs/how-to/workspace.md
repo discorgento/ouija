@@ -661,7 +661,9 @@ The same keys never need it: press `Ctrl+Q`, then the letter of the board.
 ## Copy text
 
 Drag over a terminal's text and release: what is marked is copied. The selection
-stays inside that terminal, and its screen holds still while you drag.
+stays inside that terminal, and its screen holds still while you drag. Once
+copied, it stays marked, over whatever the screen shows by then, until you press
+a key, click or turn the wheel.
 
 - Hold the mouse at the top or bottom edge of the terminal, or past it, and the
   screen scrolls and goes on selecting through the earlier output. Release to

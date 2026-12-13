@@ -1167,7 +1167,7 @@ func (w *workspace) paneBox(t *tab, i int, box Rect) []string {
 		if s := w.selecting; s != nil && s.moved && s.term == term {
 			output = strings.Split(fit(strings.Join(s.marked(), "\n"), screen.W, screen.H), "\n")
 		} else {
-			output = strings.Split(fit(term.pane.Render(), screen.W, screen.H), "\n")
+			output = w.markCopied(term, strings.Split(fit(term.pane.Render(), screen.W, screen.H), "\n"), screen.W)
 		}
 	}
 	bar := w.scrollbar(term, screen.H)

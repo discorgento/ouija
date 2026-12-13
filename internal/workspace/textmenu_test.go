@@ -10,6 +10,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/discorgento/ouija/internal/theme"
 	"github.com/discorgento/ouija/internal/workspace/plugins/liber"
 )
 
@@ -286,5 +287,81 @@ func TestWhatWasSelectedInAShellCanBeWrittenToLiber(t *testing.T) {
 	menuClick(w, 0)
 	if got := w.projects[0].tabs[0].note; got != "make test\n" {
 		t.Errorf("note = %q", got)
+	}
+}
+
+// What was copied stays marked, so that it is plain where a right click is on it.
+// The mark is of the cells, over what the screen shows now: a program goes on
+// writing, and the old text is not painted back over its output.
+
+// markOf is what the mark paints text as.
+func markOf(s string) string { return ink(theme.Bright, theme.Purple).Render(s) }
+
+func TestWhatWasCopiedInATerminalStaysMarkedOverTheLiveScreen(t *testing.T) {
+	w, p, screen := selecting(t, "", "first line\nsecond line", false)
+	copied(w, cell{0, 0}, cell{4, 0}, screen)
+	if got := w.View().Content; !strings.Contains(got, markOf("first")) {
+		t.Fatalf("not marked:\n%s", text(w))
+	}
+	p.screen = "other words\nmore output" // the program goes on
+	got := w.View().Content
+	if !strings.Contains(got, markOf("other")) || strings.Contains(got, markOf("first")) {
+		t.Errorf("the mark is not over the live screen:\n%s", text(w))
+	}
+}
+
+func TestTheMarkOfACopyGoesWhenTheScreenIsTouched(t *testing.T) {
+	for name, touch := range map[string]func(*workspace, Rect){
+		"a key":   func(w *workspace, _ Rect) { press(w, keyA) },
+		"a click": func(w *workspace, s Rect) { click(w, s.X+8, s.Y+1) },
+		"the wheel": func(w *workspace, s Rect) {
+			w.Update(tea.MouseWheelMsg{X: s.X + 2, Y: s.Y, Button: tea.MouseWheelUp})
+		},
+	} {
+		w, _, screen := selecting(t, "", "first line\nsecond line", false)
+		copied(w, cell{0, 0}, cell{4, 0}, screen)
+		touch(w, screen)
+		if strings.Contains(w.View().Content, markOf("first")) {
+			t.Errorf("%s: the mark stayed", name)
+		}
+	}
+}
+
+// Lines between the first and the last are marked whole.
+func TestTheMarkOfACopyCoversTheLinesBetween(t *testing.T) {
+	w, _, screen := selecting(t, "", "first line\nsecond line\nthird line", false)
+	copied(w, cell{6, 0}, cell{4, 2}, screen)
+	// A line marked to its end is marked to the edge of the screen: where the mark
+	// begins is what is told.
+	start := markOf("X")
+	start = start[:strings.Index(start, "X")]
+	got := w.View().Content
+	for _, want := range []string{"line", "second line", "third"} {
+		if !strings.Contains(got, start+want) {
+			t.Errorf("no mark over %q:\n%s", want, text(w))
+		}
+	}
+	if strings.Contains(got, start+" line") || strings.Contains(got, start+"first") {
+		t.Errorf("the mark begins too soon:\n%s", text(w))
+	}
+}
+
+// A program that keeps the drag shows its own mark, and ouija marks where the
+// drag went, which is where a right click is on it.
+func TestWhatAProgramCopiedStaysMarked(t *testing.T) {
+	w, _, screen, _, _ := draggedInProgram(t, "first line", cell{0, 0}, cell{9, 0})
+	_ = screen
+	if got := w.View().Content; !strings.Contains(got, markOf("first line")) {
+		t.Errorf("not marked:\n%s", text(w))
+	}
+}
+
+// Once it is sent, it is done with.
+func TestTheMarkGoesWhenItIsSentToLiber(t *testing.T) {
+	w, _, screen, _ := copiedWithLiber(t, true, "first line\nsecond line", cell{0, 0}, cell{4, 0})
+	rightClickAt(w, screen, 2, 0)
+	menuClick(w, 0)
+	if strings.Contains(w.View().Content, markOf("first")) {
+		t.Errorf("the mark stayed:\n%s", text(w))
 	}
 }

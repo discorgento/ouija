@@ -4,6 +4,7 @@
 package workspace
 
 import (
+	"slices"
 	"strings"
 	"time"
 
@@ -35,6 +36,42 @@ func (d *dragged) has(x, y int) bool {
 		a, b = b, a
 	}
 	return y >= a.y && y <= b.y && (y != a.y || x >= a.x) && (y != b.y || x <= b.x)
+}
+
+// over marks the cells the drag covered, on the rows of the screen of width w.
+func (d *dragged) over(rows []string, w int) []string {
+	a, b := d.from, d.to
+	if b.y < a.y || b.y == a.y && b.x < a.x {
+		a, b = b, a
+	}
+	out := slices.Clone(rows)
+	for y := max(a.y, 0); y <= b.y && y < len(rows); y++ {
+		from, to := 0, w
+		if y == a.y {
+			from = a.x
+		}
+		if y == b.y {
+			to = b.x + 1
+		}
+		out[y] = markCols(rows[y], from, min(to, w))
+	}
+	return out
+}
+
+// markCopied marks what was copied from term, if it is the terminal the copy is
+// of, on the rows of its screen as they are.
+func (w *workspace) markCopied(term *terminal, rows []string, width int) []string {
+	switch s, d := w.lastCopy, w.dragged; {
+	case s != nil && s.term == term:
+		top := 0
+		if p, ok := term.pane.(rollPane); ok {
+			top = p.Top()
+		}
+		return s.over(rows, top)
+	case d != nil && d.term == term:
+		return d.over(rows, width)
+	}
+	return rows
 }
 
 // forgetCopy gives up what a right click could ask for: a key, a click or the
@@ -151,6 +188,7 @@ func (w *workspace) writeToLiber(t *tab, text string) tea.Cmd {
 		return nil
 	}
 	t.note = next
+	w.forgetCopy() // it is sent: the mark has done its part
 	// The page opens at the end of it, where the text went, as sending to the agent
 	// goes to the agent. The card is over the status line, so it says so itself.
 	cmd := w.openPlugin(w.pluginFor(func(i plugins.Info) bool { return i.Notes }))
