@@ -47,7 +47,7 @@ GO_MOD_VERSION      := $(shell $(GO) mod edit -json 2>/dev/null | sed -n 's/^[[:
 
 .DEFAULT_GOAL := help
 .PHONY: help build build-mcp dist install run dev chat task setup config learn \
-        test test-race vet fmt fmt-check check tidy cover clean \
+        test test-race test-published vet fmt fmt-check check tidy cover clean \
         lint vuln tidy-check gen-check license-check cross-vet actionlint screens
 
 help: ## List every target
@@ -127,6 +127,14 @@ test: ## Run every test
 
 test-race: ## Run tests with the race detector (slower)
 	$(GO) test -race $(PACKAGES)
+
+test-published: ## Check that the latest published ouija can update to this code (Linux, needs gh)
+	@set -e; dir=$$(mktemp -d); trap 'rm -rf "$$dir"' EXIT; \
+	gh release download --repo discorgento/ouija --dir "$$dir" \
+	  --pattern "ouija_*_linux_$$($(GO) env GOARCH).tar.gz" --pattern SHA256SUMS; \
+	(cd "$$dir" && sha256sum --check --ignore-missing SHA256SUMS); \
+	tar -xzf "$$dir"/ouija_*.tar.gz -C "$$dir" --strip-components=1; \
+	PUBLISHED_OUIJA="$$dir" $(GO) test -count=1 -tags published ./internal/update/published
 
 vet: ## Static analysis
 	$(GO) vet $(PACKAGES)
