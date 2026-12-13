@@ -182,7 +182,7 @@ the tab in its place, and the status line says why.
 While tabs rest, **☾ limbo** on the tab bar counts them (`☾ limbo 3`). Click it, press `O` (`Shift+O`) on the
 board, or press `Alt+Shift+O` anywhere to open the Limbo list under it. It shows
 the tabs at rest under their projects, the most recent first, with their agents
-and how long they have rested. Empty, it says how to rest one.
+and how long they have rested. Empty, it says what Limbo is for and how to send a tab there.
 
 | You want to | Do |
 |---|---|

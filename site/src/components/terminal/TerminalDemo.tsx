@@ -1642,7 +1642,8 @@ export function TerminalDemo() {
                       }}
                     >
                       <span className="hint">
-                        Limbo: invoke resting tabs <i>· alt+shift+o</i>
+                        {resting.length ? 'Limbo: invoke resting tabs' : 'Limbo: send a tab away, bring it back later'}{' '}
+                        <i>· alt+shift+o</i>
                       </span>
                       <Icon name="moon" /> limbo {resting.length || null}
                     </button>
