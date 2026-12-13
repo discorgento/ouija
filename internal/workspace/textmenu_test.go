@@ -43,7 +43,7 @@ func TestRightClickOnWhatWasSelectedOffersToWriteItToLiber(t *testing.T) {
 		t.Fatalf("no menu:\n%s", text(w))
 	}
 	rows := menuRows(t, w)
-	if !strings.Contains(rows[0], "Write to liber") || !strings.Contains(rows[len(rows)-1], "first") {
+	if !strings.Contains(rows[0], "Send to liber") || !strings.Contains(rows[len(rows)-1], "first") {
 		t.Errorf("the menu reads %q", rows)
 	}
 	menuClick(w, 0)
@@ -62,7 +62,7 @@ func TestWritingToLiberAddsToThePageOnItsOwnLines(t *testing.T) {
 	w, _, screen, tab := copiedWithLiber(t, true, "first line", cell{0, 0}, cell{4, 0})
 	tab.note = "todo\n\n"
 	rightClickAt(w, screen, 2, 0)
-	press(w, tea.KeyPressMsg{Code: 'w', Text: "w"})
+	press(w, tea.KeyPressMsg{Code: 's', Text: "s"})
 	if tab.note != "todo\n\nfirst\n" {
 		t.Errorf("note = %q", tab.note)
 	}
@@ -116,7 +116,7 @@ func TestWritingToLiberSaysWhenItIsOff(t *testing.T) {
 		t.Errorf("the menu reads %q", rows)
 	}
 	menuClick(w, 0)
-	press(w, tea.KeyPressMsg{Code: 'w', Text: "w"})
+	press(w, tea.KeyPressMsg{Code: 's', Text: "s"})
 	if tab.note != "" {
 		t.Errorf("note = %q", tab.note)
 	}
@@ -164,7 +164,7 @@ func TestRightClickOnWhatAProgramCopiedOffersToWriteTheClipboard(t *testing.T) {
 		t.Fatalf("no menu:\n%s", text(w))
 	}
 	rows := menuRows(t, w)
-	if !strings.Contains(rows[0], "Write to liber") || !strings.Contains(rows[len(rows)-1], "first line") {
+	if !strings.Contains(rows[0], "Send to liber") || !strings.Contains(rows[len(rows)-1], "first line") {
 		t.Errorf("the menu reads %q", rows)
 	}
 	menuClick(w, 0)
@@ -239,5 +239,52 @@ func TestAClipboardThatCannotBeReadSaysSo(t *testing.T) {
 		if tab.note != "" {
 			t.Errorf("%s: note = %q", name, tab.note)
 		}
+	}
+}
+
+// Written, the page opens with it at its end, as sending to the agent goes to the
+// agent: the user lands where the text went.
+func TestWritingToLiberOpensThePageAtTheNewText(t *testing.T) {
+	w, _, screen, tab := copiedWithLiber(t, true, "first line\nsecond line", cell{0, 0}, cell{4, 0})
+	tab.note = strings.Repeat("an older line\n", 60)
+	rightClickAt(w, screen, 2, 0)
+	menuClick(w, 0)
+	if w.openCard == nil || !w.openedBy.Info().Notes {
+		t.Fatalf("liber is not open:\n%s", text(w))
+	}
+	if got := text(w); !strings.Contains(got, "first") || !strings.Contains(got, "sent to liber") {
+		t.Errorf("the page does not show what was written:\n%s", got)
+	}
+}
+
+// With nothing written there is nothing to look at.
+func TestNothingWrittenOpensNothing(t *testing.T) {
+	w, _, screen, tab := copiedWithLiber(t, true, "first line", cell{0, 0}, cell{4, 0})
+	tab.note = strings.Repeat("a", maxNote-3)
+	rightClickAt(w, screen, 2, 0)
+	menuClick(w, 0)
+	if w.openCard != nil {
+		t.Errorf("a card is open:\n%s", text(w))
+	}
+	w, _, screen, _ = copiedWithLiber(t, false, "first line", cell{0, 0}, cell{4, 0})
+	rightClickAt(w, screen, 2, 0)
+	menuClick(w, 0)
+	if w.openCard != nil {
+		t.Errorf("a card is open with liber off:\n%s", text(w))
+	}
+}
+
+// Any terminal where a drag selects will do, not only an agent's: a shell too.
+func TestWhatWasSelectedInAShellCanBeWrittenToLiber(t *testing.T) {
+	w, _, screen := selecting(t, "", "$ make test\nok  all passed", false)
+	w.plugins = append(w.plugins, liber.New())
+	copied(w, cell{2, 0}, cell{10, 0}, screen)
+	rightClickAt(w, screen, 5, 0)
+	if w.tabMenu == nil {
+		t.Fatalf("no menu:\n%s", text(w))
+	}
+	menuClick(w, 0)
+	if got := w.projects[0].tabs[0].note; got != "make test\n" {
+		t.Errorf("note = %q", got)
 	}
 }

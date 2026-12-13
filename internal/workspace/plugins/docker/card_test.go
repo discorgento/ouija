@@ -54,6 +54,7 @@ func (r *room) Terminal(int) (string, []string)      { return ".", nil }
 func (r *room) CanSend() bool                        { return false }
 func (r *room) Send(string, bool, int) string        { return "" }
 func (r *room) SendText(string) string               { return "" }
+func (r *room) TextTarget() string                   { return "" }
 func (r *room) Edit(string, int, string) tea.Cmd     { return nil }
 func (r *room) OpenOutside(string) string            { return "" }
 func (r *room) Keep(plugins.Program, string, string) { r.kept++ }

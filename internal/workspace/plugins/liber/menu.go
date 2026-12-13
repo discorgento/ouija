@@ -15,11 +15,12 @@ import (
 )
 
 // A right click on the page opens a small menu under it, whose one item types
-// into the agent of the tab what was dragged over and copied, if the click is
-// on it, and else the line under the click. Nothing is submitted: that Enter is
-// the user's, and the page gives way to the agent for it.
+// into the agent of the tab, or a shell at its prompt, what is marked, if the
+// click is on it, and else the line under the click. Nothing is submitted: that
+// Enter is the user's, and the page gives way to the terminal for it. It looks
+// as the menu of a tab does, and as the one that sends to this page.
 const (
-	menuWidth = 24 // the frame, and "No agent in this tab" with a space at each side
+	menuWidth = 28 // the frame, and "No agent or shell here" with a space at each side
 	menuRows  = 4  // the frame, the item and the line under it
 	menuKey   = "s"
 )
@@ -101,8 +102,8 @@ func (c *card) menuWhy() string {
 	switch {
 	case strings.TrimSpace(c.menu.text) == "":
 		return "Nothing to send"
-	case !c.host.CanSend():
-		return "No agent in this tab"
+	case c.host.TextTarget() == "":
+		return "No agent or shell here"
 	}
 	return ""
 }
@@ -141,11 +142,14 @@ func (c *card) drawMenu(rows []string, width int) {
 	case c.host.Look().Hovered(c.menuItem()):
 		label, key = ui.Paint(theme.Pink).Bold(true), ui.Paint(theme.Pink).Bold(true)
 	}
-	const text = "Send to agent"
-	gap := max(room-len(text)-len(menuKey), 1)
+	text := "Send to " + c.host.TextTarget()
+	if c.host.TextTarget() == "" {
+		text = "Send to agent" // there is none, and the reason is below
+	}
+	gap := max(room-ansi.StringWidth(text)-len(menuKey), 1)
 	content := []string{
 		" " + label.Render(text) + strings.Repeat(" ", gap) + key.Render(menuKey),
 		" " + ui.Paint(theme.Gray).Render(ansi.Truncate(below, room, "…")),
 	}
-	ui.Paste(rows, c.menu.at, ui.Box("", content, menuWidth, theme.Silver), width)
+	ui.Paste(rows, c.menu.at, ui.Box("", content, menuWidth, theme.Lavender), width)
 }

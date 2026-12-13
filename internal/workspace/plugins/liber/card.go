@@ -64,7 +64,8 @@ func newCard(host plugins.Host) *card {
 // show puts the page of tab in the box.
 func (c *card) show(tab plugins.Tab) {
 	c.goOn()
-	c.picked, c.menu = pick{}, nil
+	c.unpick()
+	c.menu = nil
 	c.tab = tab
 	if tab != nil {
 		c.input.SetValue(tab.Note())
@@ -106,7 +107,7 @@ func (c *card) Update(msg tea.Msg) tea.Cmd {
 			}
 			c.menu = nil // any other key goes on to the page
 		}
-		c.picked = pick{}
+		c.unpick() // before the key: typing over a mark would replace it
 		switch msg.String() {
 		case "esc", "ctrl+q", "ctrl+c": // as the other cards: ctrl+q goes on to the menu
 			c.host.Close()
@@ -127,7 +128,7 @@ func (c *card) Update(msg tea.Msg) tea.Cmd {
 		default: // a click away from the menu closes it, and does what it would
 			c.menu = nil
 			if m.Button == tea.MouseLeft {
-				c.picked = pick{}
+				c.unpick()
 				c.press(m)
 			}
 		}
@@ -158,7 +159,8 @@ func (c *card) Update(msg tea.Msg) tea.Cmd {
 		return c.roll(msg.d)
 	case tea.PasteMsg:
 		c.goOn()
-		c.picked, c.menu = pick{}, nil
+		c.unpick()
+		c.menu = nil
 	default: // the blink of its cursor
 		var cmd tea.Cmd
 		c.input, cmd = c.input.Update(msg)
@@ -181,7 +183,7 @@ func (c *card) Update(msg tea.Msg) tea.Cmd {
 }
 
 // Dragging over the text selects it and releasing copies it, as over a terminal.
-// The mark goes with the release: left there, the next key would replace it.
+// The mark stays after the release, until the page is touched.
 
 // drag is the left button held on the text.
 type drag struct {
@@ -345,9 +347,19 @@ func (c *card) release() tea.Cmd {
 	}
 	text := c.input.SelectedText()
 	from, to, _ := c.input.Selection()
+	// The mark stays, so that it is plain what a right click on it sends: the next
+	// key, paste or click takes it away, and typing never replaces it.
 	c.picked = pick{text: text, from: from, to: to}
-	c.input.ClearSelection() // the cursor stays where the drag ended
 	return c.host.Copy(text)
+}
+
+// unpick takes away what the last drag marked, and what a right click on it would
+// have sent.
+func (c *card) unpick() {
+	if c.picked.text != "" {
+		c.input.ClearSelection()
+	}
+	c.picked = pick{}
 }
 
 // LetGo gives up a drag, with its mark: its release did not reach ouija.

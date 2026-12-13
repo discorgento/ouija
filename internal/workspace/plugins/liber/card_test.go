@@ -30,6 +30,7 @@ type desk struct {
 	closed int
 	copied []string // what the card asked to copy
 	agent  bool     // there is an agent to send to
+	shell  bool     // or a shell at its prompt
 	sent   []string // what the card asked to type into it
 }
 
@@ -41,7 +42,16 @@ func (d *desk) Home() string                    { return "/" }
 func (d *desk) Short(path string) string        { return path }
 func (d *desk) Terminal(int) (string, []string) { return "/", nil }
 func (d *desk) CanSend() bool                   { return d.agent }
-func (d *desk) Send(string, bool, int) string   { return "no" }
+func (d *desk) TextTarget() string {
+	switch {
+	case d.agent:
+		return "agent"
+	case d.shell:
+		return "terminal"
+	}
+	return ""
+}
+func (d *desk) Send(string, bool, int) string { return "no" }
 func (d *desk) SendText(text string) string {
 	d.sent = append(d.sent, text)
 	d.closed++ // as Send, it closes the card
@@ -323,9 +333,44 @@ func TestTheMarkShowsWhileDragging(t *testing.T) {
 	if got := strings.Join(card.Draw(), "\n"); !strings.Contains(got, marked) {
 		t.Errorf("no mark while dragging:\n%q", got)
 	}
-	release(card, at{4, 0})
-	if got := strings.Join(card.Draw(), "\n"); strings.Contains(got, marked) {
-		t.Errorf("the mark stayed:\n%q", got)
+}
+
+// What was copied stays marked, so that it is plain what a right click sends,
+// until the page is touched: a key, a paste or a click.
+func TestTheMarkStaysAfterTheCopyUntilThePageIsTouched(t *testing.T) {
+	marked := ui.Paint(theme.Bright).Background(theme.Purple).Render("hello")
+	for name, touch := range map[string]func(plugins.Card){
+		"a key":   func(c plugins.Card) { typeIn(c, "!") },
+		"a paste": func(c plugins.Card) { c.Update(tea.PasteMsg{Content: "!"}) },
+		"a click": func(c plugins.Card) { press(c, at{9, 0}) },
+	} {
+		d, card := noted(t, "hello there")
+		dragOver(card, at{0, 0}, at{4, 0})
+		if got := strings.Join(card.Draw(), "\n"); !strings.Contains(got, marked) {
+			t.Fatalf("%s: the mark went with the release:\n%q", name, got)
+		}
+		if len(d.copied) != 1 || d.copied[0] != "hello" {
+			t.Fatalf("%s: copied %q", name, d.copied)
+		}
+		touch(card)
+		if got := strings.Join(card.Draw(), "\n"); strings.Contains(got, marked) {
+			t.Errorf("%s: the mark stayed:\n%q", name, got)
+		}
+	}
+}
+
+// Marked, a right click on it sends it; away from it, the line.
+func TestRightClickOnTheMarkSendsItAndElsewhereTheLine(t *testing.T) {
+	d, card := noted(t, "first line\nsecond line")
+	d.agent = true
+	dragOver(card, at{0, 0}, at{4, 0})
+	if got := strings.Join(card.Draw(), "\n"); !strings.Contains(got, ui.Paint(theme.Bright).Background(theme.Purple).Render("first")) {
+		t.Fatal("not marked")
+	}
+	rightClick(card, at{8, 0}) // on the same line, off the mark
+	clickItem(card, at{8, 0})
+	if got := strings.Join(d.sent, "|"); got != "first line" {
+		t.Errorf("off the mark: sent %q", got)
 	}
 }
 
@@ -633,7 +678,7 @@ func TestAnythingElseClosesTheMenu(t *testing.T) {
 func TestMenuSaysWhyItCannotSend(t *testing.T) {
 	d, card := noted(t, "first line")
 	rightClick(card, at{2, 0})
-	if got := shown(card); !strings.Contains(got, "No agent in this tab") {
+	if got := shown(card); !strings.Contains(got, "No agent or shell here") {
 		t.Fatalf("no reason:\n%s", got)
 	}
 	clickItem(card, at{2, 0})
@@ -680,5 +725,19 @@ func TestTheMenuFitsAtTheEdgeOfTheBox(t *testing.T) {
 	}
 	if got := shown(card); !strings.Contains(got, "Send to agent") {
 		t.Errorf("no menu:\n%s", got)
+	}
+}
+
+// A shell at its prompt is a place to send to as well, and is called so.
+func TestTheMenuNamesWhereItSends(t *testing.T) {
+	d, card := noted(t, "make test")
+	d.shell = true
+	rightClick(card, at{2, 0})
+	if got := shown(card); !strings.Contains(got, "Send to terminal") {
+		t.Fatalf("no such item:\n%s", got)
+	}
+	clickItem(card, at{2, 0})
+	if got := strings.Join(d.sent, "|"); got != "make test" {
+		t.Errorf("sent %q", got)
 	}
 }

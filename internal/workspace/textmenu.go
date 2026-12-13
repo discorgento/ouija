@@ -11,6 +11,7 @@ import (
 	"github.com/charmbracelet/x/ansi"
 
 	"github.com/discorgento/ouija/internal/termsafe"
+	"github.com/discorgento/ouija/internal/workspace/plugins"
 )
 
 // A right click on text just selected in a terminal, and copied, opens a menu
@@ -91,7 +92,7 @@ func (w *workspace) openTextMenu(p *project, t *tab, term *terminal, screen Rect
 	if text == "" && why == "" {
 		return false
 	}
-	item := menuItem{"Write to liber", "w", why, func() tea.Cmd { return w.writeToLiber(t, text) }}
+	item := menuItem{"Send to liber", "s", why, func() tea.Cmd { return w.writeToLiber(t, text) }}
 	if why == "" && !w.liberOn() {
 		item.off = "liber is off"
 	}
@@ -130,8 +131,8 @@ func (w *workspace) textMenuRect() Rect {
 	return Rect{X: max(min(m.at.x, w.width-width), 0), Y: y, W: width, H: h}
 }
 
-// writeToLiber adds text to the page of the tab, on lines of its own, and says
-// so. A page that cannot hold it is left as it is: nothing is lost unseen.
+// writeToLiber adds text to the page of the tab, on lines of its own, and opens
+// the page. A page that cannot hold it is left as it is: nothing is lost unseen.
 func (w *workspace) writeToLiber(t *tab, text string) tea.Cmd {
 	if text == "" {
 		return nil // the menu said why
@@ -150,6 +151,9 @@ func (w *workspace) writeToLiber(t *tab, text string) tea.Cmd {
 		return nil
 	}
 	t.note = next
-	w.note = "written to the liber page of this tab"
-	return nil
+	// The page opens at the end of it, where the text went, as sending to the agent
+	// goes to the agent. The card is over the status line, so it says so itself.
+	cmd := w.openPlugin(w.pluginFor(func(i plugins.Info) bool { return i.Notes }))
+	w.say("sent to liber")
+	return cmd
 }

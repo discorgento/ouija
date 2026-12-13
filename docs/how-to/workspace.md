@@ -400,19 +400,26 @@ another tab with the box open and it shows that tab's page.
 
 Drag over the page and release to copy, as over a terminal; a line that only
 wraps in the box is copied whole, and holding the mouse above or below the text
-scrolls it, as do the wheel and the bar at its right on a long page. A click puts the cursor there, and your own paste key adds what you
-copied elsewhere.
+scrolls it, as do the wheel and the bar at its right on a long page. What was
+copied stays marked until you type, paste or click. A click puts the cursor
+there, and your own paste key adds what you copied elsewhere.
 
-Right-click the page to send text to the agent of the tab: **Send to agent**, or
-`S`, types it on the agent's prompt and closes the box, so that you read it and
-press `Enter` yourself. It sends what you last dragged over, when the click is on
-it, and otherwise the line under the click, whole even where the box wraps it.
-The text goes on one line, since a line break would submit it. With no agent in
-the tab, or nothing on the line, the menu says so and sends nothing. `Esc` closes
-the menu and leaves the box open.
+Right-click the page to send text to the agent of the tab, or to a shell at its
+prompt: **Send to agent** (**Send to terminal** for a shell), or `S`. It types
+the text on the prompt and closes the box, so that you read it and press `Enter`
+yourself. It sends what is marked, when the click is on the mark, and otherwise
+the line under the click, whole even where the box wraps it. The text goes on
+one line, since a line break would submit it.
+
+The text goes to the terminal in focus, if it is an agent or a shell at its
+prompt, and otherwise to an agent beside it. It never goes to a program that is
+running, such as an editor, which would take it as keys. Telling a shell at its
+prompt from one running a program works on Linux and macOS. With nowhere to send
+it, or nothing on the line, the menu says so and sends nothing. `Esc` closes the
+menu and leaves the box open.
 
 The other way round, right-click text you just copied from a terminal to
-[write it to liber](#copy-text).
+[send it to liber](#copy-text).
 
 A tab with a page shows `✎` beside its name, and in **☾ limbo** the first line
 of the page follows the tab's name, to remind you why it rests.
@@ -666,9 +673,10 @@ stays inside that terminal, and its screen holds still while you drag.
   its screen and it scrolls and keeps selecting, then copies all of it. Other
   programs that ask for the mouse, such as editors, keep the drag too: use
   theirs, or hold `Shift`.
-- Right-click what you just copied to **Write to liber** (or press `W`): the text
+- Right-click what you just copied to **Send to liber** (or press `S`): the text
   goes to the end of the tab's [liber](#keep-notes-in-liber) page, on lines of its
-  own, and the terminal does not see the click. A key, another click or the wheel
+  own, and the page opens there for you to read it (`Esc` closes it). The terminal
+  does not see the click. A key, another click or the wheel
   and the selection is forgotten, so a right click is the program's again. A page
   that is full, or liber turned off, says so and takes nothing.
   Where a program keeps the drag, as Claude Code in fullscreen does, ouija does

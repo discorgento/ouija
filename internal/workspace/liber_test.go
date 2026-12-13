@@ -412,13 +412,72 @@ func TestSendingTextTypesItIntoTheAgentAndClosesTheCard(t *testing.T) {
 	}
 }
 
-func TestSendingTextWithNoAgentSaysSo(t *testing.T) {
+// A shell at its prompt takes what is typed as a line to read: that is as safe as
+// an agent. A program running there would take it as keys.
+func TestSendingTextTypesItAtAShellPrompt(t *testing.T) {
 	w, opened := agentWithLiber(t, false)
+	if got := (host{w}).TextTarget(); got != "terminal" {
+		t.Fatalf("target %q, want terminal", got)
+	}
+	if why := (host{w}).SendText("make test"); why != "" {
+		t.Fatalf("not sent: %q", why)
+	}
+	if got := strings.Join((*opened)[0].pastes, "|"); got != "make test" || w.openCard != nil {
+		t.Errorf("typed %q, card %v", got, w.openCard)
+	}
+}
+
+func TestSendingTextToAProgramRunningSaysSo(t *testing.T) {
+	w, opened := agentWithLiber(t, false)
+	(*opened)[0].command = "vim"
+	w.View()
+	if got := (host{w}).TextTarget(); got != "" {
+		t.Errorf("target %q: vim would take it as keys", got)
+	}
 	if why := (host{w}).SendText("hello"); !strings.Contains(why, "No agent") {
 		t.Errorf("why = %q", why)
 	}
 	if len((*opened)[0].pastes) != 0 || w.openCard == nil {
 		t.Errorf("typed %q, card %v", (*opened)[0].pastes, w.openCard)
+	}
+}
+
+// The terminal in focus is the one the user is at, if it can take the text; else
+// the agent beside it.
+func TestSendingTextGoesToTheTerminalInFocusOrElseToTheAgent(t *testing.T) {
+	for _, tt := range []struct {
+		name         string
+		focus        int
+		commands     [2]string
+		want, target string // the terminal that gets it; what the card is told
+	}{
+		{"an agent in focus", 0, [2]string{"claude", ""}, "claude", "agent"},
+		{"a shell in focus", 1, [2]string{"claude", ""}, "shell", "terminal"},
+		{"a program in focus", 1, [2]string{"claude", "vim"}, "claude", "agent"},
+		{"two shells", 0, [2]string{"", ""}, "first", "terminal"},
+	} {
+		w, opened := testWorkspace()
+		press(w, keyEnter, keyCtrlQ, keyS)
+		w.plugins = append(w.plugins, liber.New())
+		(*opened)[0].command, (*opened)[1].command = tt.commands[0], tt.commands[1]
+		w.projects[0].current().focus = tt.focus
+		w.View()
+		if got := (host{w}).TextTarget(); got != tt.target {
+			t.Errorf("%s: target %q, want %q", tt.name, got, tt.target)
+		}
+		if why := (host{w}).SendText("go"); why != "" {
+			t.Errorf("%s: not sent: %q", tt.name, why)
+		}
+		got := ""
+		for i, p := range *opened {
+			if len(p.pastes) > 0 {
+				got = []string{"first", "second"}[i]
+			}
+		}
+		want := map[string]string{"claude": "first", "shell": "second", "first": "first"}[tt.want]
+		if got != want {
+			t.Errorf("%s: it went to the %s terminal, want the %s", tt.name, got, want)
+		}
 	}
 }
 
