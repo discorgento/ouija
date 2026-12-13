@@ -1385,10 +1385,100 @@
   color: var(--t-err);
 }
 
-/* « takes the whole sidebar away, and » brings it back from the last line */
+/* « folds the sidebar into a rail of the projects and their agents, and its » brings it back */
 .tbody.folded,
 .term#demo[data-fit] .tbody.folded {
-  grid-template-columns: minmax(0, 1fr);
+  grid-template-columns: 128px minmax(0, 1fr);
+}
+
+.term .rail {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 18px 8px 12px;
+  border-right: 1px solid var(--t-line);
+  overflow: hidden;
+}
+
+.term .rail .newp {
+  margin-bottom: 14px;
+  white-space: nowrap;
+}
+
+.term .rail h5 {
+  margin: 0 0 10px;
+  padding: 0 4px;
+  font: 700 12px var(--mono);
+  color: var(--t-dim);
+}
+
+.term .rail .rproj,
+.term .rail .rag {
+  display: block;
+  width: 100%;
+  overflow: hidden;
+  padding: 0 4px;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.term .rail .rproj {
+  margin-top: 8px;
+  border-left: 2px solid transparent;
+  color: #bcbcbc;
+}
+
+.term .rail .rproj.on {
+  border-left-color: var(--acc, var(--t-lav));
+  color: var(--t-fg, #fff);
+  font-weight: 700;
+}
+
+.term .rail .rag .tree {
+  color: var(--t-dim);
+}
+
+.term .rail .rfoot {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: auto;
+  padding: 0 4px;
+}
+
+.term .rail .unrail {
+  padding: 0 9px;
+  border-radius: 999px;
+  background: var(--t-pill);
+  color: var(--t-lav);
+}
+
+.term .rail .unrail .tic {
+  transform: scaleX(-1);
+}
+
+/* the feedback button, at the end of the rule over the version */
+.term .side .feedback {
+  align-self: flex-end;
+  margin-top: 12px;
+  padding: 0 4px;
+  color: var(--t-lav);
+  text-decoration: none;
+}
+
+.term .side .feedback + .logo {
+  margin-top: 0;
+}
+
+.term .rail .feedback {
+  color: var(--t-lav);
+  text-decoration: none;
+}
+
+.term .feedback:hover {
+  color: var(--t-fg, #fff);
 }
 
 .tbody.folded .side {
@@ -1975,28 +2065,9 @@
   font-weight: 700;
 }
 
-.term .unfold {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  margin-right: 8px;
-}
-
-.term .unfold button,
-.term .plugbar .unfold button {
-  padding: 0 9px;
-  border-radius: 999px;
-  background: var(--t-pill);
-  color: var(--t-lav);
-}
-
-.term .unfold button .tic {
-  transform: scaleX(-1);
-}
-
 /* alone in its pill, with no letter beside it */
 .term .side .logo button.fold .tic,
-.term .unfold button .tic {
+.term .rail .unrail .tic {
   width: 1em;
   height: 1em;
   margin: 0;

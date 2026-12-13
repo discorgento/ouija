@@ -1541,6 +1541,11 @@ kbd {
   filter: drop-shadow(0 0 4px var(--accent));
 }
 
+/* the threads of the agents flow away from the planchette, towards them */
+.cv-thread.on.out {
+  animation-direction: reverse;
+}
+
 @keyframes cv-thread {
   to {
     stroke-dashoffset: -20;
@@ -1633,6 +1638,22 @@ kbd {
 
 .cv-planchette b {
   font: 600 18px var(--mono);
+}
+
+/* the planchette leads to the terminal below */
+.cv-planchette {
+  color: inherit;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    box-shadow 0.2s,
+    border-color 0.2s;
+}
+
+.cv-planchette:hover,
+.cv-planchette:focus-visible {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 6px color-mix(in srgb, var(--accent) 24%, transparent);
 }
 
 /* positions that used to be inline, wide layout */

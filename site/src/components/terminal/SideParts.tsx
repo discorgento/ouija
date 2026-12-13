@@ -5,34 +5,37 @@
 
 // The parts of the sidebar that the demo and the screens further down share.
 
-import { FALLBACK_TAG } from '@/lib/constants';
+import { FALLBACK_TAG, REPO_URL } from '@/lib/constants';
 import { useGitHubMeta } from '@/lib/github-meta';
 import { Icon } from './Icons';
 
 /** The foot of the sidebar: the name, the version and the button that folds it. */
+/** Where ouija's feedback button leads: a new issue, which the app fills in. */
+const NEW_ISSUE = `${REPO_URL}/issues/new`;
+
+/** The feedback button, at the end of the rule over the version. */
+export function Feedback() {
+  return (
+    <a className="feedback" href={NEW_ISSUE} target="_blank" rel="noopener noreferrer">
+      feedback
+    </a>
+  );
+}
+
 export function SideFoot({ onFold }: { onFold?: () => void }) {
   const { tag } = useGitHubMeta();
   return (
-    <div className="logo">
+    <>
+      <Feedback />
+      <div className="logo">
       <span>🔮</span>
       <b>ouija</b>
       <span className="ver">{tag || FALLBACK_TAG}</span>
       <button type="button" className="fold" aria-label="Fold the sidebar" onClick={onFold}>
         <Icon name="hide" />
       </button>
-    </div>
-  );
-}
-
-/** The button that brings a folded sidebar back, first on the last line, with how many agents wait. */
-export function Unfold({ waiting, onUnfold }: { waiting: number; onUnfold: () => void }) {
-  return (
-    <span className="unfold">
-      <button type="button" aria-label="Show the sidebar" onClick={onUnfold}>
-        <Icon name="hide" />
-      </button>
-      {waiting ? <b className="c-warn">! {waiting}</b> : null}
-    </span>
+      </div>
+    </>
   );
 }
 

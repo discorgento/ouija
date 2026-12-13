@@ -368,6 +368,71 @@
   padding: 0;
 }
 
+/* what a running container takes, and its address */
+.dockcard .duse {
+  margin-right: 1ch;
+}
+
+.term .dockcard .dip {
+  padding: 0;
+  color: #bcbcbc;
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+}
+
+.term .dockcard .dip:hover {
+  color: var(--t-lav);
+}
+
+/* the sliders of a limit, in place of the logs */
+.dockcard .dlimit label {
+  display: grid;
+  grid-template-columns: 8ch minmax(0, 1fr) 18ch;
+  align-items: center;
+  gap: 1ch;
+}
+
+.dockcard .dlimit input[type='range'] {
+  width: 100%;
+  accent-color: var(--t-lav);
+}
+
+.dockcard .dlimit b {
+  font-weight: 400;
+  color: #eeeeee;
+}
+
+/* the name keeps its few letters beside five buttons */
+.dockcard .ptitle {
+  gap: 6px;
+}
+
+.dockcard .ptitle .pname {
+  flex: 1 0 auto;
+}
+
+.dockcard .ptitle .pbtn {
+  flex: none;
+}
+
+/* the notes under the sliders wrap, as the card is narrow */
+.dockcard .dlimit > .c-mut {
+  white-space: normal;
+}
+
+.dockcard .dlimit .dact {
+  display: flex;
+  gap: 1ch;
+  margin: 8px 0;
+}
+
+/* liber: its title, with the × of the other cards */
+.libercard .lhead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
 /* liber: a page on the right half */
 .libercard {
   left: auto;
