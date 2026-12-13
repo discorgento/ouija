@@ -64,6 +64,16 @@ func (w *workspace) announce(news state, from *terminal, at time.Time) tea.Cmd {
 	return tea.Batch(cmds...)
 }
 
+// chime sounds the news from the agent the user is looking at: the same bell and
+// tones as for the others, and no balloon or inbox, since it is already in sight.
+// It is none while news is stateRunning.
+func (w *workspace) chime(news state) tea.Cmd {
+	if news == stateRunning || w.muted {
+		return nil
+	}
+	return notify(news, w.volume)
+}
+
 // toggleMute silences the bell and the sound of the news, or brings them back.
 func (w *workspace) toggleMute() {
 	w.muted = !w.muted

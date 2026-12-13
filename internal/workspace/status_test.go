@@ -833,3 +833,31 @@ func TestCallsAfterTypingAndAfterWorkAgain(t *testing.T) {
 		t.Errorf("at work again after the call: called %t, state %d", term.activity.called, term.state)
 	}
 }
+
+// The agent the user is looking at is heard when it is done, with no balloon or
+// inbox, since it is in sight; one out of sight is told as before.
+func TestAgentInSightIsHeardNotNoted(t *testing.T) {
+	testRules(t)
+	w, opened := statusWorkspace()
+	press(w, keyEnter) // into the terminal: the user is typing in it
+	p := (*opened)[0]
+	p.command, p.screen = "claude", "WORKING"
+	read(w, 0)
+	w.projects[0].tabs[0].terms[0].asked = true
+	p.screen = "IDLE"
+	read(w, time.Second)
+	news, from, seen := w.readNews(time.Unix(2, 0))
+	if news != stateRunning || from != nil || seen != stateDone {
+		t.Fatalf("news %d from %v, heard %d", news, from, seen)
+	}
+	if cmd := w.chime(seen); cmd == nil {
+		t.Error("no sound for the agent in sight")
+	}
+	w.muted = true
+	if cmd := w.chime(seen); cmd != nil {
+		t.Error("sound while muted")
+	}
+	if cmd := w.chime(stateRunning); cmd != nil {
+		t.Error("sound for no news")
+	}
+}
