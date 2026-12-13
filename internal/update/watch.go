@@ -5,6 +5,7 @@ package update
 
 import (
 	"context"
+	"errors"
 	"os"
 	"sync"
 	"time"
@@ -12,10 +13,14 @@ import (
 
 const (
 	// every is how often an open ouija looks for a new release.
-	every = 4 * time.Hour
+	every = 15 * time.Minute
 	// retry is how soon it looks again after a look that failed. The wait
 	// doubles while it keeps failing, up to every.
-	retry = 15 * time.Minute
+	retry = 90 * time.Second
+	// installRetry and installEvery replace them after an installation that
+	// failed: trying one again downloads the whole archive.
+	installRetry = 15 * time.Minute
+	installEvery = 4 * time.Hour
 )
 
 // pause is how long to wait for the next look, after that many failures in a
@@ -26,6 +31,16 @@ func pause(failures int) time.Duration {
 	}
 	return min(retry<<min(failures-1, 10), every)
 }
+
+// installPause is pause after an installation that failed.
+func installPause(failures int) time.Duration {
+	return min(installRetry<<min(failures-1, 10), installEvery)
+}
+
+// installError is a failure to install, which costs a download to try again.
+type installError struct{ error }
+
+func (e installError) Unwrap() error { return e.error }
 
 // checkTimeout bounds one look, with what it installs.
 const checkTimeout = 10 * time.Minute
@@ -53,6 +68,10 @@ func (u *Updater) Watch() (check func() (Status, time.Duration), stop func()) {
 			failures++
 		} else {
 			failures = 0
+		}
+		var install installError
+		if errors.As(err, &install) {
+			return s, installPause(failures)
 		}
 		return s, pause(failures)
 	}

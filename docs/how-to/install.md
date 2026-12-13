@@ -334,7 +334,7 @@ go install ./cmd/ouija-mcp
 
 An ouija installed from a release (by either script, or by hand from an archive)
 updates itself. The workspace looks for a new release when it opens and every
-four hours after. Finding one, it downloads it, checks it and puts `ouija` and
+15 minutes after. Finding one, it downloads it, checks it and puts `ouija` and
 `ouija-mcp` over the installed ones, and a card at the foot of the sidebar says
 **Update ready**, with the version you run and the new one (a short terminal gets
 one line under the logo instead). Installing touches nothing that runs. On the
@@ -349,10 +349,11 @@ When a new version is found but cannot be installed (a download that does not
 check out, a folder you cannot write in), the card says **Update failed**: `u` or
 a click shows why, and offers to try again.
 
-A look that fails (no connection, a download that does not check out) is tried
-again after 15 minutes, waiting twice as long each time it fails again, up to
-four hours. A release whose files are not attached yet is passed over for the one
-before it.
+A look that fails (no connection, for one) is tried again after 90 seconds,
+waiting twice as long each time it fails again, up to 15 minutes. An
+installation that fails (a download that does not check out, for one) downloads
+the release again, so it is tried after 15 minutes, up to four hours apart. A
+release whose files are not attached yet is passed over for the one before it.
 
 `ouija update` is also how to update a machine where only the chat or the totems
 are used. `ouija chat` and the totems install nothing on their own: run at a terminal, they

@@ -39,7 +39,8 @@ ouija ─ Bubble Tea program (workspace.go: state and keys; view.go: drawing)
 ## Updates
 
 `internal/update` keeps a release install current, for `ouija update` and for the
-workspace, which asks it on start and every few hours.
+workspace, which asks it on start and every 15 minutes. A look asks only which tag is latest, and
+reads the releases when that tag is new.
 
 - **Which builds.** Only those `make dist` marks (`version.Release`) and whose
   version is a plain `X.Y.Z`.

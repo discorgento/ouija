@@ -360,7 +360,7 @@ A release happens in five steps:
    would (`installers.yml`, called by the release workflow).
 
 Installed ouijas [update themselves](install.md#updates) from the latest stable
-release, so a published one reaches users within hours. `internal/update` depends
+release, so a published one reaches users within minutes. `internal/update` depends
 on the names of the archives and of `SHA256SUMS`, and on the path of the release
 workflow: changing any of them strands the versions already installed.
 
