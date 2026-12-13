@@ -145,3 +145,7 @@ export const FAQ_ITEMS: readonly FaqItem[] = [
       'Yes. `ouija mcp install` registers ouija with Claude Code, Cursor, or OpenCode, so you can call totems as MCP tools from your editor.',
   },
 ] as const;
+
+/** Sent when the planchette of the converge board is clicked: the terminal of the
+ * demo below starts its tour. */
+export const TOUR_EVENT = 'ouija:tour';

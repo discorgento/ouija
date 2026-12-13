@@ -26,6 +26,7 @@ import { AGENT_COLORS, AgentDot, renderLines, StatusWord, TerminalPaneBody } fro
 import type { AgentStatus, DemoMode, DemoTab, NotificationItem, NotifyKind, SceneKey, TabKind, TermLine } from './types';
 import { useNotifier } from './useNotifier';
 import { Welcome } from './Welcome';
+import { TOUR_EVENT } from '@/lib/constants';
 
 const PRIO: Record<AgentStatus, number> = { waiting: 4, working: 3, done: 2, idle: 1, error: 1 };
 
@@ -644,6 +645,17 @@ export function TerminalDemo() {
     startOver();
     playAutoDemo();
   };
+
+  // The planchette of the board above starts the tour, as New project does here.
+  const tourRef = useRef(startTour);
+  useEffect(() => {
+    tourRef.current = startTour;
+  });
+  useEffect(() => {
+    const on = () => tourRef.current();
+    window.addEventListener(TOUR_EVENT, on);
+    return () => window.removeEventListener(TOUR_EVENT, on);
+  }, []);
 
   /** As in ouija: a new project with one terminal, and you are in it. */
   const newProject = () => {

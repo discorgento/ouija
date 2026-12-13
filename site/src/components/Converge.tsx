@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: MIT
 'use client';
 
-import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from 'react';
-import { ASSET_BASE } from '@/lib/constants';
+import { type CSSProperties, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { ASSET_BASE, TOUR_EVENT } from '@/lib/constants';
 import { AGENT_ICONS, type BrandIcon, TERMINAL_ICONS } from './brand-icons';
 
 type Pos = { x: number; y: number };
@@ -21,6 +21,9 @@ type Layout = {
 // picked; it rests a moment at the end of the lap before starting over.
 const SPEED = { d: 430, m: 175 };
 const REST = 0.6;
+
+// How long a pick by hand holds before the board picks again by itself, in ms.
+const RESUME = 10_000;
 
 // Length of a "M x y Q ..." / "M x y C ..." path, sampled; pure so server and client agree.
 function pathLen(d: string): number {
@@ -121,6 +124,20 @@ const NARROW: Layout = {
   arc: (a, b, side) => `M${a.x} ${a.y} Q${(a.x + b.x) / 2} ${side === -1 ? 4 : 296} ${b.x} ${b.y}`,
 };
 
+// The next of n in a shuffled order: each comes once before any comes again, and
+// never the one there is now, so the picks look random without repeating.
+function draw(bag: number[], n: number, now: number): number {
+  if (bag.length === 0) {
+    bag.push(...Array.from({ length: n }, (_, i) => i));
+    for (let i = n - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [bag[i], bag[j]] = [bag[j], bag[i]];
+    }
+  }
+  const i = bag.findIndex((v) => v !== now);
+  return i < 0 ? bag.shift()! : bag.splice(i, 1)[0];
+}
+
 const pct = (v: number, of: number) => `${(v / of) * 100}%`;
 
 function Threads({
@@ -143,7 +160,7 @@ function Threads({
       {pos.map((p, i) => (
         <path
           key={i}
-          className={i === sel ? 'cv-thread on' : i === hov ? 'cv-thread hov' : 'cv-thread'}
+          className={`${i === sel ? 'cv-thread on' : i === hov ? 'cv-thread hov' : 'cv-thread'}${side === 1 ? ' out' : ''}`}
           d={layout.thread(p, side)}
         />
       ))}
@@ -323,22 +340,35 @@ export function Converge() {
   const [hovA, setHovA] = useState<number | null>(null);
   const [paused, setPaused] = useState(false);
   const [hold, setHold] = useState(false); // pointer or focus is on the board
+  const [away, setAway] = useState(false); // the board is out of sight
   const [epoch, setEpoch] = useState(0); // bumped on play, so the comet starts a fresh lap
   const board = useRef<HTMLDivElement>(null);
+  const bagT = useRef<number[]>([]);
+  const bagA = useRef<number[]>([]);
 
-  // The pair only changes when the comet has finished its lap, so a trip is never cut short.
-  const changedAt = useRef(0);
-  useEffect(() => {
-    changedAt.current = performance.now();
+  // Each new pair starts its comet at the terminal: the clock of an SVG counts from
+  // when the page opened, and a comet drawn later would appear halfway along. It is
+  // set before the paint, or the comet shows there for a frame.
+  useLayoutEffect(() => {
+    board.current?.querySelectorAll<SVGSVGElement>('svg.cv-threads').forEach((svg) => svg.setCurrentTime(0));
   }, [t, a, epoch]);
+
+  // Out of sight, nothing moves: the comet would only spend the battery.
+  useEffect(() => {
+    const el = board.current;
+    if (!el || typeof IntersectionObserver === 'undefined') return;
+    const seen = new IntersectionObserver(([e]) => setAway(!e.isIntersecting));
+    seen.observe(el);
+    return () => seen.disconnect();
+  }, []);
 
   // pausing freezes the comet itself, not only the automatic picks
   useEffect(() => {
     board.current?.querySelectorAll('svg').forEach((svg) => {
-      if (paused) svg.pauseAnimations();
+      if (paused || away) svg.pauseAnimations();
       else svg.unpauseAnimations();
     });
-  }, [paused, epoch]);
+  }, [paused, away, epoch]);
 
   const toggle = () => {
     if (paused) {
@@ -349,18 +379,40 @@ export function Converge() {
   };
 
   useEffect(() => {
-    if (!auto || paused || hold || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (!auto || paused || hold || away || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const narrow = window.matchMedia('(max-width: 760px)').matches;
     const ms = (narrow ? lap(NARROW, 'm', t, a) : lap(WIDE, 'd', t, a)).lap * 1000;
-    // the comet keeps looping while paused or held, so wait for the end of its current lap
-    const wait = ms - ((performance.now() - changedAt.current) % ms);
+    // The comet keeps looping while held, so wait for the end of its current lap, by
+    // the clock of the SVG it flies in: another clock drifts, and cuts a trip short.
+    const svg = board.current?.querySelector<SVGSVGElement>(`svg.cv-threads.${narrow ? 'm' : 'd'}`);
+    // The pair changes halfway through the rest, while no comet shows: a timer a few
+    // ms late would otherwise let the old one start its lap again.
+    const at = ms - (REST * 1000) / 2;
+    const wait = (at - (((svg?.getCurrentTime() ?? 0) * 1000) % ms) + ms) % ms;
     const id = setTimeout(() => {
       setPulse((n) => n + 1);
-      setT((v) => (v + 3) % TERMINAL_ICONS.length);
-      setA((v) => (v + 3) % AGENT_ICONS.length);
+      setT(draw(bagT.current, TERMINAL_ICONS.length, t));
+      setA(draw(bagA.current, AGENT_ICONS.length, a));
     }, wait);
     return () => clearTimeout(id);
-  }, [auto, paused, hold, t, a]);
+  }, [auto, paused, hold, away, t, a]);
+
+  // The first pair is drawn once the page is here: the server's is always the same.
+  useEffect(() => {
+    const id = setTimeout(() => {
+      setT((v) => draw(bagT.current, TERMINAL_ICONS.length, v));
+      setA((v) => draw(bagA.current, AGENT_ICONS.length, v));
+    }, 0);
+    return () => clearTimeout(id);
+  }, []);
+
+  // A pick by hand holds its pair, and the board goes on by itself a while after
+  // the pointer leaves it.
+  useEffect(() => {
+    if (auto || hold) return;
+    const id = setTimeout(() => setAuto(true), RESUME);
+    return () => clearTimeout(id);
+  }, [auto, hold]);
 
   const pick = (set: (i: number) => void) => (i: number) => {
     setAuto(false);
@@ -430,12 +482,18 @@ export function Converge() {
         <span className="cv-label cv-label-a" aria-hidden="true">
           any agent
         </span>
-        <span key={`p${pulse}`} className="cv-planchette">
+        <a
+          key={`p${pulse}`}
+          className="cv-planchette"
+          href="#demo"
+          aria-label="ouija: see it in a terminal"
+          onClick={() => window.dispatchEvent(new Event(TOUR_EVENT))}
+        >
           <i className="cv-ring" aria-hidden="true" />
           <i className="cv-ring cv-arrive" aria-hidden="true" />
           <img src={`${ASSET_BASE}/logo.svg`} alt="" width={26} height={26} />
           <b>ouija</b>
-        </span>
+        </a>
         <div className="cv-foot">
           <span className="cv-pick" aria-live={auto ? 'off' : 'polite'}>
             <Mark icon={TERMINAL_ICONS[t]} /> {TERMINAL_ICONS[t].name} <i>→</i> ouija <i>→</i>{' '}
