@@ -21,7 +21,7 @@ import {
   type PluginKey,
 } from './Plugins';
 import { LIMBO, OTHER_PROJECTS, type ProjectKey } from './projects';
-import { PaneName, SideFoot, SoundControls, Unfold } from './SideParts';
+import { Feedback, PaneName, SideFoot, SoundControls } from './SideParts';
 import { AGENT_COLORS, AgentDot, renderLines, StatusWord, TerminalPaneBody } from './TerminalScreens';
 import type { AgentStatus, DemoMode, DemoTab, NotificationItem, NotifyKind, SceneKey, TabKind, TermLine } from './types';
 import { useNotifier } from './useNotifier';
@@ -1209,7 +1209,13 @@ export function TerminalDemo() {
   const waitingCount =
     agentNames.filter((n) => sim.ag[n] === 'waiting').length +
     projects.flatMap((p) => p.agents).filter((a) => a.st === 'waiting').length;
-  const unfold = folded ? <Unfold waiting={empty ? 0 : waitingCount} onUnfold={() => setFolded(false)} /> : null;
+  // A click on the rail goes to the project of the line, as the sidebar does.
+  const railTo = (e: MouseEvent<HTMLButtonElement>) => show(e.currentTarget.dataset.key as View);
+  // Folded, the sidebar leaves a rail of the projects and their agents, with its own », as in ouija.
+  const railed = [
+    { key: 'ouija' as View, agents: agentNames.map((n) => ({ name: n, st: sim.ag[n] })) },
+    ...projects.map((p) => ({ key: p.key as View, agents: p.agents })),
+  ].filter((p) => !removed.includes(p.key as ProjectKey));
 
   // the sidebar lists the agents of ouija's own project and of shop-api
   const groups = [
@@ -1456,6 +1462,37 @@ export function TerminalDemo() {
             </div>
             <SideFoot onFold={() => setFolded(true)} />
           </aside>
+          {folded ? (
+            <aside className="rail" aria-label="Projects and agents">
+              <button type="button" className="newp" onClick={empty ? startTour : newProject}>
+                <Icon name="plus" /> new
+                {waitingCount && !empty ? <b className="c-warn"> !{waitingCount}</b> : null}
+              </button>
+              <h5>PROJ</h5>
+              {empty ? (
+                <div className="none">none</div>
+              ) : (
+                railed.map((p) => (
+                  <div key={p.key}>
+                    <button type="button" className={`rproj${view === p.key ? ' on' : ''}`} data-key={p.key} onClick={railTo}>
+                      {p.key}
+                    </button>
+                    {p.agents.map((a) => (
+                      <button type="button" key={a.name} className="rag" data-key={p.key} onClick={railTo}>
+                        <span className="tree">└</span> <AgentDot name={a.name} st={a.st} frame={frame} /> {a.name}
+                      </button>
+                    ))}
+                  </div>
+                ))
+              )}
+              <div className="rfoot">
+                <Feedback />
+                <button type="button" className="unrail" aria-label="Show the sidebar" onClick={() => setFolded(false)}>
+                  <Icon name="hide" />
+                </button>
+              </div>
+            </aside>
+          ) : null}
 
           <div className="main">
             <div className="tabrow" id="tabrow">
@@ -1839,7 +1876,6 @@ export function TerminalDemo() {
             <div className="sbar" id="sbar">
               {empty ? (
                 <>
-                  {unfold}
                   <span className="mode menu">BOARD</span>
                   <b>enter</b> type <span>·</span>
                   <b>n</b> project <span>·</span>
@@ -1891,7 +1927,6 @@ export function TerminalDemo() {
               )}
             </div>
             <PluginBar
-              lead={unfold}
               empty={empty}
               open={opened}
               off={off}

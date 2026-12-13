@@ -7,7 +7,7 @@
 // changes, docker, the notes of liber and the box that turns plugins on or off.
 // The card of files has its own file.
 
-import { type ReactNode, useState } from 'react';
+import { useState } from 'react';
 import { Code, Keys } from './Code';
 import { Icon, type IconName } from './Icons';
 
@@ -30,7 +30,6 @@ const PLUGINS: readonly PluginInfo[] = [
 ];
 
 interface BarProps {
-  lead?: ReactNode; // the button of a folded sidebar
   open?: PluginKey | null;
   hot?: PluginKey;
   off?: readonly PluginKey[];
@@ -39,11 +38,10 @@ interface BarProps {
   onPick?: (key: PluginKey) => void;
 }
 
-export function PluginBar({ lead, open, hot, off = [], counts = {}, empty, onPick }: BarProps) {
+export function PluginBar({ open, hot, off = [], counts = {}, empty, onPick }: BarProps) {
   if (empty) return null;
   return (
     <div className="plugbar">
-      {lead}
       {PLUGINS.filter((p) => !off.includes(p.key)).map((p) => (
         <button
           type="button"
@@ -321,6 +319,8 @@ interface Container {
   image: string;
   port?: string;
   healthy?: boolean;
+  usage?: string; // the CPU and the memory it takes, while it runs
+  ip?: string;
   logs: readonly string[];
 }
 
@@ -331,6 +331,8 @@ const CONTAINERS: readonly Container[] = [
     image: 'online-store-api',
     port: ':8080',
     healthy: true,
+    usage: '3% 182MiB',
+    ip: '172.18.0.4',
     logs: [
       'listening on :8080',
       'GET /cart 200 12ms',
@@ -348,6 +350,8 @@ const CONTAINERS: readonly Container[] = [
     group: 'online-store',
     image: 'postgres:18',
     port: ':5432',
+    usage: '1% 96MiB',
+    ip: '172.18.0.2',
     logs: [
       'database system was shut down at 09:12',
       'database system is ready to accept connections',
@@ -360,6 +364,8 @@ const CONTAINERS: readonly Container[] = [
     group: 'online-store',
     image: 'online-store-web',
     port: ':3000',
+    usage: '0% 64MiB',
+    ip: '172.18.0.3',
     logs: ['ready on http://localhost:3000', 'compiled /cart in 214ms', 'GET /cart 200 in 31ms'],
   },
   { name: 'mailpit', group: 'others', image: 'axllent/mailpit', logs: ['accessible via http://localhost:8025'] },
@@ -371,7 +377,27 @@ export interface DockerState {
   open: string[]; // the groups unfolded
   ask?: boolean; // stopping asks first
   said?: string;
+  limit?: Limit; // the sliders of a limit, while open
+  limits?: Record<string, Limit>; // those set, by container
 }
+
+/** A limit, as the steps of its two sliders: the last of each is none. */
+interface Limit {
+  cpu: number;
+  mem: number;
+}
+
+// The machine of the demo: 8 cores and 16 GB. The CPU goes by half a core, the
+// memory by 256 MB up to 1 GB, then by 1 GB, as in ouija.
+const CORES = 8;
+const MEMORY_GB = 16;
+const CPU_STEPS = 2 * CORES;
+const MEM_STEPS = 4 + MEMORY_GB - 1;
+const NO_LIMIT: Limit = { cpu: CPU_STEPS - 1, mem: MEM_STEPS - 1 };
+const cpuLabel = (i: number) => (i === CPU_STEPS - 1 ? `no limit · ${CORES} cores` : `${(i + 1) / 2} of ${CORES} cores`);
+const memMB = (i: number) => (i < 4 ? 256 * (i + 1) : 1024 * (i - 2));
+const size = (mb: number) => (mb < 1024 ? `${mb} MB` : `${mb / 1024} GB`);
+const memLabel = (i: number) => (i === MEM_STEPS - 1 ? `no limit · ${MEMORY_GB} GB` : `${size(memMB(i))} of ${MEMORY_GB} GB`);
 
 export const FRESH_DOCKER: DockerState = { sel: 'api', down: ['mailpit'], open: ['online-store'] };
 
@@ -429,7 +455,8 @@ export function DockerCard({ docker, onChange, onClose }: CardProps<DockerState>
                         >
                           <span className={off ? 'c-mut' : 'c-grn'}>{off ? '○' : '●'}</span>
                           <span>{c.name}</span>
-                          <span className="pend c-lav">{off ? null : c.port}</span>
+                          <span className="pend c-mut duse">{off ? null : c.usage}</span>
+                          <span className="c-lav">{off ? null : c.port}</span>
                           <span className="c-mut dage">{off ? '3d' : '2h'}</span>
                         </button>
                       );
@@ -454,19 +481,63 @@ export function DockerCard({ docker, onChange, onClose }: CardProps<DockerState>
             >
               {down ? '▶ start' : '■ stop'}
             </button>
+            {down ? null : (
+              <button
+                type="button"
+                className="pbtn"
+                onClick={() => onChange({ ...docker, said: undefined, limit: docker.limits?.[one.name] ?? NO_LIMIT })}
+              >
+                limit
+              </button>
+            )}
           </div>
           <div className="dlogs">
             <div>
               <span className={down ? 'c-mut' : 'c-grn'}>{down ? '○ stopped' : one.healthy ? '● healthy · up 2h' : '● up 2h'}</span>
               {down ? null : <span className="c-lav"> &nbsp;{one.port}</span>}
+              {down || !one.ip ? null : (
+                <>
+                  {' '}
+                  &nbsp;
+                  <button
+                    type="button"
+                    className="dip"
+                    title="Copy the address"
+                    onClick={() => {
+                      void navigator.clipboard?.writeText(one.ip!).catch(() => {});
+                      onChange({ ...docker, said: `Copied ${one.ip}.` });
+                    }}
+                  >
+                    {one.ip}
+                  </button>
+                </>
+              )}
               <span className="c-mut"> &nbsp;{one.image}</span>
             </div>
-            <div className="phead rule2">LOGS</div>
-            {one.logs.map((l) => (
-              <div className={tone(l)} key={l}>
-                {l}
-              </div>
-            ))}
+            {docker.limit && !down ? (
+              <LimitForm
+                limit={docker.limit}
+                onChange={(limit) => onChange({ ...docker, limit })}
+                onApply={() =>
+                  onChange({
+                    ...docker,
+                    limit: undefined,
+                    limits: { ...docker.limits, [one.name]: docker.limit! },
+                    said: `Limited ${one.name}: ${cpuLabel(docker.limit!.cpu)}, ${memLabel(docker.limit!.mem)}.`,
+                  })
+                }
+                onCancel={() => onChange({ ...docker, limit: undefined })}
+              />
+            ) : (
+              <>
+                <div className="phead rule2">LOGS</div>
+                {one.logs.map((l) => (
+                  <div className={tone(l)} key={l}>
+                    {l}
+                  </div>
+                ))}
+              </>
+            )}
           </div>
         </div>
       </div>
@@ -491,11 +562,65 @@ export function DockerCard({ docker, onChange, onClose }: CardProps<DockerState>
               ['s', 'shell'],
               ['r', 'restart'],
               ['space', 'start/stop'],
+              ['m', 'limit'],
               ['esc', 'close'],
             ]}
           />
         )}
       </div>
+    </div>
+  );
+}
+
+/** The two sliders of a limit, in place of the logs. */
+function LimitForm({
+  limit,
+  onChange,
+  onApply,
+  onCancel,
+}: {
+  limit: Limit;
+  onChange: (l: Limit) => void;
+  onApply: () => void;
+  onCancel: () => void;
+}) {
+  return (
+    <div className="dlimit">
+      <div className="phead rule2">LIMIT</div>
+      <label>
+        <span>CPU</span>
+        <input
+          type="range"
+          min={0}
+          max={CPU_STEPS - 1}
+          value={limit.cpu}
+          aria-label="CPU"
+          onChange={(e) => onChange({ ...limit, cpu: +e.target.value })}
+        />
+        <b>{cpuLabel(limit.cpu)}</b>
+      </label>
+      <label>
+        <span>Memory</span>
+        <input
+          type="range"
+          min={0}
+          max={MEM_STEPS - 1}
+          value={limit.mem}
+          aria-label="Memory"
+          onChange={(e) => onChange({ ...limit, mem: +e.target.value })}
+        />
+        <b>{memLabel(limit.mem)}</b>
+      </label>
+      <div className="dact">
+        <button type="button" className="pbtn main" onClick={onApply}>
+          apply
+        </button>
+        <button type="button" className="pbtn" onClick={onCancel}>
+          <Icon name="close" /> cancel
+        </button>
+      </div>
+      <div className="c-mut">A process over its memory limit is killed.</div>
+      <div className="c-mut">Lost if Compose recreates it: keep it in the compose file.</div>
     </div>
   );
 }
@@ -510,7 +635,12 @@ export function LiberCard({ tab, note, onChange, onClose }: CardProps<string> & 
         if (e.key === 'Escape') onClose();
       }}
     >
-      <b className="c-lav">liber · {tab}</b>
+      <div className="lhead">
+        <b className="c-lav">liber · {tab}</b>
+        <button type="button" className="pclose" aria-label="Close liber" onClick={onClose}>
+          <Icon name="close" />
+        </button>
+      </div>
       <textarea
         autoFocus
         value={note}
