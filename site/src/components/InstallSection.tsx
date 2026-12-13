@@ -15,7 +15,7 @@ export function InstallSection() {
         <ol className="steps">
           <li>
             <b>Install</b>
-            <span>Copy the command above and paste it in your terminal.</span>
+            <span>Copy the command above into your terminal, or hand the text to your agent.</span>
           </li>
           <li>
             <b>Open ouija in your project</b>

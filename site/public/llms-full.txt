@@ -2104,7 +2104,7 @@ aider…), paste this to it:
 
 ```text
 Install ouija on this machine, following the section "Let your agent install it"
-of https://github.com/discorgento/ouija/blob/main/docs/how-to/install.md
+of https://raw.githubusercontent.com/discorgento/ouija/main/docs/how-to/install.md
 ```
 
 The rest of this section is written for the agent.
