@@ -434,10 +434,10 @@ func (p *Card) edDrag(m tea.Mouse) {
 	a := p.areas()
 	switch {
 	case m.Y < a.code.Y:
-		p.at = max(p.at-1, 0)
+		p.scrollBy(-1)
 		m.Y = a.code.Y
 	case m.Y >= a.code.Y+a.code.H:
-		p.at++
+		p.scrollBy(1)
 		m.Y = a.code.Y + a.code.H - 1
 	}
 	p.doc.move(p.spotted(a, m.X, m.Y), true)
@@ -445,6 +445,9 @@ func (p *Card) edDrag(m tea.Mouse) {
 
 // drawEditor draws the text being edited, scrolled to keep the cursor in sight.
 func (p *Card) drawEditor(at ui.Rect) (lines []string) {
+	if p.wrapping() {
+		return p.drawWrapped(at)
+	}
 	d, gutter := p.doc, p.gutter()
 	width, digits := max(at.W-gutter-1, 1), gutter-4
 	x := cells(d.lines[d.cur.line][:d.cur.col])
@@ -550,6 +553,9 @@ func (p *Card) Cursor() (x, y int, ok bool) {
 	}
 	if !p.editing || p.find.open {
 		return 0, 0, false
+	}
+	if p.wrapping() {
+		return p.wrappedCursor()
 	}
 	a, d := p.areas(), p.doc
 	row, col := d.cur.line-p.at, cells(d.lines[d.cur.line][:d.cur.col])-p.left

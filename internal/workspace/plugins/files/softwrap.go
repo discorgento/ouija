@@ -209,3 +209,12 @@ func (p *Card) scrollRows(by int) {
 	w := p.layout()
 	p.setVTop(w, p.vtop(w)+by)
 }
+
+// scrollBy scrolls what is in sight by n rows, up when n is less than zero.
+func (p *Card) scrollBy(n int) {
+	if p.wrapping() {
+		p.scrollRows(n)
+		return
+	}
+	p.at = max(p.at+n, 0)
+}

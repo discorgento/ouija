@@ -167,7 +167,7 @@ func (p *Card) mouse(msg tea.MouseMsg) tea.Cmd {
 		case a.list.Has(m.X, m.Y):
 			p.top = max(min(p.top+by, len(p.items)-a.list.H), 0)
 		case a.code.Has(m.X, m.Y):
-			p.at += by
+			p.scrollBy(by)
 		}
 	case tea.MouseMotionMsg:
 		switch left := m.Button == tea.MouseLeft; {

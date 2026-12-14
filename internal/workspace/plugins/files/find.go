@@ -124,6 +124,7 @@ func (p *Card) goLine() {
 	if p.editing {
 		n = min(n, len(p.doc.lines))
 		p.doc.move(pos{n - 1, 0}, false)
+		p.skip = 0
 		p.at, p.follow = max(n-1-p.areas().code.H/3, 0), true
 		return
 	}
