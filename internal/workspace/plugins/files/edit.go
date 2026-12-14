@@ -35,6 +35,11 @@ type editor struct {
 	colored []string // the lines of the text colored
 	of      int      // the change of the text they are of, from 1
 	dyeing  bool
+
+	// The text that breaks its lines, which a Markdown file does.
+	wraps wrapIndex
+	skip  int  // the rows of the line at the top that are over it
+	atEnd bool // the cursor is at the end of a row, not at the start of the next
 }
 
 // readClipboard is how ctrl+v gets what was copied; a variable for the tests.
