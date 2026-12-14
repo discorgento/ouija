@@ -249,10 +249,12 @@ jobs:
 
   # The updater of an installed ouija cannot be fixed by an update: the latest
   # published binaries must be able to update to this code, and this code to a
-  # later one.
+  # later one. It comes after the tests, on its own in the graph, and runs when
+  # they fail too; it is skipped only when they were.
   test-published:
     name: update from the published release
-    needs: [lint, vuln]
+    needs: [test-race, test-macos, test-windows]
+    if: ${{ !cancelled() && needs.test-race.result != 'skipped' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
