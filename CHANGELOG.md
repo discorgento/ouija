@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.30.0](https://github.com/discorgento/ouija/compare/v0.29.1...v0.30.0) (2026-12-14)
+
+
+### Features
+
+* **files:** see a Markdown file rendered, beside its text or as text ([#176](https://github.com/discorgento/ouija/issues/176)) ([286b533](https://github.com/discorgento/ouija/commit/286b533a013540518169f3e50c4a407e147d961c))
+
 ## [0.29.1](https://github.com/discorgento/ouija/compare/v0.29.0...v0.29.1) (2026-12-14)
 
 
