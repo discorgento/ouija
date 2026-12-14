@@ -6,7 +6,7 @@ testing, lives in **[`docs/how-to/contribute.md`](docs/how-to/contribute.md)**.
 
 ## Requirements
 
-- **Go 1.26+** — the `go` directive in `go.mod` is the source of truth
+- **Go 1.27+** — the `go` directive in `go.mod` is the source of truth
 - **`make`** — optional; every command has a raw `go` equivalent
 
 ## The one rule: `make check` must pass

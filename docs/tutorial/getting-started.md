@@ -22,7 +22,7 @@ curl -fsSL https://raw.githubusercontent.com/discorgento/ouija/main/scripts/inst
 irm https://raw.githubusercontent.com/discorgento/ouija/main/scripts/install.ps1 | iex       # Windows
 ```
 
-Or build it from a checkout, with Go 1.26+:
+Or build it from a checkout, with Go 1.27+:
 
 ```sh
 git clone https://github.com/discorgento/ouija.git

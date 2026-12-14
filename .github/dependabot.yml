@@ -20,6 +20,10 @@ updates:
       prefix: fix
       include: scope
     groups:
+      # sigstore brings most of the indirect dependencies, and may raise the
+      # minimum Go version: on its own, a failure there holds nothing else back.
+      sigstore:
+        patterns: ["github.com/sigstore/*"]
       go-deps:
         patterns: ["*"]
 

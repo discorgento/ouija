@@ -275,7 +275,7 @@ about the `PATH` and the chat. Flags, slash commands, shortcuts and exit codes:
 
 The installer at the top needs nothing else, and
 [your agent can run it for you](docs/how-to/install.md#let-your-agent-install-it). To build from a checkout instead,
-with **Go 1.26+**:
+with **Go 1.27+**:
 
 ```sh
 make install        # ouija and ouija-mcp → $GOBIN

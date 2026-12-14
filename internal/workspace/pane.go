@@ -25,9 +25,9 @@ import (
 	"unicode/utf8"
 
 	tea "charm.land/bubbletea/v2"
+	"charm.land/cvt"
 	uv "github.com/charmbracelet/ultraviolet"
 	"github.com/charmbracelet/x/ansi"
-	"github.com/charmbracelet/x/vt"
 	"github.com/charmbracelet/x/xpty"
 )
 
@@ -66,7 +66,7 @@ type Pane struct {
 	id    string // names it to `ouija status`, in paneEnv
 	cmd   *exec.Cmd
 	pty   xpty.Pty
-	emu   *vt.SafeEmulator
+	emu   *cvt.SafeEmulator
 	done  chan struct{} // closed when the process exits
 	err   error         // the process's exit error, read after done
 	// started is when the process began; ended is when it exited, set before
@@ -134,14 +134,14 @@ func StartPane(argv []string, dir string, w, h int, changed chan<- struct{}) (*P
 		_ = u.Slave().Close()
 	}
 	pane := &Pane{Title: strings.Join(argv, " "), id: id, cmd: cmd, pty: p,
-		emu: vt.NewSafeEmulator(w, h), done: make(chan struct{}),
+		emu: cvt.NewSafeEmulator(w, h), done: make(chan struct{}),
 		outputDone: make(chan struct{}), inputDone: make(chan struct{}), sizeW: w, sizeH: h,
 		keep: historyKeep, slack: historySlack, started: time.Now()}
 	pane.emu.SetScrollbackSize(pane.keep + pane.slack)
 	pane.lastOut.Store(time.Now().UnixNano())
 
 	// Set before anything is written: the emulator calls these from Write.
-	pane.emu.SetCallbacks(vt.Callbacks{
+	pane.emu.SetCallbacks(cvt.Callbacks{
 		EnableMode: func(m ansi.Mode) {
 			if i := slices.Index(mouseModes, m); i >= 0 {
 				pane.mouse.Or(1 << i)

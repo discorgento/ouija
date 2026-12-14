@@ -40,7 +40,7 @@ PLATFORMS = linux/amd64 linux/arm64 darwin/amd64 darwin/arm64 windows/amd64
 # Analysis tools run pinned, through `go run` (nothing to install), on the
 # toolchain go.mod declares — the one CI uses. Linters read the compiler's
 # export data, so a newer local Go would otherwise break them.
-STATICCHECK_VERSION ?= v0.8.1
+STATICCHECK_VERSION ?= v0.8.2
 GOVULNCHECK_VERSION ?= v1.8.0
 ACTIONLINT_VERSION  ?= v1.7.12
 GO_MOD_VERSION      := $(shell $(GO) mod edit -json 2>/dev/null | sed -n 's/^[[:space:]]*"Go": "\(.*\)",*$$/\1/p')

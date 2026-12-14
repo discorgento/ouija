@@ -61,7 +61,7 @@ Linked into the `ouija` and `ouija-mcp` binaries. The full license text of each 
 - github.com/charmbracelet/x/exp/strings
 - github.com/charmbracelet/x/termios
 - github.com/charmbracelet/x/term
-- github.com/charmbracelet/x/vt
+- charm.land/cvt
 - github.com/charmbracelet/x/windows
 - github.com/charmbracelet/x/xpty
 - github.com/clipperhouse/displaywidth

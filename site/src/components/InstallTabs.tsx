@@ -165,7 +165,7 @@ export function InstallTabs() {
       </div>
 
       <div className="panel" data-panel="go" hidden={installTab !== 'go'}>
-        <pre className="cmd" data-title="bash · Go 1.26+">
+        <pre className="cmd" data-title="bash · Go 1.27+">
           <CopyButton />
           <span className="p">$ </span>
           {`git clone ${REPO_URL}.git`}
