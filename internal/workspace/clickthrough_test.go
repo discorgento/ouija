@@ -94,3 +94,17 @@ func TestBalloonShowsOverTheBox(t *testing.T) {
 		t.Error("a click on it only closes the box")
 	}
 }
+
+// The lists of the inbox and of Limbo close as a box does.
+func TestClickOnAProjectClosesTheListAndGoesThere(t *testing.T) {
+	for name, open := range map[string]func(*workspace){"inbox": (*workspace).openInbox, "limbo": (*workspace).openLimbo} {
+		w := boxOpen(t)
+		w.closeCard()
+		open(w)
+		w.View()
+		clickAt(w, middle(Rect{X: 0, Y: listRow}))
+		if w.inboxOpen || w.limboOpen || w.cursor != 1 {
+			t.Errorf("%s: open %v %v, cursor %d; want closed, on the first project", name, w.inboxOpen, w.limboOpen, w.cursor)
+		}
+	}
+}

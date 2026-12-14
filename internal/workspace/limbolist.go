@@ -479,7 +479,7 @@ func (w *workspace) limboClick(msg tea.MouseMsg) bool {
 		return false
 	case !r.Has(m.X, m.Y):
 		w.limboOpen = false
-		return true
+		return !w.aimed(m) // on what takes the user somewhere, it goes on
 	}
 	if less, more := w.restArrows(); m.Button == tea.MouseLeft {
 		switch {

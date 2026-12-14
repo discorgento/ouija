@@ -261,7 +261,7 @@ A click away from a box closes it. On a project, an agent, a tab, a button of th
 tab bar or of the sidebar, **✉** or **☾ limbo**, the same click also goes there
 or does it. On a `×`, a pin, a terminal or a blank place, it only closes the
 box. An editor open in the box of files stays running. The balloon of news shows
-over a box.
+over a box. The lists of **✉** and **☾ limbo** close the same way.
 
 ## Review and commit changes
 

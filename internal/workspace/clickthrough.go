@@ -9,7 +9,7 @@ import (
 	"github.com/discorgento/ouija/internal/workspace/plugins"
 )
 
-// A click away from a box of a plugin closes it. On what takes the user
+// A click away from a box of a plugin, the inbox or Limbo closes it. On what takes the user
 // somewhere, the click then goes on and does it, in one: a project, an agent, a
 // tab, a button that opens or lists something. What removes or unpins, the
 // terminals and the blank places only close the box.
@@ -24,8 +24,13 @@ func (w *workspace) throughCard(m tea.Mouse) bool {
 	if p, ok := w.openCard.(plugins.Placer); ok {
 		at = p.Place(at)
 	}
+	return !at.Has(m.X, m.Y) && w.aimed(m)
+}
+
+// aimed reports whether a click at m is on what takes the user somewhere.
+func (w *workspace) aimed(m tea.Mouse) bool {
 	left := m.Button == tea.MouseLeft
-	if at.Has(m.X, m.Y) || !left && m.Button != tea.MouseRight {
+	if !left && m.Button != tea.MouseRight {
 		return false
 	}
 	// The right button asks for a menu or a name, where a tab or a project has one.
