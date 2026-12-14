@@ -89,7 +89,7 @@ func trimmedLines(out string) []string {
 func TestPreviewSpacing(t *testing.T) {
 	source := strings.SplitN(planSource(t), "---\n\n", 2)[1] // without its front matter, which whole is not YAML
 	for _, width := range []int{60, 100} {
-		r, err := glamour.NewTermRenderer(glamour.WithStylesFromJSONBytes(theme.Markdown()), glamour.WithWordWrap(width))
+		r, err := glamour.NewTermRenderer(glamour.WithStylesFromJSONBytes(theme.MarkdownDocument()), glamour.WithWordWrap(width))
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -129,7 +129,7 @@ func TestPreviewHeadingHugsItsBlock(t *testing.T) {
 	for i, line := range d.lines {
 		plain[i] = strings.TrimSpace(ansi.Strip(line))
 	}
-	if len(plain) != 2 || plain[0] != "# H" || plain[1] != "text" {
+	if len(plain) != 2 || plain[0] != "H" || plain[1] != "text" {
 		t.Fatalf("%q", plain)
 	}
 }

@@ -112,7 +112,7 @@ func renderMissing(blocks []mdBlock, rendered [][]string, missing []int, width i
 		go func() {
 			defer wg.Done()
 			// A renderer is not for two goroutines at once: each has its own.
-			r, err := glamour.NewTermRenderer(glamour.WithStylesFromJSONBytes(theme.Markdown()), glamour.WithWordWrap(width))
+			r, err := glamour.NewTermRenderer(glamour.WithStylesFromJSONBytes(theme.MarkdownDocument()), glamour.WithWordWrap(width))
 			for i := range jobs {
 				rendered[i] = renderedRows(r, err, blocks[i].text)
 			}

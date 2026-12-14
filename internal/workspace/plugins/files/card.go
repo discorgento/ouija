@@ -129,8 +129,7 @@ func (p *Card) Update(msg tea.Msg) tea.Cmd {
 		msg.Mod &^= ui.LockMods
 		switch {
 		case msg.String() == "alt+m":
-			p.cycleMode()
-			return nil
+			return p.cycleMode()
 		case msg.String() == "ctrl+f":
 			return p.openFind()
 		case p.find.open:

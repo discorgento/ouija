@@ -92,6 +92,9 @@ func (p *Card) previewAsk() tea.Cmd {
 	if pv.running || pv.doc != nil && pv.key == key {
 		return nil
 	}
+	if pv.doc != nil && pv.anchor == 0 && key.width != pv.key.width { // the rows reflow: keep the text in place
+		pv.remember()
+	}
 	pv.running = true
 	text, blocks := p.previewText(), p.plugin.blocks
 	return plugins.Reply(p, func() tea.Msg {
@@ -117,7 +120,9 @@ func (p *Card) previewed(msg previewMsg) {
 		pv.top = int(doc.rowOf(float64(pv.anchor - 1)))
 	}
 	pv.anchor = 0
-	pv.pick = selection{}
+	if !pv.pick.held { // a drag in course goes on
+		pv.pick = selection{}
+	}
 }
 
 // remember keeps the line of the file at the top, to go back to it when the file
@@ -133,6 +138,9 @@ func (p *Card) previewBar(at ui.Rect) scrolled {
 	rows := 0
 	if p.pv.doc != nil {
 		rows = len(p.pv.doc.lines)
+	}
+	if p.note != "" {
+		rows++
 	}
 	return scrolled{rows: rows, top: &p.pv.top, at: at}
 }
@@ -150,8 +158,11 @@ func (p *Card) drawPreview(at ui.Rect) (lines []string) {
 		}
 		return lines
 	}
-	doc := pv.doc
-	pv.top = max(min(pv.top, len(doc.lines)-at.H), 0)
+	doc, total := pv.doc, len(pv.doc.lines)
+	if p.note != "" { // why there is nothing to render, or not all of it
+		total++
+	}
+	pv.top = max(min(pv.top, total-at.H), 0)
 	asked := span{rowFrom: -1, rowTo: -1}
 	if p.mark > 0 {
 		if block, ok := doc.blockAt(p.mark - 1); ok {
@@ -182,6 +193,9 @@ func (p *Card) drawPreview(at ui.Rect) (lines []string) {
 				}
 			}
 			s = bar + text + ansi.ResetStyle
+		}
+		if n == len(doc.lines) && p.note != "" {
+			s = ui.Paint(theme.Amber).Render("  " + p.note)
 		}
 		lines = append(lines, ui.Line(s, at.W, nil))
 	}

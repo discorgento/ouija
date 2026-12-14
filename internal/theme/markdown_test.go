@@ -30,3 +30,26 @@ func TestMarkdownStyleLoads(t *testing.T) {
 		t.Fatalf("not painted: %q", out)
 	}
 }
+
+// A page has its headings with no # in front, still painted, and the chat keeps it.
+func TestMarkdownDocumentHasNoHeadingMark(t *testing.T) {
+	render := func(style []byte) string {
+		t.Helper()
+		r, err := glamour.NewTermRenderer(glamour.WithStylesFromJSONBytes(style), glamour.WithWordWrap(40))
+		if err != nil {
+			t.Fatal(err)
+		}
+		out, err := r.Render("# One\n\n## Two\n\n### Three\n\n#### Four\n\nbody")
+		if err != nil {
+			t.Fatal(err)
+		}
+		return out
+	}
+	page, chat := render(theme.MarkdownDocument()), render(theme.Markdown())
+	if strings.Contains(page, "#") || !strings.Contains(page, "One") || !strings.Contains(page, "\x1b[") {
+		t.Fatalf("page: %q", page)
+	}
+	if !strings.Contains(chat, "# ") {
+		t.Fatalf("the chat lost its mark: %q", chat)
+	}
+}

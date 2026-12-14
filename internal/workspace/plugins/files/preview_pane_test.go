@@ -287,3 +287,86 @@ func TestPreviewShowsTheLineAskedForAfterTheList(t *testing.T) {
 		t.Fatalf("top %d:\n%s", c.pv.top, screenText(c))
 	}
 }
+
+// A file that cannot be read, or is empty, says why where its rendering would be.
+func TestPreviewSaysWhyThereIsNothing(t *testing.T) {
+	c, dir, _ := fileCard(t, 140, map[string]string{"bin.md": "a\x00b\x00c", "empty.md": ""})
+	for name, want := range map[string]string{"bin.md": "A binary file", "empty.md": "An empty file"} {
+		takeIn(t, c, filepath.Join(dir, name))
+		rendered(c)
+		if s := screenText(c); !strings.Contains(s, want) {
+			t.Errorf("%s: no %q in\n%s", name, want, s)
+		}
+		c.read = false
+	}
+}
+
+// A file over the megabyte read says that only the start is shown, and refuses to be edited
+// without leaving the preview.
+func TestBigMarkdownSaysItIsCutAndKeepsItsView(t *testing.T) {
+	c, dir, _ := fileCard(t, 140, map[string]string{"big.md": strings.Repeat("A line of text in a big file.\n\n", 40000)})
+	path := filepath.Join(dir, "big.md")
+	takeIn(t, c, path)
+	rendered(c)
+	c.Update(tea.KeyPressMsg{Code: tea.KeyEnd})
+	if s := screenText(c); !strings.Contains(s, "Only the first 1 MB is shown.") {
+		t.Fatalf("no note:\n%s", s)
+	}
+	c.Update(ctrlKey('e'))
+	if c.editing || c.view() != modePreview || c.plugin.modes[path] != modePreview && c.plugin.modes[path] != 0 {
+		t.Fatalf("editing %v, view %d, stored %v: %q", c.editing, c.view(), c.plugin.modes[path], c.said)
+	}
+}
+
+// What is typed and not saved is what the preview shows when the file is opened again.
+func TestPreviewShowsTheDraftOnReopening(t *testing.T) {
+	c, dir, _ := fileCard(t, 140, map[string]string{"a.md": "text\n"})
+	path := filepath.Join(dir, "a.md")
+	takeIn(t, c, path)
+	c.Update(ctrlKey('e'))
+	for _, r := range "NEWWORD " {
+		c.Update(tea.KeyPressMsg{Code: r, Text: string(r)})
+	}
+	c.Update(alt('m')) // the text
+	c.Update(alt('m')) // the preview
+	next, _ := c.plugin.Open(sized{room{dir}, 140, nil})
+	again := next.(*Card)
+	again.listFolder(dir)
+	takeIn(t, again, path)
+	rendered(again)
+	if s := screenText(again); !strings.Contains(s, "NEWWORD text") {
+		t.Fatalf("the draft is not shown:\n%s", s)
+	}
+}
+
+// Leaving for the preview closes a search that could not be seen.
+func TestPreviewClosesTheSearch(t *testing.T) {
+	c, dir, _ := fileCard(t, 140, map[string]string{"a.md": sample})
+	takeIn(t, c, filepath.Join(dir, "a.md"))
+	c.Update(ctrlKey('f'))
+	if !c.find.open {
+		t.Fatal("the search did not open")
+	}
+	c.Update(alt('m')) // source
+	c.Update(alt('m')) // preview
+	if c.find.open || !c.previewing() {
+		t.Fatalf("search open %v, view %d", c.find.open, c.view())
+	}
+}
+
+// A new width does not take the text from where it was.
+func TestPreviewKeepsItsPlaceOnANewWidth(t *testing.T) {
+	c, dir, _ := fileCard(t, 140, map[string]string{"a.md": strings.Repeat("A paragraph of the file that has a few words in it to be broken at times.\n\nSecond one.\n\n", 40)})
+	takeIn(t, c, filepath.Join(dir, "a.md"))
+	rendered(c)
+	c.Draw()
+	c.pv.top = 40
+	c.Draw()
+	line := c.pv.doc.lineOf(float64(c.pv.top))
+	c.host = sized{room{dir}, 100, nil}
+	rendered(c)
+	c.Draw()
+	if got := c.pv.doc.lineOf(float64(c.pv.top)); got < line-1 || got > line+1 {
+		t.Fatalf("the top was at line %.0f and is at %.0f", line, got)
+	}
+}

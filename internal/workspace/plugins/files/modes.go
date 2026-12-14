@@ -58,14 +58,17 @@ func (p *Card) previewing() bool { return p.view() == modePreview }
 // setMode has the file seen in a way. The two columns are the editor and the
 // preview, so entering them starts the editor; going back to only the preview
 // leaves it, and the changes not saved are kept as they are when it is left.
-func (p *Card) setMode(mode viewMode) {
+func (p *Card) setMode(mode viewMode) (cmd tea.Cmd) {
 	if !isMarkdown(p.path) || p.path == "" {
-		return
+		return nil
 	}
 	p.plugin.modes[p.path] = mode
 	p.read = true
 	switch p.view() {
 	case modePreview:
+		if p.find.open { // its matches are drawn in the text, which is not shown
+			cmd = p.closeFind()
+		}
 		if p.editing {
 			p.stopEdit()
 		}
@@ -74,18 +77,19 @@ func (p *Card) setMode(mode viewMode) {
 			p.startEdit()
 		}
 	}
+	return cmd
 }
 
 // cycleMode goes to the next way: the preview, the two columns, the text.
-func (p *Card) cycleMode() {
+func (p *Card) cycleMode() tea.Cmd {
 	if !isMarkdown(p.path) || p.path == "" {
-		return
+		return nil
 	}
 	next := (p.view() + 1) % 3
 	if next == modeSplit && !p.splitFits() {
 		next = modeSource
 	}
-	p.setMode(next)
+	return p.setMode(next)
 }
 
 // leavePreview has a file that is only rendered shown with its text too, for
@@ -124,8 +128,7 @@ func (p *Card) modeButtons() (all []action) {
 			label = " " + b.icon + " "
 		}
 		all = append(all, action{label: label, key: "alt+m", main: now == b.mode, do: func() tea.Cmd {
-			p.setMode(b.mode)
-			return nil
+			return p.setMode(b.mode)
 		}})
 	}
 	return all

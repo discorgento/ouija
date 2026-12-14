@@ -96,12 +96,9 @@ func (p *Card) startEdit() {
 	if !ok || r.dir || p.path == "" {
 		return
 	}
-	fromPreview := p.previewing()
-	if fromPreview { // the text is edited beside it, or alone where there is no room
-		p.plugin.modes[p.path] = modeSource
-		if p.splitFits() {
-			p.plugin.modes[p.path] = modeSplit
-		}
+	fromPreview, mode := p.previewing(), modeSource
+	if p.splitFits() { // the text is edited beside the preview, or alone where there is no room
+		mode = modeSplit
 	}
 	top := p.pv.top
 	d := p.plugin.drafts[p.path]
@@ -124,6 +121,9 @@ func (p *Card) startEdit() {
 	}
 	if p.find.open {
 		p.closeFind()
+	}
+	if fromPreview {
+		p.plugin.modes[p.path] = mode
 	}
 	p.pv.anchor = 0
 	top = max(d.cur.line-p.areas().code.H/3, 0)
