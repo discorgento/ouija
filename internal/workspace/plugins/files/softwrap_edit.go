@@ -165,3 +165,15 @@ func (p *Card) wrappedEnd(upstream, extend bool) bool {
 	}
 	return false
 }
+
+// wrappedSpot is the place of the text at the cell x, y of the screen; a cell
+// past the end of a row that goes on is the end of that row.
+func (p *Card) wrappedSpot(a peekAreas, x, y int) pos {
+	w := p.layout()
+	line, row := w.at(p.vtop(w) + y - a.code.Y)
+	rows := w.of(line)
+	r, runes := rows[row], p.doc.lines[line]
+	col := r.start + runeAt(runes[r.start:r.end], max(x-a.code.X-p.gutter()-r.indent, 0))
+	p.atEnd = row < len(rows)-1 && col >= r.end
+	return pos{line, min(col, r.end)}
+}

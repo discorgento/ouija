@@ -352,3 +352,102 @@ func keys1(key string) tea.KeyPressMsg {
 	}
 	return tea.KeyPressMsg{}
 }
+
+// screenOf is the cell on the screen of a row of a line, at a cell of its text.
+func screenOf(c *Card, line, row, cell int) (x, y int) {
+	a, w := c.areas().code, c.layout()
+	return a.X + c.gutter() + c.layout().of(line)[row].indent + cell, a.Y + w.index(line, row) - c.vtop(w)
+}
+
+func click(c *Card, x, y int) {
+	c.Update(tea.MouseClickMsg{X: x, Y: y, Button: tea.MouseLeft})
+}
+
+// A click on a row puts the cursor at the cell of that row, not of the line.
+func TestClickOnAWrappedRow(t *testing.T) {
+	c := editingMarkdown(t, prose+"\n")
+	c.drawEditor(c.areas().code)
+	rows := c.layout().of(0)
+	x, y := screenOf(c, 0, 1, 4)
+	click(c, x, y)
+	if want := (pos{0, rows[1].start + 4}); c.doc.cur != want {
+		t.Fatalf("at %v, want %v", c.doc.cur, want)
+	}
+	if cells(c.doc.lines[0][rows[0].start:rows[0].end]) >= c.wrapWidth()-1 {
+		t.Fatal("the row has no room left to click past its end")
+	}
+	x, y = screenOf(c, 0, 0, c.wrapWidth()-1)
+	click(c, x, y)
+	if c.doc.cur.col != rows[0].end || !c.atEnd {
+		t.Fatalf("past the end of a row: %v, %v", c.doc.cur, c.atEnd)
+	}
+	if _, row := c.cursorRow(); row != 0 {
+		t.Fatalf("the cursor shows on row %d", row)
+	}
+}
+
+// A click on a row hung under a list item counts the hang.
+func TestClickOnAHungRow(t *testing.T) {
+	c := editingMarkdown(t, "- "+prose+"\n")
+	c.drawEditor(c.areas().code)
+	rows := c.layout().of(0)
+	x, y := screenOf(c, 0, 1, 3)
+	click(c, x, y)
+	if want := (pos{0, rows[1].start + 3}); c.doc.cur != want {
+		t.Fatalf("at %v, want %v", c.doc.cur, want)
+	}
+	click(c, c.areas().code.X+c.gutter(), y) // over the hang itself: the start of the row
+	if c.doc.cur.col != rows[1].start {
+		t.Fatalf("at %v", c.doc.cur)
+	}
+}
+
+// A double click selects the word on the row it is.
+func TestDoubleClickOnAWrappedRow(t *testing.T) {
+	c := editingMarkdown(t, words+"\n")
+	c.drawEditor(c.areas().code)
+	rows := c.layout().of(0)
+	x, y := screenOf(c, 0, 1, 1)
+	click(c, x, y)
+	click(c, x, y)
+	from, to, ok := c.doc.span()
+	if !ok || string(c.doc.lines[0][from.col:to.col]) != string(c.doc.lines[0][rows[1].start:rows[1].start+4]) {
+		t.Fatalf("selected %v to %v: %q", from, to, c.doc.lines[0][from.col:to.col])
+	}
+}
+
+// Dragging selects through the rows, and below the text scrolls it by rows.
+func TestDragOnWrappedRows(t *testing.T) {
+	c := editingMarkdown(t, strings.Repeat(prose+"\n", 12))
+	c.drawEditor(c.areas().code)
+	x, y := screenOf(c, 0, 0, 2)
+	click(c, x, y)
+	a := c.areas().code
+	c.Update(tea.MouseMotionMsg{X: x + 3, Y: a.Y + 2, Button: tea.MouseLeft})
+	if from, to, ok := c.doc.span(); !ok || from != (pos{0, 2}) || to.line != 0 || to.col <= c.layout().of(0)[1].start {
+		t.Fatalf("selected %v to %v (%v)", from, to, ok)
+	}
+	c.Update(tea.MouseMotionMsg{X: x, Y: a.Y + a.H + 3, Button: tea.MouseLeft})
+	if c.vtop(c.layout()) == 0 {
+		t.Fatal("it did not scroll")
+	}
+}
+
+// A match found on a row is selected and shown.
+func TestFindOnAWrappedRow(t *testing.T) {
+	c := editingMarkdown(t, strings.Repeat(prose+"\n", 30)+"needle in the end\n")
+	c.drawEditor(c.areas().code)
+	c.Update(tea.KeyPressMsg{Code: 'f', Mod: tea.ModCtrl})
+	for _, r := range "needle" {
+		c.Update(tea.KeyPressMsg{Code: r, Text: string(r)})
+	}
+	c.Update(tea.KeyPressMsg{Code: tea.KeyEnter})
+	rows := c.drawEditor(c.areas().code)
+	found := false
+	for _, row := range strip(rows) {
+		found = found || strings.Contains(row, "needle in the end")
+	}
+	if !found {
+		t.Fatalf("not in sight: %q", strip(rows)[len(rows)-3:])
+	}
+}

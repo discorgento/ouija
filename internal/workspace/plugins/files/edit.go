@@ -414,6 +414,9 @@ func (p *Card) gutter() int {
 
 // spotted is the place of the text at the cell x, y of the screen.
 func (p *Card) spotted(a peekAreas, x, y int) pos {
+	if p.wrapping() {
+		return p.wrappedSpot(a, x, y)
+	}
 	line := max(min(p.at+y-a.code.Y, len(p.doc.lines)-1), 0)
 	return pos{line, runeAt(p.doc.lines[line], max(x-a.code.X-p.gutter()+p.left, 0))}
 }
@@ -421,22 +424,26 @@ func (p *Card) spotted(a peekAreas, x, y int) pos {
 // edPress takes the left button going down on the text being edited.
 func (p *Card) edPress(m tea.Mouse) {
 	a := p.areas()
+	p.atEnd = false
 	at := p.spotted(a, m.X, m.Y)
+	edge := p.atEnd
 	if p.find.open {
 		p.closeFind()
 	}
 	if m.X < a.code.X+p.gutter() { // the number of a line selects it
+		p.atEnd = false
 		p.doc.move(pos{at.line, 0}, false)
 		p.doc.move(pos{at.line + 1, 0}, true)
 		return
 	}
 	if at == p.last && time.Since(p.when) < doubleClick {
 		p.doc.selectWord(at)
+		edge = false
 	} else {
 		p.doc.move(at, m.Mod&tea.ModShift != 0)
 		p.held = true
 	}
-	p.last, p.when, p.wantX, p.atEnd = at, time.Now(), -1, false
+	p.last, p.when, p.wantX, p.atEnd = at, time.Now(), -1, edge
 }
 
 // edDrag takes the selection with the mouse, scrolling past the edges.
