@@ -97,7 +97,7 @@ func TestHintHidesUnderWhatIsOnTop(t *testing.T) {
 		"selecting": func(w *workspace, p *project) {
 			w.selecting = &selection{term: p.current().current(), moved: true}
 		},
-		"a program's drag": func(w *workspace, p *project) { w.passing = &passing{p.current().current(), Rect{}} },
+		"a program's drag": func(w *workspace, p *project) { w.passing = &passing{term: p.current().current()} },
 	} {
 		t.Run(name, func(t *testing.T) {
 			w, p, reopen := withClosed(t)

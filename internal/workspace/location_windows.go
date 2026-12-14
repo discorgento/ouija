@@ -149,3 +149,6 @@ func arguments(p process) []string {
 	}
 	return args
 }
+
+// seesCommands reports whether what runs in a terminal can be told: not when the processes cannot be listed.
+func seesCommands() bool { return len(listProcesses()) > 0 }

@@ -68,6 +68,18 @@ func (h host) Send(path string, folder bool, line int) string {
 	return h.w.typeWhere(path, folder, line)
 }
 
+func (h host) SendText(text string) string { return h.w.typeText(text) }
+
+func (h host) TextTarget() string {
+	switch _, t := h.w.textTarget(); {
+	case t == nil:
+		return ""
+	case isAgent(t):
+		return "agent"
+	}
+	return "terminal"
+}
+
 func (h host) Edit(path string, line int, root string) tea.Cmd {
 	return h.w.askEditor(path, line, root)
 }
@@ -158,6 +170,55 @@ func (w *workspace) typeWhere(path string, dir bool, line int) string {
 	t.write(name)
 	t.pane.Paste(name)
 	return ""
+}
+
+// typeText types text, as one line, into the terminal textTarget finds, closing
+// the card first. A line break in a paste would submit what came before it, for a
+// program that has not asked for bracketed pastes, so the lines are joined.
+// Nothing is submitted: that Enter is the user's. It returns why it could not.
+func (w *workspace) typeText(text string) string {
+	line := strings.Join(strings.Fields(termsafe.Clean(text)), " ")
+	if line == "" {
+		return "Nothing to send."
+	}
+	i, t := w.textTarget()
+	if t == nil {
+		return "No agent or shell at its prompt in this tab."
+	}
+	w.closeCard()
+	w.selected().current().focus = i
+	w.typing = true
+	t.write(line)
+	t.pane.Paste(line)
+	return ""
+}
+
+// textTarget is the terminal text goes to, and its place in the tab: the one in
+// focus, if it is an agent or a shell at its prompt, where what is typed waits to
+// be read and run; else an agent beside it. It is nil with none. It moves nothing:
+// the menu asks it at each draw.
+func (w *workspace) textTarget() (int, *terminal) {
+	p := w.selected()
+	if p == nil {
+		return 0, nil
+	}
+	tab := p.current()
+	if t := tab.current(); isAgent(t) || atPrompt(t) {
+		return tab.focus, t
+	}
+	for i, t := range tab.terms {
+		if isAgent(t) {
+			return i, t
+		}
+	}
+	return 0, nil
+}
+
+// atPrompt reports whether t is a shell with nothing running in it. A program
+// would take what is typed as its keys, so it is told only where ouija can tell
+// what runs in a terminal.
+func atPrompt(t *terminal) bool {
+	return !t.pane.Exited() && t.command == "" && seesCommands()
 }
 
 // agentNear reports whether the tab has an agent to send things to.

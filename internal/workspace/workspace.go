@@ -367,43 +367,47 @@ type workspace struct {
 	dialog      *dialog              // the question that waits for an answer, if any
 	tabMenu     *tabMenu             // the menu of a tab, open under it
 	menuHeld    bool                 // the button pressed over the menu, or to close it, is still down
-	help        bool                 // the list of keys is shown
-	mouseAt     Rect                 // the cell the mouse is over; empty until it moves
-	rounded     bool                 // the terminal draws the round ends of the pills
-	background  color.Color          // painted in place of the terminal's, if not nil
-	icons       icons                // the symbols of the buttons, for what the terminal can draw
-	shape       string               // the shape of the mouse pointer asked of the terminal; "" is its own
-	moving      bool                 // the welcome is animating
-	tick        int                  // how far the animation went
-	run         int                  // which run of the animation this is
-	reading     bool                 // the agents' screens are being read, one read after another
-	blurred     bool                 // the terminal said its window lost the focus
-	inbox       []*note              // what the agents told and the user has not gone to; the oldest first
-	inboxOpen   bool                 // the list is open on the right
-	noticeHeld  bool                 // the button pressed over the bell, balloon or inbox is still down
-	inboxKeyed  bool                 // a key picked an entry, so it shows
-	inboxSel    int                  // the entry the keys act on, from the newest
-	inboxTop    int                  // the first entry in sight of the open list, from the newest
-	limboOpen   bool                 // the list of the tabs at rest is open on the right
-	limboHeld   bool                 // the button pressed over the moon or its list is still down
-	limboKeyed  bool                 // a key picked a tab of it, so it shows
-	limboSel    int                  // the tab the keys act on, in limboOrder
-	limboTop    int                  // the first line in sight of the open list
-	moonFrame   int                  // what is left of the flash of the moon, as a tab goes to rest
-	flashing    bool                 // the clock of the flash runs
-	summoning   bool                 // the clock of the flash of new terminals runs
-	flames      fire                 // under the welcome
-	fireOn      bool                 // its clock runs
-	glow        int                  // turns of the fire's clock since the intro, for the logo's shine
-	fireTop     int                  // the line the whole fire would start at, or -1 when it is not drawn
-	logoAt      Rect                 // where the welcome's logo is, or empty when it is not in sight
-	spelling    *spelling            // what the planchette spells on the welcome, if anything
-	spellOn     bool                 // its clock runs
-	banner      *note                // the news in the bar over the status line
-	bannerLeft  time.Duration        // before the bar leaves
-	bannerFrame int                  // of its slide in
-	noting      bool                 // the clock of the bar runs
-	noteDelay   time.Duration        // how long the turn of the clock that runs lasts
+	lastCopy    *selection           // what the last drag over a terminal copied, until the screen changes
+	dragged     *dragged             // the last drag a program kept: it copied by itself, and the text is not ours
+	// readClipboard reads the system's clipboard; nil, nothing can be asked of it.
+	readClipboard func() (string, error)
+	help          bool          // the list of keys is shown
+	mouseAt       Rect          // the cell the mouse is over; empty until it moves
+	rounded       bool          // the terminal draws the round ends of the pills
+	background    color.Color   // painted in place of the terminal's, if not nil
+	icons         icons         // the symbols of the buttons, for what the terminal can draw
+	shape         string        // the shape of the mouse pointer asked of the terminal; "" is its own
+	moving        bool          // the welcome is animating
+	tick          int           // how far the animation went
+	run           int           // which run of the animation this is
+	reading       bool          // the agents' screens are being read, one read after another
+	blurred       bool          // the terminal said its window lost the focus
+	inbox         []*note       // what the agents told and the user has not gone to; the oldest first
+	inboxOpen     bool          // the list is open on the right
+	noticeHeld    bool          // the button pressed over the bell, balloon or inbox is still down
+	inboxKeyed    bool          // a key picked an entry, so it shows
+	inboxSel      int           // the entry the keys act on, from the newest
+	inboxTop      int           // the first entry in sight of the open list, from the newest
+	limboOpen     bool          // the list of the tabs at rest is open on the right
+	limboHeld     bool          // the button pressed over the moon or its list is still down
+	limboKeyed    bool          // a key picked a tab of it, so it shows
+	limboSel      int           // the tab the keys act on, in limboOrder
+	limboTop      int           // the first line in sight of the open list
+	moonFrame     int           // what is left of the flash of the moon, as a tab goes to rest
+	flashing      bool          // the clock of the flash runs
+	summoning     bool          // the clock of the flash of new terminals runs
+	flames        fire          // under the welcome
+	fireOn        bool          // its clock runs
+	glow          int           // turns of the fire's clock since the intro, for the logo's shine
+	fireTop       int           // the line the whole fire would start at, or -1 when it is not drawn
+	logoAt        Rect          // where the welcome's logo is, or empty when it is not in sight
+	spelling      *spelling     // what the planchette spells on the welcome, if anything
+	spellOn       bool          // its clock runs
+	banner        *note         // the news in the bar over the status line
+	bannerLeft    time.Duration // before the bar leaves
+	bannerFrame   int           // of its slide in
+	noting        bool          // the clock of the bar runs
+	noteDelay     time.Duration // how long the turn of the clock that runs lasts
 	// drawable swaps the symbols no font here has for plainer ones; nil when none is missing.
 	drawable *strings.Replacer
 	spin     int // how far the spinner of the working agents went
@@ -1277,6 +1281,7 @@ func (w *workspace) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case tea.WindowSizeMsg:
 		w.width, w.height = msg.Width, msg.Height
 		w.selecting, w.passing, w.bar = nil, nil, nil // their terminal is not where it was
+		w.forgetCopy()
 		w.resize()
 		w.reopen() // the first time there is a size to give them
 		if w.editing() {
@@ -1305,6 +1310,7 @@ func (w *workspace) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return w, tea.Batch(cmd, w.pointer(msg.Mouse()), w.creditMouse(msg.Mouse()))
 	case tea.KeyPressMsg:
 		w.held, w.sizing, w.selecting, w.passing, w.bar, w.note = nil, nil, nil, nil, nil, ""
+		w.forgetCopy()
 		w.agentSizing, w.sideBar = false, nil
 		w.noteOptionKey(msg)
 		if w.inboxOpen && ouijaKey(msg) {
@@ -1578,6 +1584,9 @@ func (w *workspace) mouse(msg tea.MouseMsg) tea.Cmd {
 	left := click && m.Button == tea.MouseLeft
 	right := click && m.Button == tea.MouseRight
 	w.mouseAt = Rect{X: m.X, Y: m.Y, W: 1, H: 1}
+	if _, wheel := msg.(tea.MouseWheelMsg); wheel || click && !right {
+		w.forgetCopy() // the screen is not as it was, or the click is for something else
+	}
 	if cmd, taken := w.dragMouse(msg); taken {
 		return cmd
 	}
@@ -1866,6 +1875,9 @@ func (w *workspace) paneMouse(p *project, msg tea.MouseMsg) tea.Cmd {
 			t.focus, w.typing = i, true
 		}
 		screen := inside(box)
+		if click && m.Button == tea.MouseRight && screen.Has(m.X, m.Y) && w.openTextMenu(p, t, t.terms[i], screen, m) {
+			return nil
+		}
 		if click && m.Button == tea.MouseLeft && w.grabBar(t, i, box, m) {
 			t.focus, w.typing = i, true
 			return nil
@@ -1875,7 +1887,7 @@ func (w *workspace) paneMouse(p *project, msg tea.MouseMsg) tea.Cmd {
 			return nil
 		}
 		if click && m.Button == tea.MouseLeft && screen.Has(m.X, m.Y) && keepsDrag(t.terms[i]) {
-			w.passing = &passing{t.terms[i], screen}
+			w.passing = &passing{term: t.terms[i], screen: screen, from: cell{m.X - screen.X, m.Y - screen.Y}}
 		}
 		// With shift the wheel scrolls the output of ouija, though the program
 		// asked for the mouse, as in the terminals that hold the history.

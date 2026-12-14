@@ -391,7 +391,7 @@ them, and sends where they are to your agent. See
 
 Each tab has a page of **liber** for what you want to remember about it: what is
 left to do, a token that expires, why the tab is there. It is yours alone:
-nothing of it is sent to an agent.
+nothing of it reaches an agent unless you send it, as below.
 
 Click **liber** on the last line, press `B` on the board, or press `Alt+Shift+L`
 anywhere. A box opens on the right with the page of the tab in sight; type in it.
@@ -400,8 +400,28 @@ another tab with the box open and it shows that tab's page.
 
 Drag over the page and release to copy, as over a terminal; a line that only
 wraps in the box is copied whole, and holding the mouse above or below the text
-scrolls it, as do the wheel and the bar at its right on a long page. A click puts the cursor there, and your own paste key adds what you
-copied elsewhere.
+scrolls it, as do the wheel and the bar at its right on a long page. What was
+copied stays marked until you type, paste or click. A click puts the cursor
+there, and your own paste key adds what you copied elsewhere.
+
+Right-click the page to send text to the agent of the tab, or to a shell at its
+prompt: **Send to agent** (**Send to terminal** for a shell), or `S`. It types
+the text on the prompt and closes the box, so that you read it and press `Enter`
+yourself. It sends what is marked, when the click is on the mark, and otherwise
+the line under the click, whole even where the box wraps it. The text goes on
+one line, since a line break would submit it.
+
+The text goes to the terminal in focus, if it is an agent or a shell at its
+prompt, and otherwise to an agent beside it. It never goes to a program that is
+running, such as an editor, which would take it as keys. Telling a shell at its
+prompt from one running a program works on Linux, macOS and Windows. It cannot
+see inside a terminal whose own program is WSL or SSH, nor, on Windows, a
+PowerShell command that waits for input: there the text is typed as at a prompt. With nowhere to send
+it, or nothing on the line, the menu says so and sends nothing. `Esc` closes the
+menu and leaves the box open.
+
+The other way round, right-click text you just copied from a terminal to
+[send it to liber](#copy-text).
 
 A tab with a page shows `✎` beside its name, and in **☾ limbo** the first line
 of the page follows the tab's name, to remind you why it rests.
@@ -643,7 +663,9 @@ The same keys never need it: press `Ctrl+Q`, then the letter of the board.
 ## Copy text
 
 Drag over a terminal's text and release: what is marked is copied. The selection
-stays inside that terminal, and its screen holds still while you drag.
+stays inside that terminal, and its screen holds still while you drag. Once
+copied, it stays marked, over whatever the screen shows by then, until you press
+a key, click or turn the wheel.
 
 - Hold the mouse at the top or bottom edge of the terminal, or past it, and the
   screen scrolls and goes on selecting through the earlier output. Release to
@@ -655,6 +677,17 @@ stays inside that terminal, and its screen holds still while you drag.
   its screen and it scrolls and keeps selecting, then copies all of it. Other
   programs that ask for the mouse, such as editors, keep the drag too: use
   theirs, or hold `Shift`.
+- Right-click what you just copied to **Send to liber** (or press `S`): the text
+  goes to the end of the tab's [liber](#keep-notes-in-liber) page, on lines of its
+  own, and the page opens there for you to read it (`Esc` closes it). The terminal
+  does not see the click. A key, another click or the wheel
+  and the selection is forgotten, so a right click is the program's again. A page
+  that is full, or liber turned off, says so and takes nothing.
+  Where a program keeps the drag, as Claude Code in fullscreen does, ouija does
+  not see what it copied. It sees where the drag went, so a right click on it
+  reads the system's clipboard, only then, and shows its first line in the menu
+  before anything is written. It needs `wl-paste`, `xclip`, `xsel` or `pbpaste`;
+  with none, the menu says it cannot read the clipboard.
 - `Shift`+drag selects with your own terminal (in most terminals), across
   everything on the screen.
 
