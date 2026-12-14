@@ -1,0 +1,246 @@
+// Copyright (c) 2026 discorgento (https://discorgento.com/)
+// SPDX-License-Identifier: MIT
+
+package files
+
+import (
+	"os"
+	"regexp"
+	"strings"
+	"sync/atomic"
+	"testing"
+
+	"charm.land/glamour/v2"
+	"github.com/charmbracelet/x/ansi"
+
+	"github.com/discorgento/ouija/internal/theme"
+)
+
+func TestOnlySGR(t *testing.T) {
+	for _, tc := range []struct{ name, in, want string }{
+		{"colors stay", "a\x1b[1mb\x1b[0m", "a\x1b[1mb\x1b[0m"},
+		{"truecolor stays", "\x1b[38;2;1;2;3mx", "\x1b[38;2;1;2;3mx"},
+		{"hyperlink goes", "\x1b]8;;http://x\x1b\\link\x1b]8;;\x1b\\", "link"},
+		{"erase goes", "a\x1b[2Jb", "ab"},
+		{"cursor move goes", "a\x1b[5Ab", "ab"},
+		{"private mode goes", "a\x1b[?25lb", "ab"},
+		{"title goes", "a\x1b]0;title\x07b", "ab"},
+		{"controls go", "a\x07b\x00c\rd", "abcd"},
+		{"tab stays", "\tx", "\tx"},
+		{"wide letters stay", "漢字 ok", "漢字 ok"},
+		{"empty", "", ""},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := onlySGR(tc.in); got != tc.want {
+				t.Fatalf("got %q, want %q", got, tc.want)
+			}
+		})
+	}
+}
+
+var sgrOnly = regexp.MustCompile("\x1b\\[[0-9;:]*m")
+
+func planSource(t testing.TB) string {
+	t.Helper()
+	data, err := os.ReadFile("testdata/plan.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	return string(data)
+}
+
+// What the renderer sends to the screen is text and colors, whatever the
+// document held.
+func TestPreviewHasOnlySGR(t *testing.T) {
+	source := "[a](http://x) ![i](p.png) <b>h</b> \x1b]8;;http://y\x1b\\z\x1b]8;;\x1b\\\n"
+	d := renderPreview(source, 40, newBlockCache(10))
+	if len(d.lines) == 0 {
+		t.Fatal("nothing rendered")
+	}
+	for _, line := range d.lines {
+		if strings.Contains(sgrOnly.ReplaceAllString(line, ""), "\x1b") {
+			t.Fatalf("not only colors: %q", line)
+		}
+	}
+}
+
+// A list item rendered alone keeps its number.
+func TestPreviewKeepsOrderedNumbers(t *testing.T) {
+	d := renderPreview("3. a\n4. b\n", 40, newBlockCache(10))
+	text := ansi.Strip(strings.Join(d.lines, "\n"))
+	if !strings.Contains(text, "3.") || !strings.Contains(text, "4.") {
+		t.Fatalf("%q", text)
+	}
+}
+
+func trimmedLines(out string) []string {
+	lines := strings.Split(out, "\n")
+	for len(lines) > 0 && strings.TrimSpace(ansi.Strip(lines[0])) == "" {
+		lines = lines[1:]
+	}
+	for len(lines) > 0 && strings.TrimSpace(ansi.Strip(lines[len(lines)-1])) == "" {
+		lines = lines[:len(lines)-1]
+	}
+	return lines
+}
+
+// Cutting the document into blocks does not stretch it: the blocks come out
+// about as many rows as the document rendered whole.
+func TestPreviewSpacing(t *testing.T) {
+	source := strings.SplitN(planSource(t), "---\n\n", 2)[1] // without its front matter, which whole is not YAML
+	for _, width := range []int{60, 100} {
+		r, err := glamour.NewTermRenderer(glamour.WithStylesFromJSONBytes(theme.Markdown()), glamour.WithWordWrap(width))
+		if err != nil {
+			t.Fatal(err)
+		}
+		out, err := r.Render(source)
+		if err != nil {
+			t.Fatal(err)
+		}
+		whole := len(trimmedLines(out))
+		got := len(renderPreview(source, width, newBlockCache(maxCachedBlocks)).lines)
+		if got*100 < whole*95 || got*100 > whole*105 {
+			t.Errorf("width %d: %d rows in blocks, %d whole", width, got, whole)
+		}
+	}
+}
+
+func TestPreviewSpans(t *testing.T) {
+	d := renderPreview("# A\n\npar\n", 40, newBlockCache(10))
+	if len(d.spans) != 2 {
+		t.Fatalf("%+v", d.spans)
+	}
+	if d.spans[0].srcFrom != 0 || d.spans[1].srcFrom != 2 {
+		t.Fatalf("%+v", d.spans)
+	}
+	if d.spans[0].rowFrom != 0 || d.spans[0].rowTo > d.spans[1].rowFrom || d.spans[1].rowTo != len(d.lines) {
+		t.Fatalf("%+v of %d rows", d.spans, len(d.lines))
+	}
+	if d.width != 40 {
+		t.Fatalf("width %d", d.width)
+	}
+}
+
+// A heading sits right over what it heads, as in the style of the whole
+// document.
+func TestPreviewHeadingHugsItsBlock(t *testing.T) {
+	d := renderPreview("# H\n\ntext\n", 40, newBlockCache(10))
+	plain := make([]string, len(d.lines))
+	for i, line := range d.lines {
+		plain[i] = strings.TrimSpace(ansi.Strip(line))
+	}
+	if len(plain) != 2 || plain[0] != "# H" || plain[1] != "text" {
+		t.Fatalf("%q", plain)
+	}
+}
+
+// Items of one list sit one under the other; blocks are parted by a blank row.
+func TestPreviewSeparatesBlocksNotItems(t *testing.T) {
+	d := renderPreview("- a\n- b\n\ntext\n", 40, newBlockCache(10))
+	plain := make([]string, len(d.lines))
+	for i, line := range d.lines {
+		plain[i] = strings.TrimSpace(ansi.Strip(line))
+	}
+	a, b, text := -1, -1, -1
+	for i, line := range plain {
+		switch {
+		case strings.HasSuffix(line, "a") && a < 0:
+			a = i
+		case strings.HasSuffix(line, "b") && b < 0:
+			b = i
+		case line == "text":
+			text = i
+		}
+	}
+	if a < 0 || b != a+1 {
+		t.Fatalf("items apart: %q", plain)
+	}
+	if text != b+2 || plain[b+1] != "" {
+		t.Fatalf("no blank row before the text: %q", plain)
+	}
+}
+
+// The blocks that did not change are not rendered again, and a new width
+// renders all of them.
+func TestPreviewUsesTheCache(t *testing.T) {
+	var calls atomic.Int64
+	was := renderBlock
+	renderBlock = func(r *glamour.TermRenderer, text string) (string, error) {
+		calls.Add(1)
+		return was(r, text)
+	}
+	defer func() { renderBlock = was }()
+
+	source := planSource(t)
+	blocks := int64(len(mdBlocks(source)))
+	cache := newBlockCache(maxCachedBlocks)
+	renderPreview(source, 60, cache)
+	if first := calls.Load(); first == 0 || first > blocks {
+		t.Fatalf("%d renders for %d blocks", first, blocks)
+	}
+	calls.Store(0)
+	renderPreview(source, 60, cache)
+	if calls.Load() != 0 {
+		t.Fatalf("%d renders of what was in the cache", calls.Load())
+	}
+	changed := strings.Replace(source, "# Plano de qualidade", "# Plano de qualidade total", 1)
+	renderPreview(changed, 60, cache)
+	if calls.Load() != 1 {
+		t.Fatalf("%d renders for one changed block", calls.Load())
+	}
+	calls.Store(0)
+	renderPreview(source, 80, cache)
+	if calls.Load() < blocks/2 {
+		t.Fatalf("%d renders for a new width", calls.Load())
+	}
+}
+
+func TestPreviewOfTinyWidth(t *testing.T) {
+	for _, width := range []int{-3, 0, 1, 2} {
+		d := renderPreview(planSource(t), width, newBlockCache(maxCachedBlocks))
+		if len(d.lines) == 0 {
+			t.Fatalf("width %d: nothing", width)
+		}
+	}
+}
+
+func TestPreviewOfNothing(t *testing.T) {
+	for _, source := range []string{"", "  \n\n"} {
+		d := renderPreview(source, 40, newBlockCache(10))
+		if len(d.lines) != 0 || len(d.spans) != 0 {
+			t.Fatalf("%q: %+v", source, d)
+		}
+	}
+}
+
+// The cache forgets all when it is full, and never holds more than its limit.
+func TestBlockCacheHasALimit(t *testing.T) {
+	cache := newBlockCache(3)
+	for _, key := range []string{"a", "b", "c", "d"} {
+		cache.put(key, []string{key})
+	}
+	if _, ok := cache.get("a"); ok {
+		t.Fatal("the first stayed")
+	}
+	if got, ok := cache.get("d"); !ok || got[0] != "d" {
+		t.Fatal("the last was lost")
+	}
+}
+
+func BenchmarkPreview(b *testing.B) {
+	source := planSource(b)
+	b.ReportAllocs()
+	for b.Loop() {
+		renderPreview(source, 80, newBlockCache(maxCachedBlocks))
+	}
+}
+
+func BenchmarkPreviewCached(b *testing.B) {
+	source := planSource(b)
+	cache := newBlockCache(maxCachedBlocks)
+	renderPreview(source, 80, cache)
+	b.ReportAllocs()
+	for b.Loop() {
+		renderPreview(source, 80, cache)
+	}
+}

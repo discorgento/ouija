@@ -1,0 +1,187 @@
+// Copyright (c) 2026 discorgento (https://discorgento.com/)
+// SPDX-License-Identifier: MIT
+
+package files
+
+import (
+	"runtime"
+	"strconv"
+	"strings"
+	"sync"
+
+	"charm.land/glamour/v2"
+	"github.com/charmbracelet/x/ansi"
+
+	"github.com/discorgento/ouija/internal/theme"
+)
+
+// maxCachedBlocks is how many rendered blocks are kept. A document of a few
+// hundred blocks fits many times over; when it is full the cache is emptied,
+// since a new width or a new file makes the old ones useless anyway.
+const maxCachedBlocks = 4096
+
+// span ties the lines of a block in the file to its rows in the preview.
+type span struct {
+	srcFrom, srcTo int // lines of the file, both in
+	rowFrom, rowTo int // rows of the preview, from the first to the one after the last
+}
+
+// previewDoc is a Markdown file rendered to a width.
+type previewDoc struct {
+	lines []string // rows with only colors in them
+	spans []span   // where each block is, in order
+	width int
+}
+
+// blockCache keeps rendered blocks by their text and the width.
+type blockCache struct {
+	mu    sync.Mutex
+	limit int
+	rows  map[string][]string
+}
+
+func newBlockCache(limit int) *blockCache {
+	return &blockCache{limit: limit, rows: map[string][]string{}}
+}
+
+func (c *blockCache) get(key string) ([]string, bool) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	rows, ok := c.rows[key]
+	return rows, ok
+}
+
+func (c *blockCache) put(key string, rows []string) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if _, ok := c.rows[key]; !ok && len(c.rows) >= c.limit {
+		clear(c.rows)
+	}
+	c.rows[key] = rows
+}
+
+// renderBlock renders the text of a block; a variable so a test can count them.
+var renderBlock = func(r *glamour.TermRenderer, text string) (string, error) { return r.Render(text) }
+
+// renderPreview renders source, cut in blocks, each rendered on its own and
+// kept in cache; the ones that are not in it are rendered at the same time.
+func renderPreview(source string, width int, cache *blockCache) previewDoc {
+	width = max(width, 1)
+	blocks := mdBlocks(source)
+	rendered := make([][]string, len(blocks))
+	keys := make([]string, len(blocks))
+	var missing []int
+	for i, b := range blocks {
+		keys[i] = strconv.Itoa(width) + "\x00" + b.text
+		if rows, ok := cache.get(keys[i]); ok {
+			rendered[i] = rows
+			continue
+		}
+		missing = append(missing, i)
+	}
+	renderMissing(blocks, rendered, missing, width)
+	for _, i := range missing {
+		cache.put(keys[i], rendered[i])
+	}
+
+	doc := previewDoc{width: width}
+	for i, b := range blocks {
+		// A blank row parts one block from the next, as the whole document renders:
+		// the style puts none under a heading, and the items of a list stay
+		// together, as they are one list that was cut only to be aligned.
+		sameList := i > 0 && b.item && blocks[i-1].item && blocks[i-1].to+1 == b.from
+		if i > 0 && !sameList && !blocks[i-1].heading {
+			doc.lines = append(doc.lines, "")
+		}
+		from := len(doc.lines)
+		doc.lines = append(doc.lines, rendered[i]...)
+		doc.spans = append(doc.spans, span{b.from, b.to, from, len(doc.lines)})
+	}
+	return doc
+}
+
+// renderMissing renders the blocks at the indexes in missing into rendered.
+func renderMissing(blocks []mdBlock, rendered [][]string, missing []int, width int) {
+	if len(missing) == 0 {
+		return
+	}
+	jobs := make(chan int)
+	var wg sync.WaitGroup
+	for range min(runtime.GOMAXPROCS(0), len(missing)) {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			// A renderer is not for two goroutines at once: each has its own.
+			r, err := glamour.NewTermRenderer(glamour.WithStylesFromJSONBytes(theme.Markdown()), glamour.WithWordWrap(width))
+			for i := range jobs {
+				rendered[i] = renderedRows(r, err, blocks[i].text)
+			}
+		}()
+	}
+	for _, i := range missing {
+		jobs <- i
+	}
+	close(jobs)
+	wg.Wait()
+}
+
+// renderedRows is the rows of a block: what the renderer made of it, with the
+// blank rows it puts around it left out and only colors in them. When it cannot
+// render, the block shows as it was written.
+func renderedRows(r *glamour.TermRenderer, err error, text string) []string {
+	if err == nil {
+		var out string
+		if out, err = renderBlock(r, text); err == nil {
+			return trimBlank(cleanRows(out))
+		}
+	}
+	return cleanRows(text)
+}
+
+// cleanRows is text cut in rows, each with only text and colors.
+func cleanRows(text string) []string {
+	rows := strings.Split(text, "\n")
+	for i, row := range rows {
+		rows[i] = onlySGR(row)
+	}
+	return rows
+}
+
+// trimBlank leaves out the rows with nothing in them at both ends.
+func trimBlank(rows []string) []string {
+	blank := func(row string) bool { return strings.TrimSpace(ansi.Strip(row)) == "" }
+	for len(rows) > 0 && blank(rows[0]) {
+		rows = rows[1:]
+	}
+	for len(rows) > 0 && blank(rows[len(rows)-1]) {
+		rows = rows[:len(rows)-1]
+	}
+	return rows
+}
+
+// onlySGR leaves in s the text, the tab and the sequences that set colors and
+// style. A file is outside text: what the renderer lets through of it must not
+// move the cursor, set the title or open a link on the terminal.
+func onlySGR(s string) string {
+	var (
+		out    strings.Builder
+		state  byte
+		parser = ansi.NewParser()
+	)
+	for len(s) > 0 {
+		seq, _, n, next := ansi.DecodeSequence(s, state, parser)
+		state, s = next, s[n:]
+		switch {
+		case seq == "":
+		case seq[0] == 0x1b:
+			cmd := ansi.Cmd(parser.Command())
+			if ansi.HasCsiPrefix(seq) && cmd.Final() == 'm' && cmd.Prefix() == 0 && cmd.Intermediate() == 0 {
+				out.WriteString(seq)
+			}
+		case seq[0] < 0x20 && seq[0] != '\t', seq[0] == 0x7f:
+		default:
+			out.WriteString(seq)
+		}
+	}
+	return out.String()
+}
