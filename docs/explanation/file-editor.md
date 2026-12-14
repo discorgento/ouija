@@ -119,8 +119,9 @@ and keeps them whole in the text, because prose is read and written where it
 wraps. In code a line has a meaning at its own length, so it keeps scrolling
 sideways. The index of rows is rebuilt only for the lines that changed.
 
-**What reaches the terminal.** The rendered rows go through `termsafe` and only
-color and weight codes are kept, like any text that comes from outside.
+**What reaches the terminal.** The text goes through `termsafe` when the file is
+read, and the rows glamour makes from it are filtered again to keep only the
+codes that set color and weight, so nothing else can reach the terminal.
 
 ## Keeping it quick
 
@@ -132,7 +133,9 @@ message, so neither may do work proportional to the file when nothing changed:
 - the text is compared by lines already split, not rebuilt on each key;
 - of a Markdown file, only the block that changed is rendered again.
 
-`bench_test.go` measures typing and selecting in a file of 30,000 lines:
+`bench_test.go` measures typing and selecting in a file of 30,000 lines, typing in
+a Markdown one and typing in the split; `preview_test.go` measures rendering,
+with and without the cache of blocks:
 
 ```sh
 go test ./internal/workspace/plugins/files -run XXX -bench . -benchmem

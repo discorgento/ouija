@@ -208,7 +208,7 @@ func TestEditingKeysLeaveThePreview(t *testing.T) {
 		name string
 		key  tea.KeyPressMsg
 		find bool
-	}{{"edit", ctrlKey('e'), false}, {"find", ctrlKey('f'), true}, {"go to line", ctrlKey('g'), true}} {
+	}{{"edit", ctrlKey('e'), false}, {"find", ctrlKey('f'), true}, {"go to line", ctrlKey('g'), true}, {"replace", ctrlKey('h'), true}} {
 		t.Run(tc.name, func(t *testing.T) {
 			c, dir, _ := fileCard(t, 140, map[string]string{"a.md": sample})
 			a := filepath.Join(dir, "a.md")
@@ -221,6 +221,17 @@ func TestEditingKeysLeaveThePreview(t *testing.T) {
 				t.Fatalf("search open: %v", c.find.open)
 			}
 		})
+	}
+}
+
+// A letter typed over the rendered file does nothing: it edits nothing and does
+// not leave the preview.
+func TestALetterOverThePreviewDoesNothing(t *testing.T) {
+	c, dir, _ := fileCard(t, 140, map[string]string{"a.md": sample})
+	takeIn(t, c, filepath.Join(dir, "a.md"))
+	c.Update(tea.KeyPressMsg{Code: 'x', Text: "x"})
+	if !c.previewing() || c.editing || c.input.Value() != "" {
+		t.Fatalf("view %d, editing %v, typed %q", c.view(), c.editing, c.input.Value())
 	}
 }
 

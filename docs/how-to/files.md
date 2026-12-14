@@ -69,9 +69,11 @@ to the next one:
   have no buttons.
 - In **view**, scroll with the wheel, `↑` `↓`, `j` `k`, `PgUp` `PgDn`, `Space`,
   `Home` and `End`. Select with the mouse and copy with `Ctrl+C`: you get the
-  text as it looks, without color.
-- Any key that edits, searches (`Ctrl+F`, `Ctrl+G`) or `Ctrl+E` brings the text
-  back: beside the rendered file where there is room, alone where there is not.
+  text as it looks, without color. With nothing selected, `Ctrl+C` copies the
+  whole file as Markdown text, not as rendered.
+- `Ctrl+E` (edit), `Ctrl+H` (replace), `Ctrl+F` (search) and `Ctrl+G` (go to a
+  line) bring the text back: beside the rendered file where there is room,
+  alone where there is not. A letter typed over the rendered file does nothing.
 - In **split**, scrolling one column brings the other to the same place, and so
   does moving the cursor or going to a line. While you type, the rendered file
   follows the text.

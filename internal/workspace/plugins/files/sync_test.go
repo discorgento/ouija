@@ -194,3 +194,42 @@ func TestPreviewPastItsEndLeavesTheText(t *testing.T) {
 		t.Fatalf("the preview is at line %.1f and the text at %.1f", got, c.sourceAnchor())
 	}
 }
+
+// Leaving the editor in the split leaves the two columns on the screen, each on
+// its own, and drawing them does not fail.
+func TestSplitAfterEscapeDraws(t *testing.T) {
+	c := splitOf(t, manyBlocks(40))
+	c.Update(tea.KeyPressMsg{Code: tea.KeyEscape})
+	for rendered(c) {
+	}
+	for range 3 {
+		c.Draw()
+	}
+	if c.view() != modeSplit || c.editing {
+		t.Fatalf("view %d, editing %v", c.view(), c.editing)
+	}
+	wheel(c, 2, true, 3)
+	if c.pv.top == 0 {
+		t.Fatal("the preview did not scroll")
+	}
+}
+
+// What was picked in the rendered file is not copied after a click elsewhere.
+func TestPickInThePreviewEndsWithAClickElsewhere(t *testing.T) {
+	c := splitOf(t, manyBlocks(40))
+	c.Update(tea.KeyPressMsg{Code: tea.KeyEscape})
+	for rendered(c) {
+	}
+	c.Draw()
+	v, a := c.areas().view, c.areas().code
+	c.Update(tea.MouseClickMsg{X: v.X + 1, Y: v.Y, Button: tea.MouseLeft})
+	c.Update(tea.MouseMotionMsg{X: v.X + 12, Y: v.Y + 1, Button: tea.MouseLeft})
+	c.Update(tea.MouseReleaseMsg{X: v.X + 12, Y: v.Y + 1, Button: tea.MouseLeft})
+	if c.previewSelected() == "" {
+		t.Fatal("nothing was picked")
+	}
+	c.Update(tea.MouseClickMsg{X: a.X + 3, Y: a.Y + 2, Button: tea.MouseLeft})
+	if got := c.previewSelected(); got != "" {
+		t.Fatalf("still picked: %q", got)
+	}
+}

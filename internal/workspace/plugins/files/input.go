@@ -197,6 +197,9 @@ func (p *Card) mouse(msg tea.MouseMsg) tea.Cmd {
 		if m.Button != tea.MouseLeft {
 			return nil
 		}
+		if !(p.showsPreview() && p.previewArea(a).Has(m.X, m.Y)) { // what was picked there is not what copy is of
+			p.pv.pick = selection{}
+		}
 		for _, b := range a.actions {
 			if b.at.Has(m.X, m.Y) {
 				if strings.TrimSpace(b.label) != "discard" {

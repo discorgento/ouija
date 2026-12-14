@@ -17,6 +17,10 @@ type syncState struct {
 
 // record takes where the two columns are as the place they are aligned at.
 func (s *syncState) record(p *Card) {
+	if !p.editing || p.pv.doc == nil {
+		*s = syncState{}
+		return
+	}
 	*s = syncState{set: true, doc: p.pv.doc, left: p.sourceAnchor(), view: p.pv.top}
 }
 

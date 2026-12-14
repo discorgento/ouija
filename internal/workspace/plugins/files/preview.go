@@ -37,8 +37,13 @@ type previewDoc struct {
 type blockCache struct {
 	mu    sync.Mutex
 	limit int
+	bytes int // of the keys and the rows kept
 	rows  map[string][]string
 }
+
+// maxCachedBytes bounds what the cache keeps by its size and not only by how many
+// blocks: typing in one very long block makes a new entry on every key.
+const maxCachedBytes = 32 << 20
 
 func newBlockCache(limit int) *blockCache {
 	return &blockCache{limit: limit, rows: map[string][]string{}}
@@ -54,14 +59,24 @@ func (c *blockCache) get(key string) ([]string, bool) {
 func (c *blockCache) put(key string, rows []string) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	if _, ok := c.rows[key]; !ok && len(c.rows) >= c.limit {
+	size := len(key)
+	for _, row := range rows {
+		size += len(row)
+	}
+	if _, ok := c.rows[key]; !ok && (len(c.rows) >= c.limit || c.bytes+size > maxCachedBytes) {
 		clear(c.rows)
+		c.bytes = 0
 	}
 	c.rows[key] = rows
+	c.bytes += size
 }
 
 // renderBlock renders the text of a block; a variable so a test can count them.
-var renderBlock = func(r *glamour.TermRenderer, text string) (string, error) { return r.Render(text) }
+var renderBlock = func(r *glamour.TermRenderer, text string) (string, error) {
+	// A tab is four spaces to Markdown, and a row with one in it is wider on the
+	// screen than what is measured of it.
+	return r.Render(strings.ReplaceAll(text, "\t", "    "))
+}
 
 // renderPreview renders source, cut in blocks, each rendered on its own and
 // kept in cache; the ones that are not in it are rendered at the same time.
@@ -128,7 +143,12 @@ func renderMissing(blocks []mdBlock, rendered [][]string, missing []int, width i
 // renderedRows is the rows of a block: what the renderer made of it, with the
 // blank rows it puts around it left out and only colors in them. When it cannot
 // render, the block shows as it was written.
-func renderedRows(r *glamour.TermRenderer, err error, text string) []string {
+func renderedRows(r *glamour.TermRenderer, err error, text string) (rows []string) {
+	defer func() {
+		if recover() != nil { // a block the renderer cannot take shows as written, and the rest goes on
+			rows = cleanRows(text)
+		}
+	}()
 	if err == nil {
 		var out string
 		if out, err = renderBlock(r, text); err == nil {

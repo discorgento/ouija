@@ -6,6 +6,7 @@ package files
 import (
 	"os"
 	"regexp"
+	"strconv"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -242,5 +243,47 @@ func BenchmarkPreviewCached(b *testing.B) {
 	b.ReportAllocs()
 	for b.Loop() {
 		renderPreview(source, 80, cache)
+	}
+}
+
+// A tab in a block does not make a row wider than what is measured of it.
+func TestPreviewHasNoTabs(t *testing.T) {
+	d := renderPreview("```go\nfunc a() {\n\treturn\n}\n```\n", 40, newBlockCache(10))
+	for _, row := range d.lines {
+		if strings.Contains(row, "\t") {
+			t.Fatalf("a tab in %q", row)
+		}
+	}
+}
+
+// A block that the renderer panics on shows as written, and the others go on.
+func TestPreviewSurvivesABlockThatPanics(t *testing.T) {
+	was := renderBlock
+	defer func() { renderBlock = was }()
+	renderBlock = func(r *glamour.TermRenderer, text string) (string, error) {
+		if strings.Contains(text, "boom") {
+			panic("boom")
+		}
+		return was(r, text)
+	}
+	d := renderPreview("fine\n\nboom\n\nalso fine\n", 40, newBlockCache(10))
+	var plain []string
+	for _, row := range d.lines {
+		plain = append(plain, strings.TrimSpace(ansi.Strip(row)))
+	}
+	if got := strings.Join(plain, "|"); !strings.Contains(got, "boom") || !strings.Contains(got, "also fine") {
+		t.Fatalf("%q", got)
+	}
+}
+
+// The cache of blocks is bounded by its size too.
+func TestBlockCacheIsBoundedBySize(t *testing.T) {
+	c := newBlockCache(1 << 20)
+	big := []string{strings.Repeat("x", 1<<20)}
+	for i := range 100 {
+		c.put(strconv.Itoa(i), big)
+	}
+	if c.bytes > maxCachedBytes+(2<<20) {
+		t.Fatalf("keeps %d bytes", c.bytes)
 	}
 }

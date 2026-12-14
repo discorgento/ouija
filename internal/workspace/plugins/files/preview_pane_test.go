@@ -200,8 +200,8 @@ func TestCopyFromThePreviewHasNoColor(t *testing.T) {
 	}
 	c.Update(ctrlKey('a'))
 	c.Update(ctrlKey('c'))
-	if !strings.Contains(*got, "two") || strings.Contains(*got, "- two") == strings.Contains(sample, "two") && *got == sample {
-		t.Fatalf("select all copied %q", *got)
+	if want := "Title\nSome words here.\n\n• one\n• two"; *got != want {
+		t.Fatalf("select all copied %q, want %q", *got, want)
 	}
 }
 
@@ -223,7 +223,9 @@ func TestPreviewFollowsTheDiskKeepingItsPlace(t *testing.T) {
 		t.Fatal(err)
 	}
 	later := time.Now().Add(time.Minute)
-	os.Chtimes(path, later, later)
+	if err := os.Chtimes(path, later, later); err != nil {
+		t.Fatal(err)
+	}
 	c.followDisk()
 	if !rendered(c) {
 		t.Fatal("not rendered again")
@@ -255,7 +257,9 @@ func TestPreviewShowsTheDraftNotTheDisk(t *testing.T) {
 		t.Fatal(err)
 	}
 	later := time.Now().Add(time.Minute)
-	os.Chtimes(path, later, later)
+	if err := os.Chtimes(path, later, later); err != nil {
+		t.Fatal(err)
+	}
 	c.followDisk()
 	rendered(c)
 	if text := strings.Join(c.pv.doc.lines, "\n"); strings.Contains(text, "Other") || !strings.Contains(text, "Z") {
