@@ -257,6 +257,12 @@ repository: the box says so.
   <img src="../../assets/screens/workspace-plugins.png" alt="The box of plugins: files, changes, docker and liber, each with its key and a switch" width="800">
 </p>
 
+A click away from a box closes it. On a project, an agent, a tab, a button of the
+tab bar or of the sidebar, **✉** or **☾ limbo**, the same click also goes there
+or does it. On a `×`, a pin, a terminal or a blank place, it only closes the
+box. An editor open in the box of files stays running. The balloon of news shows
+over a box.
+
 ## Review and commit changes
 
 Click **changes** (it shows how many files changed), press `g` on the board, or press

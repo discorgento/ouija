@@ -31,7 +31,7 @@ func (w *workspace) onIcon(x, y int) bool {
 	if w.tabMenu == nil && (w.creditRect().Has(x, y) || w.feedbackRect().Has(x, y)) {
 		return true
 	}
-	if w.openCard != nil {
+	if w.openCard != nil && !w.throughCard(tea.Mouse{X: x, Y: y, Button: tea.MouseLeft}) {
 		return w.openCard.Hand(x, y)
 	}
 	if w.tabMenu != nil { // nor under the menu of a tab: a click away only closes it

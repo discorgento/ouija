@@ -1,0 +1,74 @@
+// Copyright (c) 2026 discorgento (https://discorgento.com/)
+// SPDX-License-Identifier: MIT
+
+package workspace
+
+import (
+	tea "charm.land/bubbletea/v2"
+
+	"github.com/discorgento/ouija/internal/workspace/plugins"
+)
+
+// A click away from a box of a plugin closes it. On what takes the user
+// somewhere, the click then goes on and does it, in one: a project, an agent, a
+// tab, a button that opens or lists something. What removes or unpins, the
+// terminals and the blank places only close the box.
+
+// throughCard reports whether a click at m, with a box open, is for what is in
+// sight beside it.
+func (w *workspace) throughCard(m tea.Mouse) bool {
+	if w.openCard == nil || w.dialog != nil || w.help || w.tabMenu != nil {
+		return false
+	}
+	at := w.pluginCard()
+	if p, ok := w.openCard.(plugins.Placer); ok {
+		at = p.Place(at)
+	}
+	left := m.Button == tea.MouseLeft
+	if at.Has(m.X, m.Y) || !left && m.Button != tea.MouseRight {
+		return false
+	}
+	// The right button asks for a menu or a name, where a tab or a project has one.
+	if left && (w.bellRect().Has(m.X, m.Y) || w.limboRect().Has(m.X, m.Y) || w.bannerAt().whole.Has(m.X, m.Y)) {
+		return true
+	}
+	a := w.layout()
+	switch p := w.selected(); {
+	case w.railShown() && m.X < railW:
+		_, ok := w.railAt(m.X, m.Y)
+		return ok && left
+	case a.side.Has(m.X, m.Y):
+		return w.throughSidebar(m.X, m.Y, left)
+	case w.collapsed && m.Y == w.logoRow() && m.X < w.expanderWidth():
+		return left
+	case p != nil && a.tabs.Has(m.X, m.Y):
+		for _, l := range w.tabLabels(p) {
+			end := l.x + l.width()
+			switch {
+			case m.X < l.x || m.X >= end:
+			case l.tab < 0: // a button of the bar
+				return left
+			default:
+				return m.X != end-2 && m.X != w.icons.pinAt(end)
+			}
+		}
+	}
+	return false
+}
+
+// throughSidebar is throughCard for the sidebar.
+func (w *workspace) throughSidebar(x, y int, left bool) bool {
+	side := w.layout().side
+	s := w.sidebarRows()
+	if project := s.first + (y-listRow)/cardRows; y >= listRow && project < s.first+s.count {
+		top := listRow + (project-s.first)*cardRows
+		return !w.cardPin(side.W, top).Has(x, y) && !deleteButton(side.W, top).Has(x, y)
+	}
+	agent := s.agentFirst + y - s.agentTop
+	if s.agents > 0 && y >= s.agentTop && agent < s.agentFirst+s.agents {
+		return left
+	}
+	return left && (y == buttonRow || w.searchButton(side.W).Has(x, y) || w.muteButton(side.W).Has(x, y) ||
+		w.soundHit(side.W, x, y) || y == w.logoRow() && x >= side.W-closeWidth-1 ||
+		(w.canApply() || w.hasProblem()) && w.updatePlace().Has(x, y))
+}

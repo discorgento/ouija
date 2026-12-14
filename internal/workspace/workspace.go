@@ -1615,6 +1615,9 @@ func (w *workspace) mouse(msg tea.MouseMsg) tea.Cmd {
 		}
 		return nil
 	}
+	if click && w.throughCard(m) {
+		w.closeCard() // and the click goes on, to where it was aimed
+	}
 	// Before the dialog: an item may open one, and the release is still the menu's.
 	if cmd, taken := w.tabMenuMouse(msg); taken {
 		return cmd
