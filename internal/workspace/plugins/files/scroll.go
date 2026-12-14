@@ -61,32 +61,46 @@ func (s *scrolled) Roll(n int) bool {
 	return s.first() != before
 }
 
-// bars are those of the list and of the file, as they are now.
-func (p *Card) bars(a peekAreas) [2]scrolled {
-	var all [2]scrolled
+// bars are those of the list, of the file and of the rendered file, as they are
+// now.
+func (p *Card) bars(a peekAreas) [3]scrolled {
+	var all [3]scrolled
 	if a.list.W > 0 {
 		at := a.list
 		at.W--
 		all[0] = scrolled{rows: len(p.items), top: &p.top, at: at}
 	}
-	if r, ok := p.current(); ok && !r.dir && a.code.W > 0 {
-		rows := len(p.wrapped)
-		if p.wrapping() {
-			w := p.layout()
-			all[1] = scrolled{
-				rows: w.total(), top: &p.at, at: a.code,
-				view: func() int { return p.vtop(w) }, to: func(i int) { p.setVTop(w, i) },
-			}
-			return all
-		}
-		if p.editing {
-			rows = len(p.doc.lines)
-		} else if p.note != "" {
-			rows++
-		}
-		all[1] = scrolled{rows: rows, top: &p.at, at: a.code}
+	r, ok := p.current()
+	if !ok || r.dir || a.code.W == 0 {
+		return all
 	}
+	switch p.view() {
+	case modePreview:
+		all[2] = p.previewBar(a.code)
+		return all
+	case modeSplit:
+		all[2] = p.previewBar(a.view)
+	}
+	all[1] = p.fileBar(a)
 	return all
+}
+
+// fileBar is the bar of the file as text.
+func (p *Card) fileBar(a peekAreas) scrolled {
+	if p.wrapping() {
+		w := p.layout()
+		return scrolled{
+			rows: w.total(), top: &p.at, at: a.code,
+			view: func() int { return p.vtop(w) }, to: func(i int) { p.setVTop(w, i) },
+		}
+	}
+	rows := len(p.wrapped)
+	if p.editing {
+		rows = len(p.doc.lines)
+	} else if p.note != "" {
+		rows++
+	}
+	return scrolled{rows: rows, top: &p.at, at: a.code}
 }
 
 // cells is the column of the bar of s.

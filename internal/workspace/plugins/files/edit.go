@@ -96,6 +96,14 @@ func (p *Card) startEdit() {
 	if !ok || r.dir || p.path == "" {
 		return
 	}
+	fromPreview := p.previewing()
+	if fromPreview { // the text is edited beside it, or alone where there is no room
+		p.plugin.modes[p.path] = modeSource
+		if p.splitFits() {
+			p.plugin.modes[p.path] = modeSplit
+		}
+	}
+	top := p.pv.top
 	d := p.plugin.drafts[p.path]
 	if d == nil {
 		var why string
@@ -107,6 +115,8 @@ func (p *Card) startEdit() {
 		at := pos{}
 		if p.mark > 0 {
 			at.line = p.mark - 1
+		} else if fromPreview && p.pv.doc != nil {
+			at.line = int(p.pv.doc.lineOf(float64(top)))
 		} else if p.at > 0 && p.at < len(p.wrapped) {
 			at.line = p.wrapped[p.at].line - 1
 		}
@@ -115,7 +125,8 @@ func (p *Card) startEdit() {
 	if p.find.open {
 		p.closeFind()
 	}
-	top := max(d.cur.line-p.areas().code.H/3, 0)
+	p.pv.anchor = 0
+	top = max(d.cur.line-p.areas().code.H/3, 0)
 	p.editor = editor{doc: d, follow: true, wantX: -1}
 	p.editing, p.at, p.said, p.mark = true, top, "", 0
 }
@@ -559,7 +570,7 @@ func (p *Card) sendFromEdit() {
 // release did not reach ouija, and where there was none, nothing changed.
 func (p *Card) LetGo() {
 	p.drawn.still = !p.held && !p.pick.held && !p.bar.Held()
-	p.held, p.pick.held = false, false
+	p.held, p.pick.held, p.pv.pick.held = false, false, false
 	p.bar.Release()
 }
 

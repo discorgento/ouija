@@ -45,6 +45,7 @@ func (p *Card) followDisk() {
 		if p.doc.onDisk(p.path) { // saved here
 			return
 		}
+		p.pv.remember()
 		d, why := loadDoc(p.path)
 		if d == nil {
 			p.editing, p.editor, p.path, p.said = false, editor{}, "", why
@@ -55,6 +56,7 @@ func (p *Card) followDisk() {
 		p.doc, p.colored, p.of, p.dyeing, p.said = d, nil, 0, false, "Updated from disk."
 		return
 	}
+	p.pv.remember()
 	path, mark, at, seen := p.path, p.mark, p.at, p.seen
 	p.viewer = viewer{}
 	p.viewer.show(path, mark)

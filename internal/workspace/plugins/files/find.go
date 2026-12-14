@@ -177,6 +177,7 @@ func (p *Card) closeFind() tea.Cmd {
 
 // showFile gives the card to the file where it shows the list alone.
 func (p *Card) showFile() {
+	p.leavePreview()
 	if p.areas().title.W == 0 {
 		p.read = true
 	}
@@ -366,6 +367,7 @@ func (p *Card) placeTop(a *peekAreas) {
 		}
 		all = append(all, action{label: " " + p.host.Look().Icons.Find + " find ", key: "ctrl+f", do: p.openFind})
 	}
+	all = append(all, p.modeButtons()...)
 	const name = 16
 	right := a.title.X + a.title.W - 1
 	room := a.title.W - name
@@ -443,7 +445,7 @@ func (p *Card) topRight(a peekAreas) (string, int) {
 	}
 	for _, b := range buttons {
 		fg, fill := theme.Lavender, ui.Selected
-		if p.host.Look().Hovered(b.at) {
+		if b.main || p.host.Look().Hovered(b.at) {
 			fg, fill = theme.Bright, theme.Purple
 		}
 		s += strings.Repeat(" ", max(b.at.X-x, 0)) + p.host.Look().Pill(b.label, fg, fill)

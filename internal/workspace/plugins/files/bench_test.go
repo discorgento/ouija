@@ -74,3 +74,35 @@ func BenchmarkTypingInABigMarkdownFile(b *testing.B) {
 		c.Draw()
 	}
 }
+
+// What each letter typed costs in the two columns, with the preview rendered
+// again: a plan of 50 KB, the size of the ones agents write.
+func BenchmarkTypingInTheSplit(b *testing.B) {
+	data, err := os.ReadFile("testdata/plan.md")
+	if err != nil {
+		b.Fatal(err)
+	}
+	dir := b.TempDir()
+	path := filepath.Join(dir, "plan.md")
+	if err := os.WriteFile(path, data, 0o600); err != nil {
+		b.Fatal(err)
+	}
+	card, _ := New().Open(sized{room{dir}, 160, nil})
+	c := card.(*Card)
+	c.listFolder(dir)
+	for i, r := range c.items {
+		if r.path == path {
+			c.markRow(i, 1)
+		}
+	}
+	c.enter()
+	c.Update(tea.KeyPressMsg{Code: 'e', Mod: tea.ModCtrl})
+	b.ReportAllocs()
+	for b.Loop() {
+		c.Update(tea.KeyPressMsg{Code: 'x', Text: "x"})
+		if cmd := c.previewAsk(); cmd != nil {
+			deliver(c, cmd())
+		}
+		c.Draw()
+	}
+}

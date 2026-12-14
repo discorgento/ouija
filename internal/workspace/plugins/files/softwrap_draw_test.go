@@ -18,17 +18,25 @@ import (
 // sized is a room of a width, to have lines break.
 type sized struct {
 	room
-	w int
+	w      int
+	copied *string
 }
 
 func (s sized) Area() ui.Rect { return ui.Rect{W: s.w, H: 30} }
+
+func (s sized) Copy(text string) tea.Cmd {
+	if s.copied != nil {
+		*s.copied = text
+	}
+	return nil
+}
 
 // editingAs is editingFile for a file of that name, in a card that is width
 // cells wide: the text of its rows is 30 wide at 40.
 func editingAs(t *testing.T, name, content string, width int) *Card {
 	t.Helper()
 	c, dir := open(t)
-	c.host = sized{room{dir}, width}
+	c.host = sized{room{dir}, width, nil}
 	path := filepath.Join(dir, name)
 	if err := os.WriteFile(path, []byte(content), 0o600); err != nil {
 		t.Fatal(err)

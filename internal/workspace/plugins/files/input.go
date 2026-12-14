@@ -36,8 +36,8 @@ func (p *Card) enter() {
 		p.up()
 	case r.dir:
 		p.listFolder(r.path)
-	case p.areas().code.W == 0:
-		p.read = true
+	case p.areas().code.W == 0, isMarkdown(r.path):
+		p.read = true // a Markdown file takes the card, in the way it was last seen
 	}
 }
 
@@ -45,7 +45,12 @@ func (p *Card) enter() {
 func (p *Card) key(msg tea.KeyPressMsg) tea.Cmd {
 	msg.Mod &^= ui.LockMods
 	page := max(p.areas().code.H-1, 1)
+	if p.previewing() && p.previewKeys(msg.String()) {
+		return nil
+	}
 	switch key := msg.String(); {
+	case key == "ctrl+a" && p.showsPreview() && p.pv.doc != nil && !p.editing:
+		p.previewSelectAll()
 	case key == "esc" && p.read:
 		p.read = false
 	case key == "esc", key == "ctrl+q":
@@ -166,6 +171,8 @@ func (p *Card) mouse(msg tea.MouseMsg) tea.Cmd {
 		switch {
 		case a.list.Has(m.X, m.Y):
 			p.top = max(min(p.top+by, len(p.items)-a.list.H), 0)
+		case p.showsPreview() && p.previewArea(a).Has(m.X, m.Y):
+			p.pv.top = max(p.pv.top+by, 0)
 		case a.code.Has(m.X, m.Y):
 			p.scrollBy(by)
 		}
@@ -173,6 +180,8 @@ func (p *Card) mouse(msg tea.MouseMsg) tea.Cmd {
 		switch left := m.Button == tea.MouseLeft; {
 		case p.bar.Held() && left:
 			p.pull(a, m)
+		case p.pv.pick.held && left:
+			p.previewDrag(p.previewArea(a), m)
 		case p.editing && p.held && left:
 			p.edDrag(m)
 		case p.pick.held && left:
@@ -182,7 +191,7 @@ func (p *Card) mouse(msg tea.MouseMsg) tea.Cmd {
 		}
 	case tea.MouseReleaseMsg:
 		p.plugin.side.Release()
-		p.held, p.pick.held = false, false
+		p.held, p.pick.held, p.pv.pick.held = false, false, false
 		p.bar.Release()
 	case tea.MouseClickMsg:
 		if m.Button != tea.MouseLeft {
@@ -212,6 +221,8 @@ func (p *Card) mouse(msg tea.MouseMsg) tea.Cmd {
 				p.stopEdit()
 			}
 			p.read = false
+		case p.showsPreview() && p.previewArea(a).Has(m.X, m.Y):
+			p.previewPress(p.previewArea(a), m)
 		case a.code.Has(m.X, m.Y):
 			if p.editing {
 				p.edPress(m)
