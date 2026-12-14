@@ -158,11 +158,8 @@ func (p *Card) drawPreview(at ui.Rect) (lines []string) {
 		}
 		return lines
 	}
-	doc, total := pv.doc, len(pv.doc.lines)
-	if p.note != "" { // why there is nothing to render, or not all of it
-		total++
-	}
-	pv.top = max(min(pv.top, total-at.H), 0)
+	doc := pv.doc
+	pv.top = p.previewClamped(at.H)
 	asked := span{rowFrom: -1, rowTo: -1}
 	if p.mark > 0 {
 		if block, ok := doc.blockAt(p.mark - 1); ok {
@@ -200,6 +197,16 @@ func (p *Card) drawPreview(at ui.Rect) (lines []string) {
 		lines = append(lines, ui.Line(s, at.W, nil))
 	}
 	return lines
+}
+
+// previewClamped is the top of the rendered file kept to where it can be: not
+// past the row that puts its last one at the bottom.
+func (p *Card) previewClamped(height int) int {
+	total := len(p.pv.doc.lines)
+	if p.note != "" { // why there is nothing to render, or not all of it
+		total++
+	}
+	return max(min(p.pv.top, total-height), 0)
 }
 
 // previewPlain is a row of the rendered file as it reads, without its colors.

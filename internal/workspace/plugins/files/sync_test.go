@@ -176,3 +176,21 @@ func TestTypingKeepsThePreviewWhereTheTextIs(t *testing.T) {
 		t.Fatalf("the text is at line %.1f and the preview at line %.1f", c.sourceAnchor(), got)
 	}
 }
+
+// The wheel past the end of the rendered file does not take the text anywhere.
+func TestPreviewPastItsEndLeavesTheText(t *testing.T) {
+	c := splitOf(t, "# Short\n\nA paragraph.\n")
+	wheel(c, 2, true, 5)
+	if c.at != 0 || c.skip != 0 || c.pv.top != 0 {
+		t.Fatalf("text at %d/%d, preview at %d", c.at, c.skip, c.pv.top)
+	}
+	c = splitOf(t, manyBlocks(60))
+	wheel(c, 2, true, 200)
+	last := len(c.pv.doc.lines) - c.areas().view.H
+	if c.pv.top != last {
+		t.Fatalf("the preview is at %d, not at the last page, %d", c.pv.top, last)
+	}
+	if got := c.pv.doc.lineOf(float64(last)); math.Abs(got-c.sourceAnchor()) > 1.5 {
+		t.Fatalf("the preview is at line %.1f and the text at %.1f", got, c.sourceAnchor())
+	}
+}

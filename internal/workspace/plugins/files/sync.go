@@ -28,6 +28,7 @@ func (p *Card) align(a peekAreas) {
 		return
 	}
 	p.settleTop(p.layout(), a.code.H)
+	p.pv.top = p.previewClamped(a.view.H) // the wheel and End go past it, and the text must not follow
 	switch {
 	case !p.sy.set: // the first look: each stays where it was put
 	case p.pv.doc != p.sy.doc || p.sourceAnchor() != p.sy.left:
@@ -48,7 +49,8 @@ func (p *Card) sourceAnchor() float64 {
 // followSource puts the preview at the place of the text.
 func (p *Card) followSource() {
 	d, height := p.pv.doc, p.areas().view.H
-	p.pv.top = max(min(int(math.Round(d.rowOf(p.sourceAnchor()))), len(d.lines)-height), 0)
+	p.pv.top = int(math.Round(d.rowOf(p.sourceAnchor())))
+	p.pv.top = p.previewClamped(height)
 }
 
 // followPreview puts the text at the place of the preview.
