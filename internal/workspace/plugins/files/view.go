@@ -279,16 +279,20 @@ func (p *Card) drawBody(a peekAreas) []string {
 	}
 	switch p.view() {
 	case modePreview:
+		p.sy = syncState{}
 		return barred(p.drawPreview(a.code), bars[2], 2)
 	case modeSplit:
+		p.align(a)
 		left := barred(p.drawCode(a.code), bars[1], 1)
 		right := barred(p.drawPreview(a.view), bars[2], 2)
+		p.sy.record(p)
 		rule := ui.Paint(ui.Border).Render("│")
 		for i := range left {
 			left[i] += rule + right[i]
 		}
 		return left
 	}
+	p.sy = syncState{}
 	return barred(p.drawCode(a.code), bars[1], 1)
 }
 

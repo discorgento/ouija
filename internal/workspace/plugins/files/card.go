@@ -69,6 +69,7 @@ type Card struct {
 	editing bool // the keys go to it
 	editor
 	pv     previewPane
+	sy     syncState             // where the two columns of the split were when last drawn
 	colors map[string]coloredMsg // of those seen, by path
 }
 

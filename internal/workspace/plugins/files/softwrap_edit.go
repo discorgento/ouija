@@ -13,20 +13,26 @@ import (
 	"github.com/discorgento/ouija/internal/workspace/ui"
 )
 
+// settleTop brings the first row in sight where it goes: the cursor in sight when
+// it was just moved, and no further than the last row.
+func (p *Card) settleTop(w *wrapIndex, height int) {
+	top := p.vtop(w)
+	if p.follow {
+		line, row := p.cursorRow()
+		i := w.index(line, row)
+		top = max(min(top, i), i-height+1)
+		p.follow = false
+	}
+	p.setVTop(w, max(min(top, w.total()-1), 0))
+}
+
 // drawWrapped draws the text being edited with its lines broken in rows, scrolled
 // to keep the cursor in sight.
 func (p *Card) drawWrapped(at ui.Rect) (lines []string) {
 	d := p.doc
 	w := p.layout()
 	p.left = 0
-	top := p.vtop(w)
-	if p.follow {
-		line, row := p.cursorRow()
-		i := w.index(line, row)
-		top = max(min(top, i), i-at.H+1)
-		p.follow = false
-	}
-	p.setVTop(w, max(min(top, w.total()-1), 0))
+	p.settleTop(w, at.H)
 	line, first := w.at(p.vtop(w))
 	from, to, selected := d.span()
 	for len(lines) < at.H {
