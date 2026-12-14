@@ -102,3 +102,66 @@ func (p *Card) wrappedCursor() (x, y int, ok bool) {
 	}
 	return a.code.X + p.gutter() + col, a.code.Y + y, true
 }
+
+// cursorRowAt is cursorRow for a cursor that may be at the end of its row.
+func (p *Card) cursorRowAt(upstream bool) (line, row int) {
+	was := p.atEnd
+	p.atEnd = upstream
+	defer func() { p.atEnd = was }()
+	return p.cursorRow()
+}
+
+// wrappedVertical moves the cursor by rows, keeping the cell it is at in its row.
+func (p *Card) wrappedVertical(by int, extend bool) {
+	d, w := p.doc, p.layout()
+	line, row := p.cursorRow()
+	rows := w.of(line)
+	if p.wantX < 0 {
+		r := rows[row]
+		p.wantX = r.indent + cells(d.lines[line][r.start:d.cur.col])
+	}
+	p.atEnd = false
+	i := w.index(line, row) + by
+	switch {
+	case i < 0:
+		d.move(pos{}, extend)
+		return
+	case i >= w.total():
+		d.move(d.end(), extend)
+		return
+	}
+	line, row = w.at(i)
+	rows = w.of(line)
+	r := rows[row]
+	col := r.start + runeAt(d.lines[line][r.start:r.end], max(p.wantX-r.indent, 0))
+	if row < len(rows)-1 && col >= r.end { // past the end of a row that goes on: it ends the row
+		col, p.atEnd = r.end, true
+	}
+	d.move(pos{line, col}, extend)
+}
+
+// wrappedHome goes to the start of the row, and from there to what Home does in a
+// line; it reports whether it moved.
+func (p *Card) wrappedHome(upstream, extend bool) bool {
+	d := p.doc
+	line, row := p.cursorRowAt(upstream)
+	if start := p.layout().of(line)[row].start; row > 0 && d.cur.col != start {
+		d.move(pos{line, start}, extend)
+		return true
+	}
+	return false
+}
+
+// wrappedEnd goes to the end of the row, and from there to the end of the line;
+// it reports whether it moved.
+func (p *Card) wrappedEnd(upstream, extend bool) bool {
+	d := p.doc
+	line, row := p.cursorRowAt(upstream)
+	rows := p.layout().of(line)
+	if end := rows[row].end; row < len(rows)-1 && !(d.cur.col == end && upstream) {
+		d.move(pos{line, end}, extend)
+		p.atEnd = true
+		return true
+	}
+	return false
+}

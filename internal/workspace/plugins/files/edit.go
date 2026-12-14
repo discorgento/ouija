@@ -259,6 +259,10 @@ func (p *Card) selectText() {
 
 // vertical moves the cursor by lines, keeping its column.
 func (p *Card) vertical(by int, extend bool) {
+	if p.wrapping() {
+		p.wrappedVertical(by, extend)
+		return
+	}
 	d := p.doc
 	if p.wantX < 0 {
 		p.wantX = cells(d.lines[d.cur.line][:d.cur.col])
@@ -277,8 +281,8 @@ func (p *Card) vertical(by int, extend bool) {
 func (p *Card) editKey(msg tea.KeyPressMsg) tea.Cmd {
 	d, key := p.doc, msg.String()
 	page := max(p.areas().code.H-1, 1)
-	want := p.wantX
-	p.wantX, p.follow = -1, true
+	want, upstream := p.wantX, p.atEnd
+	p.wantX, p.follow, p.atEnd = -1, true, false
 	extend := msg.Mod&tea.ModShift != 0
 	move := strings.Replace(key, "shift+", "", 1)
 	// Leaving a selection by an arrow goes to that end of it.
@@ -299,10 +303,13 @@ func (p *Card) editKey(msg tea.KeyPressMsg) tea.Cmd {
 		}
 		return nil
 	case "up", "down", "pgup", "pgdown":
-		p.wantX = want
+		p.wantX, p.atEnd = want, upstream
 		p.vertical(map[string]int{"up": -1, "down": 1, "pgup": -page, "pgdown": page}[move], extend)
 		return nil
 	case "home":
+		if p.wrapping() && p.wrappedHome(upstream, extend) {
+			return nil
+		}
 		start := len(indent(d.lines[d.cur.line]))
 		if d.cur.col == start {
 			start = 0
@@ -310,6 +317,9 @@ func (p *Card) editKey(msg tea.KeyPressMsg) tea.Cmd {
 		d.move(pos{d.cur.line, start}, extend)
 		return nil
 	case "end":
+		if p.wrapping() && p.wrappedEnd(upstream, extend) {
+			return nil
+		}
 		d.move(pos{d.cur.line, len(d.lines[d.cur.line])}, extend)
 		return nil
 	case "ctrl+left":
@@ -426,7 +436,7 @@ func (p *Card) edPress(m tea.Mouse) {
 		p.doc.move(at, m.Mod&tea.ModShift != 0)
 		p.held = true
 	}
-	p.last, p.when, p.wantX = at, time.Now(), -1
+	p.last, p.when, p.wantX, p.atEnd = at, time.Now(), -1, false
 }
 
 // edDrag takes the selection with the mouse, scrolling past the edges.

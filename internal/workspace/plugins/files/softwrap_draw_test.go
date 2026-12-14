@@ -214,3 +214,141 @@ func TestWrappedScrollsByRows(t *testing.T) {
 		t.Fatalf("top %d of %d", c.vtop(w), w.total())
 	}
 }
+
+// at puts the cursor at a place, in a text that has been drawn.
+func at(c *Card, line, col int) {
+	c.layout()
+	c.doc.move(pos{line, col}, false)
+	c.atEnd, c.wantX = false, -1
+}
+
+const (
+	words = "aaaa bbbb cccc dddd eeee ffff gggg hhhh iiii jjjj kkkk llll mmmm nnnn" // rows of 30: 25-26 letters
+)
+
+// Down goes to the next row of the same line, to the same cell of it.
+func TestDownMovesByWrappedRow(t *testing.T) {
+	c := editingMarkdown(t, words+"\nshort\n")
+	w := c.layout()
+	rows := w.of(0)
+	if len(rows) < 3 {
+		t.Fatalf("%d rows", len(rows))
+	}
+	at(c, 0, 7)
+	c.editKey(keys1("down"))
+	if got, want := c.doc.cur, (pos{0, rows[1].start + 7}); got != want {
+		t.Fatalf("at %v, want %v", got, want)
+	}
+	c.editKey(keys1("up"))
+	if c.doc.cur != (pos{0, 7}) {
+		t.Fatalf("up went to %v", c.doc.cur)
+	}
+	for range len(rows) - 1 {
+		c.editKey(keys1("down"))
+	}
+	c.editKey(keys1("down"))
+	if c.doc.cur.line != 1 {
+		t.Fatalf("down off the last row went to %v", c.doc.cur)
+	}
+}
+
+// A short row between long ones does not lose the cell that was wanted.
+func TestDownKeepsTheColumnPastAShortRow(t *testing.T) {
+	c := editingMarkdown(t, "0123456789012345678901234567\nab\n0123456789012345678901234567\n")
+	at(c, 0, 20)
+	c.editKey(keys1("down"))
+	if c.doc.cur != (pos{1, 2}) {
+		t.Fatalf("on the short line: %v", c.doc.cur)
+	}
+	c.editKey(keys1("down"))
+	if c.doc.cur != (pos{2, 20}) {
+		t.Fatalf("after it: %v", c.doc.cur)
+	}
+}
+
+// Home goes to the start of the row, then to that of the line; End to the end of
+// the row, then of the line.
+func TestHomeAndEndOnAWrappedRow(t *testing.T) {
+	c := editingMarkdown(t, words+"\n")
+	rows := c.layout().of(0)
+	at(c, 0, rows[1].start+5)
+	c.editKey(keys1("home"))
+	if c.doc.cur.col != rows[1].start {
+		t.Fatalf("home: %v", c.doc.cur)
+	}
+	c.editKey(keys1("home"))
+	if c.doc.cur.col != 0 {
+		t.Fatalf("home again: %v", c.doc.cur)
+	}
+	at(c, 0, 3)
+	c.editKey(keys1("end"))
+	if c.doc.cur.col != rows[0].end || !c.atEnd {
+		t.Fatalf("end: %v, at the end of the row %v", c.doc.cur, c.atEnd)
+	}
+	if line, row := c.cursorRow(); line != 0 || row != 0 {
+		t.Fatalf("the cursor is shown on row %d", row)
+	}
+	c.editKey(keys1("end"))
+	if c.doc.cur.col != len(c.doc.lines[0]) {
+		t.Fatalf("end again: %v", c.doc.cur)
+	}
+}
+
+// Page down moves by the rows in sight.
+func TestPageDownByWrappedRows(t *testing.T) {
+	c := editingMarkdown(t, strings.Repeat(prose+"\n", 12))
+	w := c.layout()
+	c.drawEditor(c.areas().code)
+	c.editKey(keys1("pgdown"))
+	line, row := c.cursorRow()
+	if got, want := w.index(line, row), c.areas().code.H-1; got != want {
+		t.Fatalf("row %d, want %d", got, want)
+	}
+}
+
+// A file that is not Markdown keeps moving by lines, however long.
+func TestCodeKeepsLogicalMoves(t *testing.T) {
+	c := editingAs(t, "a.txt", words+"\nnext\n", 40)
+	c.editKey(keys1("down"))
+	if c.doc.cur.line != 1 {
+		t.Fatalf("%v", c.doc.cur)
+	}
+	c.editKey(keys1("end"))
+	c.editKey(keys1("up"))
+	c.editKey(keys1("end"))
+	if c.doc.cur.col != len(c.doc.lines[0]) {
+		t.Fatalf("%v", c.doc.cur)
+	}
+}
+
+// Moving along a line of five thousand letters stays inside it, row by row.
+func TestWrappedMovesOnALongLine(t *testing.T) {
+	c := editingMarkdown(t, strings.Repeat("x", 5000)+"\n")
+	w := c.layout()
+	for range w.total() - 1 {
+		c.editKey(keys1("down"))
+	}
+	if line, row := c.cursorRow(); line != 0 || row != w.total()-1 {
+		t.Fatalf("on %d, %d", line, row)
+	}
+	c.editKey(keys1("down"))
+	if c.doc.cur != c.doc.end() {
+		t.Fatalf("%v", c.doc.cur)
+	}
+}
+
+func keys1(key string) tea.KeyPressMsg {
+	switch key {
+	case "up":
+		return tea.KeyPressMsg{Code: tea.KeyUp}
+	case "down":
+		return tea.KeyPressMsg{Code: tea.KeyDown}
+	case "home":
+		return tea.KeyPressMsg{Code: tea.KeyHome}
+	case "end":
+		return tea.KeyPressMsg{Code: tea.KeyEnd}
+	case "pgdown":
+		return tea.KeyPressMsg{Code: tea.KeyPgDown}
+	}
+	return tea.KeyPressMsg{}
+}
