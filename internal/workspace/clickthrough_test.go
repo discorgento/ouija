@@ -122,3 +122,15 @@ func TestClickOnAPluginClosesTheListAndOpensIt(t *testing.T) {
 		}
 	}
 }
+
+func TestClickOnTheWelcomeButtonGoesThroughAList(t *testing.T) {
+	w, _ := testWorkspace()
+	w.Update(tea.WindowSizeMsg{Width: 160, Height: 40})
+	w.openInbox()
+	w.View()
+	_, button, _ := w.welcome()
+	clickAt(w, middle(button))
+	if w.inboxOpen || len(w.projects) != 1 {
+		t.Errorf("list open %v, %d projects; want closed, one", w.inboxOpen, len(w.projects))
+	}
+}

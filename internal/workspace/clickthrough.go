@@ -4,6 +4,8 @@
 package workspace
 
 import (
+	"slices"
+
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/discorgento/ouija/internal/workspace/plugins"
@@ -56,7 +58,10 @@ func (w *workspace) aimed(m tea.Mouse) bool {
 		return w.throughSidebar(m.X, m.Y, left)
 	case w.collapsed && m.Y == w.logoRow() && m.X < w.expanderWidth():
 		return left
-	case p != nil && a.tabs.Has(m.X, m.Y):
+	case p == nil: // the welcome: its buttons
+		_, button, agents := w.welcome()
+		return left && (button.Has(m.X, m.Y) || slices.ContainsFunc(agents, func(a agentButton) bool { return a.place.Has(m.X, m.Y) }))
+	case a.tabs.Has(m.X, m.Y):
 		for _, l := range w.tabLabels(p) {
 			end := l.x + l.width()
 			switch {
