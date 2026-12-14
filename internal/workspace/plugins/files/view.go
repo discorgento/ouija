@@ -25,6 +25,7 @@ type peekAreas struct {
 	list, title, code ui.Rect
 	actions           []action // the buttons, of the last line and of the title
 	find, with        ui.Rect  // the fields of the search and of replacing
+	view              ui.Rect  // the rendered file, beside the text in two columns
 }
 
 // action is a button, with what a click on it does.
@@ -63,6 +64,12 @@ func (p *Card) areas() (a peekAreas) {
 	p.placeTop(&a)
 	// A rule parts the title from the file.
 	a.code = ui.Rect{X: x + list, Y: y + 2, W: inner - list - 1, H: h - 2} // and its bar
+	if p.view() == modeSplit {
+		// The text, its bar, a rule, the rendered file and its bar.
+		text := (a.code.W - 2) / 2
+		a.view = ui.Rect{X: a.code.X + text + 2, Y: a.code.Y, W: a.code.W - 2 - text, H: a.code.H}
+		a.code.W = text
+	}
 	return a
 }
 
@@ -188,8 +195,11 @@ func (p *Card) status(a peekAreas) string {
 	}
 	if r, ok := p.current(); said == "" && ok && !r.dir {
 		said, ink = "click to type  ·  click a number to mark its line  ·  ↑↓ choose", ui.Paint(theme.Muted)
-		if p.editing {
+		switch {
+		case p.editing:
 			said = "editing  ·  esc to leave"
+		case p.previewing():
+			said = "ctrl+e to edit  ·  ctrl+f to find  ·  alt+m to change the view"
 		}
 	}
 	for _, b := range a.actions {
@@ -230,12 +240,7 @@ func (p *Card) draw() []string {
 		}
 	}
 	if a.code.W > 0 {
-		code = append([]string{p.title(a), p.status(a)}, p.drawCode(a.code)...)
-		if s := p.bars(a)[1]; s.top != nil {
-			for i, cell := range p.cells(s, 1) {
-				code[i+2] += cell
-			}
-		}
+		code = append([]string{p.title(a), p.status(a)}, p.drawBody(a)...)
 	}
 	lines := []string{
 		ui.Line(" "+p.input.View(), inner-ui.CloseWidth, nil) + p.host.Look().Cross(a.close, nil),
@@ -257,6 +262,38 @@ func (p *Card) draw() []string {
 	lines = append(lines, edge.Render(rule("┴")), p.actionLine(a, inner))
 	// The rules reach the frame.
 	return ui.Frame(lines, a.card.W, 1, a.card.H-4)
+}
+
+// drawBody draws what is under the title: the file as text, rendered, or both
+// side by side, each with its bar.
+func (p *Card) drawBody(a peekAreas) []string {
+	bars := p.bars(a)
+	barred := func(rows []string, s scrolled, held int) []string {
+		if s.top == nil {
+			return rows
+		}
+		for i, cell := range p.cells(s, held) {
+			rows[i] += cell
+		}
+		return rows
+	}
+	switch p.view() {
+	case modePreview:
+		p.sy = syncState{}
+		return barred(p.drawPreview(a.code), bars[2], 2)
+	case modeSplit:
+		p.align(a)
+		left := barred(p.drawCode(a.code), bars[1], 1)
+		right := barred(p.drawPreview(a.view), bars[2], 2)
+		p.sy.record(p)
+		rule := ui.Paint(ui.Border).Render("│")
+		for i := range left {
+			left[i] += rule + right[i]
+		}
+		return left
+	}
+	p.sy = syncState{}
+	return barred(p.drawCode(a.code), bars[1], 1)
 }
 
 // rel is a path as the card shows it: from the project's folder, if in it.

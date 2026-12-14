@@ -1,0 +1,135 @@
+// Copyright (c) 2026 discorgento (https://discorgento.com/)
+// SPDX-License-Identifier: MIT
+
+package files
+
+import (
+	tea "charm.land/bubbletea/v2"
+)
+
+// A Markdown file is seen in one of three ways: rendered, rendered beside the
+// text being edited, or as text. The way is kept for each file while ouija runs.
+
+// viewMode is the way a Markdown file is seen.
+type viewMode int
+
+const (
+	modePreview viewMode = iota // the default of a file that has the card
+	modeSplit
+	modeSource
+)
+
+// minSplit is the columns the file needs to be seen in two: below it, one column
+// of the editor is narrower than a line of prose reads well in, and a table of
+// the preview would break in every row.
+const minSplit = 80
+
+// stored is the way the file asked for last, which it is seen in when it fits.
+func (p *Card) stored() viewMode {
+	if mode, ok := p.plugin.modes[p.path]; ok {
+		return mode
+	}
+	return modePreview
+}
+
+// splitFits reports whether the card has room for two columns.
+func (p *Card) splitFits() bool { return p.host.Area().W-3 >= minSplit }
+
+// view is the way the file is seen now. A file that is not Markdown, or that is
+// seen beside the list, is text, as it always was; and one asked to be seen in
+// two columns, in a card too narrow for them, is text too, which does not change
+// what was asked for.
+func (p *Card) view() viewMode {
+	switch {
+	case !p.read || !isMarkdown(p.path):
+		return modeSource
+	case p.stored() == modeSplit && !p.splitFits():
+		return modeSource
+	}
+	return p.stored()
+}
+
+// showsPreview reports whether the rendered file is on the screen.
+func (p *Card) showsPreview() bool { return p.view() != modeSource }
+
+// previewing reports whether the file is only rendered.
+func (p *Card) previewing() bool { return p.view() == modePreview }
+
+// setMode has the file seen in a way. The two columns are the editor and the
+// preview, so entering them starts the editor; going back to only the preview
+// leaves it, and the changes not saved are kept as they are when it is left.
+func (p *Card) setMode(mode viewMode) (cmd tea.Cmd) {
+	if !isMarkdown(p.path) || p.path == "" {
+		return nil
+	}
+	p.plugin.modes[p.path] = mode
+	p.read = true
+	switch p.view() {
+	case modePreview:
+		if p.find.open { // its matches are drawn in the text, which is not shown
+			cmd = p.closeFind()
+		}
+		if p.editing {
+			p.stopEdit()
+		}
+	case modeSplit:
+		if !p.editing {
+			p.startEdit()
+		}
+	}
+	return cmd
+}
+
+// cycleMode goes to the next way: the preview, the two columns, the text.
+func (p *Card) cycleMode() tea.Cmd {
+	if !isMarkdown(p.path) || p.path == "" {
+		return nil
+	}
+	next := (p.view() + 1) % 3
+	if next == modeSplit && !p.splitFits() {
+		next = modeSource
+	}
+	return p.setMode(next)
+}
+
+// leavePreview has a file that is only rendered shown with its text too, for
+// what needs the text: the two columns where they fit, the text where not.
+func (p *Card) leavePreview() {
+	if !p.previewing() {
+		return
+	}
+	if p.splitFits() {
+		p.setMode(modeSplit)
+		return
+	}
+	p.setMode(modeSource)
+}
+
+// modeButtons are the buttons of the title that choose the way: the one in use
+// is filled.
+func (p *Card) modeButtons() (all []action) {
+	if !p.read || !isMarkdown(p.path) {
+		return nil
+	}
+	nerd, now := p.host.Look().Icons.Nerd, p.view()
+	for _, b := range []struct {
+		mode        viewMode
+		icon, label string
+	}{
+		{modePreview, "", " view "},
+		{modeSplit, "", " split "},
+		{modeSource, "", " src "},
+	} {
+		if b.mode == modeSplit && !p.splitFits() {
+			continue
+		}
+		label := b.label
+		if nerd {
+			label = " " + b.icon + " "
+		}
+		all = append(all, action{label: label, key: "alt+m", main: now == b.mode, do: func() tea.Cmd {
+			return p.setMode(b.mode)
+		}})
+	}
+	return all
+}

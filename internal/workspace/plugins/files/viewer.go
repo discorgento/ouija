@@ -55,7 +55,7 @@ type coloredMsg struct {
 func (p *Card) Settle() tea.Cmd {
 	p.followDisk()
 	p.refresh()
-	return tea.Batch(p.later(), p.settle())
+	return tea.Batch(p.later(), p.settle(), p.previewAsk())
 }
 
 // settle asks for the colors.

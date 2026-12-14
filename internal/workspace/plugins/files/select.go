@@ -206,6 +206,9 @@ func (p *Card) copyOut() tea.Cmd {
 		return nil
 	}
 	text := p.selected()
+	if shown := p.previewSelected(); text == "" && p.showsPreview() {
+		text = shown
+	}
 	switch {
 	case text != "":
 	case p.mark > 0 && p.mark <= len(p.raw):

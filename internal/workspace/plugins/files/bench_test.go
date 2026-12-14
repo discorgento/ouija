@@ -14,9 +14,15 @@ import (
 
 func bigCard(tb testing.TB) *Card {
 	tb.Helper()
+	return bigCardOf(tb, "big.go", "\tvalue := compute(a, b)\n")
+}
+
+// bigCardOf is a card with a file of 30,000 lines of that text, read.
+func bigCardOf(tb testing.TB, name, line string) *Card {
+	tb.Helper()
 	dir := tb.TempDir()
-	path := filepath.Join(dir, "big.go")
-	if err := os.WriteFile(path, []byte(strings.Repeat("\tvalue := compute(a, b)\n", 30000)), 0o600); err != nil {
+	path := filepath.Join(dir, name)
+	if err := os.WriteFile(path, []byte(strings.Repeat(line, 30000)), 0o600); err != nil {
 		tb.Fatal(err)
 	}
 	card, _ := New().Open(room{dir})
@@ -53,6 +59,50 @@ func BenchmarkSelectingInABigFile(b *testing.B) {
 	for b.Loop() {
 		i++
 		c.Update(tea.MouseMotionMsg{X: a.code.X + 10 + i%5, Y: a.code.Y + 3, Button: tea.MouseLeft})
+		c.Draw()
+	}
+}
+
+// What each letter typed costs in a big Markdown file, whose lines break.
+func BenchmarkTypingInABigMarkdownFile(b *testing.B) {
+	c := bigCardOf(b, "big.md", strings.Repeat("word ", 30)+"\n")
+	c.startEdit()
+	b.ReportAllocs()
+	for b.Loop() {
+		c.Update(tea.KeyPressMsg{Code: 'x', Text: "x"})
+		c.Settle()
+		c.Draw()
+	}
+}
+
+// What each letter typed costs in the two columns, with the preview rendered
+// again: a plan of 50 KB, the size of the ones agents write.
+func BenchmarkTypingInTheSplit(b *testing.B) {
+	data, err := os.ReadFile("testdata/plan.md")
+	if err != nil {
+		b.Fatal(err)
+	}
+	dir := b.TempDir()
+	path := filepath.Join(dir, "plan.md")
+	if err := os.WriteFile(path, data, 0o600); err != nil {
+		b.Fatal(err)
+	}
+	card, _ := New().Open(sized{room{dir}, 160, nil})
+	c := card.(*Card)
+	c.listFolder(dir)
+	for i, r := range c.items {
+		if r.path == path {
+			c.markRow(i, 1)
+		}
+	}
+	c.enter()
+	c.Update(tea.KeyPressMsg{Code: 'e', Mod: tea.ModCtrl})
+	b.ReportAllocs()
+	for b.Loop() {
+		c.Update(tea.KeyPressMsg{Code: 'x', Text: "x"})
+		if cmd := c.previewAsk(); cmd != nil {
+			deliver(c, cmd())
+		}
 		c.Draw()
 	}
 }

@@ -219,6 +219,7 @@ func (p *Card) nextChange() {
 	line := places[max(i, 0)]
 	d.move(pos{line, 0}, false)
 	if p.editing { // the editor scrolls by lines, not rows
+		p.skip = 0
 		p.at, p.follow = max(line-p.areas().code.H/3, 0), true
 	} else {
 		p.goTo, p.above = line+1, -1

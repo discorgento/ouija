@@ -35,6 +35,11 @@ type editor struct {
 	colored []string // the lines of the text colored
 	of      int      // the change of the text they are of, from 1
 	dyeing  bool
+
+	// The text that breaks its lines, which a Markdown file does.
+	wraps wrapIndex
+	skip  int  // the rows of the line at the top that are over it
+	atEnd bool // the cursor is at the end of a row, not at the start of the next
 }
 
 // readClipboard is how ctrl+v gets what was copied; a variable for the tests.
@@ -91,6 +96,11 @@ func (p *Card) startEdit() {
 	if !ok || r.dir || p.path == "" {
 		return
 	}
+	fromPreview, mode := p.previewing(), modeSource
+	if p.splitFits() { // the text is edited beside the preview, or alone where there is no room
+		mode = modeSplit
+	}
+	top := p.pv.top
 	d := p.plugin.drafts[p.path]
 	if d == nil {
 		var why string
@@ -102,6 +112,8 @@ func (p *Card) startEdit() {
 		at := pos{}
 		if p.mark > 0 {
 			at.line = p.mark - 1
+		} else if fromPreview && p.pv.doc != nil {
+			at.line = int(p.pv.doc.lineOf(float64(top)))
 		} else if p.at > 0 && p.at < len(p.wrapped) {
 			at.line = p.wrapped[p.at].line - 1
 		}
@@ -110,7 +122,11 @@ func (p *Card) startEdit() {
 	if p.find.open {
 		p.closeFind()
 	}
-	top := max(d.cur.line-p.areas().code.H/3, 0)
+	if fromPreview {
+		p.plugin.modes[p.path] = mode
+	}
+	p.pv.anchor = 0
+	top = max(d.cur.line-p.areas().code.H/3, 0)
 	p.editor = editor{doc: d, follow: true, wantX: -1}
 	p.editing, p.at, p.said, p.mark = true, top, "", 0
 }
@@ -254,6 +270,10 @@ func (p *Card) selectText() {
 
 // vertical moves the cursor by lines, keeping its column.
 func (p *Card) vertical(by int, extend bool) {
+	if p.wrapping() {
+		p.wrappedVertical(by, extend)
+		return
+	}
 	d := p.doc
 	if p.wantX < 0 {
 		p.wantX = cells(d.lines[d.cur.line][:d.cur.col])
@@ -272,8 +292,8 @@ func (p *Card) vertical(by int, extend bool) {
 func (p *Card) editKey(msg tea.KeyPressMsg) tea.Cmd {
 	d, key := p.doc, msg.String()
 	page := max(p.areas().code.H-1, 1)
-	want := p.wantX
-	p.wantX, p.follow = -1, true
+	want, upstream := p.wantX, p.atEnd
+	p.wantX, p.follow, p.atEnd = -1, true, false
 	extend := msg.Mod&tea.ModShift != 0
 	move := strings.Replace(key, "shift+", "", 1)
 	// Leaving a selection by an arrow goes to that end of it.
@@ -294,10 +314,13 @@ func (p *Card) editKey(msg tea.KeyPressMsg) tea.Cmd {
 		}
 		return nil
 	case "up", "down", "pgup", "pgdown":
-		p.wantX = want
+		p.wantX, p.atEnd = want, upstream
 		p.vertical(map[string]int{"up": -1, "down": 1, "pgup": -page, "pgdown": page}[move], extend)
 		return nil
 	case "home":
+		if p.wrapping() && p.wrappedHome(upstream, extend) {
+			return nil
+		}
 		start := len(indent(d.lines[d.cur.line]))
 		if d.cur.col == start {
 			start = 0
@@ -305,6 +328,9 @@ func (p *Card) editKey(msg tea.KeyPressMsg) tea.Cmd {
 		d.move(pos{d.cur.line, start}, extend)
 		return nil
 	case "end":
+		if p.wrapping() && p.wrappedEnd(upstream, extend) {
+			return nil
+		}
 		d.move(pos{d.cur.line, len(d.lines[d.cur.line])}, extend)
 		return nil
 	case "ctrl+left":
@@ -399,6 +425,9 @@ func (p *Card) gutter() int {
 
 // spotted is the place of the text at the cell x, y of the screen.
 func (p *Card) spotted(a peekAreas, x, y int) pos {
+	if p.wrapping() {
+		return p.wrappedSpot(a, x, y)
+	}
 	line := max(min(p.at+y-a.code.Y, len(p.doc.lines)-1), 0)
 	return pos{line, runeAt(p.doc.lines[line], max(x-a.code.X-p.gutter()+p.left, 0))}
 }
@@ -406,22 +435,26 @@ func (p *Card) spotted(a peekAreas, x, y int) pos {
 // edPress takes the left button going down on the text being edited.
 func (p *Card) edPress(m tea.Mouse) {
 	a := p.areas()
+	p.atEnd = false
 	at := p.spotted(a, m.X, m.Y)
+	edge := p.atEnd
 	if p.find.open {
 		p.closeFind()
 	}
 	if m.X < a.code.X+p.gutter() { // the number of a line selects it
+		p.atEnd = false
 		p.doc.move(pos{at.line, 0}, false)
 		p.doc.move(pos{at.line + 1, 0}, true)
 		return
 	}
 	if at == p.last && time.Since(p.when) < doubleClick {
 		p.doc.selectWord(at)
+		edge = false
 	} else {
 		p.doc.move(at, m.Mod&tea.ModShift != 0)
 		p.held = true
 	}
-	p.last, p.when, p.wantX = at, time.Now(), -1
+	p.last, p.when, p.wantX, p.atEnd = at, time.Now(), -1, edge
 }
 
 // edDrag takes the selection with the mouse, scrolling past the edges.
@@ -429,10 +462,10 @@ func (p *Card) edDrag(m tea.Mouse) {
 	a := p.areas()
 	switch {
 	case m.Y < a.code.Y:
-		p.at = max(p.at-1, 0)
+		p.scrollBy(-1)
 		m.Y = a.code.Y
 	case m.Y >= a.code.Y+a.code.H:
-		p.at++
+		p.scrollBy(1)
 		m.Y = a.code.Y + a.code.H - 1
 	}
 	p.doc.move(p.spotted(a, m.X, m.Y), true)
@@ -440,6 +473,9 @@ func (p *Card) edDrag(m tea.Mouse) {
 
 // drawEditor draws the text being edited, scrolled to keep the cursor in sight.
 func (p *Card) drawEditor(at ui.Rect) (lines []string) {
+	if p.wrapping() {
+		return p.drawWrapped(at)
+	}
 	d, gutter := p.doc, p.gutter()
 	width, digits := max(at.W-gutter-1, 1), gutter-4
 	x := cells(d.lines[d.cur.line][:d.cur.col])
@@ -534,7 +570,7 @@ func (p *Card) sendFromEdit() {
 // release did not reach ouija, and where there was none, nothing changed.
 func (p *Card) LetGo() {
 	p.drawn.still = !p.held && !p.pick.held && !p.bar.Held()
-	p.held, p.pick.held = false, false
+	p.held, p.pick.held, p.pv.pick.held = false, false, false
 	p.bar.Release()
 }
 
@@ -545,6 +581,9 @@ func (p *Card) Cursor() (x, y int, ok bool) {
 	}
 	if !p.editing || p.find.open {
 		return 0, 0, false
+	}
+	if p.wrapping() {
+		return p.wrappedCursor()
 	}
 	a, d := p.areas(), p.doc
 	row, col := d.cur.line-p.at, cells(d.lines[d.cur.line][:d.cur.col])-p.left

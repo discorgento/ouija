@@ -68,6 +68,8 @@ type Card struct {
 	viewer       // the file marked
 	editing bool // the keys go to it
 	editor
+	pv     previewPane
+	sy     syncState             // where the two columns of the split were when last drawn
 	colors map[string]coloredMsg // of those seen, by path
 }
 
@@ -127,6 +129,8 @@ func (p *Card) Update(msg tea.Msg) tea.Cmd {
 		}
 		msg.Mod &^= ui.LockMods
 		switch {
+		case msg.String() == "alt+m":
+			return p.cycleMode()
 		case msg.String() == "ctrl+f":
 			return p.openFind()
 		case p.find.open:
@@ -167,6 +171,8 @@ func (p *Card) Update(msg tea.Msg) tea.Cmd {
 		p.colorize(msg)
 	case editColorsMsg:
 		p.dyedText(msg)
+	case previewMsg:
+		p.previewed(msg)
 	case pasteMsg:
 		if p.editing && p.doc == msg.d {
 			p.put(msg.text)
