@@ -8,6 +8,11 @@
 // fixed by an update. PUBLISHED_OUIJA is the folder of the latest published
 // binaries (`make test-published` fetches them).
 //
+// The published one installs only what the release workflow attested, which
+// nothing built here can be. So it is taken as far as that check: it must find
+// this code's release, fetch it, match it against SHA256SUMS, ask who built it,
+// and be left as it was. The install itself is run by this code.
+//
 // The published binary knows only GitHub's addresses, so a proxy on this
 // machine answers as GitHub, with a certificate the binary is told to trust.
 // Only Linux lets a Go program be told that.
@@ -21,6 +26,7 @@ import (
 	"crypto/ecdsa"
 	"crypto/elliptic"
 	"crypto/rand"
+	"crypto/sha256"
 	"crypto/tls"
 	"crypto/x509"
 	"crypto/x509/pkix"
@@ -63,7 +69,7 @@ func TestThePublishedOuijaUpdatesToThisOne(t *testing.T) {
 		t.Fatal(err)
 	}
 	// No workflow has attested these archives: this code, which checks that, is
-	// built not to. The published one is run as it is.
+	// built not to. The published one is run as it is, and refuses them.
 	next := build(t, after)
 	this := build(t, candidate, "GOFLAGS=-tags=ouija_unattested")
 	unpacked := t.TempDir()
@@ -72,29 +78,61 @@ func TestThePublishedOuijaUpdatesToThisOne(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	for _, tt := range []struct {
-		name, from, to, build string
-	}{
-		{"the published one to this code", published, candidate, this},
-		{"this code to a later one", unpacked, after, next},
-	} {
-		github := serve(t, tt.to, tt.build)
-		t.Run(tt.name+", by ouija update", func(t *testing.T) {
-			o := install(t, tt.from, github)
-			was := o.version()
-			o.run("update")
-			o.holds(tt.to, tt.build)
-			o.run("update", "--rollback")
-			if got := o.version(); got != was {
-				t.Fatalf("after a rollback: %q; want %q", got, was)
-			}
-		})
-		t.Run(tt.name+", while open", func(t *testing.T) {
-			o := install(t, tt.from, github)
-			o.open(tt.to)
-			o.holds(tt.to, tt.build)
-		})
+	t.Run("the published one to this code, by ouija update", func(t *testing.T) {
+		github := serve(t, candidate, this, true)
+		o := install(t, published, github)
+		was := o.version()
+		out, err := o.command(t.Context(), "update").CombinedOutput()
+		if err == nil || !strings.Contains(string(out), "provenance check failed") {
+			t.Fatalf("ouija update: %v\n%s\nwant it refused for its provenance", err, out)
+		}
+		if !github.asked(digest(t, this, candidate)) {
+			t.Fatalf("it did not ask who built the archive of %s", candidate)
+		}
+		o.unchanged(was, published)
+	})
+	t.Run("the published one to this code, while open", func(t *testing.T) {
+		github := serve(t, candidate, this, true)
+		o := install(t, published, github)
+		was := o.version()
+		sum := digest(t, this, candidate)
+		o.open(func() bool { return github.asked(sum) }, "ask who built the archive of "+candidate)
+		o.unchanged(was, published)
+	})
+	github := serve(t, after, next, false)
+	t.Run("this code to a later one, by ouija update", func(t *testing.T) {
+		o := install(t, unpacked, github)
+		was := o.version()
+		o.run("update")
+		o.holds(after, next)
+		o.run("update", "--rollback")
+		if got := o.version(); got != was {
+			t.Fatalf("after a rollback: %q; want %q", got, was)
+		}
+	})
+	t.Run("this code to a later one, while open", func(t *testing.T) {
+		o := install(t, unpacked, github)
+		o.open(func() bool {
+			out, err := o.command(t.Context(), "version").Output()
+			return err == nil && strings.TrimSpace(string(out)) == "ouija "+after
+		}, "install "+after)
+		o.holds(after, next)
+	})
+}
+
+// archiveName is the archive of a release for this machine.
+func archiveName(version string) string {
+	return fmt.Sprintf("ouija_%s_linux_%s", version, runtime.GOARCH)
+}
+
+// digest is the SHA-256 of that archive in dist.
+func digest(t *testing.T, dist, version string) string {
+	t.Helper()
+	data, err := os.ReadFile(filepath.Join(dist, archiveName(version)+".tar.gz"))
+	if err != nil {
+		t.Fatal(err)
 	}
+	return fmt.Sprintf("%x", sha256.Sum256(data))
 }
 
 // build packs this checkout as a release is: the published updater reads the
@@ -115,7 +153,7 @@ func build(t *testing.T, version string, env ...string) string {
 // packed is what the release of dist has for a program on this machine.
 func packed(t *testing.T, dist, version, program string) []byte {
 	t.Helper()
-	name := fmt.Sprintf("ouija_%s_linux_%s", version, runtime.GOARCH)
+	name := archiveName(version)
 	f, err := os.Open(filepath.Join(dist, name+".tar.gz"))
 	if err != nil {
 		t.Fatal(err)
@@ -141,10 +179,20 @@ func packed(t *testing.T, dist, version, program string) []byte {
 }
 
 // github is the proxy that stands for GitHub.
-type github struct{ proxy, ca string }
+type github struct {
+	proxy, ca string
+	// digests has those whose attestation was looked for.
+	digests *sync.Map
+}
 
-// serve answers as GitHub with one release, of the binaries in dir.
-func serve(t *testing.T, version, dir string) github {
+func (g github) asked(digest string) bool {
+	_, ok := g.digests.Load(digest)
+	return ok
+}
+
+// serve answers as GitHub with one release, of the binaries in dir. With
+// attestations, it may be asked for one, and has none.
+func serve(t *testing.T, version, dir string, attestations bool) github {
 	t.Helper()
 	entries, err := os.ReadDir(dir)
 	if err != nil {
@@ -162,6 +210,8 @@ func serve(t *testing.T, version, dir string) github {
 		files[e.Name()] = data
 	}
 	download := releases + "/download/v" + version + "/"
+	digests := &sync.Map{}
+	const attestation = "/repos/discorgento/ouija/attestations/sha256:"
 	handler := http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
 		switch {
 		case req.Host == "api.github.com" && req.URL.Path == "/repos"+releases:
@@ -176,6 +226,9 @@ func serve(t *testing.T, version, dir string) github {
 			http.Redirect(w, req, "https://github.com"+releases+"/tag/v"+version, http.StatusFound)
 		case req.Host == "github.com" && strings.HasPrefix(req.URL.Path, download):
 			_, _ = w.Write(files[strings.TrimPrefix(req.URL.Path, download)])
+		case attestations && req.Host == "api.github.com" && strings.HasPrefix(req.URL.Path, attestation):
+			digests.Store(strings.TrimPrefix(req.URL.Path, attestation), true)
+			http.NotFound(w, req)
 		default:
 			t.Errorf("unexpected request: %s %s%s", req.Method, req.Host, req.URL.Path)
 			http.NotFound(w, req)
@@ -201,7 +254,7 @@ func serve(t *testing.T, version, dir string) github {
 		}
 	}()
 	t.Cleanup(func() { _ = front.Close(); _ = server.Close() })
-	return github{proxy: "http://" + front.Addr().String(), ca: ca}
+	return github{proxy: "http://" + front.Addr().String(), ca: ca, digests: digests}
 }
 
 // listener hands the server the connections that came through the proxy.
@@ -348,8 +401,29 @@ func (o *installed) holds(version, dist string) {
 	}
 }
 
-// open runs the workspace in a terminal until it has installed version.
-func (o *installed) open(version string) {
+// unchanged checks that the installed ouija is still the one of the folder from.
+func (o *installed) unchanged(version, from string) {
+	o.t.Helper()
+	if got := o.version(); got != version {
+		o.t.Fatalf("version = %q; want %q still", got, version)
+	}
+	for _, program := range programs {
+		got, err := os.ReadFile(filepath.Join(o.dir, program))
+		if err != nil {
+			o.t.Fatal(err)
+		}
+		want, err := os.ReadFile(filepath.Join(from, program))
+		if err != nil {
+			o.t.Fatal(err)
+		}
+		if !slices.Equal(got, want) {
+			o.t.Fatalf("%s was replaced", program)
+		}
+	}
+}
+
+// open runs the workspace in a terminal until done, which is what it has to do.
+func (o *installed) open(done func() bool, what string) {
 	o.t.Helper()
 	pty, err := xpty.NewPty(160, 45)
 	if err != nil {
@@ -373,9 +447,9 @@ func (o *installed) open(version string) {
 		}
 	}()
 	for deadline := time.Now().Add(time.Minute); time.Now().Before(deadline); time.Sleep(500 * time.Millisecond) {
-		if out, err := o.command(o.t.Context(), "version").Output(); err == nil && strings.TrimSpace(string(out)) == "ouija "+version {
+		if done() {
 			return
 		}
 	}
-	o.t.Errorf("the open ouija did not install %s within a minute", version)
+	o.t.Errorf("the open ouija did not %s within a minute", what)
 }
