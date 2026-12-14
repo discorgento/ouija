@@ -46,6 +46,43 @@ question and press `Enter` yourself. In a tab with no agent, nothing is typed.
 
 Point the mouse at a button to see its key.
 
+## Read and edit Markdown
+
+A `.md` or `.markdown` file can be seen rendered: titles, lists, tables, quotes
+and code blocks laid out and colored, with no `#`, `**` or `|` marks. Images are
+not drawn. Press `→` or `Tab` on the file, or click it, and it takes the card in
+the rendered form. Moving through the list with `↑` and `↓` keeps showing the
+text beside the list.
+
+Three buttons at the top right choose how the file is shown, and `Alt+M` goes
+to the next one:
+
+| Button | Shows |
+|---|---|
+| **view** | The rendered file alone |
+| **split** | The text on the left and the rendered file on the right, changing as you type |
+| **src** | The text alone |
+
+- **split** needs room: the card must be about 83 columns wide. In a narrower
+  card the button is not shown, and **view** and **src** remain.
+- The choice is kept for each file while ouija runs. Files that are not Markdown
+  have no buttons.
+- In **view**, scroll with the wheel, `↑` `↓`, `j` `k`, `PgUp` `PgDn`, `Space`,
+  `Home` and `End`. Select with the mouse and copy with `Ctrl+C`: you get the
+  text as it looks, without color.
+- Any key that edits, searches (`Ctrl+F`, `Ctrl+G`) or `Ctrl+E` brings the text
+  back: beside the rendered file where there is room, alone where there is not.
+- In **split**, scrolling one column brings the other to the same place, and so
+  does moving the cursor or going to a line. While you type, the rendered file
+  follows the text.
+- While you edit a Markdown file its long lines wrap at the width of the column
+  instead of scrolling sideways. The file itself is not changed: only the
+  screen breaks the lines, and list items continue under their text. Other
+  files still scroll sideways.
+- The rendered file shows what you have typed and not saved, not what is on
+  disk. When your agent writes the file, it is rendered again from where you
+  were.
+
 ## Search, replace and jump
 
 | To | Do |
@@ -98,8 +135,10 @@ and those over 1 MB. Use **open with…** for them.
 
 ## What it does not do
 
-There are no multiple cursors, completion or language server. Long
-lines scroll sideways while editing and wrap while reading.
+There are no multiple cursors, completion or language server. Outside Markdown,
+long lines scroll sideways while editing and wrap while reading. The rendered
+file cannot be edited or searched: press `Ctrl+E` or `Ctrl+F` to bring the
+text, and only `.md` and `.markdown` files have one.
 
 ---
 
