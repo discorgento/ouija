@@ -27,6 +27,16 @@ func (w *workspace) throughCard(m tea.Mouse) bool {
 	return !at.Has(m.X, m.Y) && w.aimed(m)
 }
 
+// pastList is aimed for a list, which leaves the last line in sight too: a
+// button there takes its click. Beside a box it does that already, and closing
+// the box first would open again the one whose button was clicked.
+func (w *workspace) pastList(m tea.Mouse) bool {
+	if _, ok := w.pluginAt(m.X, m.Y); ok || w.creditRect().Has(m.X, m.Y) || w.feedbackRect().Has(m.X, m.Y) {
+		return m.Button == tea.MouseLeft
+	}
+	return w.aimed(m)
+}
+
 // aimed reports whether a click at m is on what takes the user somewhere.
 func (w *workspace) aimed(m tea.Mouse) bool {
 	left := m.Button == tea.MouseLeft

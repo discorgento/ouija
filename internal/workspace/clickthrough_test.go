@@ -108,3 +108,17 @@ func TestClickOnAProjectClosesTheListAndGoesThere(t *testing.T) {
 		}
 	}
 }
+
+func TestClickOnAPluginClosesTheListAndOpensIt(t *testing.T) {
+	for name, open := range map[string]func(*workspace){"inbox": (*workspace).openInbox, "limbo": (*workspace).openLimbo} {
+		w := boxOpen(t)
+		w.closeCard()
+		open(w)
+		w.View()
+		b := w.pluginButtons()[1]
+		clickAt(w, middle(b.at))
+		if w.inboxOpen || w.limboOpen || !w.cardOpen() || w.openedBy != b.plugin {
+			t.Errorf("%s: list open %v %v, box open %v; want the box alone", name, w.inboxOpen, w.limboOpen, w.cardOpen())
+		}
+	}
+}

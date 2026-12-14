@@ -663,7 +663,7 @@ func (w *workspace) noticeClick(msg tea.MouseMsg) bool {
 		case !r.Has(m.X, m.Y):
 			w.inboxOpen = false
 			// On what takes the user somewhere it goes on, the moon included.
-			return !w.aimed(m)
+			return !w.pastList(m)
 		}
 		shut, wipe := inboxButtons(r)
 		if m.Button == tea.MouseLeft && shut.Has(m.X, m.Y) {
