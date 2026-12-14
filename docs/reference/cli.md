@@ -61,8 +61,8 @@ does.
   screen that keeps changing means working, and common phrases tell approvals,
   questions and errors. Read from the screen, it can be wrong. Done, error and waiting
   ring the terminal's bell and play a soft tone of ouija's own, a different one
-  for each (three notes rising, two falling, a double knock), except for the
-  terminal you are typing into while its window has the focus.
+  for each (three notes rising, two falling, a double knock). The terminal you are
+  typing into is heard too, but gets no balloon and no inbox entry.
 - **Closing.** Projects, tabs and terminals each have a `×`. Closing one that
   still runs, or quitting while any does, asks first: `y` confirms, `Esc`
   cancels, and `←` / `→` then `Enter` choose a button (Cancel is the selected
@@ -96,7 +96,7 @@ followed and no agent is listed.
 | Both | `e` (board) or `Alt+Shift+E` | click `files` | Open or close the file card: type to find by name, `→` `←` to move among folders, `Enter` to type the file, marked line or folder into the tab's agent without submitting it, `Ctrl+C` to copy, `Ctrl+F` to search it, click in it or `Ctrl+E` to edit and `Ctrl+S` to save ([all editor keys](../how-to/files.md#edit)), `Ctrl+O` to open it in another app, `Esc` to close ([how](../how-to/workspace.md#look-at-files)) |
 | Both | `g` (board) or `Alt+Shift+G` | click `changes` | Open the card that reviews and commits what changed, with the history and the branches, in a git repository ([how](../how-to/workspace.md#review-and-commit-changes)) |
 | Both | `D` (board) or `Alt+Shift+D` | click `docker` | Open the card of the containers, with their logs and the CPU and memory they take, where the `docker` command is installed ([its keys](../how-to/workspace.md#look-at-your-containers)) |
-| Both | `B` (board) or `Alt+Shift+L` | click `liber` | Open or close the notes of the tab in sight: type to write, drag over the text to copy it, the wheel or its bar to scroll it, `Esc` or its `×` to close. Kept with the tab, in Limbo and between runs; never sent to an agent ([how](../how-to/workspace.md#keep-notes-in-liber)) |
+| Both | `B` (board) or `Alt+Shift+L` | click `liber` | Open or close the notes of the tab in sight: type to write, drag over the text to copy it, right-click to send it to the agent, the wheel or its bar to scroll it, `Esc` or its `×` to close; right-click text copied from a terminal to send it here. Kept with the tab, in Limbo and between runs; sent to an agent only when you ask ([how](../how-to/workspace.md#keep-notes-in-liber)) |
 | Both | `w` (board) or `Alt+Shift+W` | click `plugins` | Open the box that turns the plugins on or off: `↑` `↓` to choose, `Space` to turn one on or off, `a` for all, `Esc` to close. A plugin that is off has no button and no keys, and runs nothing. Kept between runs ([how](../how-to/workspace.md#turn-plugins-on-or-off)) |
 | Board | `m` | | Mute or unmute the bell and the sound when an agent is done, fails or waits; also the `♪ on` / `♪ off` button in the AGENTS heading. Kept between runs |
 | Board | `[` / `]` | | Lower or raise the volume of the tones, from 0 (silent) to 4; also the `-` / `+` buttons and the staircase in the AGENTS heading, beside `on` / `off`, where a click on a step sets the level. The terminal's bell has no volume and stays with `m`. Plays a sample (not at 0), and unmutes. Kept between runs |

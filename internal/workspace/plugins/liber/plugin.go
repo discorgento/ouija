@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 
 // Package liber is the plugin of the toolbar that keeps a page of notes for
-// each tab: the user's own, never sent to an agent. The page is the tab's, and
+// each tab: the user's own, sent to an agent only when they ask. The page is the tab's, and
 // goes where the tab goes; the plugin only shows it.
 package liber
 

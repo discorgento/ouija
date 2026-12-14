@@ -52,6 +52,9 @@ func (w *workspace) hint() (text string, at Rect) {
 	}
 	if moon := w.limboRect(); moon.Has(x, y) {
 		text, from = "Limbo: invoke resting tabs"+w.key("O", "alt+shift+o"), moon.X
+		if len(w.limbo) == 0 { // nothing rests yet: say what it is for
+			text = "Limbo: send a tab away, bring it back later" + w.key("O", "alt+shift+o")
+		}
 	}
 	for _, l := range w.tabLabels(p) {
 		if !(Rect{X: l.x, Y: bar.Y, W: l.width(), H: 1}).Has(x, y) {

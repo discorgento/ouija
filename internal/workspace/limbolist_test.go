@@ -140,7 +140,7 @@ func TestLimboListForgetsWithXOrARightClick(t *testing.T) {
 	if len(w.limbo) != 0 || !w.limboOpen {
 		t.Errorf("after yes: %d resting, open %v", len(w.limbo), w.limboOpen)
 	}
-	shows(t, w, "Nothing rests here.")
+	shows(t, w, "Nothing here yet.")
 }
 
 // Once the last tab of the list is forgotten, the keys pick the one now last.
@@ -217,7 +217,7 @@ func TestLimboListWhenEmpty(t *testing.T) {
 		t.Fatal("the list did not open")
 	}
 	list := textIn(w, w.limboListRect())
-	for _, want := range []string{"Limbo", "Nothing rests here.", "Right click a tab, press o, or drag it here."} {
+	for _, want := range []string{"Limbo", "Nothing here yet.", "Send a tab to Limbo to free space and memory.", "Bring it back whenever you want.", "Right click a tab, press o, or drag it here."} {
 		if !strings.Contains(list, want) {
 			t.Errorf("%q is not in the list:\n%s", want, list)
 		}
@@ -295,6 +295,13 @@ func TestHintOverTheLimboButton(t *testing.T) {
 	w.typing = true
 	if text, _ := w.hint(); text != chordText(runtime.GOOS, "Limbo: invoke resting tabs · alt+shift+o") {
 		t.Errorf("typing: hint %q", text)
+	}
+	w.limboOpen = false
+	w.limbo = nil
+	moon = w.limboRect() // it is shorter with nothing in it
+	hover(w, moon.X, moon.Y)
+	if text, _ := w.hint(); text != "Limbo: send a tab away, bring it back later · O" && text != chordText(runtime.GOOS, "Limbo: send a tab away, bring it back later · alt+shift+o") {
+		t.Errorf("empty: hint %q", text)
 	}
 	w.openLimbo()
 	if text, _ := w.hint(); text != "" {

@@ -91,7 +91,7 @@ func (w *workspace) limboListRect() Rect {
 	}
 	lines := len(w.limboRows())
 	if lines == 0 {
-		lines = 3 // a blank line, and what to do
+		lines = 5 // a blank line, what it is, and what to do
 	}
 	// The border, the title and its rule, the rule under the lines, the setting
 	// and the keys.
@@ -315,8 +315,17 @@ func (w *workspace) overlayLimbo(rows []string) {
 		content = append(content, "   "+w.restLine(w.limbo[order[row.at]], name, room))
 	}
 	if len(w.limbo) == 0 {
-		content = append(content, "", " "+paint(theme.Muted).Render("Nothing rests here."),
-			" "+paint(theme.Muted).Render("Right click a tab, press o, or drag it here."))
+		for _, line := range []string{
+			"", "Nothing here yet.",
+			"Send a tab to Limbo to free space and memory.",
+			"Bring it back whenever you want.",
+			"Right click a tab, press o, or drag it here.",
+		} {
+			if line != "" {
+				line = " " + paint(theme.Muted).Render(line)
+			}
+			content = append(content, line)
+		}
 	}
 	foot := w.limboFooter()
 	top := max(r.H-4-len(foot), 0) // the title, its rule and the lines in sight

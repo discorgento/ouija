@@ -833,3 +833,69 @@ func TestCallsAfterTypingAndAfterWorkAgain(t *testing.T) {
 		t.Errorf("at work again after the call: called %t, state %d", term.activity.called, term.state)
 	}
 }
+
+// The agent the user is looking at is heard when it is done, with no balloon or
+// inbox, since it is in sight; one out of sight is told as before.
+func TestAgentInSightIsHeardNotNoted(t *testing.T) {
+	testRules(t)
+	w, opened := statusWorkspace()
+	press(w, keyEnter) // into the terminal: the user is typing in it
+	p := (*opened)[0]
+	p.command, p.screen = "claude", "WORKING"
+	read(w, 0)
+	w.projects[0].tabs[0].terms[0].asked = true
+	p.screen = "IDLE"
+	read(w, time.Second)
+	news, from, seen := w.readNews(time.Unix(2, 0))
+	if news != stateRunning || from != nil || seen != stateDone {
+		t.Fatalf("news %d from %v, heard %d", news, from, seen)
+	}
+	if cmd := w.chime(seen); cmd == nil {
+		t.Error("no sound for the agent in sight")
+	}
+	w.muted = true
+	if cmd := w.chime(seen); cmd != nil {
+		t.Error("sound while muted")
+	}
+	if cmd := w.chime(stateRunning); cmd != nil {
+		t.Error("sound for no news")
+	}
+}
+
+// The screen reads ring the bell for the agent in sight, and ring it once when
+// another, out of sight, has news at the same time.
+func TestScreenReadRingsOnceForNews(t *testing.T) {
+	testRules(t)
+	for _, tt := range []struct {
+		name   string
+		agents int
+	}{{"the agent in sight", 1}, {"one more out of sight", 2}} {
+		w, opened := statusWorkspace()
+		w.volume = 0 // the bell alone
+		press(w, keyEnter)
+		if tt.agents == 2 {
+			press(w, keyCtrlQ, keyS)
+		}
+		for _, p := range *opened {
+			p.command, p.screen = "claude", "WORKING"
+		}
+		read(w, 0)
+		for _, term := range w.terms() {
+			term.asked = true
+		}
+		for _, p := range *opened {
+			p.screen = "IDLE"
+		}
+		read(w, time.Second) // quiet for a moment before it counts as done
+		_, cmd := w.Update(statusMsg{time.Unix(2, 0)})
+		bells := 0
+		for _, msg := range messages(cmd) {
+			if raw, ok := msg.(tea.RawMsg); ok && raw.Msg == "\a" {
+				bells++
+			}
+		}
+		if bells != 1 {
+			t.Errorf("%s: %d bells, want 1", tt.name, bells)
+		}
+	}
+}
