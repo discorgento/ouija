@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.29.0](https://github.com/discorgento/ouija/compare/v0.28.0...v0.29.0) (2026-12-14)
+
+
+### Features
+
+* **workspace:** right-click menus to move text between liber and the agent ([#166](https://github.com/discorgento/ouija/issues/166)) ([2933970](https://github.com/discorgento/ouija/commit/2933970a76d531245f4d7de3a978453683a2073a))
+* **workspace:** say what Limbo is for when nothing rests in it ([#165](https://github.com/discorgento/ouija/issues/165)) ([f30da39](https://github.com/discorgento/ouija/commit/f30da3933ef504e29b1a8967891e57c18f4e00fd))
+* **workspace:** sound for the agent in sight too ([#164](https://github.com/discorgento/ouija/issues/164)) ([81f97d7](https://github.com/discorgento/ouija/commit/81f97d7f3861bcd1fe19ebddddf781efbb13a7ed))
+
+
+### Bug Fixes
+
+* **workspace:** let a click away from a box reach what it was aimed at ([#168](https://github.com/discorgento/ouija/issues/168)) ([19e8388](https://github.com/discorgento/ouija/commit/19e8388f980f3a913472c864b2ed5fe9da6d9fa3))
+
 ## [0.28.0](https://github.com/discorgento/ouija/compare/v0.27.2...v0.28.0) (2026-12-13)
 
 
