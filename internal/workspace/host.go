@@ -71,7 +71,7 @@ func (h host) Send(path string, folder bool, line int) string {
 func (h host) SendText(text string) string { return h.w.typeText(text) }
 
 func (h host) TextTarget() string {
-	switch t := h.w.textTarget(); {
+	switch _, t := h.w.textTarget(); {
 	case t == nil:
 		return ""
 	case isAgent(t):
@@ -181,36 +181,37 @@ func (w *workspace) typeText(text string) string {
 	if line == "" {
 		return "Nothing to send."
 	}
-	t := w.textTarget()
+	i, t := w.textTarget()
 	if t == nil {
 		return "No agent or shell at its prompt in this tab."
 	}
 	w.closeCard()
+	w.selected().current().focus = i
 	w.typing = true
 	t.write(line)
 	t.pane.Paste(line)
 	return ""
 }
 
-// textTarget is the terminal text goes to: the one in focus, if it is an agent or
-// a shell at its prompt, where what is typed waits to be read and run; else an
-// agent beside it, which takes the focus. It is nil with none.
-func (w *workspace) textTarget() *terminal {
+// textTarget is the terminal text goes to, and its place in the tab: the one in
+// focus, if it is an agent or a shell at its prompt, where what is typed waits to
+// be read and run; else an agent beside it. It is nil with none. It moves nothing:
+// the menu asks it at each draw.
+func (w *workspace) textTarget() (int, *terminal) {
 	p := w.selected()
 	if p == nil {
-		return nil
+		return 0, nil
 	}
 	tab := p.current()
 	if t := tab.current(); isAgent(t) || atPrompt(t) {
-		return t
+		return tab.focus, t
 	}
 	for i, t := range tab.terms {
 		if isAgent(t) {
-			tab.focus = i
-			return t
+			return i, t
 		}
 	}
-	return nil
+	return 0, nil
 }
 
 // atPrompt reports whether t is a shell with nothing running in it. A program

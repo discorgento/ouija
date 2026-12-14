@@ -481,6 +481,24 @@ func TestSendingTextGoesToTheTerminalInFocusOrElseToTheAgent(t *testing.T) {
 	}
 }
 
+// The menu asks where the text would go each time it is drawn: only sending
+// takes the focus there.
+func TestAskingWhereTextGoesLeavesTheFocus(t *testing.T) {
+	w, opened := testWorkspace()
+	press(w, keyEnter, keyCtrlQ, keyS)
+	w.plugins = append(w.plugins, liber.New())
+	(*opened)[0].command, (*opened)[1].command = "claude", "vim"
+	tab := w.projects[0].current()
+	tab.focus = 1
+	w.View()
+	if got := (host{w}).TextTarget(); got != "agent" || tab.focus != 1 {
+		t.Fatalf("target %q, focus %d; want agent, 1", got, tab.focus)
+	}
+	if why := (host{w}).SendText("go"); why != "" || tab.focus != 0 {
+		t.Errorf("why %q, focus %d; want sent, 0", why, tab.focus)
+	}
+}
+
 func TestSendingNothingSaysSo(t *testing.T) {
 	w, opened := agentWithLiber(t, true)
 	for _, s := range []string{"", " \n\t ", "\x1b"} {
