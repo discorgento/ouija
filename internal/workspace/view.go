@@ -530,6 +530,9 @@ func (w *workspace) View() tea.View {
 	w.overlayLimbo(rows)
 	w.overlayTabMenu(rows)
 	w.overlayCard(rows)
+	if w.cardOpen() {
+		w.overlayBanner(rows) // news is in sight over a box too
+	}
 	switch {
 	case w.help:
 		w.overlayHelp(rows)
