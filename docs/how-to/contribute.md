@@ -111,7 +111,9 @@ stops working cannot be fixed by an update. `make test-published` (Linux, with
 the GitHub CLI) downloads the latest release and has it update to your code,
 packed by `make dist`, and then your code update to a later version: by
 `ouija update` and with the workspace open. A proxy on your machine answers as
-GitHub, so nothing is published. If it fails, keep the new release readable by
+GitHub, so nothing is published. The published ouija installs only what the
+release workflow attested, so it gets as far as that check and must refuse your
+build; your code does the whole install. If it fails, keep the new release readable by
 the old updater: the names of the files, the folder inside the archive,
 `SHA256SUMS` and what `ouija version` prints.
 
