@@ -414,7 +414,9 @@ one line, since a line break would submit it.
 The text goes to the terminal in focus, if it is an agent or a shell at its
 prompt, and otherwise to an agent beside it. It never goes to a program that is
 running, such as an editor, which would take it as keys. Telling a shell at its
-prompt from one running a program works on Linux, macOS and Windows. With nowhere to send
+prompt from one running a program works on Linux, macOS and Windows. It cannot
+see inside a terminal whose own program is WSL or SSH, nor, on Windows, a
+PowerShell command that waits for input: there the text is typed as at a prompt. With nowhere to send
 it, or nothing on the line, the menu says so and sends nothing. `Esc` closes the
 menu and leaves the box open.
 

@@ -216,11 +216,9 @@ func (w *workspace) textTarget() (int, *terminal) {
 
 // atPrompt reports whether t is a shell with nothing running in it. A program
 // would take what is typed as its keys, so it is told only where ouija can tell
-// what runs in a terminal: by the foreground command on Linux and macOS, and by
-// the processes under the shell on Windows.
+// what runs in a terminal.
 func atPrompt(t *terminal) bool {
-	known := runtime.GOOS == "linux" || runtime.GOOS == "darwin" || runtime.GOOS == "windows"
-	return known && !t.pane.Exited() && t.command == ""
+	return !t.pane.Exited() && t.command == "" && seesCommands()
 }
 
 // agentNear reports whether the tab has an agent to send things to.
