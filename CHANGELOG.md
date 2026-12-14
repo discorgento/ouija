@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.29.1](https://github.com/discorgento/ouija/compare/v0.29.0...v0.29.1) (2026-12-14)
+
+
+### Bug Fixes
+
+* **deps:** bump Go modules and site packages, require Go 1.27.5 ([#173](https://github.com/discorgento/ouija/issues/173)) ([9320756](https://github.com/discorgento/ouija/commit/932075655873a5b9dbd4f829abdeb74c87421de8))
+
 ## [0.29.0](https://github.com/discorgento/ouija/compare/v0.28.0...v0.29.0) (2026-12-14)
 
 
