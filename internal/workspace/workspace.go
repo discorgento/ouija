@@ -1261,6 +1261,9 @@ func (w *workspace) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		news, from, seen := w.readNews(msg.at)
 		w.dropStaleNotes()
 		w.markSeen(msg.at)
+		if news != stateRunning {
+			seen = stateRunning // one sound at a time: that of the agent out of sight
+		}
 		sound := tea.Batch(w.announce(news, from, msg.at), w.chime(seen), w.suggest(msg.at))
 		w.spin++
 		w.typeQueued(msg.at)
