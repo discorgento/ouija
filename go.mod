@@ -22,6 +22,7 @@ require (
 	github.com/landlock-lsm/go-landlock v0.11.2
 	github.com/sahilm/fuzzy v0.1.3
 	github.com/sigstore/sigstore-go v1.4.1
+	github.com/yuin/goldmark v1.8.6
 	golang.org/x/sync v0.25.0
 	golang.org/x/sys v0.51.0
 	mvdan.cc/sh/v3 v3.15.0
