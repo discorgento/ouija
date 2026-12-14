@@ -8,7 +8,7 @@
 
 ## Requirements
 
-- **Go 1.26+**. The `go` directive in `go.mod` sets the exact version.
+- **Go 1.27+**. The `go` directive in `go.mod` sets the exact version.
 - **`make`** (optional). Every command below has a plain `go` equivalent.
 
 ## The one rule: `make check` must pass
@@ -286,7 +286,7 @@ the CLI commands, lives in `internal/` and cannot be imported from outside.
   support. The engine uses `golang.org/x/sync` (errgroup), `mvdan.cc/sh/v3`
   (shell parsing for the bash tool) and `landlock-lsm/go-landlock` (the Linux
   bash sandbox). The workspace runs its terminals with `charmbracelet/x/xpty`
-  (pseudo-terminals) and `charmbracelet/x/vt` (the terminal emulator), and draws
+  (pseudo-terminals) and `charm.land/cvt` (the terminal emulator), and draws
   with `charmbracelet/ultraviolet`, the cell library under them. It plays its
   tones with `ebitengine/oto`. `jezek/xgb` copies through X11 where no clipboard
   tool is installed, and `golang.org/x/sys` reaches the system calls.

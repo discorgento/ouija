@@ -86,7 +86,7 @@ const ANSWERS: Record<string, (q: string) => [number, TermLine[], AgentStatus?][
     [600, [[{ text: '●', cls: 'c-open' }, { text: ' Reading go.mod and cmd/ouija…' }]]],
     [
       1500,
-      [[{ text: 'A Go 1.26 project: Bubble Tea for the TUI, Chroma for highlighting, Landlock for the sandbox.' }]],
+      [[{ text: 'A Go 1.27 project: Bubble Tea for the TUI, Chroma for highlighting, Landlock for the sandbox.' }]],
       'idle',
     ],
   ],
@@ -459,7 +459,7 @@ export function TerminalDemo() {
                                         ...t.lines,
                                         [
                                           {
-                                            text: 'A Go 1.26 project: Bubble Tea for the TUI, Chroma for highlighting, Landlock for the sandbox.',
+                                            text: 'A Go 1.27 project: Bubble Tea for the TUI, Chroma for highlighting, Landlock for the sandbox.',
                                           },
                                         ],
                                       ],
@@ -558,7 +558,7 @@ export function TerminalDemo() {
         [{ text: '❯ What is the tech stack of this project?', cls: 'c-dim' }],
         [
           {
-            text: 'A Go 1.26 project: Bubble Tea for the TUI, Chroma for highlighting, Landlock for the sandbox.',
+            text: 'A Go 1.27 project: Bubble Tea for the TUI, Chroma for highlighting, Landlock for the sandbox.',
           },
         ],
       ],

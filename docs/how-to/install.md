@@ -146,7 +146,7 @@ to undo it, and what to do on a Mac.
 
 - Nothing, to install a release with [the quick way](#the-quick-way): the
   script and the archive carry everything.
-- **Go 1.26+**, only to build from source. ouija uses `iter.Seq2`, `log/slog`,
+- **Go 1.27+**, only to build from source. ouija uses `iter.Seq2`, `log/slog`,
   `slices`, `errors.Join`, `clear` and `range-over-int`.
 - For the workspace, only the agents you want to run in it, installed and logged
   in.
