@@ -1030,12 +1030,14 @@ func nextRead() tea.Cmd {
 // readStates takes note of what each agent is doing, in sight or not, and
 // returns the most pressing news of those the user is not watching; see observe.
 func (w *workspace) readStates(now time.Time) state {
-	news, _ := w.readNews(now)
+	news, _, _ := w.readNews(now)
 	return news
 }
 
-// readNews is readStates, with the agent that the news is from.
-func (w *workspace) readNews(now time.Time) (news state, from *terminal) {
+// readNews is readStates, with the agent that the news is from, and the most
+// pressing news of the agent in sight, which is only to be heard: the user is
+// looking at it, so it is told by sound and not by the balloon or the inbox.
+func (w *workspace) readNews(now time.Time) (news state, from *terminal, seen state) {
 	w.locate()
 	for _, t := range w.terms() {
 		if p, ok := t.pane.(screenPane); ok && isAgent(t) {
@@ -1057,14 +1059,18 @@ func (w *workspace) readNews(now time.Time) (news state, from *terminal) {
 			if sp, ok := t.pane.(sayingPane); ok {
 				t.said, t.saying = sp.Said()
 			}
-			if told := t.observe(t.see(p.Screen()), now); !w.watching(t) && told > news {
+			told := t.observe(t.see(p.Screen()), now)
+			switch {
+			case w.watching(t):
+				seen = max(seen, told)
+			case told > news:
 				news, from = told, t
 			}
 		} else {
 			t.forget()
 		}
 	}
-	return news, from
+	return news, from, seen
 }
 
 // show goes to an agent's terminal.
@@ -1256,10 +1262,13 @@ func (w *workspace) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case blinkMsg:
 		return w, blinkTick(w.blinkSince) // the screen is drawn again after each message
 	case statusMsg:
-		news, from := w.readNews(msg.at)
+		news, from, seen := w.readNews(msg.at)
 		w.dropStaleNotes()
 		w.markSeen(msg.at)
-		sound := tea.Batch(w.announce(news, from, msg.at), w.suggest(msg.at))
+		if news != stateRunning {
+			seen = stateRunning // one sound at a time: that of the agent out of sight
+		}
+		sound := tea.Batch(w.announce(news, from, msg.at), w.chime(seen), w.suggest(msg.at))
 		w.spin++
 		w.typeQueued(msg.at)
 		if len(w.agents()) == 0 && !w.queuedAny() {

@@ -508,8 +508,8 @@ and plays a soft tone that ouija makes itself, through the audio of the system, 
 it is the same on Linux, macOS and Windows and needs no player or sound file. Each
 news has its own: three notes rising when an agent is done, two falling when it
 fails, and a double knock when it waits for you. Where there is no audio, the bell
-alone tells you. It stays silent for the terminal you are typing into, unless your
-terminal reports that its window lost the focus.
+alone tells you. The terminal you are typing into is
+heard too, but gets no balloon and nothing in the envelope, since it is in sight.
 
 What an agent tells you is kept until you go to it, and shows in two places.
 

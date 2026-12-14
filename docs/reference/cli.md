@@ -61,8 +61,8 @@ does.
   screen that keeps changing means working, and common phrases tell approvals,
   questions and errors. Read from the screen, it can be wrong. Done, error and waiting
   ring the terminal's bell and play a soft tone of ouija's own, a different one
-  for each (three notes rising, two falling, a double knock), except for the
-  terminal you are typing into while its window has the focus.
+  for each (three notes rising, two falling, a double knock). The terminal you are
+  typing into is heard too, but gets no balloon and no inbox entry.
 - **Closing.** Projects, tabs and terminals each have a `×`. Closing one that
   still runs, or quitting while any does, asks first: `y` confirms, `Esc`
   cancels, and `←` / `→` then `Enter` choose a button (Cancel is the selected
