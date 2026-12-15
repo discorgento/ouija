@@ -12,13 +12,15 @@
 .feature-cta {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 6px;
-  padding: 4px 9px;
+  min-height: 44px;
+  padding: 10px 18px;
   border: 1px solid transparent;
-  border-radius: 4px;
+  border-radius: 8px;
   background: var(--btn);
   color: #fff;
-  font: 500 11px/1.2 var(--mono);
+  font: 500 14px/1.2 var(--mono);
   text-decoration: none;
   white-space: nowrap;
   flex: 0 0 auto;
@@ -158,22 +160,6 @@
   justify-content: flex-start;
 }
 
-.feature-cta.ghost {
-  background: transparent;
-  border-color: transparent;
-  color: var(--muted);
-  padding-inline: 2px;
-}
-
-.feature-cta.ghost:hover {
-  color: var(--accent);
-  background: transparent;
-  border-color: transparent;
-  filter: none;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-
 .feature-cta.secondary {
   background: transparent;
   border-color: var(--line);
@@ -209,6 +195,8 @@
 /* the pill of the FAQ tabs, with a link for each chapter: wide enough that the
    tabs stay equal and the bar scrolls on a narrow screen */
 .feature-chapters .faq-tabs {
+  width: max-content;
+  max-width: none;
   margin: 8px auto;
 }
 

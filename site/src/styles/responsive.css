@@ -355,16 +355,12 @@
   }
 
   .features-hero {
-    padding-top: 40px;
+    padding-top: 20px;
   }
 
   .features-hero-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: 40px;
-  }
-
-  .features-hero-illustration {
-    order: -1;
   }
 
   .hero-illustration-svg {
@@ -377,12 +373,14 @@
   }
 
   .feature-stats {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 10px;
   }
 
   .stat-item {
-    min-width: calc(50% - 5px);
-    padding: 14px 16px;
+    min-width: 0;
+    padding: 10px 14px;
   }
 
   .stat-value {
@@ -572,23 +570,36 @@
 
 @media (max-width: 600px) {
   .feature-stats {
-    gap: 8px 16px;
     margin-top: 22px;
   }
 
-  .feature-stats b {
-    font-size: 16px;
+  .stat-value {
+    font-size: 24px;
   }
 
-  .feature-stats span {
+  .stat-label {
     font-size: 10.5px;
   }
 
   .feature-actions {
-    margin-top: 22px;
+    margin-top: 16px;
+  }
+
+  .feature-cta {
+    flex: 1 1 0;
+    padding-inline: 12px;
+  }
+
+  .features-hero-illustration .tabs {
+    margin-top: 0;
+  }
+
+  .features-hero-illustration .tabs button {
+    min-height: 44px;
   }
 
   .feature-chapters a {
+    min-height: 44px;
     padding: 8px 10px;
     font-size: 12.5px;
   }
@@ -610,15 +621,5 @@
   .feature-item-copy p {
     font-size: 13.5px;
     line-height: 1.5;
-  }
-
-  .features-cta a,
-  .feature-cta {
-    padding: 4px 9px;
-    font-size: 11px;
-  }
-
-  .feature-cta.ghost {
-    padding-inline: 2px;
   }
 }
