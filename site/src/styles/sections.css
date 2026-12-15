@@ -1506,6 +1506,7 @@ kbd {
   max-width: 1120px;
   margin: 40px auto 0;
   padding: 0 24px;
+  contain: layout style;
 }
 
 .cv-board {
@@ -1520,6 +1521,14 @@ kbd {
   width: 100%;
   height: 100%;
   overflow: visible;
+}
+
+.cv-layer-fx {
+  transform: translateZ(0);
+}
+
+.cv-glow-stop {
+  stop-color: var(--accent);
 }
 
 .cv-thread {
@@ -1537,18 +1546,47 @@ kbd {
   stroke-width: 2;
   stroke-dasharray: 8 5;
   opacity: 1;
-  animation: cv-thread 1.2s linear infinite;
-  filter: drop-shadow(0 0 4px var(--accent));
 }
 
-/* the threads of the agents flow away from the planchette, towards them */
-.cv-thread.on.out {
-  animation-direction: reverse;
+.cv-board.has-fx .cv-thread.on {
+  opacity: 0;
+}
+
+.cv-thread-glow-outer {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 11;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+  opacity: 0.08;
+}
+
+.cv-thread-glow {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 5;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+  opacity: 0.22;
+}
+
+.cv-thread-flow {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2;
+  stroke-dasharray: 8 5;
+  vector-effect: non-scaling-stroke;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .cv-thread-flow {
+    animation: cv-thread 0.78s linear infinite;
+  }
 }
 
 @keyframes cv-thread {
   to {
-    stroke-dashoffset: -20;
+    stroke-dashoffset: -13;
   }
 }
 
@@ -1685,11 +1723,6 @@ kbd {
 }
 
 @media (max-width: 760px) {
-  .cv-arrive {
-    animation-duration: var(--lap-m);
-    animation-delay: var(--at-m);
-  }
-
   .converge {
     padding: 0 12px;
   }
@@ -1736,15 +1769,9 @@ kbd {
     padding: 10px 22px 10px 16px;
   }
 
-    .cv-pick {
+  .cv-pick {
     top: 96%;
     font-size: 12px;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .cv-thread.on {
-    animation: none;
   }
 }
 
@@ -1755,17 +1782,15 @@ kbd {
   vector-effect: non-scaling-stroke;
 }
 
-.cv-ember {
-  fill: var(--accent);
-  filter: drop-shadow(0 0 4px var(--accent));
+.cv-spark-halo {
+  stroke: none;
 }
 
-.cv-spark {
+.cv-spark-star {
   fill: var(--accent);
   stroke: var(--text);
   stroke-width: 1.2;
   vector-effect: non-scaling-stroke;
-  filter: drop-shadow(0 0 6px var(--accent)) drop-shadow(0 0 12px var(--accent));
 }
 
 .cv-tile::after {
@@ -1799,13 +1824,28 @@ kbd {
   border: 1px solid var(--accent);
   border-radius: inherit;
   pointer-events: none;
-  animation: cv-ring 0.7s ease-out forwards;
 }
 
 /* the planchette answers when the spark crosses it, once per lap (clock set by the board) */
 .cv-arrive {
   opacity: 0;
-  animation: cv-arrive var(--lap-d) ease-out var(--at-d) infinite backwards;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .cv-ring {
+    animation: cv-ring 0.7s ease-out forwards;
+  }
+
+  .cv-arrive {
+    animation: cv-arrive var(--lap-d) ease-out var(--at-d) infinite backwards;
+  }
+}
+
+@media (max-width: 760px) and (prefers-reduced-motion: no-preference) {
+  .cv-arrive {
+    animation-duration: var(--lap-m);
+    animation-delay: var(--at-m);
+  }
 }
 
 @keyframes cv-arrive {
@@ -1883,8 +1923,8 @@ kbd {
   fill: currentColor;
 }
 
-/* paused: the comet is frozen by the component, the css motion here */
-.cv-board.is-paused .cv-thread.on,
+/* paused, offscreen, or hidden tab: freeze both the SMIL comet and CSS motion */
+.cv-board.is-paused .cv-thread-flow,
 .cv-board.is-paused .cv-ring,
 .cv-board.is-paused .cv-arrive {
   animation-play-state: paused;
