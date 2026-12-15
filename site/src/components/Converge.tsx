@@ -2,7 +2,19 @@
 // SPDX-License-Identifier: MIT
 'use client';
 
-import { type CSSProperties, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import {
+  type CSSProperties,
+  type ReactNode,
+  memo,
+  useCallback,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from 'react';
 import { ASSET_BASE, TOUR_EVENT } from '@/lib/constants';
 import { AGENT_ICONS, type BrandIcon, TERMINAL_ICONS } from './brand-icons';
 
@@ -17,9 +29,27 @@ type Layout = {
   arc: (a: Pos, b: Pos, side: 1 | -1) => string;
 };
 
+type LapData = {
+  path: string;
+  move: number;
+  lap: number;
+  arrive: number;
+};
+
+type PrecomputedGeom = {
+  w: number;
+  h: number;
+  speed: number;
+  termArc: string;
+  agentArc: string;
+  termThreads: readonly { d: string; len: number; end: Pos }[];
+  agentThreads: readonly { d: string }[];
+  agentFlows: readonly { d: string; len: number; start: Pos; suffix: string }[];
+};
+
 // The spark always travels at the same speed (svg units per second), whatever the pair
 // picked; it rests a moment at the end of the lap before starting over.
-const SPEED = { d: 430, m: 175 };
+const SPEED = { d: 430, m: 175 } as const;
 const REST = 0.6;
 
 // How long a pick by hand holds before the board picks again by itself, in ms.
@@ -65,25 +95,6 @@ const startOf = (d: string): Pos => {
   return { x: n[0], y: n[1] };
 };
 
-// Geometry and clock of one lap: terminal → through the planchette → agent.
-function lap(layout: Layout, cls: 'd' | 'm', t: number, a: number) {
-  const up = layout.thread(layout.pos(t, TERMINAL_ICONS.length, -1), -1);
-  const down = layout.flow(layout.pos(a, AGENT_ICONS.length, 1), 1);
-  const a0 = endOf(up);
-  const b0 = startOf(down);
-  const gap = Math.hypot(b0.x - a0.x, b0.y - a0.y);
-  const l1 = pathLen(up);
-  const l2 = pathLen(down);
-  const total = l1 + gap + l2;
-  const move = total / SPEED[cls];
-  return {
-    path: `${up} L${b0.x} ${b0.y} ${down.replace(/^M[^QC]*/, '')}`,
-    move,
-    lap: move + REST,
-    arrive: (l1 + gap / 2) / SPEED[cls],
-  };
-}
-
 const u = (i: number, n: number) => (i - (n - 1) / 2) / ((n - 1) / 2);
 
 // Wide: two arches side by side, like the letters of a ouija board, planchette between them.
@@ -124,6 +135,66 @@ const NARROW: Layout = {
   arc: (a, b, side) => `M${a.x} ${a.y} Q${(a.x + b.x) / 2} ${side === -1 ? 4 : 296} ${b.x} ${b.y}`,
 };
 
+function buildGeom(layout: Layout, speed: number): PrecomputedGeom {
+  const termPos = TERMINAL_ICONS.map((_, i) => layout.pos(i, TERMINAL_ICONS.length, -1));
+  const agentPos = AGENT_ICONS.map((_, i) => layout.pos(i, AGENT_ICONS.length, 1));
+  return {
+    w: layout.w,
+    h: layout.h,
+    speed,
+    termArc: layout.arc(termPos[0], termPos[termPos.length - 1], -1),
+    agentArc: layout.arc(agentPos[0], agentPos[agentPos.length - 1], 1),
+    termThreads: termPos.map((p) => {
+      const d = layout.thread(p, -1);
+      return { d, len: pathLen(d), end: endOf(d) };
+    }),
+    agentThreads: agentPos.map((p) => ({ d: layout.thread(p, 1) })),
+    agentFlows: agentPos.map((p) => {
+      const d = layout.flow(p, 1);
+      return { d, len: pathLen(d), start: startOf(d), suffix: d.replace(/^M[^QC]*/, '') };
+    }),
+  };
+}
+
+const GEOM: Record<'d' | 'm', PrecomputedGeom> = {
+  d: buildGeom(WIDE, SPEED.d),
+  m: buildGeom(NARROW, SPEED.m),
+};
+
+const pct = (v: number, of: number) => `${(v / of) * 100}%`;
+
+function buildTileStyles(icons: BrandIcon[], side: 1 | -1): readonly CSSProperties[] {
+  return icons.map((_, i) => {
+    const w = WIDE.pos(i, icons.length, side);
+    const n = NARROW.pos(i, icons.length, side);
+    return {
+      '--x': pct(w.x, WIDE.w),
+      '--y': pct(w.y, WIDE.h),
+      '--mx': pct(n.x, NARROW.w),
+      '--my': pct(n.y, NARROW.h),
+    } as CSSProperties;
+  });
+}
+
+const TILE_STYLES_T = buildTileStyles(TERMINAL_ICONS, -1);
+const TILE_STYLES_A = buildTileStyles(AGENT_ICONS, 1);
+
+// Geometry and clock of one lap: terminal → through the planchette → agent.
+function getLap(cls: 'd' | 'm', t: number, a: number): LapData {
+  const g = GEOM[cls];
+  const up = g.termThreads[t];
+  const down = g.agentFlows[a];
+  const gap = Math.hypot(down.start.x - up.end.x, down.start.y - up.end.y);
+  const total = up.len + gap + down.len;
+  const move = total / g.speed;
+  return {
+    path: `${up.d} L${down.start.x} ${down.start.y} ${down.suffix}`,
+    move,
+    lap: move + REST,
+    arrive: (up.len + gap / 2) / g.speed,
+  };
+}
+
 // The next of n in a shuffled order: each comes once before any comes again, and
 // never the one there is now, so the picks look random without repeating.
 function draw(bag: number[], n: number, now: number): number {
@@ -138,35 +209,67 @@ function draw(bag: number[], n: number, now: number): number {
   return i < 0 ? bag.shift()! : bag.splice(i, 1)[0];
 }
 
-const pct = (v: number, of: number) => `${(v / of) * 100}%`;
-
-function Threads({
-  layout,
-  icons,
-  sel,
-  hov,
-  side,
-}: {
-  layout: Layout;
-  icons: BrandIcon[];
-  sel: number;
-  hov: number | null;
-  side: 1 | -1;
-}) {
-  const pos = icons.map((_, i) => layout.pos(i, icons.length, side));
-  return (
-    <>
-      <path className="cv-arc" d={layout.arc(pos[0], pos[pos.length - 1], side)} />
-      {pos.map((p, i) => (
-        <path
-          key={i}
-          className={`${i === sel ? 'cv-thread on' : i === hov ? 'cv-thread hov' : 'cv-thread'}${side === 1 ? ' out' : ''}`}
-          d={layout.thread(p, side)}
-        />
-      ))}
-    </>
+function useMediaQuery(query: string, serverSnapshot: boolean): boolean {
+  return useSyncExternalStore(
+    useCallback(
+      (onStoreChange) => {
+        const mq = window.matchMedia(query);
+        mq.addEventListener('change', onStoreChange);
+        return () => mq.removeEventListener('change', onStoreChange);
+      },
+      [query],
+    ),
+    () => window.matchMedia(query).matches,
+    () => serverSnapshot,
   );
 }
+
+const subscribeVisibility = (onStoreChange: () => void) => {
+  document.addEventListener('visibilitychange', onStoreChange);
+  return () => document.removeEventListener('visibilitychange', onStoreChange);
+};
+
+function usePageHidden(): boolean {
+  return useSyncExternalStore(
+    subscribeVisibility,
+    () => document.visibilityState === 'hidden',
+    () => false,
+  );
+}
+
+const StaticLayer = memo(function StaticLayer({
+  cls,
+  geom,
+  selT,
+  selA,
+}: {
+  cls: 'd' | 'm';
+  geom: PrecomputedGeom;
+  selT: number;
+  selA: number;
+}) {
+  return (
+    <svg
+      className={`cv-threads cv-layer-base ${cls}`}
+      viewBox={`0 0 ${geom.w} ${geom.h}`}
+      preserveAspectRatio="none"
+      aria-hidden="true"
+    >
+      <path className="cv-arc" d={geom.termArc} />
+      <path className="cv-arc" d={geom.agentArc} />
+      {geom.termThreads.map((item, i) => (
+        <path key={`t${i}`} data-cv-t={i} className={i === selT ? 'cv-thread on' : 'cv-thread'} d={item.d} />
+      ))}
+      {geom.agentThreads.map((item, i) => (
+        <path key={`a${i}`} data-cv-a={i} className={i === selA ? 'cv-thread on out' : 'cv-thread out'} d={item.d} />
+      ))}
+      <path className="cv-thread-glow-outer" d={geom.termThreads[selT].d} />
+      <path className="cv-thread-glow" d={geom.termThreads[selT].d} />
+      <path className="cv-thread-glow-outer" d={geom.agentFlows[selA].d} />
+      <path className="cv-thread-glow" d={geom.agentFlows[selA].d} />
+    </svg>
+  );
+});
 
 // One mote of the comet: it follows the shared route, `delay` seconds behind the head.
 function Mote({
@@ -220,10 +323,18 @@ const EMBERS = [
   { r: 2.6, peak: 0.3 },
   { r: 2, peak: 0.2 },
   { r: 1.4, peak: 0.12 },
-];
+] as const;
 
-function Spark({ layout, cls, t, a }: { layout: Layout; cls: 'd' | 'm'; t: number; a: number }) {
-  const { path, move, lap: dur } = lap(layout, cls, t, a);
+const Spark = memo(function Spark({
+  lapData,
+  emberGradId,
+  sparkGradId,
+}: {
+  lapData: LapData;
+  emberGradId: string;
+  sparkGradId: string;
+}) {
+  const { path, move, lap: dur } = lapData;
   const end = (move / dur).toFixed(4);
   return (
     <>
@@ -237,11 +348,15 @@ function Spark({ layout, cls, t, a }: { layout: Layout; cls: 'd' | 'm'; t: numbe
           delay={(EMBERS.length - i) * 0.055}
           peak={e.peak}
         >
-          <circle r={e.r} />
+          <circle r={e.r * 2.4} fill={`url(#${emberGradId})`} />
         </Mote>
       ))}
       <Mote className="cv-spark" path={path} dur={dur} end={end} delay={0} peak={1}>
-        <path d="M0 -10 L2.7 -2.7 L10 0 L2.7 2.7 L0 10 L-2.7 2.7 L-10 0 L-2.7 -2.7Z">
+        <circle className="cv-spark-halo" r={22} fill={`url(#${sparkGradId})`} />
+        <path
+          className="cv-spark-star"
+          d="M0 -10 L2.7 -2.7 L10 0 L2.7 2.7 L0 10 L-2.7 2.7 L-10 0 L-2.7 -2.7Z"
+        >
           <animateTransform
             attributeName="transform"
             type="rotate"
@@ -254,7 +369,7 @@ function Spark({ layout, cls, t, a }: { layout: Layout; cls: 'd' | 'm'; t: numbe
       </Mote>
     </>
   );
-}
+});
 
 function BrandSvg({ icon, className }: { icon: BrandIcon; className?: string }) {
   return (
@@ -279,79 +394,85 @@ function Mark({ icon }: { icon: BrandIcon }) {
   return <BrandSvg icon={icon} className="cv-mark" />;
 }
 
-function Tiles({
+const Tiles = memo(function Tiles({
   icons,
+  styles,
   sel,
   onPick,
   onHover,
-  side,
   pulse,
+  reducedMotion,
   label,
 }: {
   label: string;
   icons: BrandIcon[];
+  styles: readonly CSSProperties[];
   sel: number;
   onPick: (i: number) => void;
   onHover: (i: number | null) => void;
-  side: 1 | -1;
   pulse: number;
+  reducedMotion: boolean;
 }) {
   return (
     <div role="group" aria-label={label} className="cv-set">
-      {icons.map((icon, i) => {
-        const w = WIDE.pos(i, icons.length, side);
-        const n = NARROW.pos(i, icons.length, side);
-        const style = {
-          '--x': pct(w.x, WIDE.w),
-          '--y': pct(w.y, WIDE.h),
-          '--mx': pct(n.x, NARROW.w),
-          '--my': pct(n.y, NARROW.h),
-        } as CSSProperties;
-        return (
-          <button
-            type="button"
-            key={icon.name}
-            className={i === sel ? 'cv-tile on' : 'cv-tile'}
-            style={style}
-            onClick={() => onPick(i)}
-            onMouseEnter={() => onHover(i)}
-            onMouseLeave={() => onHover(null)}
-            onFocus={() => onHover(i)}
-            onBlur={() => onHover(null)}
-            aria-pressed={i === sel}
-            aria-label={icon.name}
-            data-name={icon.name}
-          >
-            {i === sel ? <i key={pulse} className="cv-ring" aria-hidden="true" /> : null}
-            <BrandSvg icon={icon} />
-          </button>
-        );
-      })}
+      {icons.map((icon, i) => (
+        <button
+          type="button"
+          key={icon.name}
+          className={i === sel ? 'cv-tile on' : 'cv-tile'}
+          style={styles[i]}
+          onClick={() => onPick(i)}
+          onMouseEnter={() => onHover(i)}
+          onMouseLeave={() => onHover(null)}
+          onFocus={() => onHover(i)}
+          onBlur={() => onHover(null)}
+          aria-pressed={i === sel}
+          aria-label={icon.name}
+          data-name={icon.name}
+        >
+          {!reducedMotion && i === sel && pulse > 0 ? <i key={pulse} className="cv-ring" aria-hidden="true" /> : null}
+          <BrandSvg icon={icon} />
+        </button>
+      ))}
     </div>
   );
-}
+});
 
 export function Converge() {
   const [t, setT] = useState(0);
   const [a, setA] = useState(0);
   const [auto, setAuto] = useState(true);
   const [pulse, setPulse] = useState(0);
-  const [hovT, setHovT] = useState<number | null>(null);
-  const [hovA, setHovA] = useState<number | null>(null);
   const [paused, setPaused] = useState(false);
   const [hold, setHold] = useState(false); // pointer or focus is on the board
   const [away, setAway] = useState(false); // the board is out of sight
   const [epoch, setEpoch] = useState(0); // bumped on play, so the comet starts a fresh lap
+
+  const narrow = useMediaQuery('(max-width: 760px)', false);
+  const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)', true);
+  const hidden = usePageHidden();
+
+  const rawId = useId().replace(/:/g, '');
+  const emberGradId = `cv-eg-${rawId}`;
+  const sparkGradId = `cv-sg-${rawId}`;
+
   const board = useRef<HTMLDivElement>(null);
+  const fxSvgRef = useRef<SVGSVGElement>(null);
   const bagT = useRef<number[]>([]);
   const bagA = useRef<number[]>([]);
+  const hoveredRef = useRef<{ t: number | null; a: number | null }>({ t: null, a: null });
+
+  const dormant = paused || away || hidden;
+  const mode: 'd' | 'm' = narrow ? 'm' : 'd';
 
   // Each new pair starts its comet at the terminal: the clock of an SVG counts from
   // when the page opened, and a comet drawn later would appear halfway along. It is
   // set before the paint, or the comet shows there for a frame.
   useLayoutEffect(() => {
-    board.current?.querySelectorAll<SVGSVGElement>('svg.cv-threads').forEach((svg) => svg.setCurrentTime(0));
-  }, [t, a, epoch]);
+    if (!reducedMotion) {
+      fxSvgRef.current?.setCurrentTime(0);
+    }
+  }, [t, a, epoch, narrow, reducedMotion]);
 
   // Out of sight, nothing moves: the comet would only spend the battery.
   useEffect(() => {
@@ -362,13 +483,13 @@ export function Converge() {
     return () => seen.disconnect();
   }, []);
 
-  // pausing freezes the comet itself, not only the automatic picks
+  // Pausing, scrolling away, or hiding the tab freezes the comet itself.
   useEffect(() => {
-    board.current?.querySelectorAll('svg').forEach((svg) => {
-      if (paused || away) svg.pauseAnimations();
-      else svg.unpauseAnimations();
-    });
-  }, [paused, away, epoch]);
+    const svg = fxSvgRef.current;
+    if (!svg || reducedMotion) return;
+    if (dormant) svg.pauseAnimations();
+    else svg.unpauseAnimations();
+  }, [dormant, t, a, epoch, narrow, reducedMotion]);
 
   const toggle = () => {
     if (paused) {
@@ -379,12 +500,11 @@ export function Converge() {
   };
 
   useEffect(() => {
-    if (!auto || paused || hold || away || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const narrow = window.matchMedia('(max-width: 760px)').matches;
-    const ms = (narrow ? lap(NARROW, 'm', t, a) : lap(WIDE, 'd', t, a)).lap * 1000;
+    if (!auto || dormant || hold || reducedMotion) return;
+    const ms = getLap(mode, t, a).lap * 1000;
     // The comet keeps looping while held, so wait for the end of its current lap, by
     // the clock of the SVG it flies in: another clock drifts, and cuts a trip short.
-    const svg = board.current?.querySelector<SVGSVGElement>(`svg.cv-threads.${narrow ? 'm' : 'd'}`);
+    const svg = fxSvgRef.current;
     // The pair changes halfway through the rest, while no comet shows: a timer a few
     // ms late would otherwise let the old one start its lap again.
     const at = ms - (REST * 1000) / 2;
@@ -395,7 +515,7 @@ export function Converge() {
       setA(draw(bagA.current, AGENT_ICONS.length, a));
     }, wait);
     return () => clearTimeout(id);
-  }, [auto, paused, hold, away, t, a]);
+  }, [auto, dormant, hold, reducedMotion, mode, t, a]);
 
   // The first pair is drawn once the page is here: the server's is always the same.
   useEffect(() => {
@@ -414,67 +534,118 @@ export function Converge() {
     return () => clearTimeout(id);
   }, [auto, hold]);
 
-  const pick = (set: (i: number) => void) => (i: number) => {
+  const pickT = useCallback((i: number) => {
     setAuto(false);
     setPulse((n) => n + 1);
-    set(i);
-  };
+    setT(i);
+  }, []);
 
-  const wide = lap(WIDE, 'd', t, a);
-  const narrow = lap(NARROW, 'm', t, a);
-  const clock = {
-    '--lap-d': `${wide.lap}s`,
-    '--at-d': `${wide.arrive}s`,
-    '--lap-m': `${narrow.lap}s`,
-    '--at-m': `${narrow.arrive}s`,
-  } as CSSProperties;
+  const pickA = useCallback((i: number) => {
+    setAuto(false);
+    setPulse((n) => n + 1);
+    setA(i);
+  }, []);
+
+  const setHoveredClass = useCallback((kind: 't' | 'a', next: number | null) => {
+    const prev = hoveredRef.current[kind];
+    if (prev === next) return;
+    hoveredRef.current[kind] = next;
+    const root = board.current;
+    if (!root) return;
+    const attr = kind === 't' ? 'data-cv-t' : 'data-cv-a';
+    if (prev !== null) {
+      root.querySelectorAll(`[${attr}="${prev}"]`).forEach((el) => el.classList.remove('hov'));
+    }
+    if (next !== null) {
+      root.querySelectorAll(`[${attr}="${next}"]`).forEach((el) => el.classList.add('hov'));
+    }
+  }, []);
+
+  const onHoverT = useCallback((i: number | null) => setHoveredClass('t', i), [setHoveredClass]);
+  const onHoverA = useCallback((i: number | null) => setHoveredClass('a', i), [setHoveredClass]);
+
+  const clock = useMemo(() => {
+    const wide = getLap('d', t, a);
+    const narrowLap = getLap('m', t, a);
+    return {
+      '--lap-d': `${wide.lap}s`,
+      '--at-d': `${wide.arrive}s`,
+      '--lap-m': `${narrowLap.lap}s`,
+      '--at-m': `${narrowLap.arrive}s`,
+    } as CSSProperties;
+  }, [t, a]);
+
+  const activeGeom = GEOM[mode];
+  const activeLap = useMemo(() => getLap(mode, t, a), [mode, t, a]);
+
+  const boardClass = ['cv-board', !reducedMotion && 'has-fx', dormant && 'is-paused'].filter(Boolean).join(' ');
 
   return (
     <div className="converge">
       <div
         ref={board}
-        className={paused ? 'cv-board is-paused' : 'cv-board'}
+        className={boardClass}
         style={clock}
         onMouseEnter={() => setHold(true)}
         onMouseLeave={() => setHold(false)}
         onFocus={() => setHold(true)}
-        onBlur={() => setHold(false)}
+        onBlur={(e) => {
+          if (!e.currentTarget.contains(e.relatedTarget)) setHold(false);
+        }}
       >
-        {(
-          [
-            ['d', WIDE],
-            ['m', NARROW],
-          ] as const
-        ).map(([cls, layout]) => (
+        <StaticLayer cls="d" geom={GEOM.d} selT={t} selA={a} />
+        <StaticLayer cls="m" geom={GEOM.m} selT={t} selA={a} />
+        {!reducedMotion ? (
           <svg
-            key={cls}
-            className={`cv-threads ${cls}`}
-            viewBox={`0 0 ${layout.w} ${layout.h}`}
+            ref={fxSvgRef}
+            className="cv-threads cv-layer-fx"
+            viewBox={`0 0 ${activeGeom.w} ${activeGeom.h}`}
             preserveAspectRatio="none"
             aria-hidden="true"
           >
-            <Threads layout={layout} icons={TERMINAL_ICONS} sel={t} hov={hovT} side={-1} />
-            <Threads layout={layout} icons={AGENT_ICONS} sel={a} hov={hovA} side={1} />
-            <Spark key={`${cls}${t}-${a}-${epoch}`} layout={layout} cls={cls} t={t} a={a} />
+            <defs>
+              <radialGradient id={emberGradId}>
+                <stop className="cv-glow-stop" offset="0%" stopOpacity={1} />
+                <stop className="cv-glow-stop" offset="36%" stopOpacity={0.88} />
+                <stop className="cv-glow-stop" offset="65%" stopOpacity={0.3} />
+                <stop className="cv-glow-stop" offset="100%" stopOpacity={0} />
+              </radialGradient>
+              <radialGradient id={sparkGradId}>
+                <stop className="cv-glow-stop" offset="0%" stopOpacity={0.95} />
+                <stop className="cv-glow-stop" offset="30%" stopOpacity={0.55} />
+                <stop className="cv-glow-stop" offset="64%" stopOpacity={0.16} />
+                <stop className="cv-glow-stop" offset="100%" stopOpacity={0} />
+              </radialGradient>
+            </defs>
+            <path className="cv-thread-flow" d={activeGeom.termThreads[t].d} />
+            <path className="cv-thread-flow" d={activeGeom.agentFlows[a].d} />
+            <Spark
+              key={`${t}-${a}-${epoch}-${mode}`}
+              lapData={activeLap}
+              emberGradId={emberGradId}
+              sparkGradId={sparkGradId}
+            />
           </svg>
-        ))}
+        ) : null}
         <Tiles
           label="Terminals"
           icons={TERMINAL_ICONS}
+          styles={TILE_STYLES_T}
           sel={t}
-          onPick={pick(setT)}
-          onHover={setHovT}
-          side={-1}
+          onPick={pickT}
+          onHover={onHoverT}
           pulse={pulse}
+          reducedMotion={reducedMotion}
         />
         <Tiles
           label="Agents"
           icons={AGENT_ICONS}
+          styles={TILE_STYLES_A}
           sel={a}
-          onPick={pick(setA)}
-          onHover={setHovA}
-          side={1}
+          onPick={pickA}
+          onHover={onHoverA}
           pulse={pulse}
+          reducedMotion={reducedMotion}
         />
         <span className="cv-label cv-label-t" aria-hidden="true">
           any terminal
@@ -483,14 +654,13 @@ export function Converge() {
           any agent
         </span>
         <a
-          key={`p${pulse}`}
           className="cv-planchette"
           href="#demo"
           aria-label="ouija: see it in a terminal"
           onClick={() => window.dispatchEvent(new Event(TOUR_EVENT))}
         >
-          <i className="cv-ring" aria-hidden="true" />
-          <i className="cv-ring cv-arrive" aria-hidden="true" />
+          {!reducedMotion && pulse > 0 ? <i key={`r${pulse}`} className="cv-ring" aria-hidden="true" /> : null}
+          {!reducedMotion ? <i key={`a${t}-${a}-${epoch}`} className="cv-ring cv-arrive" aria-hidden="true" /> : null}
           <img src={`${ASSET_BASE}/logo.svg`} alt="" width={26} height={26} />
           <b>ouija</b>
         </a>
@@ -502,7 +672,6 @@ export function Converge() {
           <button
             type="button"
             className="cv-pause"
-            aria-pressed={paused}
             aria-label={paused ? 'Play the animation' : 'Pause the animation'}
             onClick={toggle}
           >
