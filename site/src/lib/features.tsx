@@ -35,24 +35,24 @@ export const FEATURE_GROUPS = [
       'Pin what you keep, confirm before closing running work, rest idle tabs and restore the whole board when you reopen ouija.',
   },
   {
-    id: 'files',
-    navLabel: 'Files',
-    icon: '#i-file',
-    hint: 'File card, send and diff',
-    eyebrow: 'The file card',
-    title: 'Read, send and review code',
+    id: 'plugins',
+    navLabel: 'Plugins',
+    icon: '#i-plugins',
+    hint: 'Files, changes, docker and notes',
+    eyebrow: 'The toolbar',
+    title: 'Plugins for the work around the agents',
     description:
-      'Open the file card, send the exact line to an agent and review the diff without leaving the terminal.',
+      'Read files and send the exact line, review and commit changes, watch your containers and keep notes for each tab. Turn each plugin on or off per project.',
   },
   {
-    id: 'settings',
-    navLabel: 'Settings',
-    icon: '#i-plugins',
-    hint: 'Plugins, updates and fonts',
+    id: 'install',
+    navLabel: 'Install',
+    icon: '#i-download',
+    hint: 'Updates, icons and the binary',
     eyebrow: 'Setup',
-    title: 'Plugins, updates and install',
+    title: 'Small, current and everywhere',
     description:
-      'Turn the toolbar plugins on or off, keep the binary current, sharpen the icons with a Nerd Font and run the same small binary on every platform.',
+      'Keep the binary current, sharpen the icons with a Nerd Font and run the same small binary on every platform.',
   },
   {
     id: 'harness',
@@ -266,18 +266,6 @@ export const FEATURES: readonly Feature[] = [
     text: 'When a tab has been idle out of sight for two hours, ouija asks whether to rest it, so memory does not pile up.',
   },
   {
-    id: 'liber',
-    group: 'safety',
-    icon: '#i-note',
-    title: 'Notes for every tab',
-    text: (
-      <>
-        <code>liber</code> (<kbd>B</kbd> or <kbd>Alt+Shift+L</kbd>) keeps a page of your own notes
-        for each tab. It rests in Limbo and comes back with it.
-      </>
-    ),
-  },
-  {
     id: 'go-to',
     group: 'attention',
     icon: '#i-search',
@@ -291,7 +279,7 @@ export const FEATURES: readonly Feature[] = [
   },
   {
     id: 'files',
-    group: 'files',
+    group: 'plugins',
     icon: '#i-file',
     title: 'Look at the code',
     text: (
@@ -303,7 +291,7 @@ export const FEATURES: readonly Feature[] = [
   },
   {
     id: 'send-line',
-    group: 'files',
+    group: 'plugins',
     icon: '#i-arrow-right',
     title: 'Send the exact line',
     text: (
@@ -315,7 +303,7 @@ export const FEATURES: readonly Feature[] = [
   },
   {
     id: 'changes',
-    group: 'files',
+    group: 'plugins',
     icon: '#i-git',
     title: 'Changes and commits',
     text: (
@@ -327,7 +315,7 @@ export const FEATURES: readonly Feature[] = [
   },
   {
     id: 'plugins',
-    group: 'settings',
+    group: 'plugins',
     icon: '#i-plugins',
     title: 'Plugins',
     text: (
@@ -339,7 +327,7 @@ export const FEATURES: readonly Feature[] = [
   },
   {
     id: 'docker',
-    group: 'settings',
+    group: 'plugins',
     icon: '#i-container',
     title: 'Docker',
     text: (
@@ -350,8 +338,20 @@ export const FEATURES: readonly Feature[] = [
     ),
   },
   {
+    id: 'liber',
+    group: 'plugins',
+    icon: '#i-note',
+    title: 'Notes for every tab',
+    text: (
+      <>
+        <code>liber</code> (<kbd>B</kbd> or <kbd>Alt+Shift+L</kbd>) keeps a page of your own notes
+        for each tab. It rests in Limbo and comes back with it.
+      </>
+    ),
+  },
+  {
     id: 'updates',
-    group: 'settings',
+    group: 'install',
     icon: '#i-download',
     title: 'Stays up to date',
     text: (
@@ -363,14 +363,14 @@ export const FEATURES: readonly Feature[] = [
   },
   {
     id: 'nerd-font',
-    group: 'settings',
+    group: 'install',
     icon: '#i-keyboard',
     title: 'Sharper icons',
     text: 'With a Nerd Font the buttons are sharper and all of a size. Without one, the same buttons show plain symbols every terminal can draw.',
   },
   {
     id: 'one-binary',
-    group: 'settings',
+    group: 'install',
     icon: '#i-cpu',
     title: 'One small binary',
     text: 'Written in Go for Linux, macOS and Windows. No account and no API key: your agents keep their own logins.',
