@@ -18,7 +18,7 @@ const INTRO_ELS: readonly [string, number][] = [
   ['.hero .meta', 0.58],
 ];
 
-const REVEAL_GROUPS = ['.tiles', '.keys', '.limits'];
+const REVEAL_GROUPS = ['.tiles', '.keys', '.limits', '.feature-list'];
 
 export function PageEffects() {
   useEffect(() => {
@@ -76,6 +76,32 @@ export function PageEffects() {
       c.addEventListener('pointermove', onMove);
       cleanups.push(() => c.removeEventListener('pointermove', onMove));
     });
+
+    // feature chapters: mark active section
+    const chapterLinks = Array.from(document.querySelectorAll<HTMLAnchorElement>('.feature-chapters a[href^="#"]'));
+    if (chapterLinks.length) {
+      const chapterSections = chapterLinks
+        .map((a) => document.querySelector<HTMLElement>(a.getAttribute('href') || ''))
+        .filter((el): el is HTMLElement => Boolean(el));
+      const setActiveChapter = (id: string) => {
+        chapterLinks.forEach((a) => {
+          const on = a.getAttribute('href') === `#${id}`;
+          a.classList.toggle('active', on);
+          if (on) a.setAttribute('aria-current', 'true');
+          else a.removeAttribute('aria-current');
+        });
+      };
+      const chapterIO = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((en) => {
+            if (en.isIntersecting) setActiveChapter((en.target as HTMLElement).id);
+          });
+        },
+        { rootMargin: '-20% 0px -60% 0px', threshold: 0 },
+      );
+      chapterSections.forEach((s) => chapterIO.observe(s));
+      cleanups.push(() => chapterIO.disconnect());
+    }
 
     // press a key on the page -> highlight matching card in Keys section
     const keyCards = Array.from(document.querySelectorAll<HTMLElement>('.key'));
@@ -144,7 +170,7 @@ export function PageEffects() {
       // scroll reveal
       const targets = Array.from(
         document.querySelectorAll<HTMLElement>(
-          'section h2, section .sub, .tile, .key, .limit, .card, .row, .works, .shot',
+          'section h2, section .sub, .tile, .key, .limit, .card, .row, .works, .shot, .feature-chapter-head, .feature-item',
         ),
       );
       targets.forEach((el) => {
@@ -153,7 +179,7 @@ export function PageEffects() {
         const par = el.parentElement;
         const idx = par ? Array.prototype.indexOf.call(par.children, el) : 0;
         if (par && REVEAL_GROUPS.some((g) => par.matches(g))) {
-          el.style.setProperty('--d', `${Math.min(idx, 8) * 0.06}s`);
+          el.style.setProperty('--d', `${Math.min(idx, 10) * 0.05}s`);
         }
       });
 

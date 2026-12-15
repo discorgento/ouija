@@ -76,7 +76,7 @@
   .panel .cmd {
     white-space: pre-wrap;
     overflow-wrap: anywhere;
-    font-size: 12px;
+    font-size: 11px;
     padding: 50px 14px 16px;
   }
 }
@@ -173,7 +173,7 @@
   }
 
   .cmd {
-    font-size: 12px;
+    font-size: 11px;
     padding-right: 70px;
   }
 
@@ -230,7 +230,7 @@
 
   .copy {
     padding: 8px 14px;
-    font-size: 13px;
+    font-size: 11px;
   }
 
   .panel .cmd .copy {
@@ -354,6 +354,61 @@
     line-height: 1.45;
   }
 
+  .features-hero {
+    padding-top: 40px;
+  }
+
+  .features-hero-grid {
+    grid-template-columns: 1fr;
+    gap: 40px;
+  }
+
+  .features-hero-illustration {
+    order: -1;
+  }
+
+  .hero-illustration-svg {
+    max-width: 100%;
+    margin-left: 0;
+  }
+
+  .features-hero h1 {
+    max-width: 12ch;
+  }
+
+  .feature-stats {
+    gap: 10px;
+  }
+
+  .stat-item {
+    min-width: calc(50% - 5px);
+    padding: 14px 16px;
+  }
+
+  .stat-value {
+    font-size: 26px;
+  }
+
+  .feature-chapters {
+    top: 0;
+    margin-top: 40px;
+  }
+
+  .feature-chapter {
+    padding-top: 56px;
+    scroll-margin-top: 48px;
+  }
+
+  .feature-list {
+    grid-template-columns: 1fr;
+    column-gap: 0;
+    margin-top: 24px;
+  }
+
+  .feature-item {
+    padding: 18px 0;
+  }
+
   .row,
   .row.flip,
   .two {
@@ -386,7 +441,7 @@
 
   kbd {
     padding: 2px 8px;
-    font-size: 13px;
+    font-size: 11px;
   }
 
   .key p {
@@ -512,5 +567,58 @@
   .chip:hover,
   .tries button:hover {
     transform: none !important;
+  }
+}
+
+@media (max-width: 600px) {
+  .feature-stats {
+    gap: 8px 16px;
+    margin-top: 22px;
+  }
+
+  .feature-stats b {
+    font-size: 16px;
+  }
+
+  .feature-stats span {
+    font-size: 10.5px;
+  }
+
+  .feature-actions {
+    margin-top: 22px;
+  }
+
+  .feature-chapters a {
+    padding: 8px 10px;
+    font-size: 12.5px;
+  }
+
+  .feature-chapters a .ic {
+    width: 16px;
+    height: 16px;
+  }
+
+  .feature-item-icon {
+    width: 34px;
+    height: 34px;
+  }
+
+  .feature-item-copy h3 {
+    font-size: 15.5px;
+  }
+
+  .feature-item-copy p {
+    font-size: 13.5px;
+    line-height: 1.5;
+  }
+
+  .features-cta a,
+  .feature-cta {
+    padding: 4px 9px;
+    font-size: 11px;
+  }
+
+  .feature-cta.ghost {
+    padding-inline: 2px;
   }
 }

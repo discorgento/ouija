@@ -145,7 +145,8 @@
     transition: transform 0.3s cubic-bezier(0.2, 0.7, 0.2, 1);
   }
 
-  .nav nav a:hover::after {
+  .nav nav a:hover::after,
+  .nav nav a[aria-current="page"]::after {
     transform: scaleX(1);
   }
 
@@ -329,7 +330,8 @@
     transition: transform 0.3s cubic-bezier(0.2, 0.7, 0.2, 1);
   }
 
-  footer nav a:hover::after {
+  footer nav a:hover::after,
+  footer nav a[aria-current="page"]::after {
     transform: scaleX(1);
   }
 

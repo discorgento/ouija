@@ -136,6 +136,11 @@ const APP_SCHEMA = {
         'Sidebar listing every running agent with its state: idle, working, done, error, waiting',
         'Notifications: a soft tone, a balloon and an inbox when an agent is done, fails or needs you',
         'Pinned tabs and projects, closed tabs that come back, tabs that rest in Limbo and come back with their agents, go-to by name',
+        'Per-tab notes (liber) that rest and return with the tab',
+        'Files card to find, read and send the exact line to an agent without leaving the terminal',
+        'Changes view with git history, graph and commit',
+        'Plugins for files, changes and docker, toggled per project',
+        'Self-updating binary and built-in doctor',
         'Restores the workspace when reopened',
         'Single Go binary for Linux, macOS and Windows, no account and no API key',
       ],
@@ -179,6 +184,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
+      data-scroll-behavior="smooth"
       className={`${inter.variable} ${jetbrainsMono.variable} ${geistMono.variable}`}
       suppressHydrationWarning
     >

@@ -19,6 +19,9 @@ Full documentation in one file: https://ouija.discorgento.com/llms-full.txt
 - Windows (PowerShell): `irm https://raw.githubusercontent.com/discorgento/ouija/main/scripts/install.ps1 | iex`
 - From source (Go 1.26+): `git clone https://github.com/discorgento/ouija.git && cd ouija && make install`
 
+## Pages
+- [Features](https://ouija.discorgento.com/features): every workspace, files, alerts, update and harness feature in one page
+
 ## Docs
 - [Getting started](https://ouija.discorgento.com/docs/getting-started): first project and first agent
 - [Workspace guide](https://ouija.discorgento.com/docs/workspace): projects, tabs, splits, pins, go-to

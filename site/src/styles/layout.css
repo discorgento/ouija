@@ -43,7 +43,8 @@
   text-decoration: none;
 }
 
-.nav nav a:hover {
+.nav nav a:hover,
+.nav nav a[aria-current="page"] {
   color: var(--text);
 }
 
@@ -151,7 +152,8 @@ footer nav a {
   text-decoration: none;
 }
 
-footer nav a:hover {
+footer nav a:hover,
+footer nav a[aria-current="page"] {
   color: var(--text);
 }
 
@@ -350,6 +352,14 @@ footer .legal {
   }
 
   .appbar a.on .ic {
+    filter: drop-shadow(0 0 6px color-mix(in srgb, var(--accent) 60%, transparent));
+  }
+
+  .appbar a[aria-current="page"] {
+    color: var(--accent);
+  }
+
+  .appbar a[aria-current="page"] .ic {
     filter: drop-shadow(0 0 6px color-mix(in srgb, var(--accent) 60%, transparent));
   }
 

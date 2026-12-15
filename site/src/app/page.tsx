@@ -27,7 +27,7 @@ export default function HomePage() {
     <>
       <BootSplash />
       <div className="progress" id="progress" aria-hidden="true" />
-      <Header />
+      <Header home />
       <a className="skip-link" href="#features">
         Skip to content
       </a>
