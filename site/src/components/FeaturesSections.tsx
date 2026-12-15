@@ -50,9 +50,9 @@ export function FeaturesHero() {
               ))}
             </ul>
             <div className="feature-actions rv" style={delay(700)}>
-              <Link className="feature-cta" href="/#install">
+              <a className="feature-cta" href="#install">
                 Install ouija
-              </Link>
+              </a>
               <Link className="feature-cta secondary" href={DOCS_URL}>
                 Read the docs
               </Link>
