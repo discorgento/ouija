@@ -417,7 +417,8 @@ breaks a relative link or anchor, and when the code gains a config key, a CLI
 command or an `OUIJA_*` variable that the reference pages do not mention:
 document it in `docs/reference/` in the same change. They read the site too: a link
 from `site/src` to a section of the docs, a flag or a variable it names, and the
-keys of the plugins must exist. The same package checks absolute
+keys of the plugins must exist, and the numbers at the top of the features page
+(agent states, splits per tab and plugins) must match the code. The same package checks absolute
 `http(s)://` links, including the README badges, over the network in a
 separate CI job: `go test -tags external ./internal/doccheck -run
 TestExternalLinksReachable`. On a pull request the job sets `DOCCHECK_BASE` to

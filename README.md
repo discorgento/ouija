@@ -173,7 +173,7 @@ How to install one on Linux, macOS and Windows: [Sharper icons](docs/how-to/inst
 | `g` (board) or `Alt+Shift+G` | click `changes` | Review what changed, see the history as a graph, and commit |
 | `D` (board) or `Alt+Shift+D` | click `docker` | See your containers, their logs and what they take; start, stop, limit or open a shell in one |
 | `w` (board) or `Alt+Shift+W` | click `plugins` | Turn the plugins of the last line on or off. Kept between runs |
-| `p` / `P` (board) | `⚑` | Pin the tab / the project: it stays first and asks before it closes |
+| `p` / `P` (board) | `⚑` | Pin the tab / the project: it stays first, and closing it asks to unpin it first |
 | `i` (board) or `Alt+Shift+I` | click the ✉ | Open what the agents told you |
 | `m` (board) | | Mute or unmute the bell and the sound of the agents |
 | `[` / `]` (board) | click `-` `+` or a step | Lower or raise the volume of the tones |
