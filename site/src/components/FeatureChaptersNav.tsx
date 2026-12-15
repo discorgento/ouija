@@ -55,7 +55,8 @@ export function FeatureChaptersNav() {
           activeRef.current = index;
           setActive(index);
           if (!ready) continue;
-          requestAnimationFrame(() => scrollActiveIntoView(index));
+          cancelAnimationFrame(frame);
+          frame = requestAnimationFrame(() => scrollActiveIntoView(index));
         }
         ready = true;
       },
@@ -63,11 +64,14 @@ export function FeatureChaptersNav() {
     );
 
     sections.forEach((section) => io.observe(section));
-    requestAnimationFrame(() => {
+    let frame = requestAnimationFrame(() => {
       ready = true;
     });
 
-    return () => io.disconnect();
+    return () => {
+      io.disconnect();
+      cancelAnimationFrame(frame);
+    };
   }, []);
 
   return (
