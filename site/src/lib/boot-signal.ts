@@ -17,6 +17,10 @@ export function markBootDone() {
   listeners.clear();
 }
 
+export function isBootDone(): boolean {
+  return done;
+}
+
 export function onBootDone(cb: () => void): () => void {
   if (done) {
     cb();

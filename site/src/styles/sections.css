@@ -1438,8 +1438,9 @@ kbd {
   position: fixed;
   inset: 0;
   z-index: 100;
-  display: grid;
+  display: none;
   place-items: center;
+  contain: layout style paint;
   background: #0b0814;
   color: #ece7f8;
   font: 15px/1.7 var(--mono);
@@ -1448,10 +1449,43 @@ kbd {
   clip-path: circle(150% at 50% 50%);
 }
 
-#boot.out {
+@media (min-width: 861px) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  html[data-boot="1"] {
+    overflow: hidden;
+  }
+
+  html[data-boot="1"] #boot,
+  html[data-boot="out"] #boot {
+    display: grid;
+  }
+
+  html[data-boot="1"] #boot .ln {
+    animation: bootline 0.22s cubic-bezier(0.2, 0.7, 0.2, 1) calc(60ms + var(--i, 0) * 95ms) both;
+  }
+
+  html[data-boot="out"] #boot .ln,
+  #boot.out .ln {
+    opacity: 1;
+    transform: none;
+    animation: none;
+  }
+
+  #boot img {
+    animation: bootpulse 1.4s ease-in-out infinite;
+  }
+}
+
+#boot.out,
+html[data-boot="out"] #boot {
   clip-path: circle(0% at 50% 38%);
   opacity: 0;
   pointer-events: none;
+  will-change: clip-path, opacity;
+}
+
+#boot.out img,
+html[data-boot="out"] #boot img {
+  animation-play-state: paused;
 }
 
 #boot .in {
@@ -1462,21 +1496,30 @@ kbd {
   width: 64px;
   height: auto;
   margin: 0 0 22px;
-  filter: drop-shadow(0 0 24px rgba(139, 92, 246, 0.8));
-  animation: bootpulse 1.4s ease-in-out infinite;
+  filter: drop-shadow(0 0 24px rgba(139, 92, 246, 0.72));
 }
 
 @keyframes bootpulse {
   50% {
-    transform: translateY(-5px);
-    filter: drop-shadow(0 0 34px rgba(233, 196, 106, 0.7));
+    transform: translate3d(0, -5px, 0);
+    opacity: 0.92;
+  }
+}
+
+@keyframes bootline {
+  from {
+    opacity: 0;
+    transform: translate3d(-6px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
   }
 }
 
 #boot .ln {
   opacity: 0;
-  transform: translateX(-6px);
-  transition: opacity 0.2s, transform 0.2s;
+  transform: translate3d(-6px, 0, 0);
   white-space: pre;
 }
 

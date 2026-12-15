@@ -278,8 +278,8 @@ class RafScheduler {
     const rawDtMs = ts - this.lastTs;
     this.lastTs = ts;
 
-    // Ignore tab-resume or extreme stalls
-    if (rawDtMs <= 0 || rawDtMs > 120) {
+    // Ignore tab-resume or extreme stalls while still advancing throttled mobile frames
+    if (rawDtMs <= 0 || rawDtMs > 1000) {
       this.rafId = window.requestAnimationFrame(this.onFrame);
       return;
     }
