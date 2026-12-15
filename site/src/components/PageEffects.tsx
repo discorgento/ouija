@@ -4,7 +4,7 @@
 'use client';
 
 import { useEffect } from 'react';
-import { onBootDone } from '@/lib/boot-signal';
+import { isBootDone, onBootDone } from '@/lib/boot-signal';
 import { INSTALL_SH_URL, REPO_URL } from '@/lib/constants';
 
 const INTRO_ELS: readonly [string, number][] = [
@@ -110,14 +110,7 @@ export function PageEffects() {
     if (!still) {
       document.documentElement.classList.add('js');
 
-      const timers: ReturnType<typeof setTimeout>[] = [];
       let introStarted = false;
-
-      INTRO_ELS.forEach(([sel]) => {
-        const el = document.querySelector<HTMLElement>(sel);
-        if (el) el.style.opacity = '0';
-      });
-
       const runIntro = () => {
         if (introStarted) return;
         introStarted = true;
@@ -131,15 +124,25 @@ export function PageEffects() {
         });
       };
 
-      const cancelBootSub = onBootDone(runIntro);
-      cleanups.push(() => {
-        cancelBootSub();
-        timers.forEach(clearTimeout);
+      if (isBootDone()) {
+        runIntro();
+      } else {
         INTRO_ELS.forEach(([sel]) => {
           const el = document.querySelector<HTMLElement>(sel);
-          if (el) el.style.opacity = '';
+          if (el) el.style.opacity = '0';
         });
-      });
+
+        const cancelBootSub = onBootDone(runIntro);
+        const failSafeTimer = setTimeout(runIntro, 2500);
+        cleanups.push(() => {
+          cancelBootSub();
+          clearTimeout(failSafeTimer);
+          INTRO_ELS.forEach(([sel]) => {
+            const el = document.querySelector<HTMLElement>(sel);
+            if (el) el.style.opacity = '';
+          });
+        });
+      }
 
       // scroll reveal
       const targets = Array.from(

@@ -185,6 +185,7 @@ export function createPlanchetteController(
   let destroyed = false;
   let needsRebuild = true;
   let pendingCloudRebuild = false;
+  let cloudBuilt = false;
 
   // Animation state
   let floatTime = 0;
@@ -244,25 +245,9 @@ export function createPlanchetteController(
   function rebuildAssets(): void {
     if (!computeLayout()) return;
     needsRebuild = false;
+    cloudBuilt = false;
 
-    // 1. Clean 1x offscreen canvas for particle sampling
-    const sampleOff = document.createElement('canvas');
-    sampleOff.width = lw;
-    sampleOff.height = lh;
-    const sctx = sampleOff.getContext('2d');
-    if (sctx) {
-      drawPlanchetteVector(sctx, lw, lh);
-      const small = Math.min(lw, lh);
-      const cells = lw <= 130 ? 46 : lw <= 170 ? 58 : 70;
-      cloud.buildFromCanvas(sampleOff, lw, lh, dpr, {
-        maxCells: cells,
-        pad,
-        repelRadius: Math.min(96, Math.max(26, small * 0.42)),
-        forceScale: 0.55 + 0.45 * Math.min(1, small / 140),
-      });
-    }
-
-    // 2. Cached sprite with baked drop-shadow (eliminates CSS filter: drop-shadow!)
+    // 1. Cached sprite with baked drop-shadow (eliminates CSS filter: drop-shadow!)
     const spW = lw + shadowMargin * 2;
     const spH = lh + shadowMargin * 2;
     const sp = spriteCanvas ?? document.createElement('canvas');
@@ -284,7 +269,7 @@ export function createPlanchetteController(
     }
     spriteCanvas = sp;
 
-    // 3. Cached ground shade ellipse (replaces CSS .shade filter: blur(7px))
+    // 2. Cached ground shade ellipse (replaces CSS .shade filter: blur(7px))
     const shW = Math.round(lw * 0.72);
     const shH = Math.round(Math.max(16, lw * 0.14));
     const sh = shadeCanvas ?? document.createElement('canvas');
@@ -308,6 +293,28 @@ export function createPlanchetteController(
       shCtx.restore();
     }
     shadeCanvas = sh;
+  }
+
+  function ensureCloud(): void {
+    if (cloudBuilt) return;
+    if (needsRebuild) rebuildAssets();
+    if (lw <= 0 || lh <= 0) return;
+
+    const sampleOff = document.createElement('canvas');
+    sampleOff.width = lw;
+    sampleOff.height = lh;
+    const sctx = sampleOff.getContext('2d');
+    if (sctx) {
+      drawPlanchetteVector(sctx, lw, lh);
+      const small = Math.min(lw, lh);
+      const cells = lw <= 130 ? 46 : lw <= 170 ? 58 : 70;
+      cloudBuilt = cloud.buildFromCanvas(sampleOff, lw, lh, dpr, {
+        maxCells: cells,
+        pad,
+        repelRadius: Math.min(96, Math.max(26, small * 0.42)),
+        forceScale: 0.55 + 0.45 * Math.min(1, small / 140),
+      });
+    }
   }
 
   function getFloatPose(): { tx: number; ty: number; rot: number; liftRatio: number } {
@@ -429,7 +436,7 @@ export function createPlanchetteController(
 
   function enterDustMode(): void {
     if (reducedMotion) return;
-    if (needsRebuild) rebuildAssets();
+    ensureCloud();
     if (mode === 'sprite') {
       const { tx, ty, rot } = getFloatPose();
       cloud.seedOffset(pad + lw * 0.5, pad + lh * 0.5, tx + leanX * floatBlend, ty + leanY * floatBlend, rot);
@@ -606,7 +613,7 @@ export function createPlanchetteController(
         pendingCloudRebuild = false;
         needsRebuild = true;
         rebuildAssets();
-      } else {
+      } else if (cloudBuilt) {
         cloud.resetToHome();
       }
       render();
@@ -805,6 +812,7 @@ export function createWordmarkController(
   let destroyed = false;
   let needsRebuild = true;
   let pendingCloudRebuild = false;
+  let cloudBuilt = false;
 
   // Lifecycle state
   let phase: 'waiting' | 'drawing' | 'idle' | 'dusting' | 'fading' = reducedMotion ? 'idle' : 'waiting';
@@ -874,9 +882,18 @@ export function createWordmarkController(
     if (!computeLayout()) return;
     needsRebuild = false;
     pendingCloudRebuild = false;
+    cloudBuilt = false;
     themeColors = getWordmarkThemeColors();
 
-    // 1. Clean 1x offscreen canvas for particle sampling
+    // Cached crisp sprite for fast idle/fade redraws
+    rebuildSpriteOnly();
+  }
+
+  function ensureCloud(): void {
+    if (cloudBuilt) return;
+    if (needsRebuild) rebuildAssets();
+    if (lw <= 0 || lh <= 0) return;
+
     const sampleOff = document.createElement('canvas');
     sampleOff.width = lw;
     sampleOff.height = lh;
@@ -885,16 +902,13 @@ export function createWordmarkController(
       drawWordmarkVector(sctx, lw, lh, themeColors);
       const small = Math.min(lw, lh);
       const cells = wordmarkCells(lw);
-      cloud.buildFromCanvas(sampleOff, lw, lh, dpr, {
+      cloudBuilt = cloud.buildFromCanvas(sampleOff, lw, lh, dpr, {
         maxCells: cells,
         pad,
         repelRadius: Math.min(94, Math.max(24, small * 0.42)),
         forceScale: 0.55 + 0.45 * Math.min(1, small / 140),
       });
     }
-
-    // 2. Cached crisp sprite for fast idle/fade redraws
-    rebuildSpriteOnly();
   }
 
   function buildDrawState(): WordmarkDrawState {
@@ -994,6 +1008,7 @@ export function createWordmarkController(
         phase = 'idle';
         drawElapsed = 1.65;
         if (over) {
+          ensureCloud();
           phase = 'dusting';
         }
       }
@@ -1096,6 +1111,7 @@ export function createWordmarkController(
       over = true;
       if (phase === 'waiting' || phase === 'drawing') return;
       if (phase === 'idle') hovElapsed = 0;
+      ensureCloud();
       phase = 'dusting';
       rafScheduler.wake();
     }
@@ -1109,6 +1125,7 @@ export function createWordmarkController(
       over = true;
       if (phase === 'waiting' || phase === 'drawing') return;
       if (phase === 'idle' || phase === 'fading') {
+        ensureCloud();
         phase = 'dusting';
       }
       rafScheduler.wake();
@@ -1132,6 +1149,7 @@ export function createWordmarkController(
     const inside = updatePointerCoords(e);
     if (!inside) return;
     over = true;
+    ensureCloud();
     phase = 'dusting';
     cloud.burst(mx, my);
     rafScheduler.wake();
@@ -1214,7 +1232,7 @@ export function createWordmarkController(
         pendingCloudRebuild = false;
         needsRebuild = true;
         rebuildAssets();
-      } else {
+      } else if (cloudBuilt) {
         cloud.resetToHome();
       }
       render();
@@ -1244,18 +1262,29 @@ export function createWordmarkController(
     },
   });
 
-  const cancelBootSub = onBootDone(() => {
+  let waitTimer: ReturnType<typeof setTimeout> | null = null;
+  const startDrawing = () => {
+    if (waitTimer !== null) {
+      clearTimeout(waitTimer);
+      waitTimer = null;
+    }
     if (destroyed || reducedMotion) return;
     if (phase === 'waiting') {
       phase = 'drawing';
       drawElapsed = 0;
       rafScheduler.wake();
     }
-  });
+  };
+
+  if (phase === 'waiting') {
+    waitTimer = setTimeout(startDrawing, 2500);
+  }
+  const cancelBootSub = onBootDone(startDrawing);
 
   return {
     destroy: () => {
       destroyed = true;
+      if (waitTimer !== null) clearTimeout(waitTimer);
       cancelBootSub();
       unregister();
       clearTouchRelease();

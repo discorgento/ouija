@@ -486,7 +486,7 @@
   }
 
   #boot {
-    display: none;
+    display: none !important;
   }
 
   .psst {
