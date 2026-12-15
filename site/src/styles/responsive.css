@@ -38,9 +38,50 @@
   }
 }
 
+/* Beside the demo the copy column is narrow: two by two, not three and one. */
+@media (min-width: 961px) and (max-width: 1240px) {
+  .feature-stats {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    max-width: 340px;
+  }
+}
+
+@media (max-width: 960px) {
+  .features-hero-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 40px;
+  }
+
+  .features-hero h1,
+  .features-hero .sub {
+    max-width: none;
+  }
+
+  .feature-stats {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .features-hero-illustration {
+    width: 100%;
+    max-width: 720px;
+    margin-inline: auto;
+  }
+}
+
 @media (max-width: 860px) {
   section {
     padding-top: 84px;
+  }
+
+  /* The header is gone here, so the chapter bar sticks to the top. */
+  .feature-chapters {
+    top: 0;
+  }
+
+  .feature-chapter {
+    scroll-margin-top: 80px;
   }
 
   .row,
@@ -388,13 +429,11 @@
   }
 
   .feature-chapters {
-    top: 60px;
     margin-top: 40px;
   }
 
   .feature-chapter {
     padding-top: 56px;
-    scroll-margin-top: 132px;
   }
 
   .feature-list {
