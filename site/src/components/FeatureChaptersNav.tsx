@@ -14,39 +14,61 @@ export function FeatureChaptersNav() {
   const [active, setActive] = useState(0);
   const wrapRef = useRef<HTMLDivElement>(null);
   const linkRefs = useRef<(HTMLAnchorElement | null)[]>([]);
+  const activeRef = useRef(0);
 
-  // The chapter in sight is the last one whose top has gone above the middle
-  // of the screen.
   useEffect(() => {
-    const sections = FEATURE_GROUPS.map((group) => document.getElementById(group.id));
-    const update = () => {
-      const line = window.innerHeight * 0.4;
-      let current = 0;
-      sections.forEach((section, index) => {
-        if (section && section.getBoundingClientRect().top <= line) current = index;
-      });
-      setActive(current);
-    };
-    update();
-    window.addEventListener('scroll', update, { passive: true });
-    window.addEventListener('resize', update);
-    return () => {
-      window.removeEventListener('scroll', update);
-      window.removeEventListener('resize', update);
-    };
-  }, []);
+    const sections = FEATURE_GROUPS.map((group) => document.getElementById(group.id)).filter(
+      (el): el is HTMLElement => Boolean(el),
+    );
+    if (!sections.length) return;
 
-  // Bring the active tab to the middle of the bar when the bar scrolls.
-  useEffect(() => {
-    const wrap = wrapRef.current;
-    const link = linkRefs.current[active];
-    if (!wrap || !link || wrap.scrollWidth <= wrap.clientWidth) return;
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    wrap.scrollTo({
-      left: link.offsetLeft - (wrap.clientWidth - link.offsetWidth) / 2,
-      behavior: reduce ? 'auto' : 'smooth',
+
+    const scrollActiveIntoView = (index: number) => {
+      const wrap = wrapRef.current;
+      const link = linkRefs.current[index];
+      if (!wrap || !link) return;
+
+      const wrapRect = wrap.getBoundingClientRect();
+      const linkRect = link.getBoundingClientRect();
+      const overflowLeft = linkRect.left - wrapRect.left;
+      const overflowRight = linkRect.right - wrapRect.right;
+      if (overflowLeft >= 0 && overflowRight <= 0) return;
+
+      const targetLeft = wrap.scrollLeft + overflowLeft - (wrap.clientWidth - linkRect.width) / 2;
+      const maxLeft = wrap.scrollWidth - wrap.clientWidth;
+      wrap.scrollTo({
+        left: Math.min(maxLeft, Math.max(0, targetLeft)),
+        behavior: reduce ? 'auto' : 'smooth',
+      });
+    };
+
+    // Ignore the initial observer flush to avoid scrolling the menu on mount.
+    let ready = false;
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (!entry.isIntersecting) continue;
+          const id = (entry.target as HTMLElement).id;
+          const index = FEATURE_GROUPS.findIndex((group) => group.id === id);
+          if (index < 0 || activeRef.current === index) continue;
+          activeRef.current = index;
+          setActive(index);
+          if (!ready) continue;
+          requestAnimationFrame(() => scrollActiveIntoView(index));
+        }
+        ready = true;
+      },
+      { rootMargin: '-20% 0px -60% 0px', threshold: 0 },
+    );
+
+    sections.forEach((section) => io.observe(section));
+    requestAnimationFrame(() => {
+      ready = true;
     });
-  }, [active]);
+
+    return () => io.disconnect();
+  }, []);
 
   return (
     <nav className="feature-chapters" aria-label="Feature chapters">

@@ -1,7 +1,9 @@
 // Copyright (c) 2026 discorgento (https://discorgento.com/)
 // SPDX-License-Identifier: MIT
 
-import type { CSSProperties } from 'react';
+'use client';
+
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import Link from 'next/link';
 import { DOCS_URL } from '@/lib/constants';
 import { FEATURE_GROUPS, FEATURES } from '@/lib/features';
@@ -53,9 +55,9 @@ export function FeaturesHero() {
               <Link className="feature-cta" href="/#install">
                 Install ouija
               </Link>
-              <a className="feature-cta secondary" href={DOCS_URL}>
+              <Link className="feature-cta secondary" href={DOCS_URL}>
                 Read the docs
-              </a>
+              </Link>
             </div>
           </div>
           <FeaturesHeroDemo />
@@ -64,6 +66,7 @@ export function FeaturesHero() {
     </section>
   );
 }
+
 
 export function FeatureChapters() {
   return (

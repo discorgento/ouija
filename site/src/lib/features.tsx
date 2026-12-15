@@ -45,7 +45,7 @@ export const FEATURE_GROUPS = [
       'Read files and send the exact line, review and commit changes, watch your containers and keep notes for each tab. Turn each plugin on or off per project.',
   },
   {
-    id: 'install',
+    id: 'setup',
     navLabel: 'Install',
     icon: '#i-download',
     hint: 'Updates, icons and the binary',
@@ -352,7 +352,7 @@ export const FEATURES: readonly Feature[] = [
   },
   {
     id: 'updates',
-    group: 'install',
+    group: 'setup',
     icon: '#i-download',
     title: 'Stays up to date',
     text: (
@@ -364,14 +364,14 @@ export const FEATURES: readonly Feature[] = [
   },
   {
     id: 'nerd-font',
-    group: 'install',
+    group: 'setup',
     icon: '#i-keyboard',
     title: 'Sharper icons',
     text: 'With a Nerd Font the buttons are sharper and all of a size. Without one, the same buttons show plain symbols every terminal can draw.',
   },
   {
     id: 'one-binary',
-    group: 'install',
+    group: 'setup',
     icon: '#i-cpu',
     title: 'One small binary',
     text: 'Written in Go, for Linux, macOS and Windows. Linux is where it is tested most. The workspace needs no account and no API key: your agents keep their own logins.',

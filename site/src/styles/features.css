@@ -66,11 +66,6 @@
   opacity: 0.08;
 }
 
-@keyframes nodes-drift {
-  0% { transform: translate(0, 0); }
-  100% { transform: translate(80px, 80px); }
-}
-
 .features-hero-grid {
   display: grid;
   grid-template-columns: minmax(0, 460px) minmax(0, 1fr);

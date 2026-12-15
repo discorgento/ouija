@@ -7,7 +7,7 @@
 // behind tabs. They are the same ones, drawn the same way, so it shows what
 // ouija looks like and never a second picture of it.
 
-import { useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
+import { useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
 import { ChatShot, ClosingShot, FilesShot, WorkingShot } from './terminal/LiveShots';
 
 type DemoId = 'agents' | 'safety' | 'files' | 'chat';
@@ -21,6 +21,12 @@ const TABS: { id: DemoId; label: string; shot: ReactNode }[] = [
 
 export function FeaturesHeroDemo() {
   const [active, setActive] = useState<DemoId>('agents');
+  const tabRefs = useRef<Record<DemoId, HTMLButtonElement | null>>({
+    agents: null,
+    safety: null,
+    files: null,
+    chat: null,
+  });
 
   // Arrow keys, Home and End move between the tabs, as a tablist does.
   const onKey = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
@@ -33,8 +39,9 @@ export function FeaturesHeroDemo() {
       : -1;
     if (next < 0) return;
     event.preventDefault();
-    setActive(TABS[next].id);
-    document.getElementById(`features-tab-${TABS[next].id}`)?.focus();
+    const nextId = TABS[next].id;
+    setActive(nextId);
+    tabRefs.current[nextId]?.focus();
   };
 
   return (
@@ -43,6 +50,9 @@ export function FeaturesHeroDemo() {
         {TABS.map((tab, index) => (
           <button
             key={tab.id}
+            ref={(el) => {
+              tabRefs.current[tab.id] = el;
+            }}
             type="button"
             role="tab"
             id={`features-tab-${tab.id}`}
@@ -56,13 +66,20 @@ export function FeaturesHeroDemo() {
           </button>
         ))}
       </div>
-      {TABS.map((tab) =>
-        active === tab.id ? (
-          <div key={tab.id} role="tabpanel" id={`features-panel-${tab.id}`} aria-labelledby={`features-tab-${tab.id}`}>
+      {TABS.map((tab) => {
+        const selected = active === tab.id;
+        return (
+          <div
+            key={tab.id}
+            role="tabpanel"
+            id={`features-panel-${tab.id}`}
+            aria-labelledby={`features-tab-${tab.id}`}
+            hidden={!selected}
+          >
             {tab.shot}
           </div>
-        ) : null,
-      )}
+        );
+      })}
     </div>
   );
 }

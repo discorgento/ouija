@@ -84,7 +84,7 @@ export function FeaturesSection() {
           ))}
         </div>
         <div className="features-cta">
-          <Link href="/features" scroll={false}>
+          <Link href="/features">
             See every feature
             <svg className="ic" aria-hidden="true">
               <use href="#i-arrow-right" />

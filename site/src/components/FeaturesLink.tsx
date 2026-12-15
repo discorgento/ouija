@@ -18,7 +18,6 @@ export function FeaturesLink({ children, onClick, ...props }: Props) {
   return (
     <Link
       href="/features"
-      scroll={false}
       aria-current={current ? 'page' : undefined}
       onClick={(event) => {
         onClick?.(event);

@@ -8,7 +8,6 @@ import { FeatureChapters, FeaturesHero } from '@/components/FeaturesSections';
 import { Header } from '@/components/Header';
 import { InstallSection } from '@/components/InstallSection';
 import { PageEffects } from '@/components/PageEffects';
-import { ScrollToTop } from '@/components/ScrollToTop';
 import { Footer } from '@/components/StaticSections';
 import { SITE_URL } from '@/lib/constants';
 
@@ -46,7 +45,6 @@ export default function FeaturesPage() {
       </main>
       <Footer />
       <AppBar />
-      <ScrollToTop />
       <PageEffects />
     </>
   );

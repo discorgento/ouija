@@ -77,34 +77,6 @@ export function PageEffects() {
       cleanups.push(() => c.removeEventListener('pointermove', onMove));
     });
 
-    // feature chapters: mark active section
-    const chapterLinks = Array.from(document.querySelectorAll<HTMLAnchorElement>('.feature-chapters a[href^="#"]'));
-    if (chapterLinks.length) {
-      const chapterSections = chapterLinks
-        .map((a) => document.querySelector<HTMLElement>(a.getAttribute('href') || ''))
-        .filter((el): el is HTMLElement => Boolean(el));
-      const pill = chapterLinks[0].parentElement;
-      const setActiveChapter = (id: string) => {
-        chapterLinks.forEach((a, i) => {
-          const on = a.getAttribute('href') === `#${id}`;
-          if (on) {
-            a.setAttribute('aria-current', 'true');
-            pill?.style.setProperty('--i', String(i));
-            a.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' });
-          } else a.removeAttribute('aria-current');
-        });
-      };
-      const chapterIO = new IntersectionObserver(
-        (entries) => {
-          entries.forEach((en) => {
-            if (en.isIntersecting) setActiveChapter((en.target as HTMLElement).id);
-          });
-        },
-        { rootMargin: '-20% 0px -60% 0px', threshold: 0 },
-      );
-      chapterSections.forEach((s) => chapterIO.observe(s));
-      cleanups.push(() => chapterIO.disconnect());
-    }
 
     // press a key on the page -> highlight matching card in Keys section
     const keyCards = Array.from(document.querySelectorAll<HTMLElement>('.key'));
@@ -180,7 +152,7 @@ export function PageEffects() {
         ),
       );
       targets.forEach((el) => {
-        if (el.closest('.hero') || el.closest('.term')) return;
+        if (el.closest('.hero') || el.closest('.term') || el.closest('.rv')) return;
         el.classList.add('rv');
         const par = el.parentElement;
         const idx = par ? Array.prototype.indexOf.call(par.children, el) : 0;
