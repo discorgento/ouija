@@ -25,8 +25,13 @@ type viewer struct {
 	note  string   // why it shows none, or not all
 	mark  int      // the line asked for, or 0
 	at    int      // the first row in sight
+	goTo  int      // a line to bring in sight, or 0
+	above int      // the rows to leave over it, or -1 for a third
+	raw   []string // the lines with their tabs, to be copied
+	pick  selection
 
 	wrapped []codeRow // the lines as they fit in
+	cellsAt []int     // where each of those starts in its line, once asked
 	width   int       // that many columns
 	place   bool      // the line asked for is still to be brought in sight
 	dyed    bool      // its colors were asked for
@@ -48,9 +53,19 @@ type coloredMsg struct {
 
 // Settle asks for the colors of the file shown, once.
 func (p *Card) Settle() tea.Cmd {
+	p.followDisk()
+	p.refresh()
+	return tea.Batch(p.later(), p.settle(), p.previewAsk())
+}
+
+// settle asks for the colors.
+func (p *Card) settle() tea.Cmd {
 	if e := p.plugin.showing; e != nil && e.Gone() {
 		p.leave()
 		p.said = e.Title + " closed."
+	}
+	if p.editing {
+		return p.dye()
 	}
 	if p.path == "" || p.dyed || len(p.lines) == 0 {
 		return nil
@@ -74,7 +89,10 @@ func (v *viewer) show(path string, mark int) {
 	}
 	*v = viewer{path: path, mark: mark, place: mark > 0}
 	if path != "" {
-		v.lines, v.note = readLines(path)
+		v.raw, v.note = readLines(path)
+		for _, line := range v.raw {
+			v.lines = append(v.lines, strings.ReplaceAll(line, "\t", strings.Repeat(" ", tabWidth)))
+		}
 	}
 }
 
@@ -83,7 +101,7 @@ func (v *viewer) wrap(width int) {
 	if v.width == width {
 		return
 	}
-	v.width, v.wrapped = width, v.wrapped[:0]
+	v.width, v.wrapped, v.cellsAt = width, v.wrapped[:0], nil
 	for i, text := range v.lines {
 		if ansi.StringWidth(text) > width {
 			text = lipgloss.Wrap(text, width, "")
@@ -124,7 +142,7 @@ func readLines(path string) (lines []string, note string) {
 		return nil, "An empty file."
 	}
 	text := strings.ToValidUTF8(string(data), "�")
-	text = strings.NewReplacer("\r\n", "\n", "\t", "    ").Replace(text)
+	text = strings.ReplaceAll(text, "\r\n", "\n")
 	text = strings.TrimSuffix(termsafe.Clean(text), "\n")
 	return strings.Split(text, "\n"), note
 }
@@ -140,7 +158,7 @@ func guided(text string) string {
 	return ui.Paint(ui.Border).Render(guides) + ansi.TruncateLeft(text, indent, "")
 }
 
-func (p *Card) colored(msg coloredMsg) {
+func (p *Card) colorize(msg coloredMsg) {
 	if msg.lines == nil {
 		return
 	}
@@ -148,7 +166,7 @@ func (p *Card) colored(msg coloredMsg) {
 		p.colors = map[string]coloredMsg{}
 	}
 	p.colors[msg.path] = msg
-	if p.path == msg.path && strings.Join(p.lines, "\n") == msg.text {
+	if p.path == msg.path && !p.editing && strings.Join(p.lines, "\n") == msg.text {
 		p.lines, p.width = msg.lines, 0 // to be wrapped again, where it was
 	}
 }

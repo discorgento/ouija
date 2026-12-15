@@ -40,14 +40,14 @@ PLATFORMS = linux/amd64 linux/arm64 darwin/amd64 darwin/arm64 windows/amd64
 # Analysis tools run pinned, through `go run` (nothing to install), on the
 # toolchain go.mod declares — the one CI uses. Linters read the compiler's
 # export data, so a newer local Go would otherwise break them.
-STATICCHECK_VERSION ?= v0.8.1
+STATICCHECK_VERSION ?= v0.8.2
 GOVULNCHECK_VERSION ?= v1.8.0
 ACTIONLINT_VERSION  ?= v1.7.12
 GO_MOD_VERSION      := $(shell $(GO) mod edit -json 2>/dev/null | sed -n 's/^[[:space:]]*"Go": "\(.*\)",*$$/\1/p')
 
 .DEFAULT_GOAL := help
 .PHONY: help build build-mcp dist install run dev chat task setup config learn \
-        test test-race vet fmt fmt-check check tidy cover clean \
+        test test-race test-published trusted-root vet fmt fmt-check check tidy cover clean \
         lint vuln tidy-check gen-check license-check cross-vet actionlint screens
 
 help: ## List every target
@@ -128,6 +128,17 @@ test: ## Run every test
 test-race: ## Run tests with the race detector (slower)
 	$(GO) test -race $(PACKAGES)
 
+trusted-root: ## Refresh the Sigstore keys shipped for offline verification
+	$(GO) run ./internal/tools/trustedroot > internal/update/trusted_root.json
+
+test-published: ## Check that the latest published ouija can update to this code (Linux, needs gh)
+	@set -e; dir=$$(mktemp -d); trap 'rm -rf "$$dir"' EXIT; \
+	gh release download --repo discorgento/ouija --dir "$$dir" \
+	  --pattern "ouija_*_linux_$$($(GO) env GOARCH).tar.gz" --pattern SHA256SUMS; \
+	(cd "$$dir" && sha256sum --check --ignore-missing SHA256SUMS); \
+	tar -xzf "$$dir"/ouija_*.tar.gz -C "$$dir" --strip-components=1; \
+	PUBLISHED_OUIJA="$$dir" $(GO) test -count=1 -tags published ./internal/update/published
+
 vet: ## Static analysis
 	$(GO) vet $(PACKAGES)
 
@@ -184,7 +195,7 @@ screens: ## Regenerate the README visuals (assets/screens/*.png and assets/*.gif
 	@d=$$(mktemp -d); trap 'rm -rf "$$d"' EXIT; \
 	$(GO) test ./internal/chat -run '^Test(Screenshots|Demo|InstallChat)$$' -count=1 -screens="$$d" && \
 	$(GO) run ./internal/tools/screenshots -in "$$d" -out assets/screens -gif-out assets -gif demo && \
-	$(GO) test ./internal/workspace -run '^Test(Screenshots|Demo)$$' -count=1 -screens="$$d/ws" && \
+	$(GO) test ./internal/workspace -run '^Test(Screenshots|PluginScreens|Demo)$$' -count=1 -screens="$$d/ws" && \
 	$(GO) run ./internal/tools/screenshots -in "$$d/ws" -out assets/screens -gif-out assets -gif workspace -title ouija && \
 	$(GO) test ./internal/workspace -run '^TestIconScreens$$' -count=1 -screens="$$d/icons" && \
 	$(GO) run ./internal/tools/screenshots -in "$$d/icons" -out assets/screens -gif-out assets -rows 16 -title ouija

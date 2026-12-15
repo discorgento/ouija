@@ -41,6 +41,10 @@ func newRelease(t *testing.T, system, latest string) *release {
 	r := &release{t: t, files: map[string][]byte{}, latest: latest}
 	server := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
 		r.requests = append(r.requests, req.URL.Path)
+		if req.URL.Path == "/latest" {
+			http.Redirect(w, req, "/releases/tag/v"+r.latest, http.StatusFound)
+			return
+		}
 		if req.URL.Path == "/releases" {
 			var assets []map[string]string
 			for name := range r.files {
@@ -62,7 +66,7 @@ func newRelease(t *testing.T, system, latest string) *release {
 	t.Cleanup(server.Close)
 	r.Updater = &Updater{
 		current: "1.0.0", release: true, system: system, arch: "amd64",
-		api: server.URL, client: server.Client(),
+		api: server.URL, page: server.URL + "/latest", client: server.Client(),
 		verify: func(context.Context, string) (bool, error) { return true, nil },
 		versionOf: func(_ context.Context, file string) (string, error) {
 			b, err := os.ReadFile(file)
@@ -298,6 +302,33 @@ func TestCheckLooksForNothing(t *testing.T) {
 	}
 }
 
+func TestCheckAsksOnlyForTheTagWhenThatSettlesIt(t *testing.T) {
+	r := newRelease(t, "linux", "1.0.0")
+	if _, err := r.Check(t.Context(), Auto); err != nil || !slices.Equal(r.requests, []string{"/latest"}) {
+		t.Fatalf("up to date: requests = %v, %v", r.requests, err)
+	}
+	r.latest = "1.1.0"
+	r.publish("1.1.0", "ouija 1.1.0", "mcp 1.1.0")
+	r.notes = "## Features\n* one thing"
+	first, err := r.Check(t.Context(), Auto)
+	if err != nil || !first.Installed {
+		t.Fatalf("Check = %+v, %v", first, err)
+	}
+	r.requests = nil
+	// Waiting for a restart, the releases are not read again.
+	if s, err := r.Check(t.Context(), Auto); err != nil || s != first || !slices.Equal(r.requests, []string{"/latest"}) {
+		t.Fatalf("Check = %+v, %v with requests %v; want %+v", s, err, r.requests, first)
+	}
+}
+
+func TestCheckReadsTheReleasesWhenTheTagCannotBeTold(t *testing.T) {
+	r := newRelease(t, "linux", "1.1.0")
+	r.page = r.api + "/missing"
+	if s, err := r.Check(t.Context(), Auto); err != nil || !s.Installed {
+		t.Fatalf("Check = %+v, %v", s, err)
+	}
+}
+
 func TestCheckKeepsOfferingWhatIsInstalledWhenTheNextFails(t *testing.T) {
 	r := newRelease(t, "linux", "1.2.0")
 	r.put("ouija", "ouija 1.1.0")
@@ -413,6 +444,22 @@ func TestWatchLooksAgainSoonAfterAFailure(t *testing.T) {
 	}
 }
 
+// Each try at installing downloads the whole archive: one that keeps failing
+// must not be tried as often as a look.
+func TestWatchSpacesOutAnInstallationThatKeepsFailing(t *testing.T) {
+	r := newRelease(t, "linux", "1.1.0")
+	r.verify = func(context.Context, string) (bool, error) { return false, errors.New("provenance check failed") }
+	t.Setenv("OUIJA_UPDATE", "auto")
+	t.Setenv("CI", "")
+	check, stop := r.Watch()
+	defer stop()
+	for _, want := range []time.Duration{15 * time.Minute, 30 * time.Minute, time.Hour, 2 * time.Hour, 4 * time.Hour, 4 * time.Hour} {
+		if s, next := check(); next != want || s.Problem == "" {
+			t.Fatalf("Check = %+v, next in %v; want the problem told and %v", s, next, want)
+		}
+	}
+}
+
 func TestOnlyHTTPS(t *testing.T) {
 	r := newRelease(t, "linux", "1.1.0")
 	if _, err := r.get(t.Context(), "http://example.com/x", "*/*"); err == nil {
@@ -516,6 +563,22 @@ func TestAskVersion(t *testing.T) {
 }
 
 // Without the mark, no published ouija would ever update itself.
+// The tag that turns the check of a download off is for the update test alone.
+func TestNoReleaseIsBuiltUnattested(t *testing.T) {
+	for _, file := range []string{"Makefile", ".github/workflows/release.yml"} {
+		b, err := os.ReadFile(filepath.Join("..", "..", filepath.FromSlash(file)))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if strings.Contains(string(b), "ouija_unattested") {
+			t.Errorf("%s builds with ouija_unattested", file)
+		}
+	}
+	if !attested {
+		t.Error("these tests were built with ouija_unattested")
+	}
+}
+
 func TestDistMarksReleaseBuilds(t *testing.T) {
 	b, err := os.ReadFile(filepath.Join("..", "..", "Makefile"))
 	if err != nil {

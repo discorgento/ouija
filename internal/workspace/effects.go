@@ -230,7 +230,7 @@ func (f *fire) lines(shown int) []string {
 		case bottom == 0:
 			s = paint(colors[top]).Render("▀")
 		default:
-			s = paint(colors[top]).Background(colors[bottom]).Render("▀")
+			s = ink(colors[top], colors[bottom]).Render("▀")
 		}
 		cells[[2]int{top, bottom}] = s
 		return s

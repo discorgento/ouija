@@ -3,18 +3,28 @@
 
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { type CSSProperties, useEffect, useRef, useState } from 'react';
 import { markBootDone, resetBootSignal } from '@/lib/boot-signal';
 import { ASSET_BASE } from '@/lib/constants';
 
+declare global {
+  interface Window {
+    __ouijaBootStart?: number;
+    __ouijaBootSkipped?: boolean;
+    __ouijaBootClean?: () => void;
+  }
+}
+
 export function BootSplash() {
   const [visible, setVisible] = useState(true);
-  const [shownLines, setShownLines] = useState(0);
   const [closing, setClosing] = useState(false);
   const bootRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    window.__ouijaBootClean?.();
+
     const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
     let seen = false;
     try {
       seen = Boolean(sessionStorage.getItem('ouija-booted'));
@@ -22,24 +32,45 @@ export function BootSplash() {
       seen = false;
     }
 
+    const active = document.documentElement.dataset.boot === '1' && !window.__ouijaBootSkipped;
     const timers: ReturnType<typeof setTimeout>[] = [];
 
-    if (still || seen || location.hash || window.innerWidth <= 860) {
+    if (!active || still || seen || location.hash || window.innerWidth <= 860 || !finePointer) {
       try {
         sessionStorage.setItem('ouija-booted', '1');
       } catch {
         // ignore storage errors
       }
-      if (bootRef.current) bootRef.current.style.display = 'none';
-      timers.push(setTimeout(() => setVisible(false), 0));
+      if (document.documentElement.dataset.boot === '1') {
+        delete document.documentElement.dataset.boot;
+      }
       markBootDone();
+      timers.push(setTimeout(() => setVisible(false), 0));
       return () => timers.forEach(clearTimeout);
     }
 
     resetBootSignal();
-    document.documentElement.style.overflow = 'hidden';
+    const elapsed =
+      typeof window.__ouijaBootStart === 'number' ? Math.max(0, performance.now() - window.__ouijaBootStart) : 0;
+    const remaining = Math.max(0, 1050 - elapsed);
+
     let over = false;
-    const total = 6;
+    let finished = false;
+    const bootEl = bootRef.current;
+
+    const finish = () => {
+      if (finished) return;
+      finished = true;
+      bootEl?.removeEventListener('transitionend', onTransitionEnd);
+      delete document.documentElement.dataset.boot;
+      setVisible(false);
+    };
+
+    const onTransitionEnd = (e: TransitionEvent) => {
+      if (e.target === bootEl && e.propertyName === 'clip-path') {
+        finish();
+      }
+    };
 
     const end = () => {
       if (over) return;
@@ -50,32 +81,30 @@ export function BootSplash() {
       } catch {
         // ignore storage errors
       }
-      setShownLines(total);
+      document.documentElement.dataset.boot = 'out';
       setClosing(true);
-      document.documentElement.style.overflow = '';
-      timers.push(setTimeout(() => setVisible(false), 800));
-      timers.push(setTimeout(() => markBootDone(), 200));
+      timers.push(setTimeout(() => markBootDone(), 180));
+      bootEl?.addEventListener('transitionend', onTransitionEnd);
+      timers.push(setTimeout(finish, 650));
     };
 
-    for (let i = 0; i < total; i++) {
-      timers.push(
-        setTimeout(() => {
-          setShownLines((prev) => Math.max(prev, i + 1));
-        }, 100 + i * 120),
-      );
-    }
-    timers.push(setTimeout(end, 100 + total * 120 + 300));
+    timers.push(setTimeout(end, remaining));
 
     const onSkip = () => end();
-    const bootEl = bootRef.current;
     bootEl?.addEventListener('click', onSkip);
     window.addEventListener('keydown', onSkip, { once: true });
 
     return () => {
       timers.forEach(clearTimeout);
-      document.documentElement.style.overflow = '';
+      bootEl?.removeEventListener('transitionend', onTransitionEnd);
       bootEl?.removeEventListener('click', onSkip);
       window.removeEventListener('keydown', onSkip);
+      queueMicrotask(() => {
+        if (!document.getElementById('boot')) {
+          delete document.documentElement.dataset.boot;
+          markBootDone();
+        }
+      });
     };
   }, []);
 
@@ -84,27 +113,29 @@ export function BootSplash() {
   return (
     <div id="boot" ref={bootRef} className={closing ? 'out' : undefined} aria-hidden="true">
       <div className="in">
-        <img src={`${ASSET_BASE}/logo.svg`} alt="" width={64} height={82} />
-        <div className={`ln${shownLines >= 1 ? ' on' : ''}`}>
+        <img src={`${ASSET_BASE}/logo.svg`} alt="" width={64} height={82} decoding="async" />
+        <div className="ln" style={{ '--i': 0 } as CSSProperties}>
           <span className="p">$</span> ouija
         </div>
-        <div className={`ln dim${shownLines >= 2 ? ' on' : ''}`}>  opening the workspace…</div>
-        <div className={`ln${shownLines >= 3 ? ' on' : ''}`}>
+        <div className="ln dim" style={{ '--i': 1 } as CSSProperties}>
+          {'  '}opening the workspace…
+        </div>
+        <div className="ln" style={{ '--i': 2 } as CSSProperties}>
           {'  '}
           <span className="ok">✓</span> claude{'     '}
           <span className="dim">ready</span>
         </div>
-        <div className={`ln${shownLines >= 4 ? ' on' : ''}`}>
+        <div className="ln" style={{ '--i': 3 } as CSSProperties}>
           {'  '}
           <span className="ok">✓</span> codex{'      '}
           <span className="dim">ready</span>
         </div>
-        <div className={`ln${shownLines >= 5 ? ' on' : ''}`}>
+        <div className="ln" style={{ '--i': 4 } as CSSProperties}>
           {'  '}
           <span className="ok">✓</span> opencode{'   '}
           <span className="dim">ready</span>
         </div>
-        <div className={`ln${shownLines >= 6 ? ' on' : ''}`}>
+        <div className="ln" style={{ '--i': 5 } as CSSProperties}>
           {'  '}
           <span className="acc">⠿</span> 3 agents, side by side
         </div>

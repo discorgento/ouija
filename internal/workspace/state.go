@@ -28,6 +28,8 @@ type savedState struct {
 	Version   int  `json:"version"`
 	Collapsed bool `json:"collapsed,omitempty"`
 	Muted     bool `json:"muted,omitempty"`
+	// AgentRows is the height given to the agents' list; absent is automatic.
+	AgentRows int `json:"agentRows,omitempty"`
 	// Volume is the level of the tones, 0 to volumeMax; absent is volumeDefault.
 	// A pointer, so that 0 (silent) is told from never set.
 	Volume    *int   `json:"volume,omitempty"`
@@ -195,7 +197,8 @@ func restoredTab(st savedTab) (t *tab, first *terminal) {
 // snapshot is the workspace as it is saved.
 func (w *workspace) snapshot() savedState {
 	s := savedState{Version: stateVersion, Collapsed: w.collapsed, Muted: w.muted, Selected: w.cursor,
-		Editor: w.editor, IconsAsked: w.iconsAsked, PluginsOff: w.offNames(), Projects: []savedProject{}}
+		AgentRows: w.agentRows,
+		Editor:    w.editor, IconsAsked: w.iconsAsked, PluginsOff: w.offNames(), Projects: []savedProject{}}
 	if w.volume != volumeDefault {
 		level := w.volume
 		s.Volume = &level
@@ -265,6 +268,7 @@ func (w *workspace) restore() {
 	}
 	w.saved, w.collapsed, w.muted, w.restAfter = data, s.Collapsed, s.Muted, restStep(s.RestAfter)
 	w.iconsAsked = s.IconsAsked
+	w.agentRows = max(s.AgentRows, 0)
 	w.volume = volumeDefault
 	if s.Volume != nil {
 		w.volume = min(max(*s.Volume, 0), volumeMax)

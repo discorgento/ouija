@@ -8,6 +8,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
+	"encoding/xml"
 	"os"
 	"path/filepath"
 	"strings"
@@ -46,14 +47,14 @@ func zipWith(t *testing.T, names ...string) string {
 
 func TestUnpackFontTakesOnlyTheFont(t *testing.T) {
 	folder := t.TempDir()
-	file, err := unpack(zipWith(t, "README.md", "../evil", entry), folder)
-	if err != nil || file != filepath.Join(folder, entry) {
+	file, err := unpackAs(zipWith(t, "README.md", "../evil", hackFiles[0]), hackFiles[0], folder, hackFiles[0])
+	if err != nil || file != filepath.Join(folder, hackFiles[0]) {
 		t.Fatalf("%q %v", file, err)
 	}
 	if entries, _ := os.ReadDir(folder); len(entries) != 1 {
 		t.Errorf("extra files: %v", entries)
 	}
-	if _, err := unpack(zipWith(t, "README.md"), t.TempDir()); err == nil || !strings.Contains(err.Error(), "not in the archive") {
+	if _, err := unpackAs(zipWith(t, "README.md"), hackFiles[0], t.TempDir(), hackFiles[0]); err == nil || !strings.Contains(err.Error(), "not in the archive") {
 		t.Errorf("%v", err)
 	}
 }
@@ -65,7 +66,7 @@ func TestFetchFontChecksTheSum(t *testing.T) {
 		t.Errorf("%v", err)
 	}
 	sum := sha256.Sum256([]byte("x"))
-	if len(hex.EncodeToString(sum[:])) != len(SHA256) {
+	if len(hex.EncodeToString(sum[:])) != len(hackSHA256) {
 		t.Error("the pinned checksum is not a SHA-256")
 	}
 }
@@ -96,8 +97,25 @@ func TestTurnOnWritesOnceInTheRightFile(t *testing.T) {
 
 func TestUnpackAsTakesAnyEntry(t *testing.T) {
 	folder := t.TempDir()
-	file, err := unpackAs(zipWith(t, entry, confEntry), confEntry, folder, confEntry)
+	file, err := unpackAs(zipWith(t, hackFiles[0], confEntry), confEntry, folder, confEntry)
 	if err != nil || file != filepath.Join(folder, confEntry) {
 		t.Fatalf("%q %v", file, err)
+	}
+}
+
+// fontconfig must offer the Hack Nerd Font Mono for the icons the font of a terminal
+// lacks, and the file must be one fontconfig can read.
+func TestOuijaConfOffersTheHackFont(t *testing.T) {
+	var doc struct {
+		Match struct {
+			Test string `xml:"test>string"`
+			Edit string `xml:"edit>string"`
+		} `xml:"match"`
+	}
+	if err := xml.Unmarshal([]byte(ouijaConfText), &doc); err != nil {
+		t.Fatalf("not XML: %v", err)
+	}
+	if doc.Match.Test != "monospace" || doc.Match.Edit != "Hack Nerd Font Mono" {
+		t.Errorf("offers %q for %q", doc.Match.Edit, doc.Match.Test)
 	}
 }

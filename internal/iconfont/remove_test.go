@@ -29,18 +29,19 @@ func TestDropLinesTouchesOnlyOurs(t *testing.T) {
 func TestRemoveUndoesTheLinuxSetup(t *testing.T) {
 	home := t.TempDir()
 	folder := Folder("linux", home, "")
-	conf := filepath.Join(confDir(home), confEntry)
-	for _, f := range []string{filepath.Join(folder, entry), conf} {
+	conf := filepath.Join(confDir(home), ouijaConf)
+	older := filepath.Join(confDir(home), confEntry) // what an older ouija wrote
+	for _, f := range []string{filepath.Join(folder, hackFiles[0]), filepath.Join(folder, symbolsFile), conf, older} {
 		_ = os.MkdirAll(filepath.Dir(f), 0o755)
 		_ = os.WriteFile(f, []byte("x"), 0o644)
 	}
 	rc := filepath.Join(home, ".zshrc")
 	_ = os.WriteFile(rc, []byte("export OUIJA_ICONS=plain\nkeep\n"), 0o644)
 	done, err := Remove("linux", home, "/bin/zsh")
-	if err != nil || len(done) != 3 {
+	if err != nil || len(done) != 5 {
 		t.Fatalf("%v %v", done, err)
 	}
-	for _, f := range []string{filepath.Join(folder, entry), conf, folder} {
+	for _, f := range []string{filepath.Join(folder, hackFiles[0]), filepath.Join(folder, symbolsFile), conf, older, folder} {
 		if _, err := os.Stat(f); err == nil {
 			t.Errorf("%s is still there", f)
 		}

@@ -11,6 +11,8 @@ import (
 	"strconv"
 	"strings"
 
+	tea "charm.land/bubbletea/v2"
+	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/x/ansi"
 
 	"github.com/discorgento/ouija/internal/theme"
@@ -21,9 +23,18 @@ import (
 type peekAreas struct {
 	card, close, back ui.Rect
 	list, title, code ui.Rect
-	// send types where it is into the agent, open asks what to open the file
-	// with, and folder shows where it is.
-	send, open, folder ui.Rect
+	actions           []action // the buttons, of the last line and of the title
+	find, with        ui.Rect  // the fields of the search and of replacing
+	view              ui.Rect  // the rendered file, beside the text in two columns
+}
+
+// action is a button, with what a click on it does.
+type action struct {
+	at    ui.Rect
+	label string
+	key   string // said when the mouse is on it
+	main  bool   // filled to stand out
+	do    func() tea.Cmd
 }
 
 func (p *Card) areas() (a peekAreas) {
@@ -33,12 +44,13 @@ func (p *Card) areas() (a peekAreas) {
 		return a
 	}
 	x, inner := a.card.X+1, cw-2
+	p.placeActions(&a)
 	a.close = ui.Rect{X: x + inner - ui.CloseWidth, Y: a.card.Y + 1, W: ui.CloseWidth, H: 1}
 	// Under the field and its rule, over the rule and the line of keys.
 	y, h := a.card.Y+3, ch-6
 	list := 0
 	switch {
-	case p.read:
+	case p.read, p.editing && inner < ui.Split:
 		a.back = ui.Rect{X: x, Y: y, W: ui.CloseWidth, H: 1}
 	case inner >= ui.Split:
 		list = p.plugin.side.Width(min(max(inner*34/100, 30), 48), inner)
@@ -49,30 +61,21 @@ func (p *Card) areas() (a peekAreas) {
 		return a
 	}
 	a.title = ui.Rect{X: x + list, Y: y, W: inner - list, H: 1}
-	if r, ok := p.current(); ok && a.title.W >= 40 {
-		right := a.title.X + a.title.W - 1
-		place := func(label string) ui.Rect {
-			n := ansi.StringWidth(label)
-			right -= n
-			return ui.Rect{X: right, Y: y, W: n, H: 1}
-		}
-		if a.title.W >= 56 {
-			a.folder = place(p.folderButton())
-			right--
-		}
-		if !r.dir {
-			a.open = place(openButton)
-			right--
-		}
-		if !r.up {
-			a.send = place(p.sendButton())
-		}
+	p.placeTop(&a)
+	// A rule parts the title from the file.
+	a.code = ui.Rect{X: x + list, Y: y + 2, W: inner - list - 1, H: h - 2} // and its bar
+	if p.view() == modeSplit {
+		// The text, its bar, a rule, the rendered file and its bar.
+		text := (a.code.W - 2) / 2
+		a.view = ui.Rect{X: a.code.X + text + 2, Y: a.code.Y, W: a.code.W - 2 - text, H: a.code.H}
+		a.code.W = text
 	}
-	a.code = ui.Rect{X: x + list, Y: y + 1, W: inner - list, H: h - 1}
 	return a
 }
 
-const openButton = " ↗ open "
+// picked is the fill of the row marked, stronger than that of the one under the
+// mouse.
+var picked color.Color = lipgloss.Color("#443a75")
 
 // sendButton says what Enter types into the agent.
 func (p *Card) sendButton() string {
@@ -86,13 +89,133 @@ func (p *Card) sendButton() string {
 	return " ↵ send file "
 }
 
-func (p *Card) folderButton() string { return " " + p.host.Look().Icons.Files + " folder " }
+func (p *Card) folderButton() string { return " " + p.host.Look().Icons.Files + " show folder " }
 
-// Draw is the card, frame included.
-func (p *Card) Draw() []string {
-	if e := p.plugin.showing; e != nil {
-		return e.Draw(p.plugin.Info().Icon(p.host.Look().Icons)+" Files", "")
+// offered are the buttons for what is marked, or for the file being edited.
+func (p *Card) offered() []action {
+	quietly := func(do func()) func() tea.Cmd {
+		return func() tea.Cmd { do(); return nil }
 	}
+	if p.editing {
+		return []action{
+			{label: fmt.Sprintf(" ↵ send line %d ", p.doc.cur.line+1), do: quietly(p.sendFromEdit)},
+			{label: " save ", key: "ctrl+s", main: p.doc.dirty, do: quietly(p.save)},
+			{label: " done ", key: "esc", do: quietly(p.stopEdit)},
+			{label: " copy ", key: "ctrl+c", do: p.edCopy},
+			{label: " cut ", key: "ctrl+x", do: p.cut},
+			{label: " paste ", key: "ctrl+v", do: p.paste},
+			{label: " undo ", key: "ctrl+z", do: quietly(func() { p.doc.undo(); p.touched() })},
+			{label: " redo ", key: "ctrl+y", do: quietly(func() { p.doc.redo(); p.touched() })},
+			{label: " comment ", key: "ctrl+/", do: quietly(p.comment)},
+			{label: " replace ", key: "ctrl+h", do: p.openReplace},
+			{label: " go to line ", key: "ctrl+g", do: p.openGoTo},
+		}
+	}
+	r, ok := p.current()
+	if !ok {
+		return nil
+	}
+	all := p.draftActions()
+	if !r.up {
+		all = append(all, action{label: p.sendButton(), key: "enter", main: true, do: quietly(p.tellAgent)})
+	}
+	if !r.dir && len(p.raw) > 0 {
+		all = append(all, action{label: " edit ", key: "ctrl+e", main: true, do: quietly(p.startEdit)},
+			action{label: " copy ", key: "ctrl+c", do: p.copyOut})
+	}
+	if !r.dir {
+		all = append(all, action{label: " ↗ open with… ", key: "ctrl+o", do: p.askEditor})
+	}
+	return append(all, action{label: p.folderButton(), do: quietly(func() { p.openPicked(true) })})
+}
+
+// placeActions puts the buttons on the last line, as many as there is room for,
+// the first ones first, so that nothing needs a key to be known.
+func (p *Card) placeActions(a *peekAreas) {
+	x, end := a.card.X+2, a.card.X+a.card.W-1
+	for _, b := range p.offered() {
+		if n := ansi.StringWidth(b.label); x+n <= end {
+			b.at = ui.Rect{X: x, Y: a.card.Y + a.card.H - 2, W: n, H: 1}
+			a.actions = append(a.actions, b)
+			x += n + 1
+		}
+	}
+}
+
+// actionLine is the last line: those buttons.
+func (p *Card) actionLine(a peekAreas, width int) string {
+	s, x := "", a.card.X+1
+	for _, b := range a.actions {
+		if b.at.Y != a.card.Y+a.card.H-2 { // one of the top
+			continue
+		}
+		fg, fill := color.Color(theme.Lavender), color.Color(ui.Selected)
+		switch hovered := p.host.Look().Hovered(b.at); {
+		case b.main && hovered:
+			fg, fill = theme.Bright, theme.Pink
+		case b.main || hovered:
+			fg, fill = theme.Bright, theme.Purple
+		}
+		s += strings.Repeat(" ", b.at.X-x) + p.host.Look().Pill(b.label, fg, fill)
+		x = b.at.X + b.at.W
+	}
+	if a.code.W == 0 && p.said != "" { // no rule over a file to say it on
+		s += "  " + ui.Paint(theme.Amber).Render(p.said)
+	}
+	return ui.Line(s, width, nil)
+}
+
+// status is the rule under the name of the file, which says the key of the
+// button under the mouse, what was just done, or what the mouse does. While
+// replacing, it holds that field.
+func (p *Card) status(a peekAreas) string {
+	width, rule := a.title.W, ui.Paint(ui.Border)
+	if a.with.W > 0 {
+		s := " " + ui.Line(p.find.with.View(), a.with.W, nil)
+		x := a.with.X + a.with.W
+		for _, b := range a.actions {
+			if b.at.Y != a.with.Y {
+				continue
+			}
+			fg, fill := theme.Lavender, ui.Selected
+			if p.host.Look().Hovered(b.at) {
+				fg, fill = theme.Bright, theme.Purple
+			}
+			s += strings.Repeat(" ", b.at.X-x) + p.host.Look().Pill(b.label, fg, fill)
+			x = b.at.X + b.at.W
+		}
+		if p.said != "" {
+			s += "  " + ui.Paint(theme.Amber).Render(p.said)
+		}
+		return ui.Line(s, width, nil)
+	}
+	said, ink := p.said, ui.Paint(theme.Amber)
+	if d := p.draft(); said == "" && d != nil && !p.editing {
+		said = d.summary()
+	}
+	if r, ok := p.current(); said == "" && ok && !r.dir {
+		said, ink = "click to type  ·  click a number to mark its line  ·  ↑↓ choose", ui.Paint(theme.Muted)
+		switch {
+		case p.editing:
+			said = "editing  ·  esc to leave"
+		case p.previewing():
+			said = "ctrl+e to edit  ·  ctrl+f to find  ·  alt+m to change the view"
+		}
+	}
+	for _, b := range a.actions {
+		if b.key != "" && p.host.Look().Hovered(b.at) {
+			said, ink = "shortcut: "+b.key, ui.Paint(theme.Lavender)
+		}
+	}
+	if said == "" {
+		return rule.Render(strings.Repeat("─", width))
+	}
+	said = ansi.Truncate(said, max(width-4, 0), "…")
+	return rule.Render("─ ") + ink.Render(said) + rule.Render(" "+strings.Repeat("─", max(width-ansi.StringWidth(said)-3, 0)))
+}
+
+// draw draws it anew.
+func (p *Card) draw() []string {
 	a := p.areas()
 	if a.card.W < 24 || a.card.H < 10 {
 		return nil
@@ -107,18 +230,17 @@ func (p *Card) Draw() []string {
 		}
 		return bar
 	}
-	keys := [][2]string{{"↑↓", "choose"}, {"enter", "send to agent"}, {"→←", "folders"}, {"click", "mark a line"}, {"ctrl+o", "open"}, {"esc", "close"}}
-	if p.read {
-		keys = [][2]string{{"↑↓", "scroll"}, {"enter", "send to agent"}, {"ctrl+o", "open"}, {"esc", "back"}}
-	}
-	foot := ui.Foot(p.said, keys, inner)
-
 	var list, code []string
 	if a.list.W > 0 {
-		list = p.drawList(a.list)
+		narrow := a.list
+		narrow.W--
+		list = p.drawList(narrow)
+		for i, cell := range p.cells(p.bars(a)[0], 0) {
+			list[i] += cell
+		}
 	}
 	if a.code.W > 0 {
-		code = append([]string{p.title(a)}, p.drawCode(a.code)...)
+		code = append([]string{p.title(a), p.status(a)}, p.drawBody(a)...)
 	}
 	lines := []string{
 		ui.Line(" "+p.input.View(), inner-ui.CloseWidth, nil) + p.host.Look().Cross(a.close, nil),
@@ -137,9 +259,41 @@ func (p *Card) Draw() []string {
 		}
 		lines = append(lines, s)
 	}
-	lines = append(lines, edge.Render(rule("┴")), ui.Line(foot, inner, nil))
+	lines = append(lines, edge.Render(rule("┴")), p.actionLine(a, inner))
 	// The rules reach the frame.
 	return ui.Frame(lines, a.card.W, 1, a.card.H-4)
+}
+
+// drawBody draws what is under the title: the file as text, rendered, or both
+// side by side, each with its bar.
+func (p *Card) drawBody(a peekAreas) []string {
+	bars := p.bars(a)
+	barred := func(rows []string, s scrolled, held int) []string {
+		if s.top == nil {
+			return rows
+		}
+		for i, cell := range p.cells(s, held) {
+			rows[i] += cell
+		}
+		return rows
+	}
+	switch p.view() {
+	case modePreview:
+		p.sy = syncState{}
+		return barred(p.drawPreview(a.code), bars[2], 2)
+	case modeSplit:
+		p.align(a)
+		left := barred(p.drawCode(a.code), bars[1], 1)
+		right := barred(p.drawPreview(a.view), bars[2], 2)
+		p.sy.record(p)
+		rule := ui.Paint(ui.Border).Render("│")
+		for i := range left {
+			left[i] += rule + right[i]
+		}
+		return left
+	}
+	p.sy = syncState{}
+	return barred(p.drawCode(a.code), bars[1], 1)
 }
 
 // rel is a path as the card shows it: from the project's folder, if in it.
@@ -162,27 +316,8 @@ func (p *Card) title(a peekAreas) string {
 	if !ok {
 		return ui.Line(s, a.title.W, nil)
 	}
-	button := func(at ui.Rect, label string) string {
-		if p.host.Look().Hovered(at) {
-			return p.host.Look().Pill(label, theme.Bright, theme.Purple)
-		}
-		return p.host.Look().Pill(label, theme.Lavender, ui.Selected)
-	}
-	right := ""
-	if a.send.W > 0 { // the main one, filled to stand out
-		fill := color.Color(theme.Purple)
-		if p.host.Look().Hovered(a.send) {
-			fill = theme.Pink
-		}
-		right = p.host.Look().Pill(p.sendButton(), theme.Bright, fill) + " "
-	}
-	if a.open.W > 0 {
-		right += button(a.open, openButton) + " "
-	}
-	if a.folder.W > 0 {
-		right += button(a.folder, p.folderButton()) + " "
-	}
-	room -= ansi.StringWidth(right)
+	right, taken := p.topRight(a)
+	room -= taken
 	if r.up {
 		r.path = filepath.Clean(r.path)
 	}
@@ -190,12 +325,22 @@ func (p *Card) title(a peekAreas) string {
 	if i := strings.LastIndexByte(name, '/'); i >= 0 {
 		dir, name = name[:i+1], name[i+1:]
 	}
+	if p.editing { // which mode the keys are in is plain to see
+		mode := p.host.Look().Pill(" EDITING ", theme.Bright, theme.Purple) + " "
+		room -= ansi.StringWidth(mode)
+		s += mode
+	}
+	unsaved := ""
+	if p.plugin.drafts[r.path] != nil {
+		unsaved = "  ● unsaved"
+		room -= ansi.StringWidth(unsaved)
+	}
 	name = ansi.Truncate(ui.OneLine(name), room, "…")
 	if left := room - ansi.StringWidth(name); dir != "" && left >= 4 {
 		s += ui.Paint(theme.Muted).Render(ui.Tail(ui.OneLine(dir), left))
 	}
-	s += ui.Paint(theme.Bright).Bold(true).Render(name)
-	return ui.Line(s, a.title.W-ansi.StringWidth(right), nil) + right
+	s += ui.Paint(theme.Bright).Bold(true).Render(name) + ui.Paint(theme.Amber).Render(unsaved)
+	return ui.Line(s, a.title.W-taken, nil) + right
 }
 
 // drawList draws the rows of the list in sight, keeping the one marked there.
@@ -219,16 +364,20 @@ func (p *Card) drawList(at ui.Rect) (lines []string) {
 		}
 		r := p.items[n]
 		if r.heading != "" {
-			lines = append(lines, ui.Line(ui.Paint(theme.Muted).Bold(true).Render(" "+ui.Tail(ui.OneLine(r.heading), at.W-2)), at.W, nil))
+			// The heading of a section, and a rule to the end of the list.
+			head := " " + ui.Tail(ui.OneLine(r.heading), at.W-2) + " "
+			rest := strings.Repeat("─", max(at.W-ansi.StringWidth(head)-1, 0))
+			lines = append(lines, ui.Line(ui.Paint(theme.Lavender).Bold(true).Render(head)+ui.Paint(ui.Border).Render(rest), at.W, nil))
 			continue
 		}
-		var bg = ui.Selected
+		bg := picked
 		mark := ui.Ink(theme.Pink, bg).Render("▌")
 		if n != p.sel {
 			mark = " "
 			if !p.host.Look().Hovered(ui.Rect{X: at.X, Y: at.Y + i, W: at.W, H: 1}) {
 				bg = nil
 			} else {
+				bg = ui.Selected
 				mark = ui.Ink(theme.Text, bg).Render(" ")
 			}
 		}
@@ -263,12 +412,19 @@ func (p *Card) listRow(r peekRow, width int, browsing bool, bg color.Color) stri
 	if r.line > 0 {
 		s += ui.Ink(theme.Amber, bg).Render(":" + strconv.Itoa(r.line))
 	}
+	if p.plugin.drafts[r.path] != nil { // changes not saved
+		s += ui.Ink(theme.Amber, bg).Render(" ●")
+	}
 	if p.edited(r.path) { // an editor of it is running
 		s += ui.Ink(theme.Pink, bg).Bold(true).Render(" >_")
 	}
 	// The folder shows where the list is not that of one folder.
 	if left := width - ansi.StringWidth(s) - 2; start > 0 && !browsing && left >= 4 {
-		s += ui.Ink(theme.Muted, bg).Render("  " + ui.Tail(ui.OneLine(rel[:start-1]), left))
+		dim := theme.Muted
+		if bg == picked { // too faint to read over it
+			dim = theme.Silver
+		}
+		s += ui.Ink(dim, bg).Render("  " + ui.Tail(ui.OneLine(rel[:start-1]), left))
 	}
 	return ansi.Truncate(s, width+1, "…")
 }
@@ -276,6 +432,9 @@ func (p *Card) listRow(r peekRow, width int, browsing bool, bg color.Color) stri
 // drawCode draws the file marked, its long lines broken to be read whole, or
 // what a folder holds.
 func (p *Card) drawCode(at ui.Rect) (lines []string) {
+	if p.editing {
+		return p.drawEditor(at)
+	}
 	if r, ok := p.current(); ok && r.dir {
 		inside := folderRows(r.path)
 		for i := range at.H {
@@ -297,11 +456,25 @@ func (p *Card) drawCode(at ui.Rect) (lines []string) {
 		first := slices.IndexFunc(p.wrapped, func(r codeRow) bool { return r.line == p.mark })
 		p.at, p.place = first-at.H/3, false
 	}
+	if p.goTo > 0 {
+		above := p.above
+		if above < 0 {
+			above = at.H / 3
+		}
+		if first := slices.IndexFunc(p.wrapped, func(r codeRow) bool { return r.line == p.goTo }); first >= 0 {
+			p.at = first - above
+		}
+		p.goTo = 0
+	}
 	total := len(p.wrapped)
 	if p.note != "" {
 		total++
 	}
 	p.at = max(min(p.at, total-at.H), 0)
+	var starts []int
+	if p.pick.moved || p.find.open {
+		starts = p.starts()
+	}
 	for i := range at.H {
 		n, s := p.at+i, ""
 		switch {
@@ -311,12 +484,20 @@ func (p *Card) drawCode(at ui.Rect) (lines []string) {
 			if r.line == p.mark {
 				bar, ink = ui.Paint(theme.Amber).Render("▌"), ui.Paint(theme.Amber).Bold(true)
 			}
+			if r.line != p.mark {
+				bar = p.draft().bar(r.line - 1)
+			}
 			if r.first {
 				number = fmt.Sprintf("%*d", digits, r.line)
 			}
-			text := r.text
-			if r.first {
-				text = guided(text)
+			start := 0
+			if starts != nil {
+				start = starts[n]
+			}
+			text := p.highlight(n, r.line-1, start)
+			if p.find.open {
+				whole := []rune(p.raw[r.line-1])
+				text = p.light(text, whole, r.line-1, runeAt(whole, start), len(whole))
 			}
 			s = bar + ink.Render(number) + ui.Paint(ui.Border).Render(" │ ") + text + ansi.ResetStyle
 		case n == len(p.wrapped) && p.note != "":

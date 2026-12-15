@@ -9,8 +9,8 @@ import {
   ConfigPrecedenceVisual,
   GettingStartedTrack,
   HarnessQuickFlow,
-  InstallQuickSwitcher,
   SecurityOverviewBanner,
+  WorkspacePluginsGuide,
   WorkspaceStatesLegend,
   WritingDocsGuide,
 } from '@/components/docs/DocsEnhancements';
@@ -96,13 +96,17 @@ export default async function DocDetailPage({
 
           <DocsToc headings={doc.headings} variant="mobile" />
 
-          {slug === 'getting-started' ? <GettingStartedTrack /> : null}
-          {slug === 'install' ? <InstallQuickSwitcher /> : null}
-          {slug === 'workspace' ? <WorkspaceStatesLegend /> : null}
+          {slug === 'getting-started' ? <GettingStartedTrack headings={doc.headings} /> : null}
+          {slug === 'workspace' ? (
+            <>
+              <WorkspaceStatesLegend />
+              <WorkspacePluginsGuide />
+            </>
+          ) : null}
           {slug === 'configure' || slug === 'chat' ? <HarnessQuickFlow /> : null}
           {slug === 'cli' ? <CliShortcutsExplorer rows={cliShortcuts} /> : null}
           {slug === 'config-schema' ? <ConfigPrecedenceVisual /> : null}
-          {slug === 'security' ? <SecurityOverviewBanner /> : null}
+          {slug === 'security' ? <SecurityOverviewBanner headings={doc.headings} /> : null}
           {slug === 'writing-docs' ? <WritingDocsGuide /> : null}
 
           <DocsProse html={doc.html} />

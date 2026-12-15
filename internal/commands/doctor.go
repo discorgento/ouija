@@ -431,8 +431,8 @@ func (r *report) harnesses() {
 // machine, which the installer sets up and this tells.
 func (r *report) icons(nerd bool) {
 	home, _ := os.UserHomeDir()
-	kind := iconfont.Detect(runtime.GOOS, os.Getenv)
-	const install = "ouija install --with-font --no-path --no-chat"
+	kind := workspace.IconKind()
+	const install = "ouija font install"
 	switch {
 	case nerd:
 		r.ok("icons", "Nerd Font icons")
@@ -441,14 +441,30 @@ func (r *report) icons(nerd bool) {
 		r.detail("for the Nerd Font ones, unset it")
 	case kind == iconfont.None:
 		r.info("icons", "plain symbols, which every terminal shows")
-		r.detail("for sharper ones, try:")
+		r.detail("ouija cannot be sure that this one draws the icons")
+	case kind == iconfont.ITerm && workspace.HaveFont(kind, home):
+		r.info("icons", "plain symbols: a Nerd Font is installed, but not in use here")
+		r.detail("choose it in " + iconfont.ITermFont + ",")
+		r.detail("and there also for non-ASCII text, if that has a font of its own,")
+		r.detail("then quit iTerm2 (Cmd+Q) and open it again")
+	case workspace.FontWaits():
+		r.info("icons", "plain symbols until "+kind.Terminal()+" starts again: it was open before the icon font came")
+		r.detail("quit it, not only this window, and open it again: the icons")
+		r.detail("come by themselves")
+	case os.Getenv("OUIJA_ICONS") == "nerd":
+		// nerd is false although it is asked for: the font ouija installed is gone, or
+		// the font of this terminal's profile is no longer a Nerd Font.
+		r.info("icons", "plain symbols: OUIJA_ICONS=nerd is on, but the icon font is gone or this terminal no longer uses it")
+		r.detail("to have the icons again, run:")
 		r.fix(install)
-		r.detail("or pick a Nerd Font in this terminal's settings,")
-		r.detail("then set OUIJA_ICONS=nerd")
-	case iconfont.Have(kind, runtime.GOOS, home):
-		r.info("icons", "the icon font is installed, but "+kind.Terminal()+" does not draw it yet")
-		r.detail("open a new window; if it still shows symbols,")
-		r.detail("OUIJA_ICONS=nerd forces the icons")
+	case kind != iconfont.Symbols && workspace.HaveFont(kind, home):
+		r.info("icons", "plain symbols: a Nerd Font is installed, but "+kind.Terminal()+" uses another font")
+		r.detail("nothing to do, every terminal shows them. For the icons, run:")
+		r.fix(install)
+	case workspace.HaveFont(kind, home):
+		r.info("icons", "the icon font is installed, and "+kind.Terminal()+" started before it")
+		r.detail("the icons come by themselves when it starts again, with all")
+		r.detail("its windows closed: it reads the fonts only then")
 	default:
 		r.info("icons", "plain symbols: the icon font is not installed")
 		r.detail("for sharper ones, run:")

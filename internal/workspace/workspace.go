@@ -14,21 +14,18 @@ import (
 	"slices"
 	"strings"
 	"time"
-	"unicode/utf8"
 
-	"charm.land/bubbles/v2/textinput"
 	tea "charm.land/bubbletea/v2"
+	"github.com/charmbracelet/colorprofile"
 	uv "github.com/charmbracelet/ultraviolet"
-	"github.com/charmbracelet/x/ansi"
 
 	"github.com/discorgento/ouija/internal/iconfont"
 	"github.com/discorgento/ouija/internal/ouijaconfig"
 	"github.com/discorgento/ouija/internal/termsafe"
-	"github.com/discorgento/ouija/internal/theme"
 	"github.com/discorgento/ouija/internal/update"
 	"github.com/discorgento/ouija/internal/workspace/plugins"
 	"github.com/discorgento/ouija/internal/workspace/plugins/all"
-	"github.com/discorgento/ouija/internal/workspace/plugins/liber"
+	"github.com/discorgento/ouija/internal/workspace/ui"
 )
 
 // branchAge is how long a project's branch is shown before it is read again.
@@ -318,7 +315,9 @@ type workspace struct {
 	// the selection and the focus are the ones they were then.
 	listHand   *handScroll
 	agentHand  *handScroll
-	agentFrom  int     // the first line of the agents the wheel asked for
+	agentFrom  int // the first line of the agents the wheel asked for
+	railHand   *handScroll
+	railFrom   int     // the first line of the rail the wheel asked for
 	held       *drag   // what the left button is dragging, if anything
 	sizing     *sizing // the divider the left button is dragging, if any
 	grabbed    grab    // the last divider taken, to tell a double click
@@ -331,19 +330,25 @@ type workspace struct {
 	bar        *barDrag  // the scrollbar of a terminal, held until the button is let go
 	note       string    // what was just done, on the status line until the next key or click
 	// clipboard writes to the system's clipboard; nil leaves it to the terminal.
-	clipboard  func(string) error
-	copies     bool          // the terminal is known to take what is copied through it
-	copiedFor  time.Duration // how long "copied" shows; zero leaves it to the next key
-	copyCount  int           // tells the last copy from the ones before
-	copiedOn   plugins.Card  // the card that last asked to copy
-	typing     bool          // keys go to the focused terminal of the selected project
-	collapsed  bool          // the sidebar is hidden
-	plugins    []plugins.Plugin
-	pluginsOff map[string]bool // by name: those the user turned off
-	openCard   plugins.Card    // that of a tool, while open
-	openedBy   plugins.Plugin  // whose it is
-	gitOn      bool            // git is there to run
-	moves      motion          // paces the frames of the mouse moving
+	clipboard func(string) error
+	copies    bool          // the terminal is known to take what is copied through it
+	copiedFor time.Duration // how long "copied" shows; zero leaves it to the next key
+	copyCount int           // tells the last copy from the ones before
+	copiedOn  plugins.Card  // the card that last asked to copy
+	typing    bool          // keys go to the focused terminal of the selected project
+	collapsed bool          // the sidebar is hidden
+	// agentRows are the rows of the agents' list as set by dragging its rule;
+	// zero leaves it to ouija.
+	agentRows    int
+	agentSizing  bool      // the rule is held
+	agentGrabbed time.Time // when it was taken last
+	sideBar      *sideDrag // a scrollbar of the sidebar, held
+	plugins      []plugins.Plugin
+	pluginsOff   map[string]bool // by name: those the user turned off
+	openCard     plugins.Card    // that of a tool, while open
+	openedBy     plugins.Plugin  // whose it is
+	gitOn        bool            // git is there to run
+	moves        motion          // paces the frames of the mouse moving
 	// openOutside hands a file to the system's app for it.
 	openOutside func(string) error
 	editor      string // the one files are opened with; "" asks
@@ -358,45 +363,50 @@ type workspace struct {
 	dialog      *dialog              // the question that waits for an answer, if any
 	tabMenu     *tabMenu             // the menu of a tab, open under it
 	menuHeld    bool                 // the button pressed over the menu, or to close it, is still down
-	help        bool                 // the list of keys is shown
-	mouseAt     Rect                 // the cell the mouse is over; empty until it moves
-	rounded     bool                 // the terminal draws the round ends of the pills
-	background  color.Color          // painted in place of the terminal's, if not nil
-	icons       icons                // the symbols of the buttons, for what the terminal can draw
-	shape       string               // the shape of the mouse pointer asked of the terminal; "" is its own
-	moving      bool                 // the welcome is animating
-	tick        int                  // how far the animation went
-	run         int                  // which run of the animation this is
-	reading     bool                 // the agents' screens are being read, one read after another
-	blurred     bool                 // the terminal said its window lost the focus
-	noticed     notice               // the last news told to a window out of sight, to go back to
-	inbox       []*note              // what the agents told and the user has not gone to; the oldest first
-	inboxOpen   bool                 // the list is open on the right
-	noticeHeld  bool                 // the button pressed over the bell, balloon or inbox is still down
-	inboxKeyed  bool                 // a key picked an entry, so it shows
-	inboxSel    int                  // the entry the keys act on, from the newest
-	inboxTop    int                  // the first entry in sight of the open list, from the newest
-	limboOpen   bool                 // the list of the tabs at rest is open on the right
-	limboHeld   bool                 // the button pressed over the moon or its list is still down
-	limboKeyed  bool                 // a key picked a tab of it, so it shows
-	limboSel    int                  // the tab the keys act on, in limboOrder
-	limboTop    int                  // the first line in sight of the open list
-	moonFrame   int                  // what is left of the flash of the moon, as a tab goes to rest
-	flashing    bool                 // the clock of the flash runs
-	summoning   bool                 // the clock of the flash of new terminals runs
-	flames      fire                 // under the welcome
-	fireOn      bool                 // its clock runs
-	glow        int                  // turns of the fire's clock since the intro, for the logo's shine
-	fireTop     int                  // the line the whole fire would start at, or -1 when it is not drawn
-	logoAt      Rect                 // where the welcome's logo is, or empty when it is not in sight
-	spelling    *spelling            // what the planchette spells on the welcome, if anything
-	spellOn     bool                 // its clock runs
-	banner      *note                // the news in the bar over the status line
-	bannerLeft  time.Duration        // before the bar leaves
-	bannerFrame int                  // of its slide in
-	noting      bool                 // the clock of the bar runs
-	noteDelay   time.Duration        // how long the turn of the clock that runs lasts
-	spin        int                  // how far the spinner of the working agents went
+	lastCopy    *selection           // what the last drag over a terminal copied, until the screen changes
+	dragged     *dragged             // the last drag a program kept: it copied by itself, and the text is not ours
+	// readClipboard reads the system's clipboard; nil, nothing can be asked of it.
+	readClipboard func() (string, error)
+	help          bool          // the list of keys is shown
+	mouseAt       Rect          // the cell the mouse is over; empty until it moves
+	rounded       bool          // the terminal draws the round ends of the pills
+	background    color.Color   // painted in place of the terminal's, if not nil
+	icons         icons         // the symbols of the buttons, for what the terminal can draw
+	shape         string        // the shape of the mouse pointer asked of the terminal; "" is its own
+	moving        bool          // the welcome is animating
+	tick          int           // how far the animation went
+	run           int           // which run of the animation this is
+	reading       bool          // the agents' screens are being read, one read after another
+	blurred       bool          // the terminal said its window lost the focus
+	inbox         []*note       // what the agents told and the user has not gone to; the oldest first
+	inboxOpen     bool          // the list is open on the right
+	noticeHeld    bool          // the button pressed over the bell, balloon or inbox is still down
+	inboxKeyed    bool          // a key picked an entry, so it shows
+	inboxSel      int           // the entry the keys act on, from the newest
+	inboxTop      int           // the first entry in sight of the open list, from the newest
+	limboOpen     bool          // the list of the tabs at rest is open on the right
+	limboHeld     bool          // the button pressed over the moon or its list is still down
+	limboKeyed    bool          // a key picked a tab of it, so it shows
+	limboSel      int           // the tab the keys act on, in limboOrder
+	limboTop      int           // the first line in sight of the open list
+	moonFrame     int           // what is left of the flash of the moon, as a tab goes to rest
+	flashing      bool          // the clock of the flash runs
+	summoning     bool          // the clock of the flash of new terminals runs
+	flames        fire          // under the welcome
+	fireOn        bool          // its clock runs
+	glow          int           // turns of the fire's clock since the intro, for the logo's shine
+	fireTop       int           // the line the whole fire would start at, or -1 when it is not drawn
+	logoAt        Rect          // where the welcome's logo is, or empty when it is not in sight
+	spelling      *spelling     // what the planchette spells on the welcome, if anything
+	spellOn       bool          // its clock runs
+	banner        *note         // the news in the bar over the status line
+	bannerLeft    time.Duration // before the bar leaves
+	bannerFrame   int           // of its slide in
+	noting        bool          // the clock of the bar runs
+	noteDelay     time.Duration // how long the turn of the clock that runs lasts
+	// drawable swaps the symbols no font here has for plainer ones; nil when none is missing.
+	drawable *strings.Replacer
+	spin     int // how far the spinner of the working agents went
 
 	statePath string // where the workspace is saved; "" saves nothing
 	saved     []byte // what the file holds
@@ -480,9 +490,9 @@ func (w *workspace) startAgent(name string) {
 }
 
 // Init starts waiting for the terminals, the welcome's animation and the first
-// look for a new release.
+// look for a new release, and asks the terminal for its background.
 func (w *workspace) Init() tea.Cmd {
-	return tea.Batch(w.waitForChange(), w.animate(), w.checkUpdate(), blinkTick(w.blinkSince))
+	return tea.Batch(w.waitForChange(), w.animate(), w.checkUpdate(), blinkTick(w.blinkSince), tea.RequestBackgroundColor)
 }
 
 func (w *workspace) waitForChange() tea.Cmd {
@@ -503,7 +513,8 @@ func (w *workspace) terms() (all []*terminal) {
 
 // close saves the workspace, for the last time, and ends every terminal.
 func (w *workspace) close() {
-	w.locate() // while the terminals can still tell where they are
+	w.closeCard() // one with something still to write does it now
+	w.locate()    // while the terminals can still tell where they are
 	w.noteSessions(true)
 	w.save()
 	// A save with the terminals ended would forget their agents.
@@ -675,11 +686,11 @@ func exitedOnItsOwn(t *terminal) bool {
 func (w *workspace) closeTab(p *project, i int) {
 	t := p.tabs[i]
 	w.remember(p, i)
-	if t.note != "" { // said whether liber is on or not: the page is lost all the same
+	if t.note != "" { // said whether the plugin is on or not: the page is lost all the same
 		w.note = w.tabName(t) + " closed, with its liber page. T brings it back until you quit."
-		// liber's card is over the status line, and would go on to another
+		// The card of notes is over the status line, and would go on to another
 		// tab's page without a word.
-		if w.openCard != nil && w.openedBy.Info().Name == liber.Name {
+		if w.openCard != nil && w.openedBy.Info().Notes {
 			w.closeCard()
 		}
 	}
@@ -723,213 +734,6 @@ func (w *workspace) deleteProject(p *project) {
 	case selected != nil:
 		w.cursor = slices.Index(w.projects, selected) + 1
 	}
-}
-
-// ask runs do, asking first while any of the terminals it ends runs.
-func (w *workspace) ask(ends []*terminal, title, action string, notes []string, do func()) {
-	n := running(ends)
-	if n == 0 {
-		do()
-		return
-	}
-	w.dialog = &dialog{
-		title:  title,
-		body:   append([]string{fmt.Sprintf("Ends %s and what runs there.", count(n))}, notes...),
-		action: action,
-		act:    func() tea.Cmd { do(); return nil },
-	}
-}
-
-// pagesGo says, if any of tabs has a page of liber, that it goes with them.
-func pagesGo(tabs []*tab) []string {
-	n := 0
-	for _, t := range tabs {
-		if t.note != "" {
-			n++
-		}
-	}
-	switch n {
-	case 0:
-		return nil
-	case 1:
-		return []string{"Its liber page goes with it."}
-	}
-	return []string{fmt.Sprintf("Its %d liber pages go with it.", n)}
-}
-
-func count(n int) string {
-	if n == 1 {
-		return "1 terminal"
-	}
-	return fmt.Sprintf("%d terminals", n)
-}
-
-// refusePinned stops the closing of what is pinned, and offers to let it go.
-func (w *workspace) refusePinned(title string, unpin func()) {
-	w.dialog = &dialog{
-		title:  title,
-		body:   []string{"Pinned things do not close by accident.", "Unpin it first to close it."},
-		action: "Unpin",
-		act:    func() tea.Cmd { unpin(); return nil },
-		safe:   true,
-	}
-}
-
-func (w *workspace) askCloseTerm(p *project, ti, i int) {
-	if tab := p.tabs[ti]; tab.pinned && len(tab.terms) == 1 {
-		w.askCloseTab(p, ti)
-		return
-	}
-	t := p.tabs[ti].terms[i]
-	var notes []string
-	if tab := p.tabs[ti]; len(tab.terms) == 1 && tab.note != "" { // the tab goes with it
-		notes = []string{"Its liber page goes with it: T brings it back until you quit."}
-	}
-	w.ask([]*terminal{t}, "Close this terminal ("+w.termName(t)+")?", "Close", notes,
-		func() { w.closeTerm(p, ti, i) })
-}
-
-func (w *workspace) askCloseTab(p *project, i int) {
-	if t := p.tabs[i]; t.pinned {
-		w.refusePinned(fmt.Sprintf("Tab %d (%s) is pinned", i+1, w.tabName(t)), func() { w.pinTab(p, t) })
-		return
-	}
-	var notes []string
-	if p.tabs[i].note != "" {
-		notes = []string{"Its liber page goes with it: T brings it back until you quit."}
-	}
-	w.ask(p.tabs[i].terms, fmt.Sprintf("Close tab %d (%s)?", i+1, w.tabName(p.tabs[i])), "Close tab", notes,
-		func() { w.closeTab(p, i) })
-}
-
-func (w *workspace) askDelete(p *project) {
-	if p.pinned {
-		w.refusePinned("Project "+w.name(p)+" is pinned", func() { w.pinProject(p) })
-		return
-	}
-	title, notes := "Remove project "+w.name(p)+" from ouija?", append([]string{"Your files are not touched."}, pagesGo(p.tabs)...)
-	if pages := pagesGo(p.tabs); pages != nil && running(p.terms()) == 0 {
-		// Nothing ends, but a removed project is not kept to bring back: its
-		// pages would go unannounced.
-		w.dialog = &dialog{title: title, body: pages, action: "Remove project",
-			act: func() tea.Cmd { w.deleteProject(p); return nil }}
-		return
-	}
-	w.ask(p.terms(), title, "Remove project", notes, func() { w.deleteProject(p) })
-}
-
-// askQuit quits, asking first while any terminal runs.
-func (w *workspace) askQuit() tea.Cmd {
-	quit := func() tea.Cmd { w.close(); return tea.Quit }
-	n := running(w.terms())
-	if n == 0 {
-		return quit()
-	}
-	w.dialog = &dialog{
-		title:  "Quit ouija?",
-		body:   []string{fmt.Sprintf("Ends %s and what runs there.", count(n))},
-		action: "Quit",
-		act:    quit,
-	}
-	return nil
-}
-
-// askRenameTab opens the box that renames p's tab i.
-func (w *workspace) askRenameTab(p *project, i int) tea.Cmd {
-	t := p.tabs[i]
-	return w.askName("Rename tab", w.paneName(t.current())+others(t), &t.title)
-}
-
-// askRenamePane opens the box that renames terminal j of p's tab i.
-func (w *workspace) askRenamePane(p *project, i, j int) tea.Cmd {
-	term := p.tabs[i].terms[j]
-	return w.askName("Rename terminal", w.termName(term), &term.name)
-}
-
-// askRenameProject opens the box that renames p.
-func (w *workspace) askRenameProject(p *project) tea.Cmd {
-	return w.askName("Rename project", w.folderName(p), &p.title)
-}
-
-// askName opens a box with a field for title; automatic is the name shown while
-// there is none. It returns the command that makes the cursor blink.
-func (w *workspace) askName(heading, automatic string, title *string) tea.Cmd {
-	input := textinput.New()
-	input.CharLimit = maxTitle
-	if ansi.StringWidth(automatic) > 0 { // textinput panics on one with no width
-		input.Placeholder = automatic
-	}
-	styles := input.Styles()
-	styles.Focused.Prompt = paint(theme.Lavender)
-	styles.Focused.Text = paint(theme.Bright)
-	styles.Focused.Placeholder = paint(theme.Muted)
-	styles.Cursor.Color = theme.Lavender
-	input.SetStyles(styles)
-	w.dialog = &dialog{
-		title:    heading,
-		input:    &input,
-		body:     []string{"Leave empty for the automatic name."},
-		action:   "Save",
-		onAction: true,
-		act:      func() tea.Cmd { *title = cleanTitle(input.Value()); return nil },
-	}
-	w.fitField()
-	input.SetValue(*title)
-	input.CursorEnd()
-	return input.Focus()
-}
-
-// cleanTitle is a given name fit to be shown: one line, safe, not too long.
-func cleanTitle(s string) string {
-	r := []rune(strings.Join(strings.Fields(termsafe.Clean(s)), " "))
-	// Cleaned again: the cut may leave a joiner with nothing to join.
-	return strings.TrimSpace(termsafe.Clean(string(r[:min(len(r), maxTitle)])))
-}
-
-// maxNote bounds a tab's page of liber, in bytes.
-const maxNote = 64 << 10
-
-// cleanNote is a note as it may be kept and shown: with no character a terminal
-// acts on but new lines and tabs, and no longer than maxNote.
-func cleanNote(s string) string {
-	s = termsafe.Clean(s)
-	if len(s) > maxNote {
-		cut := maxNote
-		for cut > 0 && !utf8.RuneStart(s[cut]) {
-			cut--
-		}
-		s = s[:cut]
-	}
-	// Cleaned again: the cut may leave a joiner with nothing to join.
-	return termsafe.Clean(s)
-}
-
-// editing reports whether a box with a field is open.
-func (w *workspace) editing() bool { return w.dialog != nil && w.dialog.input != nil }
-
-// edit hands a message to the field of the box.
-func (w *workspace) edit(msg tea.Msg) (cmd tea.Cmd) {
-	*w.dialog.input, cmd = w.dialog.input.Update(msg)
-	return cmd
-}
-
-// fitField gives the field of the box the room the box has for it.
-func (w *workspace) fitField() {
-	box, _, _ := w.dialogLayout()
-	input := w.dialog.input
-	// The margins, the border, the prompt and the cursor take their columns.
-	input.SetWidth(max(box.W-7-ansi.StringWidth(input.Prompt), 1))
-	input.SetCursor(input.Position()) // what is in sight depends on the width
-}
-
-// answer closes the dialog, doing what it asked about if yes.
-func (w *workspace) answer(yes bool) tea.Cmd {
-	d := w.dialog
-	w.dialog = nil
-	if yes {
-		return d.act()
-	}
-	return nil
 }
 
 // agents lists the terminals running one, in the order of the projects.
@@ -1015,12 +819,14 @@ func nextRead() tea.Cmd {
 // readStates takes note of what each agent is doing, in sight or not, and
 // returns the most pressing news of those the user is not watching; see observe.
 func (w *workspace) readStates(now time.Time) state {
-	news, _ := w.readNews(now)
+	news, _, _ := w.readNews(now)
 	return news
 }
 
-// readNews is readStates, with the agent that the news is from.
-func (w *workspace) readNews(now time.Time) (news state, from *terminal) {
+// readNews is readStates, with the agent that the news is from, and the most
+// pressing news of the agent in sight, which is only to be heard: the user is
+// looking at it, so it is told by sound and not by the balloon or the inbox.
+func (w *workspace) readNews(now time.Time) (news state, from *terminal, seen state) {
 	w.locate()
 	for _, t := range w.terms() {
 		if p, ok := t.pane.(screenPane); ok && isAgent(t) {
@@ -1042,14 +848,18 @@ func (w *workspace) readNews(now time.Time) (news state, from *terminal) {
 			if sp, ok := t.pane.(sayingPane); ok {
 				t.said, t.saying = sp.Said()
 			}
-			if told := t.observe(t.see(p.Screen()), now); !w.watching(t) && told > news {
+			told := t.observe(t.see(p.Screen()), now)
+			switch {
+			case w.watching(t):
+				seen = max(seen, told)
+			case told > news:
 				news, from = told, t
 			}
 		} else {
 			t.forget()
 		}
 	}
-	return news, from
+	return news, from, seen
 }
 
 // show goes to an agent's terminal.
@@ -1212,7 +1022,6 @@ func (w *workspace) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 	case tea.FocusMsg:
 		w.blurred = false
-		w.goToNotice(time.Now())
 	case tea.BlurMsg:
 		w.blurred = true
 	case redrawMsg:
@@ -1242,10 +1051,13 @@ func (w *workspace) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case blinkMsg:
 		return w, blinkTick(w.blinkSince) // the screen is drawn again after each message
 	case statusMsg:
-		news, from := w.readNews(msg.at)
+		news, from, seen := w.readNews(msg.at)
 		w.dropStaleNotes()
 		w.markSeen(msg.at)
-		sound := tea.Batch(w.announce(news, from, msg.at), w.suggest(msg.at))
+		if news != stateRunning {
+			seen = stateRunning // one sound at a time: that of the agent out of sight
+		}
+		sound := tea.Batch(w.announce(news, from, msg.at), w.chime(seen), w.suggest(msg.at))
 		w.spin++
 		w.typeQueued(msg.at)
 		if len(w.agents()) == 0 && !w.queuedAny() {
@@ -1257,9 +1069,17 @@ func (w *workspace) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return w, w.appChosen(msg)
 	case plugins.Msg:
 		return w, w.deliver(msg)
+	case tea.BackgroundColorMsg:
+		// One that does not answer is taken for dark, as most are.
+		ui.Light = w.background == nil && !msg.IsDark()
+		return w, nil
+	case tea.ColorProfileMsg:
+		ui.Few = msg.Profile == colorprofile.ANSI
+		return w, nil
 	case tea.WindowSizeMsg:
 		w.width, w.height = msg.Width, msg.Height
 		w.selecting, w.passing, w.bar = nil, nil, nil // their terminal is not where it was
+		w.forgetCopy()
 		w.resize()
 		w.reopen() // the first time there is a size to give them
 		if w.editing() {
@@ -1281,11 +1101,15 @@ func (w *workspace) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			}
 			w.focused().pane.Paste(msg.Content)
 		}
+	case feedbackOpenedMsg:
+		return w, w.feedbackOpened(msg)
 	case tea.MouseMsg:
 		cmd := w.mouse(msg)
 		return w, tea.Batch(cmd, w.pointer(msg.Mouse()), w.creditMouse(msg.Mouse()))
 	case tea.KeyPressMsg:
 		w.held, w.sizing, w.selecting, w.passing, w.bar, w.note = nil, nil, nil, nil, nil, ""
+		w.forgetCopy()
+		w.agentSizing, w.sideBar = false, nil
 		w.noteOptionKey(msg)
 		if w.inboxOpen && ouijaKey(msg) {
 			w.inboxOpen = false // the key is for ouija, and goes on to do its part
@@ -1481,6 +1305,8 @@ func (w *workspace) menuKey(key string) tea.Cmd {
 		return w.stepVolume(1)
 	case "?":
 		w.help = true
+	case "F":
+		return w.askFeedback()
 	case "u":
 		return w.actOnUpdate()
 	case "q", "ctrl+q", "ctrl+c":
@@ -1547,351 +1373,6 @@ func (w *workspace) menuKey(key string) tea.Cmd {
 		return w.askRenamePane(p, p.active, t.focus)
 	}
 	return nil
-}
-
-// mouse acts on the dialog, the sidebar, the tab bar and the terminals.
-func (w *workspace) mouse(msg tea.MouseMsg) tea.Cmd {
-	m := msg.Mouse()
-	_, click := msg.(tea.MouseClickMsg)
-	left := click && m.Button == tea.MouseLeft
-	right := click && m.Button == tea.MouseRight
-	w.mouseAt = Rect{X: m.X, Y: m.Y, W: 1, H: 1}
-	if cmd, taken := w.dragMouse(msg); taken {
-		return cmd
-	}
-	if w.sizeMouse(msg) {
-		return nil
-	}
-	if cmd, taken := w.selectMouse(msg); taken {
-		return cmd
-	}
-	if w.passMouse(msg) || w.barMouse(msg) {
-		return nil
-	}
-	if w.selected() == nil && w.dialog == nil && !w.help {
-		w.stir(m.X, m.Y, left)
-	}
-	// The mouse moving on its own only lights what it is over.
-	if _, motion := msg.(tea.MouseMotionMsg); motion && m.Button == tea.MouseNone {
-		if c, ok := w.openCard.(plugins.Dragger); ok {
-			c.LetGo()
-		}
-		return nil
-	}
-	if click {
-		w.note = ""
-	}
-	if w.help {
-		if click {
-			w.help = false
-		}
-		return nil
-	}
-	// Before the dialog: an item may open one, and the release is still the menu's.
-	if cmd, taken := w.tabMenuMouse(msg); taken {
-		return cmd
-	}
-	// The release of a click on the inbox or Limbo is theirs, even once the click
-	// opened a dialog; the rest is the dialog's while it is open.
-	_, release := msg.(tea.MouseReleaseMsg)
-	if (release || w.dialog == nil) && (w.noticeMouse(msg) || w.limboMouse(msg)) {
-		return nil
-	}
-	// The toolbar is in sight under a card, so it takes its clicks first.
-	if _, click := msg.(tea.MouseClickMsg); click && msg.Mouse().Button == tea.MouseLeft &&
-		w.dialog == nil && w.tabMenu == nil && !w.help {
-		if t, ok := w.pluginAt(msg.Mouse().X, msg.Mouse().Y); ok {
-			return w.clickPlugin(t)
-		}
-		if w.creditRect().Has(msg.Mouse().X, msg.Mouse().Y) {
-			return w.openCredit()
-		}
-	}
-	if w.openCard != nil && w.dialog == nil {
-		return w.openCard.Update(msg)
-	}
-	if w.dialog != nil {
-		box, yes, no := w.dialogLayout()
-		if p := w.dialog.pick; left && p != nil {
-			if i := m.Y - box.Y - pickRow; i >= 0 && i < p.rows && p.first+i < len(p.shown) &&
-				m.X > box.X && m.X < box.X+box.W-1 {
-				p.at = p.first + i
-				return w.answer(true)
-			}
-		}
-		switch {
-		case left && yes.Has(m.X, m.Y):
-			return w.answer(true)
-		case left && no.Has(m.X, m.Y):
-			return w.answer(false)
-		}
-		return nil
-	}
-	a := w.layout()
-	switch p := w.selected(); {
-	case a.side.Has(m.X, m.Y):
-		return w.sidebarMouse(msg)
-	case left && w.collapsed && m.Y == w.logoRow() && m.X < w.expanderWidth():
-		w.toggleSidebar()
-	case p == nil:
-		_, button, agents := w.welcome()
-		switch {
-		case !left:
-		case button.Has(m.X, m.Y):
-			w.newProject()
-		case w.logoAt.Has(m.X, m.Y):
-			w.answerClick() // the board answers
-		default:
-			for _, a := range agents {
-				if a.place.Has(m.X, m.Y) {
-					name := a.name
-					if !w.spell(strings.ToUpper(name), 0, func() { w.startAgent(name) }) {
-						w.startAgent(name)
-					}
-					break
-				}
-			}
-		}
-	case a.tabs.Has(m.X, m.Y):
-		if _, wheel := msg.(tea.MouseWheelMsg); wheel {
-			w.wheelBar(p, m.Button)
-		}
-		if left || right {
-			return w.barClick(p, m.X, m.Button)
-		}
-	case left && w.grabDivider(p.current(), m.X, m.Y):
-	default:
-		return w.paneMouse(p, msg)
-	}
-	return nil
-}
-
-// handScroll is what was selected when the wheel scrolled a list of the sidebar:
-// moving to another one makes the list follow the selection again.
-type handScroll struct {
-	cursor  int
-	focused *terminal
-}
-
-func (w *workspace) byWheel(h *handScroll) bool {
-	return h != nil && h.cursor == w.cursor && h.focused == w.focused()
-}
-
-// wheelSidebar scrolls the list under the mouse by one, whether typing or not,
-// and reports whether it had anything out of sight.
-func (w *workspace) wheelSidebar(y, by int) bool {
-	s := w.sidebarRows()
-	hand := &handScroll{w.cursor, w.focused()}
-	if s.showAgents && y >= s.agentTop-3 {
-		last := len(w.agentLines()) - s.agents
-		if last <= 0 {
-			return false
-		}
-		w.agentFrom, w.agentHand = min(max(s.agentFirst+by, 0), last), hand
-		return true
-	}
-	last := len(w.projects) - s.count
-	if s.count == 0 || last <= 0 {
-		return false
-	}
-	w.top, w.listHand = min(max(s.first+by, 0), last), hand
-	return true
-}
-
-// sidebarMouse acts on the sidebar. The right button only renames projects.
-func (w *workspace) sidebarMouse(msg tea.MouseMsg) tea.Cmd {
-	m := msg.Mouse()
-	if _, wheel := msg.(tea.MouseWheelMsg); wheel {
-		by := 0
-		switch m.Button {
-		case tea.MouseWheelUp:
-			by = -1
-		case tea.MouseWheelDown:
-			by = 1
-		}
-		// With everything in sight, the wheel moves the selection in the menu.
-		if by != 0 && !w.wheelSidebar(m.Y, by) && !w.typing {
-			w.cursor = min(max(w.cursor+by, 0), len(w.projects))
-		}
-		return nil
-	}
-	if _, click := msg.(tea.MouseClickMsg); !click || m.Button != tea.MouseLeft && m.Button != tea.MouseRight {
-		return nil
-	}
-	side := w.layout().side
-	s := w.sidebarRows()
-	project, agentAt := s.first+(m.Y-listRow)/cardRows, s.agentFirst+m.Y-s.agentTop
-	onCard := m.Y >= listRow && project < s.first+s.count
-	if m.Button == tea.MouseRight {
-		if onCard {
-			return w.askRenameProject(w.projects[project])
-		}
-		return nil
-	}
-	if cmd, hit := w.soundClick(side.W, m.X, m.Y); hit {
-		return cmd
-	}
-	switch {
-	case w.muteButton(side.W).Has(m.X, m.Y):
-		w.toggleMute()
-	case w.searchButton(side.W).Has(m.X, m.Y):
-		return w.askSwitch()
-	case m.Y == w.logoRow() && m.X >= side.W-closeWidth-1:
-		w.toggleSidebar()
-	case (w.canApply() || w.hasProblem()) && w.updatePlace().Has(m.X, m.Y):
-		return w.actOnUpdate()
-	case m.Y == buttonRow:
-		w.newProject()
-	case onCard:
-		y := listRow + (project-s.first)*cardRows
-		switch {
-		case pinButton(side.W, y).Has(m.X, m.Y):
-			w.pinProject(w.projects[project])
-		case deleteButton(side.W, y).Has(m.X, m.Y):
-			w.askDelete(w.projects[project])
-		default:
-			w.cursor, w.typing = project+1, true
-			w.held = &drag{project: w.projects[project]}
-		}
-	case s.agents > 0 && m.Y >= s.agentTop && agentAt < s.agentFirst+s.agents:
-		if l := w.agentLines()[agentAt]; l.folder {
-			w.cursor, w.typing = slices.Index(w.projects, l.project)+1, true
-		} else {
-			w.show(l.agent)
-		}
-	default:
-		w.typing = false
-	}
-	return nil
-}
-
-// barClick acts on a click at the column x of the tab bar. The right button only
-// opens the menu of a tab.
-func (w *workspace) barClick(p *project, x int, button tea.MouseButton) tea.Cmd {
-	for _, l := range w.tabLabels(p) {
-		end := l.x + l.width()
-		switch {
-		case x < l.x || x >= end:
-		case button == tea.MouseRight:
-			if l.tab >= 0 {
-				w.openTabMenu(p, l.tab)
-			}
-		case l.tab == addTab:
-			w.newTab(p, p.current().current().dir)
-		case l.tab == addSplit:
-			w.split(p)
-		case l.tab == reopenTab:
-			return w.clickReopen()
-		case l.tab == moreLeft:
-			w.scrollBar(p, -1)
-		case l.tab == moreRight:
-			w.scrollBar(p, 1)
-		case x == end-2:
-			w.askCloseTab(p, l.tab)
-		case x == end-4:
-			w.pinTab(p, p.tabs[l.tab])
-		default:
-			p.active, w.typing = l.tab, true
-			w.held = &drag{project: p, tab: p.tabs[l.tab], from: l.tab}
-		}
-	}
-	return nil
-}
-
-// paneMouse acts on the terminals: a click goes into one, or closes it, a drag
-// may select its text, and what else happens over its screen is passed on. A
-// right click on a header, short of the ×, asks for the terminal's name, and
-// leaves the focus where it is.
-func (w *workspace) paneMouse(p *project, msg tea.MouseMsg) tea.Cmd {
-	m := msg.Mouse()
-	t := p.current()
-	_, click := msg.(tea.MouseClickMsg)
-	_, wheel := msg.(tea.MouseWheelMsg)
-	for i, box := range w.boxes(t) {
-		if !box.Has(m.X, m.Y) {
-			continue
-		}
-		if click {
-			if m.Button == tea.MouseLeft && headerButton(box).Has(m.X, m.Y) {
-				w.askCloseTerm(p, p.active, i)
-				return nil
-			}
-			if m.Button == tea.MouseRight && m.Y == box.Y+1 && m.X > box.X && m.X < box.X+box.W-1 &&
-				!headerButton(box).Has(m.X, m.Y) {
-				return w.askRenamePane(p, p.active, i)
-			}
-			t.focus, w.typing = i, true
-		}
-		screen := inside(box)
-		if click && m.Button == tea.MouseLeft && w.grabBar(t, i, box, m) {
-			t.focus, w.typing = i, true
-			return nil
-		}
-		if click && m.Button == tea.MouseLeft && screen.Has(m.X, m.Y) && selectable(t.terms[i]) {
-			w.selecting = startSelection(t.terms[i], screen, m.X, m.Y)
-			return nil
-		}
-		if click && m.Button == tea.MouseLeft && screen.Has(m.X, m.Y) && keepsDrag(t.terms[i]) {
-			w.passing = &passing{t.terms[i], screen}
-		}
-		// With shift the wheel scrolls the output of ouija, though the program
-		// asked for the mouse, as in the terminals that hold the history.
-		if r, ok := t.terms[i].pane.(rollPane); ok && wheel && m.Mod.Contains(tea.ModShift) && screen.Has(m.X, m.Y) {
-			switch m.Button {
-			case tea.MouseWheelUp:
-				r.Roll(wheelLines)
-			case tea.MouseWheelDown:
-				r.Roll(-wheelLines)
-			}
-			return nil
-		}
-		pane, ok := t.terms[i].pane.(mousePane)
-		// Only the wheel reaches a terminal the keys do not go to.
-		if !ok || !screen.Has(m.X, m.Y) || !(wheel || w.typing && i == t.focus) {
-			return nil
-		}
-		event := uv.Mouse{X: m.X - screen.X, Y: m.Y - screen.Y, Button: m.Button, Mod: m.Mod}
-		switch msg.(type) {
-		case tea.MouseClickMsg:
-			pane.SendMouse(uv.MouseClickEvent(event))
-		case tea.MouseReleaseMsg:
-			pane.SendMouse(uv.MouseReleaseEvent(event))
-		case tea.MouseWheelMsg:
-			pane.Wheel(uv.MouseWheelEvent(event))
-		case tea.MouseMotionMsg:
-			pane.SendMouse(uv.MouseMotionEvent(event))
-		}
-		return nil
-	}
-	return nil
-}
-
-// scrollKey scrolls the focused terminal back through its output by a page with
-// shift+pgup, and forward with shift+pgdown, whether it is typed into or not, and
-// whatever the program does with the mouse and the wheel: it is the way to the
-// history when they go elsewhere. It reports whether it took the key.
-func (w *workspace) scrollKey(msg tea.KeyPressMsg) bool {
-	dir := 0
-	switch msg.String() {
-	case "shift+pgup":
-		dir = 1
-	case "shift+pgdown":
-		dir = -1
-	default:
-		return false
-	}
-	p, t := w.selected(), w.focused()
-	if p == nil || t == nil {
-		return false
-	}
-	if r, ok := t.pane.(rollPane); ok {
-		page := 1
-		if boxes := w.boxes(p.current()); p.current().focus < len(boxes) {
-			page = max(inside(boxes[p.current().focus]).H-1, 1)
-		}
-		r.Roll(dir * page)
-	}
-	return true // the terminal never sees it: it is not a key of the program
 }
 
 // locate notes where each terminal is now and what it runs.

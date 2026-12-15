@@ -4,15 +4,29 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type MouseEvent } from 'react';
-import { useGitHubMeta } from '@/lib/github-meta';
 import { GhosttyBar, Icon } from './Icons';
 import { FilesCard, sendText, type CardState } from './FilesCard';
 import { EnvelopeIcon, NotifierOverlay } from './NotifierOverlay';
+import {
+  ChangesCard,
+  changedCount,
+  commit,
+  DockerCard,
+  FRESH_DOCKER,
+  FRESH_GIT,
+  LiberCard,
+  PluginBar,
+  PluginsCard,
+  runningCount,
+  type PluginKey,
+} from './Plugins';
 import { LIMBO, OTHER_PROJECTS, type ProjectKey } from './projects';
+import { Feedback, PaneName, SideFoot, SoundControls } from './SideParts';
 import { AGENT_COLORS, AgentDot, renderLines, StatusWord, TerminalPaneBody } from './TerminalScreens';
 import type { AgentStatus, DemoMode, DemoTab, NotificationItem, NotifyKind, SceneKey, TabKind, TermLine } from './types';
 import { useNotifier } from './useNotifier';
 import { Welcome } from './Welcome';
+import { TOUR_EVENT } from '@/lib/constants';
 
 const PRIO: Record<AgentStatus, number> = { waiting: 4, working: 3, done: 2, idle: 1, error: 1 };
 
@@ -72,7 +86,7 @@ const ANSWERS: Record<string, (q: string) => [number, TermLine[], AgentStatus?][
     [600, [[{ text: '●', cls: 'c-open' }, { text: ' Reading go.mod and cmd/ouija…' }]]],
     [
       1500,
-      [[{ text: 'A Go 1.26 project: Bubble Tea for the TUI, Chroma for highlighting, Landlock for the sandbox.' }]],
+      [[{ text: 'A Go 1.27 project: Bubble Tea for the TUI, Chroma for highlighting, Landlock for the sandbox.' }]],
       'idle',
     ],
   ],
@@ -148,7 +162,6 @@ function syncAgentsFromTabs(tabs: DemoTab[]): Record<string, AgentStatus> {
 }
 
 export function TerminalDemo() {
-  const { tag } = useGitHubMeta();
   const [sim, setSim] = useState<SimState>(INITIAL_SIM);
   const [frame, setFrame] = useState(0);
   const [busyScene, setBusyScene] = useState<SceneKey | null>(null);
@@ -158,6 +171,11 @@ export function TerminalDemo() {
   const freshIdRef = useRef(1);
   const [limboOpen, setLimboOpen] = useState(false);
   const [card, setCard] = useState<CardState | null>(null);
+  const [panel, setPanel] = useState<Exclude<PluginKey, 'files'> | null>(null); // the card of a plugin
+  const [off, setOff] = useState<PluginKey[]>([]);
+  const [git, setGit] = useState(FRESH_GIT);
+  const [docker, setDocker] = useState(FRESH_DOCKER);
+  const [notes, setNotes] = useState<Record<string, string>>({}); // of liber, by tab
   const [split, setSplit] = useState(false);
   const [hasClosed, setHasClosed] = useState(false);
   const [gone, setGone] = useState<string[]>([]); // out of Limbo, invoked or forgotten
@@ -441,7 +459,7 @@ export function TerminalDemo() {
                                         ...t.lines,
                                         [
                                           {
-                                            text: 'A Go 1.26 project: Bubble Tea for the TUI, Chroma for highlighting, Landlock for the sandbox.',
+                                            text: 'A Go 1.27 project: Bubble Tea for the TUI, Chroma for highlighting, Landlock for the sandbox.',
                                           },
                                         ],
                                       ],
@@ -540,7 +558,7 @@ export function TerminalDemo() {
         [{ text: '❯ What is the tech stack of this project?', cls: 'c-dim' }],
         [
           {
-            text: 'A Go 1.26 project: Bubble Tea for the TUI, Chroma for highlighting, Landlock for the sandbox.',
+            text: 'A Go 1.27 project: Bubble Tea for the TUI, Chroma for highlighting, Landlock for the sandbox.',
           },
         ],
       ],
@@ -565,6 +583,7 @@ export function TerminalDemo() {
     if (next !== 'welcome') ensureInteractive();
     setLimboOpen(false);
     setCard(null);
+    setPanel(null);
     setOtherTab(0);
     setView(next);
   };
@@ -602,6 +621,11 @@ export function TerminalDemo() {
     setBusyScene(null);
     setLimboOpen(false);
     setCard(null);
+    setPanel(null);
+    setOff([]);
+    setGit(FRESH_GIT);
+    setDocker(FRESH_DOCKER);
+    setNotes({});
     setSplit(false);
     setHasClosed(false);
     setGone([]);
@@ -621,6 +645,17 @@ export function TerminalDemo() {
     startOver();
     playAutoDemo();
   };
+
+  // The planchette of the board above starts the tour, as New project does here.
+  const tourRef = useRef(startTour);
+  useEffect(() => {
+    tourRef.current = startTour;
+  });
+  useEffect(() => {
+    const on = () => tourRef.current();
+    window.addEventListener(TOUR_EVENT, on);
+    return () => window.removeEventListener(TOUR_EVENT, on);
+  }, []);
 
   /** As in ouija: a new project with one terminal, and you are in it. */
   const newProject = () => {
@@ -804,12 +839,25 @@ export function TerminalDemo() {
     return () => clearInterval(id);
   }, [view]);
 
+  // As in ouija, Escape closes the card in sight.
+  useEffect(() => {
+    if (!card && !panel) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      setCard(null);
+      setPanel(null);
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [card, panel]);
+
   const runScene = useCallback(
     (name: SceneKey) => {
       ensureInteractive();
       setView('ouija');
       setLimboOpen(false);
       setCard(null);
+      setPanel(null);
       clearSceneTimers();
       sceneSeqRef.current++;
       const mySeq = sceneSeqRef.current;
@@ -997,6 +1045,28 @@ export function TerminalDemo() {
             });
           });
         });
+      } else if (name === 'changes') {
+        setOff([]);
+        setGit(FRESH_GIT);
+        setSim((s) => ({ ...s, mode: 'menu' }));
+        it(700, () => {
+          setPanel('changes');
+          const [code, test] = ['total.ts', 'total.test.ts'];
+          it(1500, () => setGit((g) => ({ ...g, marked: [code] })));
+          it(2400, () => setGit((g) => ({ ...g, sel: test, marked: [code, test] })));
+          it(3900, () => setGit((g) => ({ ...g, hot: true })));
+          it(4500, () => setGit((g) => ({ ...commit(g), hot: false })));
+        });
+      } else if (name === 'docker') {
+        setOff([]);
+        setDocker(FRESH_DOCKER);
+        setSim((s) => ({ ...s, mode: 'menu' }));
+        it(700, () => {
+          setPanel('docker');
+          it(1800, () => setDocker((d) => ({ ...d, sel: 'db' })));
+          it(3400, () => setDocker((d) => ({ ...d, sel: 'mailpit', open: ['online-store', 'others'] })));
+          it(4800, () => setDocker((d) => ({ ...d, down: [], said: 'Started mailpit.' })));
+        });
       } else if (name === 'need') {
         it(300, () => {
           flash('a: jump to the agent that is waiting');
@@ -1111,6 +1181,25 @@ export function TerminalDemo() {
     setSim((s) => ({ ...s, tabs: s.tabs.map((t, i) => (i === s.act ? { ...t, input: t.input + place } : t)) }));
     setCard(null);
   };
+
+  /** A button of the last line opens its card in place of the one open, or closes its own. */
+  const pickPlugin = (key: PluginKey) => {
+    ensureInteractive();
+    setLimboOpen(false);
+    if (key === 'files') {
+      setPanel(null);
+      setView('ouija');
+      setCard((c) => (c ? null : { sel: 0, mark: 0 }));
+      return;
+    }
+    setCard(null);
+    if (key === 'changes') setView('ouija');
+    setPanel((p) => (p === key ? null : key));
+  };
+  const opened: PluginKey | null = card ? 'files' : panel;
+  const noteTab = mine ? mineTab : view === 'ouija' ? activeTab : null;
+  const noteKey = noteTab ? `tab-${noteTab.id}` : `${view}-${otherTab}`;
+
   const activeColor = AGENT_COLORS[activeName] || AGENT_COLORS.zsh;
   const agentNames = Object.keys(sim.ag);
   const empty = view === 'welcome';
@@ -1120,6 +1209,13 @@ export function TerminalDemo() {
   const waitingCount =
     agentNames.filter((n) => sim.ag[n] === 'waiting').length +
     projects.flatMap((p) => p.agents).filter((a) => a.st === 'waiting').length;
+  // A click on the rail goes to the project of the line, as the sidebar does.
+  const railTo = (e: MouseEvent<HTMLButtonElement>) => show(e.currentTarget.dataset.key as View);
+  // Folded, the sidebar leaves a rail of the projects and their agents, with its own », as in ouija.
+  const railed = [
+    { key: 'ouija' as View, agents: agentNames.map((n) => ({ name: n, st: sim.ag[n] })) },
+    ...projects.map((p) => ({ key: p.key as View, agents: p.agents })),
+  ].filter((p) => !removed.includes(p.key as ProjectKey));
 
   // the sidebar lists the agents of ouija's own project and of shop-api
   const groups = [
@@ -1142,31 +1238,12 @@ export function TerminalDemo() {
         role="group"
         // A terminal is not prose: a translator breaks its art and renames its keys.
         translate="no"
-        aria-label="Interactive demo of the ouija workspace in Ghostty: three projects with their tabs, the agents of each and what they are doing, Limbo, splits, and the welcome screen with its fire. The buttons below run short examples."
+        aria-label="Interactive demo of the ouija workspace in Ghostty: three projects with their tabs, the agents of each and what they are doing, Limbo, splits, the plugins for files, changes, containers and notes, and the welcome screen with its fire. The buttons below run short examples."
         style={{ '--acc': other ? other.accent : mineTab ? AGENT_COLORS[mineTab.name] : empty ? AGENT_COLORS.zsh : activeColor } as CSSProperties}
       >
         <GhosttyBar />
         <div className={`tbody${folded ? ' folded' : ''}`}>
           <aside className="side">
-            <div className="logo">
-              <span>🔮</span>
-              <b>ouija</b>
-              <span className="muted" id="ver2">
-                {tag || 'v0.19.0'}
-              </span>
-              <button
-                type="button"
-                className="fold"
-                aria-label="Fold the sidebar"
-                aria-pressed={folded}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setFolded((v) => !v);
-                }}
-              >
-                <Icon name="hide" />
-              </button>
-            </div>
             <button type="button" className={`newp${empty ? ' hot' : ''}`} onClick={empty ? startTour : newProject}>
               <Icon name="plus" /> New project
             </button>
@@ -1191,7 +1268,7 @@ export function TerminalDemo() {
                     <span className="dot">●</span>
                     <span>ouija</span>
                     <span className="ntabs" id="ptabs">
-                      {sim.tabs.length} {sim.tabs.length === 1 ? 'tab' : 'tabs'}
+                      {sim.tabs.length > 1 ? `${sim.tabs.length} tabs` : null}
                     </span>
                     <span className="muted marks">
                       <button
@@ -1241,7 +1318,7 @@ export function TerminalDemo() {
                       <span className="dot">●</span>
                       <span>{p.key}</span>
                       <span className="ntabs">
-                        {p.tabs.length} {p.tabs.length === 1 ? 'tab' : 'tabs'}
+                        {p.tabs.length > 1 ? `${p.tabs.length} tabs` : null}
                       </span>
                       <span className="muted marks">
                       <button
@@ -1293,7 +1370,7 @@ export function TerminalDemo() {
                         <span className="dot">●</span>
                         <span>ouija</span>
                         <span className="ntabs">
-                          {f.tabs.length} {f.tabs.length === 1 ? 'tab' : 'tabs'}
+                          {f.tabs.length > 1 ? `${f.tabs.length} tabs` : null}
                         </span>
                         <span className="muted marks">
                           <button
@@ -1349,9 +1426,7 @@ export function TerminalDemo() {
                     </>
                   ) : null}
                 </em>
-                <span className={`mute${notifier.muted ? ' off' : ''}`} onClick={notifier.toggleMute}>
-                  <Icon name={notifier.muted ? 'mute' : 'sound'} /> {notifier.muted ? 'off' : 'on'}
-                </span>
+                <SoundControls muted={notifier.muted} volume={notifier.volume} onMute={notifier.toggleMute} onVolume={notifier.setVolume} />
               </h5>
               <div id="aglist" onClick={openAgent}>
                 {empty ? (
@@ -1373,7 +1448,7 @@ export function TerminalDemo() {
                               <span className="wd">
                                 <AgentDot name={a.name} st={a.st} frame={frame} />
                               </span>
-                              <span className="c-dim">#{i + 1}&nbsp;</span>
+                              <span className="num">#{i + 1}&nbsp;</span>
                               <span className="nm">{a.name}</span>
                               <StatusWord st={a.st} />
                             </div>
@@ -1385,7 +1460,39 @@ export function TerminalDemo() {
                 )}
               </div>
             </div>
+            <SideFoot onFold={() => setFolded(true)} />
           </aside>
+          {folded ? (
+            <aside className="rail" aria-label="Projects and agents">
+              <button type="button" className="newp" onClick={empty ? startTour : newProject}>
+                <Icon name="plus" /> new
+                {waitingCount && !empty ? <b className="c-warn"> !{waitingCount}</b> : null}
+              </button>
+              <h5>PROJ</h5>
+              {empty ? (
+                <div className="none">none</div>
+              ) : (
+                railed.map((p) => (
+                  <div key={p.key}>
+                    <button type="button" className={`rproj${view === p.key ? ' on' : ''}`} data-key={p.key} onClick={railTo}>
+                      {p.key}
+                    </button>
+                    {p.agents.map((a) => (
+                      <button type="button" key={a.name} className="rag" data-key={p.key} onClick={railTo}>
+                        <span className="tree">└</span> <AgentDot name={a.name} st={a.st} frame={frame} /> {a.name}
+                      </button>
+                    ))}
+                  </div>
+                ))
+              )}
+              <div className="rfoot">
+                <Feedback />
+                <button type="button" className="unrail" aria-label="Show the sidebar" onClick={() => setFolded(false)}>
+                  <Icon name="hide" />
+                </button>
+              </div>
+            </aside>
+          ) : null}
 
           <div className="main">
             <div className="tabrow" id="tabrow">
@@ -1399,7 +1506,9 @@ export function TerminalDemo() {
                       <span className="n" style={{ color: AGENT_COLORS[x.name] }}>
                         {i + 1}
                       </span>
-                      {x.kind === 'zsh' ? null : (
+                      {x.kind === 'zsh' ? (
+                        <span className="c-dim">○ </span>
+                      ) : (
                         <>
                           <AgentDot name={x.name} st={x.st} frame={frame} />{' '}
                         </>
@@ -1446,6 +1555,7 @@ export function TerminalDemo() {
                           onClick={() => {
                             ensureInteractive();
                             setCard(null);
+                            setPanel((p) => (p === 'liber' ? p : null));
                             setSim((s) => ({ ...s, act: Math.min(i, s.tabs.length - 1) }));
                           }}
                         >
@@ -1456,9 +1566,12 @@ export function TerminalDemo() {
                             <>
                               <AgentDot name={x.name} st={stt} frame={frame} />{' '}
                             </>
-                          ) : null}
+                          ) : (
+                            <span className="c-dim">○ </span>
+                          )}
                           {x.name}
-                          {split && i === sim.act ? ' +1' : ''}{' '}
+                          {split && i === sim.act ? ' +1' : ''}
+                          {notes[`tab-${x.id}`] && !off.includes('liber') ? <span className="c-lav"> ✎</span> : null}{' '}
                           <span
                             className={`flag${x.pin ? ' pin' : ''}`}
                             onClick={(e) => {
@@ -1480,9 +1593,8 @@ export function TerminalDemo() {
                         </span>
                       );
                     })}
-              <span className="right">
-                {empty ? null : (
-                  <>
+              {empty ? null : (
+                <>
                     <button type="button" className="plus" aria-label="New tab" onClick={() => openTab('zsh')}>
                       <span className="hint">
                         New tab <i>· ctrl+q t</i>
@@ -1494,24 +1606,11 @@ export function TerminalDemo() {
                         <Icon name="reopen" />
                       </button>
                     ) : null}
-                    <button
-                      type="button"
-                      className="files"
-                      aria-expanded={Boolean(card)}
-                      onClick={() => {
-                        ensureInteractive();
-                        setLimboOpen(false);
-                        setView('ouija');
-                        setCard((c) => (c ? null : { sel: 0, mark: 0 }));
-                      }}
-                    >
-                      <span className="hint">
-                        Look at files <i>· alt+shift+e</i>
-                      </span>
-                      <Icon name="folder" />
-                      {/* as ouija, the word leaves where the bar is short of room */}
-                      {(mine ? mine.tabs.length : sim.tabs.length + (hasClosed ? 1 : 0)) > 1 ? null : ' files'}
-                    </button>
+                </>
+              )}
+              <span className="right">
+                {empty ? null : (
+                  <>
                     <button
                       type="button"
                       className="split"
@@ -1537,11 +1636,14 @@ export function TerminalDemo() {
                       aria-expanded={limboOpen}
                       onClick={() => {
                         ensureInteractive();
+                        setCard(null);
+                        setPanel(null);
                         setLimboOpen((v) => !v);
                       }}
                     >
                       <span className="hint">
-                        Limbo: invoke resting tabs <i>· alt+shift+o</i>
+                        {resting.length ? 'Limbo: invoke resting tabs' : 'Limbo: send a tab away, bring it back later'}{' '}
+                        <i>· alt+shift+o</i>
                       </span>
                       <Icon name="moon" /> limbo {resting.length || null}
                     </button>
@@ -1581,7 +1683,7 @@ export function TerminalDemo() {
                     >
                       <header>
                         <span className="c-lav">●</span>
-                        <b>{mineTab.name}</b>
+                        <PaneName name={mineTab.name} />
                         <span className="cwd">~/projects/ouija</span>
                         <button
                           type="button"
@@ -1630,7 +1732,7 @@ export function TerminalDemo() {
                     <div className={`pane${i === 0 ? ' on' : ''}`} key={pane.name}>
                       <header>
                         <AgentDot name={pane.name} st={pane.st} frame={frame} />
-                        <b>{pane.name}</b>
+                        <PaneName name={pane.name} />
                         <span className="cwd">~/projects/{other.key}</span>
                         <button
                           type="button"
@@ -1657,7 +1759,7 @@ export function TerminalDemo() {
                             <span className="c-lav">●</span>
                           )}
                         </span>
-                        <b id="ph-t">{activeName}</b>
+                        <PaneName name={activeName} />
                         <span className="cwd">~/projects/ouija</span>
                         <button
                           type="button"
@@ -1700,6 +1802,24 @@ export function TerminalDemo() {
 
             {card && !empty && !other && !mine ? (
               <FilesCard card={card} onChange={setCard} onSend={tellAgent} onClose={() => setCard(null)} />
+            ) : null}
+
+            {panel === 'changes' && !empty ? <ChangesCard git={git} onChange={setGit} onClose={() => setPanel(null)} /> : null}
+            {panel === 'docker' && !empty ? <DockerCard docker={docker} onChange={setDocker} onClose={() => setPanel(null)} /> : null}
+            {panel === 'liber' && !empty ? (
+              <LiberCard
+                tab={noteTab?.name ?? other?.tabs[otherTab]?.name ?? ''}
+                note={notes[noteKey] ?? ''}
+                onChange={(note) => setNotes((all) => ({ ...all, [noteKey]: note }))}
+                onClose={() => setPanel(null)}
+              />
+            ) : null}
+            {panel === 'plugins' && !empty ? (
+              <PluginsCard
+                off={off}
+                onToggle={(key) => setOff((all) => (all.includes(key) ? all.filter((k) => k !== key) : [...all, key]))}
+                onClose={() => setPanel(null)}
+              />
             ) : null}
 
             {limboOpen && !empty ? (
@@ -1800,13 +1920,20 @@ export function TerminalDemo() {
                   {sim.flashMsg || (
                     <>
                       <b>esc</b> board <span>·</span>
-                      <b>alt+shift+←→</b> switch <span>·</span>
+                      <b>alt+shift+arrows</b> switch <span>·</span>
                       <b>/exit</b> leave an agent
                     </>
                   )}
                 </>
               )}
             </div>
+            <PluginBar
+              empty={empty}
+              open={opened}
+              off={off}
+              counts={{ changes: changedCount(git), docker: runningCount(docker) }}
+              onPick={pickPlugin}
+            />
           </div>
         </div>
 
@@ -1882,6 +2009,22 @@ export function TerminalDemo() {
           onClick={() => runScene('files')}
         >
           <kbd>e</kbd> send a line to the agent
+        </button>
+        <button
+          type="button"
+          className={busyScene === 'changes' ? 'busy' : undefined}
+          data-try="changes"
+          onClick={() => runScene('changes')}
+        >
+          <kbd>g</kbd> review and commit
+        </button>
+        <button
+          type="button"
+          className={busyScene === 'docker' ? 'busy' : undefined}
+          data-try="docker"
+          onClick={() => runScene('docker')}
+        >
+          <kbd>D</kbd> look at the containers
         </button>
         <button type="button" data-try="replay" className="rp" onClick={startOver}>
           ↺ start over

@@ -247,14 +247,39 @@ jobs:
         shell: pwsh
         run: ./scripts/ci/run-windows-tests.ps1 -Bin "$env:RUNNER_TEMP\tests"
 
-  # The end of the graph: the three tests lead here, and this passes only when
+  # The updater of an installed ouija cannot be fixed by an update: the latest
+  # published binaries must be able to update to this code, and this code to a
+  # later one. It comes after the tests, on its own in the graph, and runs when
+  # they fail too; it is skipped only when they were.
+  test-published:
+    name: update from the published release
+    needs: [test-race, test-macos, test-windows]
+    if: ${{ !cancelled() && needs.test-race.result != 'skipped' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: the published ouija updates to this one
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: make test-published
+
+  # The end of the graph: the tests lead here, and this passes only when
   # all of them did, with a table of their results on the run's summary page.
   # When a static check fails they are skipped, and so this fails too. Its
   # name is the one main's ruleset asks for, and it always runs: a skipped
   # required check would count as passed.
   check:
     name: check
-    needs: [test-race, test-macos, test-windows]
+    needs: [test-race, test-macos, test-windows, test-published]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -264,6 +289,7 @@ jobs:
           RACE: ${{ needs.test-race.result }}
           MACOS: ${{ needs.test-macos.result }}
           WINDOWS: ${{ needs.test-windows.result }}
+          PUBLISHED: ${{ needs.test-published.result }}
         run: |
           {
             echo "### check"
@@ -273,9 +299,10 @@ jobs:
             echo "| test (linux 7.3, race) | $RACE |"
             echo "| test (macos-latest) | $MACOS |"
             echo "| test (windows-latest) | $WINDOWS |"
+            echo "| update from the published release | $PUBLISHED |"
             echo
             echo "skipped: lint + vet + build or vuln failed, so the tests did not run."
           } | tee -a "$GITHUB_STEP_SUMMARY"
-          for r in "$RACE" "$MACOS" "$WINDOWS"; do
+          for r in "$RACE" "$MACOS" "$WINDOWS" "$PUBLISHED"; do
             [ "$r" = success ] || exit 1
           done

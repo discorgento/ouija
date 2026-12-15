@@ -100,7 +100,10 @@ beside it. A tab with no name of its own takes the name of its focused terminal.
 
 ## Order your projects and tabs
 
-Drag a project's card up or down the list, or a tab along the tab bar. What you
+Drag a project's card up or down the list (or its line on the rail, with the
+sidebar hidden),
+a project by its name in the list of agents,
+an agent up or down among those of its project (its tab moves with it), or a tab along the tab bar. What you
 are dragging lights up until you release it. To take a tab to a place out of
 sight, hold it over the marker at that end of the bar, `‹2` or `3›`: it moves
 one place at a time and the bar scrolls with it. A tab that only crosses the end
@@ -170,12 +173,16 @@ cannot rest, **Rest in Limbo** is dimmed, with the reason under it. Over
 **☾ limbo**, a tab that cannot rest shows a red `✗`: releasing it there leaves
 the tab in its place, and the status line says why.
 
+<p align="center">
+  <img src="../../assets/screens/workspace-limbo.png" alt="The Limbo list: one tab at rest, with its agent, its project and how long ago it was laid to rest" width="800">
+</p>
+
 ### Invoke a tab back
 
 While tabs rest, **☾ limbo** on the tab bar counts them (`☾ limbo 3`). Click it, press `O` (`Shift+O`) on the
 board, or press `Alt+Shift+O` anywhere to open the Limbo list under it. It shows
 the tabs at rest under their projects, the most recent first, with their agents
-and how long they have rested. Empty, it says how to rest one.
+and how long they have rested. Empty, it says what Limbo is for and how to send a tab there.
 
 | You want to | Do |
 |---|---|
@@ -246,6 +253,17 @@ there, so that you can bring one back. A plugin that is on may still show no
 button in a project that has nothing for it, as **changes** outside a git
 repository: the box says so.
 
+<p align="center">
+  <img src="../../assets/screens/workspace-plugins.png" alt="The box of plugins: files, changes, docker and liber, each with its key and a switch" width="800">
+</p>
+
+A click away from a box closes it. On a project, an agent, a tab, a button of the
+tab bar or of the sidebar, **✉** or **☾ limbo**, the same click also goes there
+or does it. On a `×`, a pin, a terminal or a blank place, it only closes the
+box. An editor open in the box of files stays running. The balloon of news shows
+over a box. The lists of **✉** and **☾ limbo** close the same way, and a button of the last
+line takes its click through them.
+
 ## Review and commit changes
 
 Click **changes** (it shows how many files changed), press `g` on the board, or press
@@ -286,6 +304,51 @@ marked on the right.
   dragged so far that the list or what stands beside it is lost. Each card
   keeps its width when you close it and open it again, until ouija quits.
 
+<p align="center">
+  <img src="../../assets/screens/workspace-changes.png" alt="The changes card: three files with one marked to commit, the history as a graph below them, and the diff of the marked file beside them" width="800">
+</p>
+
+## Look at your containers
+
+Click **docker** (it shows how many containers run), press `D` (`Shift+D`) on the
+board, or press `Alt+Shift+D` anywhere. The button is there when the `docker`
+command is on your `PATH`. A card opens with every container of the machine on the
+left, not only those of the project, and the state, ports, image and last 200 lines
+of the log of the one marked on the right. Both are read again every two seconds.
+
+The containers are grouped by Compose project, those with something running first,
+and the ones of no project under **others**. A group with nothing running starts
+folded.
+
+| To | Do |
+|---|---|
+| Choose a container or a group | `↑` `↓`, or click it |
+| Fold or open a group | `←` `→` or `Enter` on its heading, or click it |
+| Scroll the log | `PgUp` and `PgDn`, or the wheel over it |
+| Follow the log as it is written | `Enter`, or click **logs** |
+| Open a shell inside the container | `s`, or click **shell** (`bash` where there is one, else `sh`) |
+| Start it, or stop it | `Space`, or click **start** / **stop**. Stopping asks first: press `y` |
+| Restart it | `r`, or click **restart**. It does not ask |
+| Limit its CPU and memory | `m`, or click **limit**: drag the sliders, or move them with `←` `→` (`Tab` goes to the other), then `Enter` or **apply**. At their end the limit is none |
+| Copy its address | Click the IP beside its ports |
+| Close the card | `Esc`, or click outside it |
+
+On the heading of a group, `Space` and `r` act on all its containers.
+
+Beside each running container are the CPU and the memory it takes, and the one marked says its address in its networks. A limit is set
+with `docker update`, with as much swap as memory: a process over it is killed,
+and a container Compose recreates loses it, so put what must stay in the compose
+file. It is not there for Windows containers.
+
+A shell or a followed log runs inside the card and takes every key but `Ctrl+Q`,
+which goes back to the list. **to tab** moves it to a tab of the project, where it
+goes on. A shell keeps running when you go back or close the card: press `s` on the
+same container to return to it.
+
+<p align="center">
+  <img src="../../assets/screens/workspace-docker.png" alt="The docker card: the containers of a project with their ports, and the logs of the one selected, with its buttons" width="800">
+</p>
+
 ## When ouija asks you to trust something
 
 The **changes** and **docker** plugins run `git` and `docker` for you. Both can be
@@ -323,54 +386,49 @@ To read a file or point your agent at it, click **files** on the tab bar, press
 with the files on the left and the one selected on the right. Your terminal keeps
 running under it, at the same size.
 
-| To | Do |
-|---|---|
-| Find a file | Type part of its name or path. Add `:42` to go to line 42 |
-| Browse folders | Click one, or press `→` (or `Tab`) to go in and `←` to go back. Typing `src/` lists that folder |
-| Choose another | `↑` and `↓`, or click it |
-| Scroll the file | The wheel, `PgUp` and `PgDn` |
-| Mark a line | Click it. Click it again to take the mark off |
-| Send it to the agent | `Enter`, or click **send** |
-| Open it in another app | Click **open**, or press `Ctrl+O` |
-| Show it in your file manager | Click **folder** |
-| Close the card | `Esc`, `×`, or click outside it |
+The card finds and shows files, copies from them, searches them, edits and saves
+them, and sends where they are to your agent. See
+[Look at and edit files](files.md) for all of it.
 
-Before you type, the card lists the files the terminal named most recently, so
-the one your agent just mentioned is at the top.
-
-**Send** types where it is into the agent of the tab, the one in focus or else
-one beside it: `README.md` for a
-file, `README.md:12` for a marked line, `docs/` for a folder. The button says
-which. Nothing is submitted: finish your question and press `Enter` yourself. In
-a tab with no agent, nothing is typed.
-
-**Open** asks which app each time, with the last one first. On Linux it lists the
-editors installed; on macOS and Windows it uses the system's own chooser. An
-editor that runs in the terminal opens in a new tab.
-
-On a narrow screen there is room for the list alone: `Tab` or a click shows the
-file, and `Esc` goes back.
-
-The card reads files and never changes them. It shows the first 1 MB of a text
-file and nothing of a binary one. Searching by name leaves out `.git`,
-`node_modules` and files that hold secrets, such as `.env`; browsing a folder
-shows all but `.git`.
+<p align="center">
+  <img src="../../assets/screens/workspace-files.png" alt="The file card: two files found by name, and the code of the first beside them, with the button that sends it to the agent" width="800">
+</p>
 
 ## Keep notes in liber
 
 Each tab has a page of **liber** for what you want to remember about it: what is
 left to do, a token that expires, why the tab is there. It is yours alone:
-nothing of it is sent to an agent.
+nothing of it reaches an agent unless you send it, as below.
 
-Click **liber** on the last line, press `B` in the menu, or press `Alt+Shift+L`
+Click **liber** on the last line, press `B` on the board, or press `Alt+Shift+L`
 anywhere. A box opens on the right with the page of the tab in sight; type in it.
-`Esc`, or the same key, closes it. What you type is kept as you type it. Go to
+`Esc`, the same key or its `×` closes it. What you type is kept as you type it. Go to
 another tab with the box open and it shows that tab's page.
 
 Drag over the page and release to copy, as over a terminal; a line that only
 wraps in the box is copied whole, and holding the mouse above or below the text
-scrolls it. A click puts the cursor there, and your own paste key adds what you
-copied elsewhere.
+scrolls it, as do the wheel and the bar at its right on a long page. What was
+copied stays marked until you type, paste or click. A click puts the cursor
+there, and your own paste key adds what you copied elsewhere.
+
+Right-click the page to send text to the agent of the tab, or to a shell at its
+prompt: **Send to agent** (**Send to terminal** for a shell), or `S`. It types
+the text on the prompt and closes the box, so that you read it and press `Enter`
+yourself. It sends what is marked, when the click is on the mark, and otherwise
+the line under the click, whole even where the box wraps it. The text goes on
+one line, since a line break would submit it.
+
+The text goes to the terminal in focus, if it is an agent or a shell at its
+prompt, and otherwise to an agent beside it. It never goes to a program that is
+running, such as an editor, which would take it as keys. Telling a shell at its
+prompt from one running a program works on Linux, macOS and Windows. It cannot
+see inside a terminal whose own program is WSL or SSH, nor, on Windows, a
+PowerShell command that waits for input: there the text is typed as at a prompt. With nowhere to send
+it, or nothing on the line, the menu says so and sends nothing. `Esc` closes the
+menu and leaves the box open.
+
+The other way round, right-click text you just copied from a terminal to
+[send it to liber](#copy-text).
 
 A tab with a page shows `✎` beside its name, and in **☾ limbo** the first line
 of the page follows the tab's name, to remind you why it rests.
@@ -388,6 +446,10 @@ The page is the tab's, and goes where the tab goes:
 When a tab with a page closes, ouija says so: in the question it asks, or on the
 status line when it asks none, as when its last program ends. Turning **liber**
 off hides the button and the `✎`, and keeps every page.
+
+<p align="center">
+  <img src="../../assets/screens/workspace-liber.png" alt="The notes of a tab, in a box over the right half of the workspace" width="800">
+</p>
 
 ## Find your agents
 
@@ -408,8 +470,20 @@ commands do not replace it, and editing in the middle of a line may leave it ine
 only: ouija does not save it. Do not type secrets to an agent with others
 watching.
 
-With the sidebar hidden, the button that brings it back says how many agents
-wait (`» ! 2`).
+Drag the line over **AGENTS** to give the list more or fewer rows. ouija keeps
+the height between runs, and a double click on the line leaves it to ouija again.
+
+## Fold the sidebar
+
+`b`, or a click on `«`, folds the sidebar into a narrow rail: each project with
+its agents under it, a bar beside the current one, and the same marks the list
+uses. Projects of one name are numbered. A click goes to a project or an agent,
+the mouse over one says its whole name, and `»` shows the sidebar whole. Beside
+`+ new`, `!2` counts the agents that wait, even those out of sight.
+
+A window too small for the rail (under 70 columns or 12 rows) hides the sidebar
+altogether, and the button that brings it back says how many agents wait
+(`» ! 2`).
 
 ### See what each one is doing
 
@@ -441,8 +515,8 @@ and plays a soft tone that ouija makes itself, through the audio of the system, 
 it is the same on Linux, macOS and Windows and needs no player or sound file. Each
 news has its own: three notes rising when an agent is done, two falling when it
 fails, and a double knock when it waits for you. Where there is no audio, the bell
-alone tells you. It stays silent for the terminal you are typing into, unless your
-terminal reports that its window lost the focus.
+alone tells you. The terminal you are typing into is
+heard too, but gets no balloon and nothing in the envelope, since it is in sight.
 
 What an agent tells you is kept until you go to it, and shows in two places.
 
@@ -469,10 +543,9 @@ news from an agent takes the place of what it told before. Two projects with the
 same name are told apart as `api #1` and `api #2`. Both are ouija's own, so they
 work in every terminal; on a screen too small for the list, it does not open.
 
-A terminal also tells ouija when its window has the focus again, not what was
-clicked on. So when the window comes back within a minute of news that came while
-it was out of sight, ouija goes to the agent that sent it. Coming back later
-leaves you where you were.
+News never takes you anywhere on its own, so what you are typing stays with the
+agent you are typing to. To go to the one that sent it, click the balloon or its
+line in the list.
 
 Press `m` on the board, or click `♪ on` in the AGENTS heading, to mute the
 bell and the sound; it then reads `♪ off`, in red, and the choice is kept for the next run.
@@ -560,6 +633,11 @@ The status line says where your keys go:
   | `Alt+Shift+S` | Find text in the output |
   | `Alt+Shift+I` | Open what the agents told you |
   | `Alt+Shift+O` | Open Limbo |
+  | `Alt+Shift+E` | Look at the project's files |
+  | `Alt+Shift+G` | Review and commit changes |
+  | `Alt+Shift+D` | Look at your containers |
+  | `Alt+Shift+L` | Write notes for the tab |
+  | `Alt+Shift+W` | Turn plugins on or off |
 
   On a Mac, `Alt` is the Option key, and ouija writes the chords that way on its
   own screens: `Option+Shift+A`, `Option+Shift+Z`, and so on. See
@@ -569,7 +647,7 @@ The status line says where your keys go:
 
 The mouse works in both. In a small window the sidebar cannot show every project
 or agent: `↑2 ↓3` beside a heading counts those above and below, and the wheel
-over the list scrolls to them. The wheel scrolls back through a terminal's output;
+over the list scrolls to them, as does dragging the bar at its right edge. The wheel scrolls back through a terminal's output;
 programs that ask for the mouse receive it instead. A terminal with a history shows
 a bar at the right of its text: click it to scroll there, or drag it. It works for
 any program, and so do `Shift+PgUp` / `Shift+PgDn` and `Shift+wheel`.
@@ -592,7 +670,9 @@ The same keys never need it: press `Ctrl+Q`, then the letter of the board.
 ## Copy text
 
 Drag over a terminal's text and release: what is marked is copied. The selection
-stays inside that terminal, and its screen holds still while you drag.
+stays inside that terminal, and its screen holds still while you drag. Once
+copied, it stays marked, over whatever the screen shows by then, until you press
+a key, click or turn the wheel.
 
 - Hold the mouse at the top or bottom edge of the terminal, or past it, and the
   screen scrolls and goes on selecting through the earlier output. Release to
@@ -604,6 +684,17 @@ stays inside that terminal, and its screen holds still while you drag.
   its screen and it scrolls and keeps selecting, then copies all of it. Other
   programs that ask for the mouse, such as editors, keep the drag too: use
   theirs, or hold `Shift`.
+- Right-click what you just copied to **Send to liber** (or press `S`): the text
+  goes to the end of the tab's [liber](#keep-notes-in-liber) page, on lines of its
+  own, and the page opens there for you to read it (`Esc` closes it). The terminal
+  does not see the click. A key, another click or the wheel
+  and the selection is forgotten, so a right click is the program's again. A page
+  that is full, or liber turned off, says so and takes nothing.
+  Where a program keeps the drag, as Claude Code in fullscreen does, ouija does
+  not see what it copied. It sees where the drag went, so a right click on it
+  reads the system's clipboard, only then, and shows its first line in the menu
+  before anything is written. It needs `wl-paste`, `xclip`, `xsel` or `pbpaste`;
+  with none, the menu says it cannot read the clipboard.
 - `Shift`+drag selects with your own terminal (in most terminals), across
   everything on the screen.
 
@@ -629,7 +720,7 @@ project takes it off the list and ends its terminals; your files stay.
 When the program in a terminal ends, as when you type `exit` in its shell, the
 terminal closes the same way, with no question: the last terminal of a tab closes
 the tab, and the last tab closes the project. A tab closed this way can be
-brought back, as [below](#bring-back-a-closed-tab) explains. Three things stay
+[brought back](#bring-back-a-closed-tab). Three things stay
 open, showing `(exited)`, so that you can read what is on them:
 
 - the last terminal of a pinned tab, and of the only tab of a pinned project;
@@ -730,7 +821,19 @@ starts a session of its own, such as a daemon, is not reached. On Windows ouija
 ends the program it started, and not each process under it. The file it saves,
 and its location, are in the [CLI reference](../reference/cli.md#ouija).
 
+## Report a problem or send feedback
+
+Press `F`, or click **feedback** at the foot of the sidebar. ouija shows what the
+report carries, and **Open** takes you to a new issue on GitHub, which you read
+and send yourself; that needs a GitHub account. It carries the version of ouija,
+the system, the name of the terminal and the names of the open agents that ouija
+knows, never the ones you added, and nothing from your sessions. With no browser,
+ouija copies the link and shows it.
+
 ## Know the limits
+
+Something does not work as described here? See
+[Fix common problems](troubleshooting.md).
 
 - **No sandbox.** The programs run with your own permissions. See
   [Security](../explanation/security.md#the-workspace-is-not-confined).

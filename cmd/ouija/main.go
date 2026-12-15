@@ -88,6 +88,8 @@ func help() string {
 	b.WriteString("\n  ◆ Info\n")
 	b.WriteString("      update     Install the latest release (--check: only look · --rollback: go back)\n")
 	b.WriteString("      install    The end of an install: the PATH and the chat (run by the install script)\n")
+	b.WriteString("      font       Install or remove the icon font\n")
+	b.WriteString("                   ouija font install · ouija font remove\n")
 	b.WriteString("      uninstall  Take ouija off this machine: its programs, PATH line and icon font\n")
 	b.WriteString("      version            Print the version\n")
 	b.WriteString("      help               Show this help\n")
@@ -164,6 +166,8 @@ func run(args []string, stdout, stderr io.Writer) int {
 		return runCommand(commands.Update, args[2:], stderr)
 	case "install":
 		return runCommand(commands.Install, args[2:], stderr)
+	case "font":
+		return runCommand(commands.Font, args[2:], stderr)
 	case "uninstall":
 		return runCommand(commands.Uninstall, args[2:], stderr)
 	case "doctor":
@@ -388,6 +392,7 @@ var commandUsage = map[string]string{
 	"chat":      "usage: ouija chat [--continue|-c] [--config <file>] [--trace-file <file>]\n  Interactive chat with the project; --continue resumes this project's latest conversation.",
 	"update":    "usage: ouija update [--check|--rollback]\n  Install the latest release over this one; --check only says whether there is a newer one,\n  --rollback puts back the version the last update replaced.",
 	"install":   "usage: ouija install [--dir DIR] [--with-chat|--no-chat] [--with-font|--no-font|--remove-font] [--no-path]\n  The end of an install, run by the install script: puts DIR on your PATH if you agree, offers the icon font (--with-font installs it at any time, --remove-font undoes it) and asks whether to set up ouija's own chat.\n  Without a terminal it asks nothing and says what to do next.",
+	"font":      "usage: ouija font install | ouija font remove\n  install  Installs the icon font for you only, and sets it in the terminal where ouija can.\n  remove   Takes away what install put there.",
 	"uninstall": "usage: ouija uninstall [--yes]\n  Removes the ouija programs, the line that put them on your PATH and the icon font. Your settings and projects stay.\n  Asks first; --yes skips the question (needed without a terminal).",
 	"mcp":       "usage: ouija mcp [serve|install|status]\n  serve (default): the MCP server on stdio · install: register it with the harnesses found · status: show them.",
 }

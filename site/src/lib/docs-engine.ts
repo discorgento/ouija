@@ -242,6 +242,11 @@ function rehypeDocsTransform(options: {
   return (tree: Root) => {
     // 1. Headings: GitHub-compatible IDs + TOC collection + anchor links
     visit(tree, 'element', (node: Element) => {
+      if (node.tagName === 'h4') {
+        // Too deep for the list of the page, but a link can go to it.
+        node.properties = { ...node.properties, id: slugger.slug(hastToString(node).trim()) };
+        return;
+      }
       if (node.tagName === 'h2' || node.tagName === 'h3') {
         const text = hastToString(node).trim();
         const id = slugger.slug(text);
@@ -591,7 +596,10 @@ export async function buildSearchIndex(): Promise<DocsSearchItem[]> {
       keywords: `${entry.quadrant} ${entry.audience} ${entry.summary}`.toLowerCase(),
     });
 
-    const secSlugger = new GithubSlugger();
+    // The ids are those the page itself has, in the same order, so a result always
+    // lands on its section.
+    const ids = (await compileDocBySlug(entry.slug))?.headings ?? [];
+    let at = 0;
     // Parse sections outside code fences
     const lines = body.split('\n');
     let inFence = false;
@@ -622,16 +630,19 @@ export async function buildSearchIndex(): Promise<DocsSearchItem[]> {
       const m = line.match(/^(##|###)\s+(.+)$/);
       if (m) {
         flush();
-        const headingText = stripMarkdownForSearch(m[2]);
-        currentHeading = {
-          id: secSlugger.slug(headingText),
-          text: headingText,
-        };
+        const heading = ids[at++];
+        if (!heading || heading.level !== m[1].length) {
+          throw new Error(`${entry.sourcePath}: the search lost track of the sections at "${m[2]}"`);
+        }
+        currentHeading = { id: heading.id, text: heading.text };
       } else if (currentHeading && buffer.length < 10 && line.trim()) {
         buffer.push(line);
       }
     }
     flush();
+    if (at !== ids.length) {
+      throw new Error(`${entry.sourcePath}: the search found ${at} sections of ${ids.length}`);
+    }
   }
 
   return items;

@@ -63,6 +63,7 @@ func newStage(t *testing.T) *stage {
 	}
 	w, opened := testWorkspace()
 	w.home, w.dir, w.shell, w.rounded = home, home, []string{"zsh"}, true
+	w.icons, w.gitOn = nerdIcons, true
 	w.Update(tea.WindowSizeMsg{Width: screenCols, Height: screenRows})
 	return &stage{w, opened, home}
 }
@@ -160,10 +161,10 @@ func writeScene(t *testing.T, path, content string) {
 func TestScreenshots(t *testing.T) {
 	dir := scenesDir(t)
 	save := func(s *stage, name string) {
-		writeScene(t, filepath.Join(dir, name+".ans"), s.w.View().Content)
+		writeScene(t, filepath.Join(dir, name+".ans"), s.shot())
 	}
 	save(newStage(t), "workspace-welcome")
-	s := busy(t)
+	s := atWork(t)
 	save(s, "workspace-split")
 	press(s.w, keyCtrlQ, keyD)
 	save(s, "workspace-delete")
@@ -240,10 +241,10 @@ func TestDemo(t *testing.T) {
 func TestIconScreens(t *testing.T) {
 	dir := scenesDir(t)
 	for name, set := range map[string]icons{"workspace-icons-nerd": nerdIcons, "workspace-icons-plain": plainIcons} {
-		s := busy(t)
+		s := atWork(t)
 		s.w.icons = set
 		s.w.Update(tea.WindowSizeMsg{Width: screenCols, Height: iconRows})
 		press(s.w, keyCtrlQ, keyP) // a pinned tab shows its flag lit
-		writeScene(t, filepath.Join(dir, name+".ans"), s.w.View().Content)
+		writeScene(t, filepath.Join(dir, name+".ans"), s.shot())
 	}
 }

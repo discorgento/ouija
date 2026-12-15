@@ -39,7 +39,8 @@ func notify(news state, level int) tea.Cmd {
 }
 
 // Everything the user is told about the agents comes through here: announce
-// decides how, and the pieces are in this file (the bell and the tones), in
+// decides how, without ever moving the user: what is typed goes where it was
+// going. The pieces are in this file (the bell and the tones), in
 // tones.go (the sound) and in inbox.go (the balloon and the inbox). Muting turns
 // off the bell and the sound, and leaves the balloon and the inbox; the volume
 // of the tones is set apart. A suggestion
@@ -56,14 +57,21 @@ func (w *workspace) announce(news state, from *terminal, at time.Time) tea.Cmd {
 	var cmds []tea.Cmd
 	if from != nil {
 		cmds = append(cmds, w.addNote(from, news, at))
-		if w.blurred {
-			w.noticed = notice{from, at}
-		}
 	}
 	if !w.muted {
 		cmds = append(cmds, notify(news, w.volume))
 	}
 	return tea.Batch(cmds...)
+}
+
+// chime sounds the news from the agent the user is looking at: the same bell and
+// tones as for the others, and no balloon or inbox, since it is already in sight.
+// It is none while news is stateRunning.
+func (w *workspace) chime(news state) tea.Cmd {
+	if news == stateRunning || w.muted {
+		return nil
+	}
+	return notify(news, w.volume)
 }
 
 // toggleMute silences the bell and the sound of the news, or brings them back.
@@ -93,30 +101,6 @@ func (w *workspace) setVolume(level int) tea.Cmd {
 
 // stepVolume moves the volume d levels.
 func (w *workspace) stepVolume(d int) tea.Cmd { return w.setVolume(w.volume + d) }
-
-// noticeFor is how long after a notice, coming back to the window takes the
-// user to the agent that sent it.
-const noticeFor = time.Minute
-
-// notice is the last news that was told to a window out of sight, and when.
-type notice struct {
-	from *terminal
-	at   time.Time
-}
-
-// goToNotice takes the user to the agent of the last notice, when the window
-// comes back soon after it: the terminal tells that its window has the focus
-// again, not what was clicked, and a click on a notification of the desktop is
-// the usual way back. It goes only once, and not while a dialog, the help or
-// the menu of a tab is open: the menu would be left with no place in sight.
-func (w *workspace) goToNotice(now time.Time) {
-	n := w.noticed
-	w.noticed = notice{}
-	if n.from == nil || now.Sub(n.at) > noticeFor || w.dialog != nil || w.help || w.tabMenu != nil {
-		return
-	}
-	w.goTo(n.from)
-}
 
 // goTo takes the user to the agent t, if it still runs.
 func (w *workspace) goTo(t *terminal) {

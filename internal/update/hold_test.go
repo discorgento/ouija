@@ -4,10 +4,13 @@
 package update
 
 import (
+	"context"
+	"errors"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 )
 
 // updated is a release that went from 1.0.0 to 1.1.0 on its own.
@@ -122,5 +125,54 @@ func TestInstallScriptsWriteTheFilesTheUpdaterReads(t *testing.T) {
 				t.Errorf("%s does not know %s", script, name)
 			}
 		}
+	}
+}
+
+// `ouija update` by hand and an open ouija can both install the same release.
+func TestInstallingTheSameVersionAgainKeepsThePreviousOne(t *testing.T) {
+	r := updated(t, "linux")
+	latest, err := r.Latest(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := r.Install(t.Context(), latest); err != nil {
+		t.Fatal(err)
+	}
+	if _, to, err := r.Rollback(t.Context()); err != nil || to != "1.0.0" {
+		t.Fatalf("Rollback to %q, %v; want 1.0.0", to, err)
+	}
+}
+
+// While another is changing the binaries, neither an installation nor a
+// rollback touches them.
+func TestOneAtATimeChangesTheBinaries(t *testing.T) {
+	r := updated(t, "linux")
+	r.cache = filepath.Join(t.TempDir(), "update.json")
+	latest, err := r.Latest(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	release, err := r.lockBinaries(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	busy := func() context.Context {
+		ctx, cancel := context.WithTimeout(t.Context(), 300*time.Millisecond)
+		t.Cleanup(cancel)
+		return ctx
+	}
+	if _, _, err := r.Rollback(busy()); !errors.Is(err, context.DeadlineExceeded) {
+		t.Errorf("Rollback while held: %v", err)
+	}
+	if _, err := r.Install(busy(), latest); !errors.Is(err, context.DeadlineExceeded) {
+		t.Errorf("Install while held: %v", err)
+	}
+	r.holds("1.1.0")
+	if r.Restraint() != "" {
+		t.Errorf("restraint = %q; want nothing written", r.Restraint())
+	}
+	release()
+	if _, to, err := r.Rollback(t.Context()); err != nil || to != "1.0.0" {
+		t.Errorf("Rollback once free: %q, %v", to, err)
 	}
 }

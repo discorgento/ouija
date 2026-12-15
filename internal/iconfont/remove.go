@@ -60,8 +60,10 @@ func Remove(goos, home, shell string) ([]string, error) {
 				_ = exec.Command("fc-cache", "-f", filepath.Dir(folder)).Run()
 			}
 		}()
-		if conf := filepath.Join(confDir(home), confEntry); exists(conf) {
-			drop(conf, "the fontconfig file")
+		for _, name := range []string{ouijaConf, confEntry} { // the older file too
+			if conf := filepath.Join(confDir(home), name); exists(conf) {
+				drop(conf, "the fontconfig file")
+			}
 		}
 	}
 	if goos == "windows" {
@@ -76,6 +78,11 @@ func Remove(goos, home, shell string) ([]string, error) {
 		}
 		if dir := filepath.Join(base, "Microsoft", "Windows Terminal", "Fragments", "ouija"); exists(dir) {
 			drop(dir, "the Windows Terminal font file")
+		}
+		if n, err := RemoveSettingsFont(base); err != nil {
+			errs = append(errs, err)
+		} else if n > 0 {
+			done = append(done, "the font in the settings of Windows Terminal")
 		}
 		if hadUserEnv("OUIJA_ICONS") {
 			if err := DeleteUserEnv("OUIJA_ICONS"); err != nil {
@@ -154,7 +161,7 @@ func ownedFonts(folder string) []string {
 	data, err := os.ReadFile(filepath.Join(folder, manifest))
 	if err != nil {
 		if filepath.Base(folder) == "ouija" {
-			return []string{entry}
+			return append([]string{symbolsFile}, hackFiles...)
 		}
 		return nil
 	}
@@ -179,4 +186,22 @@ func claim(folder, name string, existed bool) error {
 	}
 	_, err = f.WriteString(name + "\n")
 	return errors.Join(err, f.Close())
+}
+
+// FontGone reports whether ouija installed the Hack font on this Mac or Windows
+// (the manifest of the font folder says so) and the file is not there any more: the
+// terminal then draws boxes where the icons of OUIJA_ICONS=nerd should be. A font
+// that was the user's own, or any other system, is never reported gone.
+func FontGone(goos, home string) bool {
+	if goos != "darwin" && goos != "windows" {
+		return false
+	}
+	folder := Folder(goos, home, os.Getenv("LOCALAPPDATA"))
+	for _, name := range ownedFonts(folder) {
+		if name == hackFiles[0] {
+			_, err := os.Stat(filepath.Join(folder, name))
+			return err != nil
+		}
+	}
+	return false
 }

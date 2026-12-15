@@ -4,6 +4,7 @@
   "bump-minor-pre-major": true,
   "draft": true,
   "force-tag-creation": true,
+  "pull-request-header": "👻 A new version waits on the other side. Merge to summon it.",
   "changelog-sections": [
     { "type": "feat", "section": "Features" },
     { "type": "fix", "section": "Bug Fixes" },

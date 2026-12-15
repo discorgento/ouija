@@ -5,6 +5,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { DocsHubSearchButton } from '@/components/docs/DocsHubSearchButton';
 import { InlineCodeText } from '@/components/docs/InlineCodeText';
+import { PluginsGuide } from '@/components/docs/PluginsGuide';
 import { REPO_URL, SITE_URL } from '@/lib/constants';
 import { compileDocBySlug } from '@/lib/docs-engine';
 import { DOCS_ENTRIES, DOCS_NAV_GROUPS } from '@/lib/docs-manifest';
@@ -85,7 +86,7 @@ export default async function DocsHubPage() {
                 <span className="docs-rank">3</span>
                 <div>
                   <strong>Master the workspace</strong>
-                  <span>Use Limbo, pinned tabs, the files card, and agent hooks for exact states.</span>
+                  <span>Review and commit changes, rest tabs in Limbo, and use agent hooks for exact states.</span>
                 </div>
               </Link>
             </li>
@@ -100,8 +101,8 @@ export default async function DocsHubPage() {
                 Core workspace (bare <code>ouija</code>)
               </strong>
               <p>
-                Projects, tabs, up to four splits, agent state tracking, notifications, Limbo, and
-                session restore. Requires no account and no API key; agents keep their own logins
+                Projects, tabs, up to four terminals side by side, agent states, notifications,
+                Limbo, session restore, and plugins for files, git changes, Docker and notes. Requires no account and no API key; agents keep their own logins
                 and run with your normal terminal permissions.
               </p>
             </div>
@@ -116,6 +117,15 @@ export default async function DocsHubPage() {
               </p>
             </div>
           </div>
+        </section>
+
+        <section className="docs-hub-section" aria-labelledby="hub-plugins">
+          <h2 id="hub-plugins">Work without leaving the workspace</h2>
+          <p className="docs-hub-note">
+            Each button on the last line opens a card over your terminals, which go on running
+            under it.
+          </p>
+          <PluginsGuide />
         </section>
 
         <section className="docs-hub-section" aria-labelledby="hub-guides">

@@ -260,7 +260,7 @@ if (-not $NoPath) {
 # have: say so instead of drawing the step as done.
 Step 5
 if ($NoFont) { Write-Host "icon font: skipped" }
-else { Write-Host "icon font: not set up here. For sharper icons run: ouija install --with-font --no-path --no-chat" }
+else { Write-Host "icon font: not set up here. For sharper icons run: ouija font install" }
 Step 6
 $chat = [bool]$WithChat
 if (-not $WithChat -and -not $NoChat -and $interactive) {

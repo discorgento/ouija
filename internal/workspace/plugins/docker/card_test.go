@@ -30,6 +30,7 @@ type room struct {
 	last   *program
 	closed bool
 	width  int
+	icons  ui.Icons // those in use; plain ones when empty
 }
 
 func (r *room) Area() ui.Rect {
@@ -39,14 +40,21 @@ func (r *room) Area() ui.Rect {
 	}
 	return ui.Rect{W: w, H: 24}
 }
-func (r *room) Height() int                          { return 24 }
-func (r *room) Look() ui.Look                        { return ui.Look{Icons: ui.Icons{Close: "×"}} }
+func (r *room) Height() int { return 24 }
+func (r *room) Look() ui.Look {
+	if r.icons.Close != "" {
+		return ui.Look{Icons: r.icons}
+	}
+	return ui.Look{Icons: ui.Icons{Close: "×"}}
+}
 func (r *room) Dir() string                          { return "." }
 func (r *room) Home() string                         { return "." }
 func (r *room) Short(path string) string             { return path }
 func (r *room) Terminal(int) (string, []string)      { return ".", nil }
 func (r *room) CanSend() bool                        { return false }
 func (r *room) Send(string, bool, int) string        { return "" }
+func (r *room) SendText(string) string               { return "" }
+func (r *room) TextTarget() string                   { return "" }
 func (r *room) Edit(string, int, string) tea.Cmd     { return nil }
 func (r *room) OpenOutside(string) string            { return "" }
 func (r *room) Keep(plugins.Program, string, string) { r.kept++ }

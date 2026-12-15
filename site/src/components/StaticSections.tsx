@@ -161,7 +161,7 @@ export function AlertsSection() {
             <span className="tn">2</span>
             <b>A balloon</b>
             <p>
-              It slides in under the envelope, so it covers no terminal, waits while the mouse is over it and leaves by
+              It slides in under the bell, so it covers no terminal, waits while the mouse is over it and leaves by
               itself. Click it to go to the agent.
             </p>
           </div>
@@ -169,7 +169,7 @@ export function AlertsSection() {
             <span className="tn">3</span>
             <b>An inbox</b>
             <p>
-              The envelope counts what you have not opened. Press <kbd>Alt+Shift+I</kbd> anywhere to list it, newest
+              The bell counts what you have not opened. Press <kbd>Alt+Shift+I</kbd> anywhere to list it, newest
               first, and go to any agent with a click or <kbd>Enter</kbd>.
             </p>
           </div>
@@ -265,6 +265,30 @@ export function KeysSection() {
               <kbd>g</kbd>
             </div>
             <p>See what changed, and commit</p>
+          </div>
+          <div className="key">
+            <div className="caps">
+              <kbd>D</kbd>
+            </div>
+            <p>See your containers and their logs</p>
+          </div>
+          <div className="key">
+            <div className="caps">
+              <kbd>B</kbd>
+            </div>
+            <p>Write notes for the tab</p>
+          </div>
+          <div className="key">
+            <div className="caps">
+              <kbd>w</kbd>
+            </div>
+            <p>Turn plugins on or off</p>
+          </div>
+          <div className="key">
+            <div className="caps">
+              <kbd>i</kbd>
+            </div>
+            <p>Open what the agents told you</p>
           </div>
           <div className="key">
             <div className="caps">

@@ -58,7 +58,7 @@ func suggestions(w *workspace) (idle []*note) {
 func TestIdleTabIsSuggestedOnce(t *testing.T) {
 	w, _, p := agentTabs(t, "claude", "codex") // codex in sight
 	p.title = "api"
-	w.blurred = true // news would be gone back to with the window
+	w.blurred = true // as when news comes to a window out of sight
 	w.markSeen(time.Now().Add(-longAgo))
 	now := time.Now()
 	cmd := w.suggest(now)
@@ -73,9 +73,12 @@ func TestIdleTabIsSuggestedOnce(t *testing.T) {
 	if w.banner != n {
 		t.Error("the balloon does not show it")
 	}
-	if w.noticed.from != nil {
-		t.Error("coming back to the window would go to it")
+	at := w.cursor
+	w.Update(tea.FocusMsg{})
+	if w.cursor != at || p.active != 1 {
+		t.Error("coming back to the window went to it")
 	}
+	w.blurred = true
 	// Its only command is the clock of the balloon: no bell, no sound.
 	if cmd == nil {
 		t.Fatal("the clock of the balloon does not start")

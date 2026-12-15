@@ -63,3 +63,6 @@ func (p *Pane) Foreground() int {
 	}
 	return 0
 }
+
+// seesCommands reports whether what runs in a terminal can be told: the foreground command tells it.
+func seesCommands() bool { return true }

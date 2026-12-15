@@ -8,7 +8,7 @@
 
 ## Requirements
 
-- **Go 1.26+**. The `go` directive in `go.mod` sets the exact version.
+- **Go 1.27+**. The `go` directive in `go.mod` sets the exact version.
 - **`make`** (optional). Every command below has a plain `go` equivalent.
 
 ## The one rule: `make check` must pass
@@ -94,17 +94,32 @@ So a test does not call `t.Skip`:
 | Workflow | Runs | What it does |
 |---|---|---|
 | `ci.yml` | every push and pull request | the checks above |
-| `site.yml` | pull requests that touch `site/` or `assets/` | the landing page's lint, types and build |
+| `site.yml` | pull requests that touch `site/`, `docs/` or `assets/` | the lint, types and build of the landing page and the docs |
 | `installers.yml` | changes to `scripts/install.*`, after each release, weekly | each system's installer end to end (Linux x86-64 and ARM, macOS, Windows), against the latest release: `sh scripts/ci/test-install.sh` (Linux, macOS) and `pwsh -File scripts/ci/test-install.ps1` (Windows), which also run by hand |
 | `pr-title.yml` | pull requests, when opened or edited | the PR title is a Conventional Commit (see [Commit messages](#commit-messages)) |
 | `docs-links.yml` | pull requests that touch Markdown, weekly | the external links in the docs: only those a pull request adds or changes, all of them weekly |
 | `vuln-weekly.yml` | weekly | govulncheck between pushes |
-| `pages.yml` | pushes to `main` that touch `site/` or `assets/` | builds and publishes the landing page |
+| `pages.yml` | pushes to `main` that touch `site/`, `docs/` or `assets/` | builds and publishes the landing page and the docs |
 | `release.yml` | pushes to `main`, and by hand to resume a release left as a draft | see [Releases](#releases) |
 
 Actions are pinned to a commit SHA with the tag in a comment. Dependabot
 updates them, the Go modules and the site's npm packages weekly, each new
 version a week after it is out.
+
+One check of `ci.yml` protects those who already have ouija, as an updater that
+stops working cannot be fixed by an update. `make test-published` (Linux, with
+the GitHub CLI) downloads the latest release and has it update to your code,
+packed by `make dist`, and then your code update to a later version: by
+`ouija update` and with the workspace open. A proxy on your machine answers as
+GitHub, so nothing is published. The published ouija installs only what the
+release workflow attested, so it gets as far as that check and must refuse your
+build; your code does the whole install. If it fails, keep the new release readable by
+the old updater: the names of the files, the folder inside the archive,
+`SHA256SUMS` and what `ouija version` prints.
+
+ouija ships Sigstore's trusted keys (`internal/update/trusted_root.json`) for
+machines that cannot fetch the current ones. `make trusted-root` refreshes them;
+do so when Sigstore rotates its keys.
 
 While iterating, run a single package or a single test:
 
@@ -271,7 +286,7 @@ the CLI commands, lives in `internal/` and cannot be imported from outside.
   support. The engine uses `golang.org/x/sync` (errgroup), `mvdan.cc/sh/v3`
   (shell parsing for the bash tool) and `landlock-lsm/go-landlock` (the Linux
   bash sandbox). The workspace runs its terminals with `charmbracelet/x/xpty`
-  (pseudo-terminals) and `charmbracelet/x/vt` (the terminal emulator), and draws
+  (pseudo-terminals) and `charm.land/cvt` (the terminal emulator), and draws
   with `charmbracelet/ultraviolet`, the cell library under them. It plays its
   tones with `ebitengine/oto`. `jezek/xgb` copies through X11 where no clipboard
   tool is installed, and `golang.org/x/sys` reaches the system calls.
@@ -360,12 +375,26 @@ A release happens in five steps:
    would (`installers.yml`, called by the release workflow).
 
 Installed ouijas [update themselves](install.md#updates) from the latest stable
-release, so a published one reaches users within hours. `internal/update` depends
+release, so a published one reaches users within minutes. `internal/update` depends
 on the names of the archives and of `SHA256SUMS`, and on the path of the release
 workflow: changing any of them strands the versions already installed.
 
 The workflow lives in `.github/workflows/release.yml`, and its config in
 `release-please-config.json` and `.release-please-manifest.json`.
+
+The release PR and its comments are signed by **ouija-spirit**, a GitHub App of the
+organization. An owner sets it up once; until then they are signed by `github-actions`,
+and the release works the same:
+
+1. In the organization, **Settings › Developer settings › GitHub Apps › New GitHub App**:
+   the name `ouija-spirit`, the address of the site, **Webhook** off, and the repository
+   permissions **Contents**, **Issues** and **Pull requests** on *Read and write*.
+2. Upload `assets/ouija-spirit.png` as its logo, with `#1a1030` as the background.
+3. **Install App**, only on this repository.
+4. In the repository, **Settings › Secrets and variables › Actions**: the client id of the
+   app as the variable `OUIJA_BOT_CLIENT_ID`, and a private key generated on its page as
+   the secret `OUIJA_BOT_PRIVATE_KEY`. The key can write to the repository: keep it
+   nowhere else.
 
 The manifest started at `0.0.0`, which release-please treats as *no release
 yet*; a first release would have taken its default, `1.0.0`. A one-off
@@ -386,7 +415,9 @@ formatting rules and the skeleton for a new page.
 The checks in `internal/doccheck` make `go test ./...` fail when a move
 breaks a relative link or anchor, and when the code gains a config key, a CLI
 command or an `OUIJA_*` variable that the reference pages do not mention:
-document it in `docs/reference/` in the same change. The same package checks absolute
+document it in `docs/reference/` in the same change. They read the site too: a link
+from `site/src` to a section of the docs, a flag or a variable it names, and the
+keys of the plugins must exist. The same package checks absolute
 `http(s)://` links, including the README badges, over the network in a
 separate CI job: `go test -tags external ./internal/doccheck -run
 TestExternalLinksReachable`. On a pull request the job sets `DOCCHECK_BASE` to

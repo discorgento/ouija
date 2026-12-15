@@ -13,11 +13,13 @@ import (
 	"time"
 
 	tea "charm.land/bubbletea/v2"
+	sysclip "github.com/atotto/clipboard"
 	"github.com/charmbracelet/x/ansi"
-	"github.com/discorgento/ouija/internal/clipboard"
 
+	"github.com/discorgento/ouija/internal/clipboard"
 	"github.com/discorgento/ouija/internal/iconfont"
 	"github.com/discorgento/ouija/internal/ouijaconfig"
+	"github.com/discorgento/ouija/internal/theme"
 	"github.com/discorgento/ouija/internal/update"
 )
 
@@ -57,6 +59,7 @@ func run(u *update.Updater) (again bool, err error) {
 	w.background = ownBackground()
 	w.copies = roundTerminal() // the terminals that draw those also copy
 	w.clipboard = clipboard.WriteAll
+	w.readClipboard = sysclip.ReadAll
 	w.copiedFor = 3 * time.Second
 	w.statePath = statePath()
 	release, err := lockState(w.statePath)
@@ -65,14 +68,15 @@ func run(u *update.Updater) (again bool, err error) {
 	}
 	defer release() // after close, which saves and ends the agents
 	w.icons = iconsFor()
+	w.drawable = onlyDrawn(machineGlyphs())
 	w.restore()
 	w.restartable = canRestart
 	// The icons are offered, once, where ouija can set them up for the terminal
 	// it runs in and has not been told what to draw: the plain symbols stay
 	// everywhere else, which every terminal shows.
 	home, _ := os.UserHomeDir()
-	if kind := iconfont.Detect(runtime.GOOS, os.Getenv); kind != iconfont.None &&
-		os.Getenv("OUIJA_ICONS") == "" && !nerdTerminal() && !iconfont.Have(kind, runtime.GOOS, home) {
+	if kind := IconKind(); kind != iconfont.None &&
+		os.Getenv("OUIJA_ICONS") == "" && !nerdTerminal() && !HaveFont(kind, home) {
 		w.iconKind = kind
 		w.installIcons = func() (string, error) {
 			return iconfont.Setup(context.Background(), kind, runtime.GOOS, home, os.Getenv("SHELL"), nil)
@@ -83,7 +87,11 @@ func run(u *update.Updater) (again bool, err error) {
 	w.check, stop = u.Watch()
 	defer stop() // after close: an installation under way is waited for
 	defer w.close()
-	_, err = tea.NewProgram(w).Run()
+	var opts []tea.ProgramOption
+	if p, ok := theme.XtermColors(os.Environ()); ok {
+		opts = append(opts, tea.WithColorProfile(p))
+	}
+	_, err = tea.NewProgram(w, opts...).Run()
 	if w.shape == handPointer { // the terminal keeps the hand otherwise
 		fmt.Fprint(os.Stdout, ansi.SetPointerShape(defaultPointer))
 	}

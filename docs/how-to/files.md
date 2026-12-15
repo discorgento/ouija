@@ -1,0 +1,147 @@
+🔮 ouija docs · [Index](../index.md)
+
+---
+
+# Look At and Edit Files
+
+> Read, search, edit and send your project's files without leaving the
+> workspace. Audience: user
+
+## Open the card
+
+Click **files** on the tab bar, press `e` on the board, or press `Alt+Shift+E`
+anywhere. A card opens over the screen, with the files on the left and the one
+selected on the right. Your terminal keeps running under it, at the same size.
+
+Before you type, the card lists the files the terminal named most recently, so
+the one your agent just mentioned is at the top.
+
+## Find and browse
+
+| To | Do |
+|---|---|
+| Find a file | Type part of its name or path. Add `:42` to go to line 42 |
+| Browse folders | Click one, or press `→` (or `Tab`) to go in and `←` to go back. Typing `src/` lists that folder |
+| Choose another | `↑` and `↓`, or click it |
+| Scroll | The wheel, `PgUp` and `PgDn`, or drag the scrollbar |
+| Resize the list | Drag the line between the list and the file |
+
+## Read and copy
+
+| To | Do |
+|---|---|
+| Start typing | Click in the text |
+| Select | Drag, `Shift`+click, or double-click a word |
+| Copy | Click **copy** or press `Ctrl+C` |
+| Mark a line | Click its number. Click it again to take the mark off |
+| Send it to your agent | `Enter`, or click **send** |
+| Open it in another app | Click **open with…**, or press `Ctrl+O` |
+| Show it in your file manager | Click **show folder** |
+| Close the card | `Esc`, `×`, or click outside it |
+
+**send** types where the file is into the agent of the tab, the one in focus or
+else one beside it: `README.md` for a file, `README.md:12` for a marked line,
+`docs/` for a folder. The button says which. Nothing is submitted: finish your
+question and press `Enter` yourself. In a tab with no agent, nothing is typed.
+
+Point the mouse at a button to see its key.
+
+## Read and edit Markdown
+
+A `.md` or `.markdown` file can be seen rendered: titles, lists, tables, quotes
+and code blocks laid out and colored, with no `#`, `**` or `|` marks. Images are
+not drawn. Press `→` or `Tab` on the file, or click it, and it takes the card in
+the rendered form. Moving through the list with `↑` and `↓` keeps showing the
+text beside the list.
+
+Three buttons at the top right choose how the file is shown, and `Alt+M` goes
+to the next one:
+
+| Button | Shows |
+|---|---|
+| **view** | The rendered file alone |
+| **split** | The text on the left and the rendered file on the right, changing as you type |
+| **src** | The text alone |
+
+- **split** needs room: the card must be about 83 columns wide. In a narrower
+  card the button is not shown, and **view** and **src** remain.
+- The choice is kept for each file while ouija runs. Files that are not Markdown
+  have no buttons.
+- In **view**, scroll with the wheel, `↑` `↓`, `j` `k`, `PgUp` `PgDn`, `Space`,
+  `Home` and `End`. Select with the mouse and copy with `Ctrl+C`: you get the
+  text as it looks, without color. With nothing selected, `Ctrl+C` copies the
+  whole file as Markdown text, not as rendered.
+- `Ctrl+E` (edit), `Ctrl+H` (replace), `Ctrl+F` (search) and `Ctrl+G` (go to a
+  line) bring the text back: beside the rendered file where there is room,
+  alone where there is not. A letter typed over the rendered file does nothing.
+- In **split**, scrolling one column brings the other to the same place, and so
+  does moving the cursor or going to a line. While you type, the rendered file
+  follows the text.
+- While you edit a Markdown file its long lines wrap at the width of the column
+  instead of scrolling sideways. The file itself is not changed: only the
+  screen breaks the lines, and list items continue under their text. Other
+  files still scroll sideways.
+- The rendered file shows what you have typed and not saved, not what is on
+  disk. When your agent writes the file, it is rendered again from where you
+  were.
+
+## Search, replace and jump
+
+| To | Do |
+|---|---|
+| Search in the file | `Ctrl+F`, or click **find** at the top right |
+| Next or previous match | `Enter` or `Shift+Enter`, or click the arrows |
+| Replace | `Ctrl+H`. `Tab` goes to the second field, `Enter` replaces one, `Alt+Enter` all |
+| Go to a line | `Ctrl+G`, or add `:42` to the file name |
+| Close | `Esc` or `×` |
+
+The search ignores case. What you have selected is searched for at once.
+
+## Edit
+
+Click in the text, or press `Ctrl+E`. **EDITING** shows beside the file name.
+
+| To | Do |
+|---|---|
+| Save | `Ctrl+S` |
+| Copy, cut, paste | `Ctrl+C`, `Ctrl+X`, `Ctrl+V`. With nothing selected, copy and cut take the line |
+| Undo, redo | `Ctrl+Z`, `Ctrl+Y` |
+| Indent, unindent | `Tab`, `Shift+Tab` |
+| Comment or uncomment | `Ctrl+/` |
+| Move the line up or down | `Alt+↑`, `Alt+↓` |
+| Duplicate the line | `Ctrl+D` |
+| Select a whole line | Click its number |
+| Send the line to your agent | Click **send**, after saving |
+| Go back to reading | `Esc` |
+
+## Not losing work
+
+- What you do not save is kept, even if you close the card or quit ouija. The
+  file shows `●`, and coming back to it brings you to the line you were on.
+- The margin marks what changed: amber for a line changed, green for a new one,
+  red where lines were removed. **next change** goes through them.
+- **discard** asks for a second click, and **restore** brings the changes back
+  while ouija runs.
+- When your agent writes the file you are looking at, it is read again. With
+  changes of yours not saved, they are left as they are and you are told.
+- Saving asks twice before writing over a file that changed on disk, or through
+  a link that leads outside the project. A read-only file is not written.
+
+Changes not saved are kept in ouija's state folder
+(`~/.local/state/ouija/drafts`), readable only by you. They hold the text of
+your files, so delete the folder if that matters.
+
+Files that could not be written back exactly as they were are not edited here:
+binary or non-UTF-8 files, those with hidden characters or mixed line breaks,
+and those over 1 MB. Use **open with…** for them.
+
+## What it does not do
+
+There are no multiple cursors, completion or language server. Outside Markdown,
+long lines scroll sideways while editing and wrap while reading. The rendered
+file cannot be edited or searched: press `Ctrl+E` or `Ctrl+F` to bring the
+text, and only `.md` and `.markdown` files have one.
+
+---
+
+🔮 ouija docs — [Index](../index.md) · [How the file editor works](../explanation/file-editor.md)

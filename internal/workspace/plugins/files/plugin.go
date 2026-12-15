@@ -20,10 +20,20 @@ type Plugin struct {
 	// The editors outlive the card.
 	editors map[string]*editing // by file
 	showing *editing            // the one the card is on
+	drafts  map[string]*doc     // files changed and not saved, by path
+	clip    string              // the last thing copied while editing
+	older   string              // what the clipboard had when that could not reach it
+	dir     string              // where the drafts are written, or "" for nowhere
+	pending map[string]bool     // those still to be written, by path
+	trash   map[string]*doc     // the changes discarded, to be brought back
+	modes   map[string]viewMode // the way each Markdown file is seen, by path
+	blocks  *blockCache         // the Markdown blocks rendered, for any card
 }
 
 // New is the plugin.
-func New() *Plugin { return &Plugin{editors: map[string]*editing{}} }
+func New() *Plugin {
+	return &Plugin{editors: map[string]*editing{}, drafts: map[string]*doc{}, pending: map[string]bool{}, trash: map[string]*doc{}, modes: map[string]viewMode{}, blocks: newBlockCache(maxCachedBlocks)}
+}
 
 // Info names it.
 func (*Plugin) Info() plugins.Info {

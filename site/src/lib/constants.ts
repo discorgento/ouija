@@ -7,11 +7,17 @@ export const ASSET_BASE = `${BASE_PATH}/assets`;
 
 export const REPO_URL = 'https://github.com/discorgento/ouija';
 export const DOCS_URL = '/docs';
+/** The version the screens show until GitHub tells the latest. */
+export const FALLBACK_TAG = 'v0.25.1';
 export const INSTALL_SH_URL = 'https://raw.githubusercontent.com/discorgento/ouija/main/scripts/install.sh';
 export const INSTALL_PS1_URL = 'https://raw.githubusercontent.com/discorgento/ouija/main/scripts/install.ps1';
 
+/** What the user hands a coding agent, for it to install ouija. */
+export const INSTALL_PROMPT =
+  'Install ouija on this machine, following the section "Let your agent install it" of https://raw.githubusercontent.com/discorgento/ouija/main/docs/how-to/install.md';
+
 export type OsKey = 'linux' | 'mac' | 'win';
-export type InstallTab = OsKey | 'go';
+export type InstallTab = OsKey | 'ai' | 'go';
 
 export type FaqTag = 'workspace' | 'harness' | 'general';
 
@@ -45,6 +51,13 @@ export const FAQ_ITEMS: readonly FaqItem[] = [
       'Any command that runs in a terminal: claude, codex, opencode, gemini, aider, a dev server or a plain shell. ouija detects agents found on your PATH, and you can add a custom command with "ouija agents add <name>".',
   },
   {
+    id: 'plugins',
+    q: 'Can I review the changes of my agents in it?',
+    tag: 'workspace',
+    aText:
+      'Yes. The last line of the workspace has plugins: changes reviews the diff and commits, files finds and reads your code, docker shows your containers and their logs, and liber keeps notes for each tab. Press w on the board to turn off the ones you do not use.',
+  },
+  {
     id: 'account-key',
     q: 'Do I need an account or an API key?',
     tag: 'general',
@@ -73,6 +86,13 @@ export const FAQ_ITEMS: readonly FaqItem[] = [
       'Yes. A release install checks for updates and downloads the new version in the background, then shows "Update ready" (press u to apply, or restart; on Windows, reopen). You can also run "ouija update" (--check/--rollback) or set "update" to "notify" or "off" in config.',
   },
   {
+    id: 'uninstall',
+    q: 'How do I uninstall it?',
+    tag: 'general',
+    aText:
+      'Run `ouija uninstall`. It asks first, then removes the programs, the PATH line and the icon font that ouija installed. Your settings and projects stay, and it says where they are.',
+  },
+  {
     id: 'safe',
     q: 'Is it safe? Does the workspace touch my files?',
     tag: 'general',
@@ -98,7 +118,7 @@ export const FAQ_ITEMS: readonly FaqItem[] = [
     q: 'Which systems does it run on?',
     tag: 'workspace',
     aText:
-      'Linux, macOS and Windows, as a single small Go binary (amd64 and arm64). It is tested with real agents on Linux; macOS and Windows are still untried.',
+      'Linux, macOS and Windows, as a single small Go binary: amd64 and arm64 on Linux and macOS, amd64 on Windows. It is tested with real agents on Linux; macOS and Windows are still untried.',
   },
   {
     id: 'harness',
@@ -129,3 +149,7 @@ export const FAQ_ITEMS: readonly FaqItem[] = [
       'Yes. `ouija mcp install` registers ouija with Claude Code, Cursor, or OpenCode, so you can call totems as MCP tools from your editor.',
   },
 ] as const;
+
+/** Sent when the planchette of the converge board is clicked: the terminal of the
+ * demo below starts its tour. */
+export const TOUR_EVENT = 'ouija:tour';

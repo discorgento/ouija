@@ -12,6 +12,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/discorgento/ouija/internal/iconfont"
 )
 
 func TestInstallWithoutATerminalAsksNothing(t *testing.T) {
@@ -91,25 +93,25 @@ func TestInstallSummaryNamesWhatChangedAndTheUndo(t *testing.T) {
 	}
 }
 
-// Where a terminal cannot be asked, an explicit --with-font that the user then
-// sees working turns the icons on, in
-// the shell's rc file or the Windows user environment.
-func TestFontStepTurnsIconsOn(t *testing.T) {
+// Where ouija cannot look at the terminal, an explicit --with-font leaves
+// the icons off, in the shell's rc file and the Windows user environment alike:
+// turned on there, they came out invisible.
+func TestFontStepTurnsNoIconsOnBlindly(t *testing.T) {
 	home := t.TempDir()
-	r := &installRecord{fontAnswer: true, pathAnswer: true, seen: true}
+	r := &installRecord{fontAnswer: true, pathAnswer: true}
 	p := r.plan(home, true)
-	p.goos, p.noChat, p.withFont = "darwin", true, true
+	p.goos, p.noChat, p.withFont, p.kind = "darwin", true, true, iconfont.None
 	runPlan(t, p)
-	if data, _ := os.ReadFile(filepath.Join(home, ".zshrc")); !strings.Contains(string(data), "export OUIJA_ICONS=nerd") {
-		t.Errorf("rc: %q", data)
+	if data, _ := os.ReadFile(filepath.Join(home, ".zshrc")); r.fonts != 0 || strings.Contains(string(data), "OUIJA_ICONS") {
+		t.Errorf("fonts: %d, rc: %q", r.fonts, data)
 	}
-	r = &installRecord{fontAnswer: true, pathAnswer: true, seen: true}
+	r = &installRecord{fontAnswer: true, pathAnswer: true}
 	p = r.plan(t.TempDir(), true)
-	p.goos, p.shell, p.dir, p.noChat, p.withFont = "windows", "", `C:\ouija`, true, true
+	p.goos, p.shell, p.dir, p.noChat, p.withFont, p.kind = "windows", "", `C:\ouija`, true, true, iconfont.None
 	p.addWinPath = func(string) error { return nil }
 	runPlan(t, p)
-	if len(r.winEnv) != 1 || r.winEnv[0] != "OUIJA_ICONS=nerd" {
-		t.Errorf("env: %v", r.winEnv)
+	if r.fonts != 0 || len(r.winEnv) != 0 {
+		t.Errorf("fonts: %d, env: %v", r.fonts, r.winEnv)
 	}
 }
 

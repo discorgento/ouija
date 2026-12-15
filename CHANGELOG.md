@@ -1,5 +1,117 @@
 # Changelog
 
+## [0.30.1](https://github.com/discorgento/ouija/compare/v0.30.0...v0.30.1) (2026-12-15)
+
+
+### Bug Fixes
+
+* **site:** make boot splash fail-open and optimize initial animation ([#179](https://github.com/discorgento/ouija/issues/179)) ([37d697e](https://github.com/discorgento/ouija/commit/37d697e2640b78739d3037ba568a60aad26464e5))
+
+
+### Performance
+
+* **site:** optimize Converge SVG animation rendering and lifecycle ([#178](https://github.com/discorgento/ouija/issues/178)) ([5495a9d](https://github.com/discorgento/ouija/commit/5495a9d3299715140e81c7860e44351dd258234a))
+
+## [0.30.0](https://github.com/discorgento/ouija/compare/v0.29.1...v0.30.0) (2026-12-14)
+
+
+### Features
+
+* **files:** see a Markdown file rendered, beside its text or as text ([#176](https://github.com/discorgento/ouija/issues/176)) ([286b533](https://github.com/discorgento/ouija/commit/286b533a013540518169f3e50c4a407e147d961c))
+
+## [0.29.1](https://github.com/discorgento/ouija/compare/v0.29.0...v0.29.1) (2026-12-14)
+
+
+### Bug Fixes
+
+* **deps:** bump Go modules and site packages, require Go 1.27.5 ([#173](https://github.com/discorgento/ouija/issues/173)) ([9320756](https://github.com/discorgento/ouija/commit/932075655873a5b9dbd4f829abdeb74c87421de8))
+
+## [0.29.0](https://github.com/discorgento/ouija/compare/v0.28.0...v0.29.0) (2026-12-14)
+
+
+### Features
+
+* **workspace:** right-click menus to move text between liber and the agent ([#166](https://github.com/discorgento/ouija/issues/166)) ([2933970](https://github.com/discorgento/ouija/commit/2933970a76d531245f4d7de3a978453683a2073a))
+* **workspace:** say what Limbo is for when nothing rests in it ([#165](https://github.com/discorgento/ouija/issues/165)) ([f30da39](https://github.com/discorgento/ouija/commit/f30da3933ef504e29b1a8967891e57c18f4e00fd))
+* **workspace:** sound for the agent in sight too ([#164](https://github.com/discorgento/ouija/issues/164)) ([81f97d7](https://github.com/discorgento/ouija/commit/81f97d7f3861bcd1fe19ebddddf781efbb13a7ed))
+
+
+### Bug Fixes
+
+* **workspace:** let a click away from a box reach what it was aimed at ([#168](https://github.com/discorgento/ouija/issues/168)) ([19e8388](https://github.com/discorgento/ouija/commit/19e8388f980f3a913472c864b2ed5fe9da6d9fa3))
+
+## [0.28.0](https://github.com/discorgento/ouija/compare/v0.27.2...v0.28.0) (2026-12-13)
+
+
+### Features
+
+* **update:** verify build provenance without the GitHub CLI ([#162](https://github.com/discorgento/ouija/issues/162)) ([19bfe27](https://github.com/discorgento/ouija/commit/19bfe2748f3622ec017050204e88ebdaccb1be9b))
+
+## [0.27.2](https://github.com/discorgento/ouija/compare/v0.27.1...v0.27.2) (2026-12-13)
+
+
+### Bug Fixes
+
+* **update:** let one ouija at a time change the installed binaries ([#159](https://github.com/discorgento/ouija/issues/159)) ([a65c182](https://github.com/discorgento/ouija/commit/a65c182f64f9cec938078d2ad8d17fb44efc4999))
+
+## [0.27.1](https://github.com/discorgento/ouija/compare/v0.27.0...v0.27.1) (2026-12-13)
+
+
+### Bug Fixes
+
+* **update:** keep the previous version when installing the same one again ([e806a11](https://github.com/discorgento/ouija/commit/e806a11a4f610d3c6a43346e17dffafb5627212e))
+* **update:** look for new releases every 15 minutes ([#155](https://github.com/discorgento/ouija/issues/155)) ([e806a11](https://github.com/discorgento/ouija/commit/e806a11a4f610d3c6a43346e17dffafb5627212e))
+* **workspace:** stay on the agent in focus when news comes ([#156](https://github.com/discorgento/ouija/issues/156)) ([c13b573](https://github.com/discorgento/ouija/commit/c13b573ced940e7919d68de87a6ec3cb8ac512d3))
+
+## [0.27.0](https://github.com/discorgento/ouija/compare/v0.26.0...v0.27.0) (2026-12-13)
+
+
+### Features
+
+* edit files in the file card, and drag projects and agents ([#152](https://github.com/discorgento/ouija/issues/152)) ([d705f49](https://github.com/discorgento/ouija/commit/d705f49aecfe118caa118617aab8485dc1e3cf7a))
+
+## [0.26.0](https://github.com/discorgento/ouija/compare/v0.25.3...v0.26.0) (2026-12-12)
+
+
+### Features
+
+* **workspace:** sidebar rail, feedback, and better docker and liber cards ([#149](https://github.com/discorgento/ouija/issues/149)) ([c53e8c3](https://github.com/discorgento/ouija/commit/c53e8c36b3b391cdfd89f474b1ef243173455b9d))
+
+## [0.25.3](https://github.com/discorgento/ouija/compare/v0.25.2...v0.25.3) (2026-12-11)
+
+
+### Documentation
+
+* **contribute:** say how ouija-spirit signs the releases ([#146](https://github.com/discorgento/ouija/issues/146)) ([39b38a2](https://github.com/discorgento/ouija/commit/39b38a22927292ac0e4959d90af2e863a4d26114))
+
+## [0.25.2](https://github.com/discorgento/ouija/compare/v0.25.1...v0.25.2) (2026-12-11)
+
+
+### Bug Fixes
+
+* **workspace:** recognize more Nerd Fonts on a Mac, and bring the docs and the site up to date ([#143](https://github.com/discorgento/ouija/issues/143)) ([b11d522](https://github.com/discorgento/ouija/commit/b11d522541cdbf45c8d83a91271ed713a06ecbf1))
+* **workspace:** show the icons in more terminals of Linux, Mac and Windows ([#145](https://github.com/discorgento/ouija/issues/145)) ([769ed28](https://github.com/discorgento/ouija/commit/769ed28865e653b6074462b2765b1027211c30a5))
+
+## [0.25.1](https://github.com/discorgento/ouija/compare/v0.25.0...v0.25.1) (2026-12-10)
+
+
+### Bug Fixes
+
+* **workspace:** draw the icons only where the terminal has them ([#139](https://github.com/discorgento/ouija/issues/139)) ([fc1ba8d](https://github.com/discorgento/ouija/commit/fc1ba8dbb93e18a05ffec4e8d078fd40568c0882))
+* **workspace:** keep the text readable on light terminals, and build with Go 1.26.12 ([#141](https://github.com/discorgento/ouija/issues/141)) ([d8f038b](https://github.com/discorgento/ouija/commit/d8f038b1003a6fcf9e6efe1f735967d4a42f7a80))
+
+## [0.25.0](https://github.com/discorgento/ouija/compare/v0.24.0...v0.25.0) (2026-12-10)
+
+
+### Features
+
+* **workspace:** copy from a liber page by dragging over it ([#136](https://github.com/discorgento/ouija/issues/136)) ([5bb97c1](https://github.com/discorgento/ouija/commit/5bb97c1263d6145c7790f9766aaaa72ee4594688))
+
+
+### Bug Fixes
+
+* **workspace:** keep the plain symbols until the terminal has loaded the icon font ([#137](https://github.com/discorgento/ouija/issues/137)) ([ed73733](https://github.com/discorgento/ouija/commit/ed7373315ac7988d7c825da6b9d6d20a55275926))
+
 ## [0.24.0](https://github.com/discorgento/ouija/compare/v0.23.0...v0.24.0) (2026-12-10)
 
 

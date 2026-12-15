@@ -26,6 +26,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/sigstore/sigstore-go/pkg/root"
+
 	"github.com/discorgento/ouija/internal/ouijaconfig"
 	"github.com/discorgento/ouija/internal/version"
 )
@@ -34,6 +36,9 @@ const (
 	repo = "discorgento/ouija"
 	// apiURL is the repository in GitHub's API.
 	apiURL = "https://api.github.com/repos/" + repo
+	// latestURL redirects to the latest release. It is not part of the API, so
+	// asking it costs no body and none of the API's hourly allowance.
+	latestURL = "https://github.com/" + repo + "/releases/latest"
 	// listed is how many of the latest releases are looked through for one with
 	// files, as the install scripts do.
 	listed = 10
@@ -87,9 +92,14 @@ type Updater struct {
 	system     string // its GOOS
 	arch       string // its GOARCH
 	api        string
+	page       string // redirects to the latest release
 	client     *http.Client
-	// verify checks who built an archive, reporting whether it could.
+	// kept is the release Check last read, reused while it is still the latest.
+	kept Release
+	// verify checks who built an archive, reporting whether it did.
 	verify func(ctx context.Context, archive string) (bool, error)
+	// roots are the keys an attestation is checked against.
+	roots func(ctx context.Context) (*root.TrustedRoot, error)
 	// versionOf is the version the ouija at path says it is.
 	versionOf func(ctx context.Context, path string) (string, error)
 	// progress is told how much of the archive has come down.
@@ -105,7 +115,7 @@ func New() *Updater {
 	} else if real, err := filepath.EvalSymlinks(exe); err == nil {
 		exe = real
 	}
-	return &Updater{
+	u := &Updater{
 		current:    version.Version,
 		release:    version.Release == "true",
 		executable: exe,
@@ -113,10 +123,16 @@ func New() *Updater {
 		system:     runtime.GOOS,
 		arch:       runtime.GOARCH,
 		api:        apiURL,
+		page:       latestURL,
 		client:     &http.Client{Timeout: requestTimeout, CheckRedirect: httpsOnly},
-		verify:     ghProvenance,
 		versionOf:  askVersion,
 	}
+	u.roots = u.trustedRoot
+	u.verify = u.checkProvenance
+	if !attested {
+		u.verify = func(context.Context, string) (bool, error) { return false, nil }
+	}
+	return u
 }
 
 // httpsOnly follows redirects, but never off HTTPS.
@@ -245,6 +261,35 @@ func (u *Updater) Latest(ctx context.Context) (Release, error) {
 	return best, nil
 }
 
+// latestTag is the version of the latest release, as the redirect of its page
+// names it, or "" when that cannot be told.
+func (u *Updater) latestTag(ctx context.Context) string {
+	if !strings.HasPrefix(u.page, "https://") {
+		return ""
+	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodHead, u.page, nil)
+	if err != nil {
+		return ""
+	}
+	req.Header.Set("User-Agent", "ouija/"+u.current)
+	client := *u.client
+	client.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
+	resp, err := client.Do(req)
+	if err != nil {
+		return ""
+	}
+	_ = resp.Body.Close()
+	to, err := resp.Location()
+	if err != nil {
+		return ""
+	}
+	_, tag, _ := strings.Cut(to.Path, "/releases/tag/v")
+	if _, ok := parseVersion(tag); !ok {
+		return ""
+	}
+	return tag
+}
+
 // since joins the changes of the releases after the running one, up to the
 // version to, the newest first.
 func (u *Updater) since(changes map[string][]string, to string) string {
@@ -350,11 +395,24 @@ func (u *Updater) Check(ctx context.Context, mode Mode) (Status, error) {
 	if diskErr == nil && Newer(disk, u.current) {
 		s = Status{Version: disk, Installed: true} // by an earlier check, or by hand
 	}
-	latest, err := u.Latest(ctx)
-	if err != nil {
-		return s, err
+	// The tag alone settles most looks; the releases are read only when there is
+	// something to tell about them.
+	tag := u.latestTag(ctx)
+	if tag != "" && (!Newer(tag, u.current) || !s.Installed && u.passedOver(tag)) {
+		return s, nil
 	}
-	s, err = u.apply(ctx, mode, latest, s, disk, diskErr)
+	latest := u.kept
+	if tag == "" || latest.Version != tag {
+		var err error
+		if latest, err = u.Latest(ctx); err != nil {
+			return s, err
+		}
+	}
+	s, err := u.apply(ctx, mode, latest, s, disk, diskErr)
+	u.kept = latest
+	if err != nil {
+		u.kept = Release{} // read it again: it may have changed
+	}
 	if s.Version != "" {
 		s.Notes = u.since(latest.changes, s.Version)
 	}
@@ -395,7 +453,7 @@ func (u *Updater) apply(ctx context.Context, mode Mode, latest Release, s Status
 		if !s.Installed {
 			available.Problem = err.Error()
 		}
-		return available, err
+		return available, installError{err}
 	}
 	return Status{Version: latest.Version, Installed: true}, nil
 }

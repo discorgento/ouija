@@ -96,6 +96,42 @@ func TestEveryCommandIsDocumented(t *testing.T) {
 	}
 }
 
+// Every plugin of the workspace has its keys in the CLI reference and its chord
+// in the workspace guide. They are read from the code, so that the manager, which
+// the workspace keeps to itself, counts too.
+func TestEveryPluginKeyIsDocumented(t *testing.T) {
+	cli, guide := read(t, "docs/reference/cli.md"), read(t, "docs/how-to/workspace.md")
+	re := regexp.MustCompile(`(?m)^\s+Letter: +"(.)",.*\n\s+Chord: +"alt\+shift\+(.)"`)
+	files, err := filepath.Glob(filepath.Join(repoRoot(t), "internal", "workspace", "plugins", "*", "plugin.go"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	files = append(files, filepath.Join(repoRoot(t), "internal", "workspace", "manager.go"))
+	found := 0
+	for _, file := range files {
+		b, err := os.ReadFile(file)
+		if err != nil {
+			t.Fatal(err)
+		}
+		m := re.FindStringSubmatch(strings.ReplaceAll(string(b), "\r\n", "\n"))
+		if m == nil {
+			t.Errorf("no keys in %s: have they moved?", file)
+			continue
+		}
+		found++
+		chord := "`Alt+Shift+" + strings.ToUpper(m[2]) + "`"
+		if want := "| `" + m[1] + "` (board) or " + chord + " |"; !strings.Contains(cli, want) {
+			t.Errorf("%s: no row %q in docs/reference/cli.md", file, want)
+		}
+		if !strings.Contains(guide, "| "+chord+" |") {
+			t.Errorf("%s: %s is not in the chords of docs/how-to/workspace.md", file, chord)
+		}
+	}
+	if found < 5 {
+		t.Errorf("found the keys of only %d plugins", found)
+	}
+}
+
 // Every OUIJA_* variable the code reads is in the environment reference.
 func TestEveryEnvVarIsDocumented(t *testing.T) {
 	doc := read(t, "docs/reference/environment.md")

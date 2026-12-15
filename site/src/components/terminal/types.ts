@@ -5,7 +5,7 @@ export type TabKind = 'zsh' | 'claude' | 'opencode' | 'codex';
 export type AgentStatus = 'idle' | 'working' | 'done' | 'waiting' | 'error';
 export type NotifyKind = 'done' | 'failed' | 'waiting';
 export type DemoMode = 'term' | 'menu' | 'goto';
-export type SceneKey = 'need' | 'pin' | 'close' | 'goto' | 'tab' | 'sound' | 'files' | 'replay';
+export type SceneKey = 'need' | 'pin' | 'close' | 'goto' | 'tab' | 'sound' | 'files' | 'changes' | 'docker' | 'replay';
 
 export interface TermLinePart {
   text: string;

@@ -54,6 +54,7 @@ func (*Plugin) Info() plugins.Info {
 		Chord:  "alt+shift+g",
 		Hint:   "Review and commit",
 		Help:   "review and commit changes",
+		Needs:  "a git repository",
 	}
 }
 

@@ -354,7 +354,7 @@ if [ "$font" = no ]; then
     note "icon font: skipped"
 else
     note "icon font: not set up here. For sharper icons, run:"
-    run_line "ouija install --with-font --no-path --no-chat" ""
+    run_line "ouija font install" ""
 fi
 
 step 6

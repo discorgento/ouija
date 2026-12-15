@@ -66,6 +66,7 @@ func (*Plugin) Info() plugins.Info {
 		Chord:  "alt+shift+d",
 		Hint:   "Containers and their logs",
 		Help:   "containers of Docker",
+		Needs:  "Docker installed",
 	}
 }
 

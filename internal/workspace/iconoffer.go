@@ -4,7 +4,6 @@
 package workspace
 
 import (
-	"fmt"
 	"strings"
 
 	tea "charm.land/bubbletea/v2"
@@ -23,20 +22,18 @@ type iconsDoneMsg struct {
 // ouija without it: the installer asks too, but an ouija that was installed
 // before it did, or whose question was answered no, never would. It asks only
 // where the terminal does not draw the icons already, and never again after the
-// first time, whichever the answer: ouija install --with-font does it later.
+// first time, whichever the answer: ouija font install does it later.
 func (w *workspace) offerIcons() {
 	if w.iconsAsked || w.installIcons == nil || w.dialog != nil {
 		return
 	}
 	w.iconsAsked = true
-	body := append([]string{
-		"ouija's buttons are icons from a Nerd Font.",
+	body := wrapDialog("ouija's buttons are icons from a Nerd Font.",
 		"Without one, they show as plain symbols.",
-		"",
-	}, w.iconKind.Describe()...)
+		"", strings.Join(w.iconKind.Describe(), " "), "")
 	w.dialog = &dialog{
 		title:    "Sharper icons?",
-		body:     append(body, "Later: ouija install --with-font"),
+		body:     append(body, "Later: ouija font install"),
 		action:   "Install the font",
 		onAction: true, // yes is the answer that is wanted: Enter gives it
 		safe:     true,
@@ -59,11 +56,7 @@ func (w *workspace) installIconFont() tea.Cmd {
 
 // tell opens a box that only tells something, with the lines wrapped to fit it.
 func (w *workspace) tell(title string, lines ...string) {
-	var body []string
-	for _, l := range lines {
-		body = append(body, strings.Split(ansi.Wrap(l, dialogWidth-8, ""), "\n")...)
-	}
-	w.dialog = &dialog{title: title, body: body, action: "OK", notice: true, onAction: true, act: func() tea.Cmd { return nil }}
+	w.dialog = &dialog{title: title, body: wrapDialog(lines...), action: "OK", notice: true, onAction: true, act: func() tea.Cmd { return nil }}
 }
 
 // iconsDone shows how the installation of the font ended.
@@ -72,9 +65,9 @@ func (w *workspace) iconsDone(msg iconsDoneMsg) {
 	// status line says it then.
 	box := w.dialog == nil || w.dialog.notice
 	if msg.err != nil {
-		w.note = "The icon font was not installed. Later: ouija install --with-font"
+		w.note = "The icon font was not installed. Later: ouija font install"
 		if box {
-			w.tell("Icon font not installed", cleanLine(msg.err.Error()), "", "ouija works without it. To try again later:", "ouija install --with-font")
+			w.tell("Icon font not installed", cleanLine(msg.err.Error()), "", "ouija works without it. To try again later:", "ouija font install")
 		}
 		return
 	}
@@ -82,36 +75,23 @@ func (w *workspace) iconsDone(msg iconsDoneMsg) {
 	if !box {
 		return
 	}
-	// Where one font is all it takes, ouija starting again is what shows it: it
-	// offers to, with the agents coming back in their conversations.
-	if w.iconKind == iconfont.Symbols && w.restartable {
-		w.offerRestart()
+	// The terminals that need the font (the ones that bring their own icons are
+	// never offered it) read the fonts of the machine only when they start, and
+	// all their windows do (Terminator, GNOME Terminal): ouija starting again in
+	// one would still draw squares, so the box says to close the terminal.
+	if w.iconKind == iconfont.Symbols {
+		w.tell("Icon font installed", msg.note, "",
+			"Close this terminal completely, every window, and open it again:",
+			"it reads the fonts only when it starts. The icons come by themselves then.")
 		return
 	}
 	w.tell("Icon font installed", msg.note, "", "Not sure it worked? ouija doctor says what is in place.")
 }
 
-// offerRestart asks to start ouija again to draw the icons, as the update does
-// to start in its new version.
-func (w *workspace) offerRestart() {
-	restart := func() tea.Cmd {
-		w.restarting = true
-		w.close()
-		return tea.Quit
+// wrapDialog are the lines as a dialog shows them, none cut at its border.
+func wrapDialog(lines ...string) (body []string) {
+	for _, l := range lines {
+		body = append(body, strings.Split(ansi.Wrap(l, dialogWidth-8, ""), "\n")...)
 	}
-	body := []string{"ouija draws the icons when it starts."}
-	if n := running(w.terms()); n > 0 {
-		body = append(body, fmt.Sprintf("Restarting ends %s and what runs there.", count(n)),
-			"Agents come back in their conversations;", "work under way and other programs do not.")
-	} else {
-		body = append(body, "Squares instead? Set OUIJA_ICONS=plain.")
-	}
-	w.dialog = &dialog{
-		title:    "Icon font installed",
-		body:     body,
-		warning:  busyWarning(w.terms()),
-		action:   "Restart now",
-		onAction: true,
-		act:      restart,
-	}
+	return body
 }

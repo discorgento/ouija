@@ -662,8 +662,8 @@ func (w *workspace) noticeClick(msg tea.MouseMsg) bool {
 			return false
 		case !r.Has(m.X, m.Y):
 			w.inboxOpen = false
-			// A click on the moon goes on to open Limbo in its place.
-			return !w.limboRect().Has(m.X, m.Y)
+			// On what takes the user somewhere it goes on, the moon included.
+			return !w.pastList(m)
 		}
 		shut, wipe := inboxButtons(r)
 		if m.Button == tea.MouseLeft && shut.Has(m.X, m.Y) {

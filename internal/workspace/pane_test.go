@@ -60,7 +60,9 @@ func screen(p *Pane) string { return ansi.Strip(p.Render()) }
 // waitScreen waits up to 2s for the screen to satisfy ok.
 func waitScreen(t *testing.T, p *Pane, ok func(string) bool) {
 	t.Helper()
-	waitScreenFor(t, p, 2*time.Second, ok)
+	// Only a program that never draws waits this long: a shared machine takes
+	// seconds to start one, most of all on Windows.
+	waitScreenFor(t, p, 10*time.Second, ok)
 }
 
 // waitScreenFor is waitScreen for what takes longer to show.
@@ -104,13 +106,14 @@ func TestPaneLifetimeStopsWhenTheProgramEnds(t *testing.T) {
 		}
 		return first
 	}
-	short, long := lived("0.1"), lived("0.4")
+	short, long := lived("0.1"), lived("1.1")
 	if short <= 0 || long > 5*time.Second {
-		t.Errorf("lifetimes = %v and %v: not about the 0.1s and 0.4s the programs ran", short, long)
+		t.Errorf("lifetimes = %v and %v: not about the 0.1s and 1.1s the programs ran", short, long)
 	}
-	// 0.3s apart in theory; half of that leaves room for a slow machine.
-	if gap := long - short; gap < 150*time.Millisecond {
-		t.Errorf("lifetimes = %v and %v: %v apart, want about 0.3s: the lifetime does not follow the program", short, long, gap)
+	// 1s apart in theory; half of that leaves room for a slow machine, where the same
+	// program has taken 0.2s more to start one time than the other.
+	if gap := long - short; gap < 500*time.Millisecond {
+		t.Errorf("lifetimes = %v and %v: %v apart, want about 1s: the lifetime does not follow the program", short, long, gap)
 	}
 }
 

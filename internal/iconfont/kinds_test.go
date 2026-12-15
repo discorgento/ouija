@@ -4,10 +4,15 @@
 package iconfont
 
 import (
+	"context"
 	"encoding/binary"
 	"encoding/json"
+	"errors"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 )
 
 func env(m map[string]string) func(string) string { return func(k string) string { return m[k] } }
@@ -24,7 +29,8 @@ func TestDetect(t *testing.T) {
 		"windows terminal": {"windows", map[string]string{"WT_SESSION": "x"}, WindowsTerminal},
 		"windows console":  {"windows", nil, None},
 		"terminal.app":     {"darwin", map[string]string{"TERM_PROGRAM": "Apple_Terminal"}, AppleTerminal},
-		"iterm2":           {"darwin", map[string]string{"TERM_PROGRAM": "iTerm.app"}, None},
+		"iterm2":           {"darwin", map[string]string{"TERM_PROGRAM": "iTerm.app"}, ITerm},
+		"vs code on a mac": {"darwin", map[string]string{"TERM_PROGRAM": "vscode"}, None},
 	} {
 		if got := Detect(c.goos, env(c.env)); got != c.want {
 			t.Errorf("%s: %v", name, got)
@@ -104,12 +110,108 @@ func TestFontScriptCannotBeBroken(t *testing.T) {
 }
 
 func TestDescribeSaysWhatChanges(t *testing.T) {
-	for _, k := range []Kind{Symbols, WindowsTerminal, AppleTerminal} {
+	for _, k := range []Kind{Symbols, WindowsTerminal, AppleTerminal, ITerm} {
 		if text := strings.Join(k.Describe(), " "); !strings.Contains(text, k.Size()) {
 			t.Errorf("%v: %q", k, text)
 		}
 	}
 	if !strings.Contains(strings.Join(WindowsTerminal.Describe(), " "), "settings.json is not touched") {
 		t.Error("does not say that settings.json is left alone")
+	}
+}
+
+// fakeTerminal replaces osascript with a Terminal that takes the font only on the
+// try-th time it is asked for it, and no pause waits for real.
+func fakeTerminal(t *testing.T, takesOn int) *int {
+	t.Helper()
+	oldScript, oldPause := osascript, pause
+	t.Cleanup(func() { osascript, pause = oldScript, oldPause })
+	pause = func(context.Context, time.Duration) {}
+	sets, current := 0, "SFMonoTerminal-Regular"
+	osascript = func(_ context.Context, script string) (string, error) {
+		switch {
+		case strings.Contains(script, "set font name"):
+			sets++
+			if sets >= takesOn {
+				current = "HackNFM-Regular"
+			}
+			return "", nil
+		case script == FontReadScript:
+			return current, nil
+		}
+		return "", errors.New("unexpected script " + script)
+	}
+	return &sets
+}
+
+func TestTerminalFontIsTriedAgainUntilTerminalTakesIt(t *testing.T) {
+	sets := fakeTerminal(t, 3)
+	if err := setTerminalFont(context.Background(), "HackNFM-Regular"); err != nil {
+		t.Fatal(err)
+	}
+	if *sets != 3 {
+		t.Errorf("set %d times, want 3", *sets)
+	}
+}
+
+func TestTerminalFontThatIsNeverTakenIsAnError(t *testing.T) {
+	fakeTerminal(t, 1000)
+	err := setTerminalFont(context.Background(), "HackNFM-Regular")
+	if err == nil || !strings.Contains(err.Error(), "SFMonoTerminal-Regular") {
+		t.Errorf("want an error that says what Terminal has, got %v", err)
+	}
+}
+
+func TestFontGoneOnlyWhenOuijaInstalledItAndItIsMissing(t *testing.T) {
+	home := t.TempDir()
+	folder := Folder("darwin", home, "")
+	if err := os.MkdirAll(folder, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if FontGone("darwin", home) {
+		t.Error("gone, with no font of ouija ever installed")
+	}
+	if err := claim(folder, hackFiles[0], false); err != nil {
+		t.Fatal(err)
+	}
+	if !FontGone("darwin", home) {
+		t.Error("the font ouija wrote is not in the folder, and it is not said gone")
+	}
+	if err := os.WriteFile(filepath.Join(folder, hackFiles[0]), []byte("x"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if FontGone("darwin", home) {
+		t.Error("gone, with the font in the folder")
+	}
+	_ = os.Remove(filepath.Join(folder, hackFiles[0]))
+	if FontGone("linux", home) {
+		t.Error("Linux has the font of its own kind, and is never asked")
+	}
+}
+
+// Whoever has a Nerd Font of their own on a Mac or on Windows is not offered another.
+func TestANerdFontOfTheUserIsEnough(t *testing.T) {
+	for goos, kind := range map[string]Kind{"darwin": AppleTerminal, "windows": WindowsTerminal} {
+		home := t.TempDir()
+		t.Setenv("LOCALAPPDATA", filepath.Join(home, "local"))
+		t.Setenv("SystemRoot", "")
+		dir := Folder(goos, home, os.Getenv("LOCALAPPDATA"))
+		if err := os.MkdirAll(dir, 0o700); err != nil {
+			t.Fatal(err)
+		}
+		for _, f := range []struct {
+			name string
+			want bool
+		}{{"Menlo.ttc", false}, {"JetBrainsMonoNerdFont-Regular.ttf", true}} {
+			if err := os.WriteFile(filepath.Join(dir, f.name), nil, 0o600); err != nil {
+				t.Fatal(err)
+			}
+			if got := HasNerdFont(dir); got != f.want {
+				t.Errorf("%s with %s: HasNerdFont says %v", goos, f.name, got)
+			}
+		}
+		if !Have(kind, goos, home) {
+			t.Errorf("%s: another font is offered to whoever has one", goos)
+		}
 	}
 }

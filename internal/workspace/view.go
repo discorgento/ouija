@@ -10,6 +10,7 @@ import (
 	"image/color"
 	"os"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"strings"
 	"time"
@@ -41,10 +42,6 @@ const (
 	// The rows of the tab bar and of the first terminal.
 	tabRow  = 1
 	paneRow = 3
-	// pairWidth is the width of " ⚑ × " on a tab or a card: the flag that pins it,
-	// muted, lavender under the mouse and orchid once pinned, and the × that closes
-	// it. Each is clicked on its own cell, and nowhere else.
-	pairWidth = 5
 	// maxDots is how many agents a project card shows one by one.
 	maxDots = 4
 	// maxTabName keeps one long name from taking the tab bar.
@@ -123,16 +120,29 @@ func foremost(terms []*terminal) (found *terminal) {
 }
 
 // roundTerminal reports whether the terminal draws the Powerline symbols by
-// itself, whatever the font.
+// itself, whatever the font. Its variables reach the programs started from it, another
+// terminal among them, so they count only where ouija does not see it runs in one, and
+// where the terminal does not say that it is another.
 func roundTerminal() bool {
-	return os.Getenv("GHOSTTY_RESOURCES_DIR") != "" || os.Getenv("KITTY_WINDOW_ID") != "" ||
-		os.Getenv("WEZTERM_PANE") != ""
+	switch os.Getenv("TERM") {
+	case "xterm-kitty", "xterm-ghostty": // set by themselves, whatever they were started from
+	default:
+		if saysItIsAnother("ghostty", "WezTerm", "kitty") {
+			return false
+		}
+	}
+	return (os.Getenv("GHOSTTY_RESOURCES_DIR") != "" || os.Getenv("KITTY_WINDOW_ID") != "" ||
+		os.Getenv("WEZTERM_PANE") != "") && !otherTerminal()
 }
 
 // roundEnds reports whether the pills can have round ends: in a terminal that
 // draws them by itself, or in one on this machine that can take them from an
 // installed font. OUIJA_ROUND=1 or 0 decides it instead.
-func roundEnds() bool {
+func roundEnds() bool { return roundEndsFor(nerdTerminal()) }
+
+// roundEndsFor is roundEnds for a terminal that does (or does not) draw the icons:
+// the ends follow the icons.
+func roundEndsFor(nerd bool) bool {
 	switch os.Getenv("OUIJA_ROUND") {
 	case "1":
 		return true
@@ -140,11 +150,32 @@ func roundEnds() bool {
 		return false
 	}
 	// VS Code and Windows Terminal draw these two themselves as well.
-	if roundTerminal() || os.Getenv("TERM_PROGRAM") == "vscode" || os.Getenv("WT_SESSION") != "" || itermDraws() {
+	if roundTerminal() || os.Getenv("TERM_PROGRAM") == "vscode" || windowsTerminalRound() || itermDraws() {
 		return true
 	}
-	return fontHas("e0b4 e0b6")
+	// The round ends are Nerd Font symbols too: they need a font
+	// that has them, as the icons do.
+	return nerd && (wholeFont() || roundFont())
 }
+
+// roundFont reports whether the machine has a whole Nerd Font with the round ends.
+// The small Symbols Only font, which ouija installs on Linux, has them too, but a
+// terminal takes it as a fallback and does not fit its glyphs to the cell: the ends
+// come out apart from the button and past its border. With only that font the ends
+// stay square.
+func roundFont() bool {
+	for _, f := range fontFiles("e0b4 e0b6") {
+		if !strings.Contains(strings.ToLower(filepath.Base(f)), "symbols") {
+			return true
+		}
+	}
+	return false
+}
+
+// wholeFont reports whether the icons, where they are drawn, come from the font of the
+// terminal itself, as they do on macOS and Windows: a whole Nerd Font, with the round ends.
+// fc-list, which tells it on Linux, does not exist there. Tests replace it.
+var wholeFont = func() bool { return runtime.GOOS != "linux" }
 
 // ownBackground is the background ouija paints in place of the terminal's, or
 // nil to keep that one: OUIJA_BACKGROUND=1 for ouija's, or a color as #rrggbb.
@@ -196,6 +227,8 @@ func (w *workspace) layout() areas {
 	if !w.collapsed {
 		sw = min(max(width/6, 30), 36, width/2)
 		x = min(sw+1, width)
+	} else if w.railShown() {
+		x = railW + 1
 	}
 	rest := width - x
 	return areas{
@@ -239,6 +272,9 @@ func (w *workspace) boxes(t *tab) []Rect {
 // expander is the button that shows a hidden sidebar, with how many agents wait,
 // which the sidebar would have told.
 func (w *workspace) expander() string {
+	if w.railShown() { // the rail has the button
+		return ""
+	}
 	s := " " + w.footButton(w.icons.show, w.hovered(Rect{X: 0, Y: w.logoRow(), W: closeWidth + 1, H: 1}))
 	if w.newer.Version != "" {
 		s += paint(softGreen).Bold(true).Render("↑ ")
@@ -280,11 +316,11 @@ func (w *workspace) bare(label string, over bool) string {
 func (w *workspace) pinMark(r Rect, bg color.Color, pinned bool) string {
 	switch {
 	case w.hovered(r): // the color of the flag alone says where the mouse is
-		return ink(theme.Bright, bg).Bold(true).Render(" " + w.icons.pin)
+		return ink(theme.Bright, bg).Bold(true).Render(" " + w.icons.pin + w.icons.wordGap)
 	case pinned:
-		return ink(theme.Pink, bg).Bold(true).Render(" " + w.icons.pin)
+		return ink(theme.Pink, bg).Bold(true).Render(" " + w.icons.pin + w.icons.wordGap)
 	}
-	return ink(theme.Muted, bg).Render(" " + w.icons.pin)
+	return ink(theme.Muted, bg).Render(" " + w.icons.pin + w.icons.wordGap)
 }
 
 // searchButton is where the heading of the projects goes to a tab by name. Its
@@ -442,6 +478,13 @@ func (w *workspace) soundLine(r soundRow) string {
 // pinButton is where the card at y pins its project; the tab bar has its own.
 func pinButton(width, y int) Rect { return Rect{X: width - 6, Y: y + 1, W: 1, H: 1} }
 
+// cardPin is pinButton where the icons need more room: one cell to the left then.
+func (w *workspace) cardPin(width, y int) Rect {
+	r := pinButton(width, y)
+	r.X -= len(w.icons.wordGap)
+	return r
+}
+
 // closeMark draws the × of the cell r, with a space either side: red under the
 // mouse.
 func (w *workspace) closeMark(r Rect, bg color.Color) string {
@@ -459,8 +502,12 @@ func (w *workspace) View() tea.View {
 	w.locate()
 	a := w.layout()
 	var left []string
-	if a.side.W > 0 {
+	leftW := a.side.W
+	switch {
+	case a.side.W > 0:
 		left = w.sidebar(a.side.W, a.side.H)
+	case w.railShown():
+		left, leftW = w.rail(a.side.H), railW
 	}
 	right := w.content()
 	rows := make([]string, len(right))
@@ -470,7 +517,7 @@ func (w *workspace) View() tea.View {
 			if w.selected() != nil && y == tabRow+1 || y == len(rows)-2 || y == len(rows)-2-w.toolbarRows() && w.toolbarRows() > 0 && !w.cardOpen() {
 				divider = "├"
 			}
-			rows[y] = fit(left[y], a.side.W, 1) + paint(border).Render(divider)
+			rows[y] = fit(left[y], leftW, 1) + paint(border).Render(divider)
 		}
 		rows[y] = fit(rows[y]+right[y], w.width, 1)
 	}
@@ -483,13 +530,20 @@ func (w *workspace) View() tea.View {
 	w.overlayLimbo(rows)
 	w.overlayTabMenu(rows)
 	w.overlayCard(rows)
+	if w.cardOpen() {
+		w.overlayBanner(rows) // news is in sight over a box too
+	}
 	switch {
 	case w.help:
 		w.overlayHelp(rows)
 	case w.dialog != nil:
 		w.overlayDialog(rows)
 	}
-	v := tea.NewView(strings.Join(rows, "\n"))
+	screen := strings.Join(rows, "\n")
+	if w.drawable != nil {
+		screen = w.drawable.Replace(screen)
+	}
+	v := tea.NewView(screen)
 	v.AltScreen = true
 	if w.background != nil { // the terminal has its colors back on leaving
 		v.BackgroundColor, v.ForegroundColor = w.background, theme.Bright
@@ -521,6 +575,7 @@ type sidebarPlan struct {
 	agentFirst   int
 	agents       int // how many lines of it are shown
 	showAgents   bool
+	rows         int // the rows the agents' list takes
 }
 
 func (w *workspace) sidebarRows() sidebarPlan {
@@ -536,6 +591,11 @@ func (w *workspace) sidebarRows() sidebarPlan {
 	// rule, the heading, a blank line and a margin go with them.
 	if room := (height-listRow)/2 - 4; room > 0 {
 		rows := max(min(total, room), 1)
+		// Set by hand, it may take all but the room of one card.
+		if w.agentRows > 0 {
+			rows = max(min(w.agentRows, height-listRow-4-cardRows-1), 1)
+		}
+		s.rows = rows
 		s.showAgents = true
 		s.agentTop = height - rows - 1
 		s.agents = min(total, rows)
@@ -638,7 +698,11 @@ func (w *workspace) sidebar(width, height int) []string {
 	}
 
 	if s.showAgents {
-		set(s.agentTop-3, " "+paint(border).Render(strings.Repeat("─", inner)))
+		rule := paint(border)
+		if w.agentSizing || w.dialog == nil && w.hovered(w.agentRule()) {
+			rule = paint(theme.Pink)
+		}
+		set(s.agentTop-3, " "+rule.Render(strings.Repeat("─", inner)))
 		title := w.agentsTitle(s)
 		sound, mute := paint(theme.Gray), w.muteButton(width)
 		switch {
@@ -670,6 +734,7 @@ func (w *workspace) sidebar(width, height int) []string {
 			}
 		}
 	}
+	w.drawSideBars(rows, width)
 	switch place := w.updatePlace(); place.H {
 	case 1:
 		style := paint(softGreen)
@@ -681,6 +746,10 @@ func (w *workspace) sidebar(width, height int) []string {
 		for i, s := range w.updateCard(place) {
 			set(place.Y+i, s)
 		}
+	}
+	if f := w.feedbackRect(); f.W > 0 {
+		// It takes the end of the rule over the version.
+		set(f.Y, " "+paint(border).Render(strings.Repeat("─", max(f.X-1, 0)))+w.bare(feedbackLabel, w.hovered(f)))
 	}
 	return rows
 }
@@ -826,7 +895,7 @@ func (w *workspace) card(n, y, width int) []string {
 	if running(p.terms()) == 0 {
 		dot, name = paint(theme.Gray).Render("○"), theme.Gray
 	}
-	room := max(inner-pairWidth-3, 0) // beside a space, the dot and a space
+	room := max(inner-w.icons.pairWidth()-3, 0) // beside a space, the dot and a space
 	text := ansi.Truncate(w.name(p), room, "…")
 	shown := paint(name).Bold(selected).Render(text)
 	switch left := summoningIn(p.terms()); {
@@ -847,8 +916,8 @@ func (w *workspace) card(n, y, width int) []string {
 			tabs = ""
 		}
 	}
-	title = line(title, inner-pairWidth-len(tabs), nil) + paint(theme.Muted).Render(tabs) +
-		w.pinMark(pinButton(width, y), nil, p.pinned) +
+	title = line(title, inner-w.icons.pairWidth()-len(tabs), nil) + paint(theme.Muted).Render(tabs) +
+		w.pinMark(w.cardPin(width, y), nil, p.pinned) +
 		w.closeMark(deleteButton(width, y), nil)
 
 	dots := w.agentDots(p.terms())
@@ -905,6 +974,10 @@ func (w *workspace) folderRow(p *project, place Rect, width int) string {
 	}
 	// The arrow of an open folder, over the branches of its agents.
 	arrow := paint(theme.Lavender).Render("  " + w.icons.folder + " ")
+	if w.carried().project == p { // being dragged
+		arrow = paint(theme.Pink).Bold(true).Render("  " + w.icons.along + " ")
+		name = paint(theme.Pink).Bold(true)
+	}
 	return line(arrow+name.Render(ansi.Truncate(w.name(p), max(width-5, 0), "…")), width, nil)
 }
 
@@ -933,7 +1006,7 @@ func (w *workspace) agentRow(l agentLine, place Rect, width int) string {
 	s := l.project.tabs[l.tab].terms[l.term].shown()
 	glyph, style := w.marker(l.name, s)
 	if bg != nil {
-		style = style.Background(bg)
+		style = ui.Over(style, bg)
 	}
 	branch := "├─ "
 	if l.last {
@@ -952,7 +1025,11 @@ func (w *workspace) agentRow(l agentLine, place Rect, width int) string {
 	case stateWaiting:
 		word = ink(theme.Amber, bg).Bold(true).Render("waiting")
 	}
-	left := ink(theme.Muted, bg).Render(" "+branch) + style.Render(glyph) + ink(theme.Text, bg).Render(" ") +
+	lead := ink(theme.Muted, bg).Render(" " + branch)
+	if w.carried().agent == l.project.tabs[l.tab].terms[l.term] { // being dragged
+		lead = ink(theme.Pink, bg).Bold(true).Render(" " + w.icons.along + "  ")
+	}
+	left := lead + style.Render(glyph) + ink(theme.Text, bg).Render(" ") +
 		ink(theme.Muted, bg).Render(l.tag+" ")
 	// A space at least before the word.
 	room := max(width-2-ansi.StringWidth(left)-ansi.StringWidth(word)-1, 0)
@@ -965,7 +1042,7 @@ func (w *workspace) agentRow(l agentLine, place Rect, width int) string {
 	if !w.rounded {
 		return ink(theme.Text, bg).Render(" ") + body + ink(theme.Text, bg).Render(" ")
 	}
-	return paint(bg).Render(ui.LeftCap) + body + paint(bg).Render(ui.RightCap)
+	return ui.Cap(bg).Render(ui.LeftCap) + body + ui.Cap(bg).Render(ui.RightCap)
 }
 
 // content returns the lines to the right of the sidebar.
@@ -1093,7 +1170,7 @@ func (w *workspace) paneBox(t *tab, i int, box Rect) []string {
 		if s := w.selecting; s != nil && s.moved && s.term == term {
 			output = strings.Split(fit(strings.Join(s.marked(), "\n"), screen.W, screen.H), "\n")
 		} else {
-			output = strings.Split(fit(term.pane.Render(), screen.W, screen.H), "\n")
+			output = w.markCopied(term, strings.Split(fit(term.pane.Render(), screen.W, screen.H), "\n"), screen.W)
 		}
 	}
 	bar := w.scrollbar(term, screen.H)
@@ -1162,7 +1239,7 @@ func (w *workspace) tabLabels(p *project) []tabLabel {
 	texts := make([]string, len(p.tabs))
 	cut := func(room int) {
 		for i, t := range p.tabs {
-			name := ansi.Truncate(w.tabName(t), max(min(room-ansi.StringWidth(heads[i])-pairWidth, maxTabName), 0), "…")
+			name := ansi.Truncate(w.tabName(t), max(min(room-ansi.StringWidth(heads[i])-w.icons.pairWidth(), maxTabName), 0), "…")
 			texts[i] = heads[i] + name + w.icons.pairLabel()
 		}
 	}
@@ -1185,7 +1262,7 @@ func (w *workspace) tabLabels(p *project) []tabLabel {
 		if p.byHand() {
 			shown = min(p.top, len(texts)-1)
 		}
-		for markers > 0 && room-markers*reserve < ansi.StringWidth(heads[shown])+1+pairWidth {
+		for markers > 0 && room-markers*reserve < ansi.StringWidth(heads[shown])+1+w.icons.pairWidth() {
 			markers--
 		}
 		cut(room - markers*reserve)
@@ -1253,9 +1330,9 @@ func (w *workspace) tabBar(p *project) string {
 		if p.tabs[l.tab] == w.carried().tab {
 			// The one being dragged is filled, with the ways it can go, or over
 			// the moon that takes it the moon, as it goes to rest there.
-			mark := " " + w.icons.across + "   "
+			mark := " " + w.icons.across + "   " + w.icons.wordGap
 			if _, _, refused, ok := w.carriedTab(); ok && refused == "" && w.hovered(w.limboRect()) {
-				mark = " " + w.icons.limbo + "   "
+				mark = " " + w.icons.limbo + "   " + w.icons.wordGap
 			}
 			s.WriteString(w.pill(strings.TrimSuffix(l.text, w.icons.pairLabel())+mark, theme.Bright, theme.Purple))
 			continue
@@ -1285,7 +1362,7 @@ func (w *workspace) tabBar(p *project) string {
 		if l.agent != nil {
 			glyph, style := w.marker(l.agent.command, l.agent.shown())
 			if bg != nil {
-				style = style.Background(bg)
+				style = ui.Over(style, bg)
 			}
 			// A narrow bar may have cut the marker off.
 			if after, ok := strings.CutPrefix(rest, " "+glyph); ok {
@@ -1298,15 +1375,15 @@ func (w *workspace) tabBar(p *project) string {
 		} else {
 			body += name.Render(rest)
 		}
-		body += w.pinMark(Rect{X: at - 4, Y: bar.Y, W: 1, H: 1}, bg, p.tabs[l.tab].pinned) +
+		body += w.pinMark(Rect{X: w.icons.pinAt(at), Y: bar.Y, W: 1, H: 1}, bg, p.tabs[l.tab].pinned) +
 			w.closeMark(Rect{X: at - 2, Y: bar.Y, W: 1, H: 1}, bg)
 		switch {
 		case bg == nil:
 			s.WriteString(" " + body)
 		case w.rounded:
 			// The × keeps its three cells; the last one rounds the end.
-			s.WriteString(paint(bg).Render(ui.LeftCap) + ansi.Truncate(body, l.width()-2, "") +
-				ansi.ResetStyle + paint(bg).Render(ui.RightCap))
+			s.WriteString(ui.Cap(bg).Render(ui.LeftCap) + ansi.Truncate(body, l.width()-2, "") +
+				ansi.ResetStyle + ui.Cap(bg).Render(ui.RightCap))
 		default:
 			s.WriteString(ink(theme.Text, bg).Render(" ") + body)
 		}
@@ -1540,6 +1617,7 @@ var shortcuts = [][2]string{
 	{"m", "mute or unmute the bell and sound (or click on/off)"},
 	{"[ ]", "lower or raise the volume of the tones (or click - + or a step)"},
 	{"u", "restart into an update, or see why not"},
+	{"F", "report a problem or send feedback"},
 	{"q", "quit"},
 	{"wheel", "scroll back through the output"},
 	{"shift+pgup / pgdn", "scroll back a page, and forward"},

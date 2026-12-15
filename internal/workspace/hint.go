@@ -52,6 +52,9 @@ func (w *workspace) hint() (text string, at Rect) {
 	}
 	if moon := w.limboRect(); moon.Has(x, y) {
 		text, from = "Limbo: invoke resting tabs"+w.key("O", "alt+shift+o"), moon.X
+		if len(w.limbo) == 0 { // nothing rests yet: say what it is for
+			text = "Limbo: send a tab away, bring it back later" + w.key("O", "alt+shift+o")
+		}
 	}
 	for _, l := range w.tabLabels(p) {
 		if !(Rect{X: l.x, Y: bar.Y, W: l.width(), H: 1}).Has(x, y) {
@@ -67,7 +70,7 @@ func (w *workspace) hint() (text string, at Rect) {
 			text, from = w.reopenHint(), l.x
 		case l.tab == moreLeft || l.tab == moreRight:
 			text, from = w.moreHint(p, l.tab), l.x
-		case l.tab >= 0 && x == end-4:
+		case l.tab >= 0 && x == w.icons.pinAt(end):
 			text, from = w.pinHint(p, l.tab), x-1
 		case l.tab >= 0 && x == end-2:
 			text, from = w.closeHint(p, l.tab), x-1
@@ -138,6 +141,9 @@ func (w *workspace) closeHint(p *project, i int) string {
 // overlayHint draws the hint, unless the balloon is where it would go.
 func (w *workspace) overlayHint(rows []string) {
 	text, at := w.hint()
+	if text == "" && w.dialog == nil && !w.help && w.tabMenu == nil && !w.cardOpen() {
+		text, at = w.railHint()
+	}
 	if text == "" || at.Overlaps(w.bannerAt().whole) {
 		return
 	}
@@ -145,7 +151,7 @@ func (w *workspace) overlayHint(rows []string) {
 	left := ink(theme.Bright, highlight).Render(" ")
 	right := left
 	if w.rounded { // round ends in place of the spaces, as a button's
-		left, right = paint(highlight).Render(ui.LeftCap), paint(highlight).Render(ui.RightCap)
+		left, right = ui.Cap(highlight).Render(ui.LeftCap), ui.Cap(highlight).Render(ui.RightCap)
 	}
 	s := left + ink(theme.Bright, highlight).Render(does)
 	if key != "" {
