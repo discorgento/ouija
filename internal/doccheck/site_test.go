@@ -174,13 +174,15 @@ func TestSiteListsEveryPlugin(t *testing.T) {
 }
 
 // The numbers at the top of the features page are written by hand, so they
-// follow the code: the splits of a tab, and the states an agent shows.
+// follow the code: the splits of a tab, the states an agent shows and the
+// plugins of the toolbar.
 func TestFeaturesPageStatsMatchTheCode(t *testing.T) {
-	page := read(t, "site/src/app/features/page.tsx")
+	const source = "site/src/components/FeaturesSections.tsx"
+	page := read(t, source)
 	stat := func(label string) string {
 		m := regexp.MustCompile(`value: '(\d+)', label: '` + label + `'`).FindStringSubmatch(page)
 		if m == nil {
-			t.Fatalf("no %q stat in site/src/app/features/page.tsx: has its shape changed?", label)
+			t.Fatalf("no %q stat in %s: has its shape changed?", label, source)
 		}
 		return m[1]
 	}
@@ -201,5 +203,13 @@ func TestFeaturesPageStatsMatchTheCode(t *testing.T) {
 	shown := strings.Count(block, "\n\tstate") - 1
 	if got := stat("agent states"); got != strconv.Itoa(shown) {
 		t.Errorf("the features page says %s agent states, the code shows %d", got, shown)
+	}
+
+	plugins, err := filepath.Glob(filepath.Join(repoRoot(t), "internal", "workspace", "plugins", "*", "plugin.go"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := stat("plugins"); got != strconv.Itoa(len(plugins)) {
+		t.Errorf("the features page says %s plugins, the code has %d", got, len(plugins))
 	}
 }
