@@ -52,7 +52,7 @@ export const FEATURE_GROUPS = [
     eyebrow: 'Setup',
     title: 'Small, current and everywhere',
     description:
-      'Keep the binary current, sharpen the icons with a Nerd Font and run the same small binary on every platform.',
+      'Keep the binary current, sharpen the icons with a Nerd Font and run one small binary on Linux, macOS and Windows.',
   },
   {
     id: 'harness',
@@ -140,6 +140,18 @@ export const FEATURES: readonly Feature[] = [
     ),
   },
   {
+    id: 'go-to',
+    group: 'workspace',
+    icon: '#i-search',
+    title: 'Go to by name',
+    text: (
+      <>
+        Press <kbd>/</kbd> and type the name of a project or tab; ouija takes you there without
+        hunting through the bar.
+      </>
+    ),
+  },
+  {
     id: 'make-it-fit',
     group: 'workspace',
     icon: '#i-arrows',
@@ -218,7 +230,7 @@ export const FEATURES: readonly Feature[] = [
     group: 'safety',
     icon: '#i-pin',
     title: 'Pin what you keep',
-    text: 'A pinned tab or project stays first and asks before it closes.',
+    text: 'A pinned tab or project stays first and will not close by accident: unpin it first.',
   },
   {
     id: 'close-guard',
@@ -254,7 +266,8 @@ export const FEATURES: readonly Feature[] = [
     text: (
       <>
         <kbd>o</kbd> rests the active tab in Limbo: its agents end and free their memory.{' '}
-        <kbd>O</kbd> invokes it back with them in their conversations.
+        <kbd>O</kbd> brings it back, with the agents in their conversations. Only tabs with
+        agents can rest, and the old screen does not come back.
       </>
     ),
   },
@@ -263,19 +276,7 @@ export const FEATURES: readonly Feature[] = [
     group: 'safety',
     icon: '#i-clock',
     title: 'Rest what can wait',
-    text: 'When a tab has been idle out of sight for two hours, ouija asks whether to rest it, so memory does not pile up.',
-  },
-  {
-    id: 'go-to',
-    group: 'attention',
-    icon: '#i-search',
-    title: 'Go to by name',
-    text: (
-      <>
-        Press <kbd>/</kbd> and type the name of a project or tab; ouija takes you there without
-        hunting through the bar.
-      </>
-    ),
+    text: 'When the agents of a tab stay quiet and out of sight for a while (two hours by default), ouija asks whether to rest it, so memory does not pile up.',
   },
   {
     id: 'files',
@@ -356,8 +357,8 @@ export const FEATURES: readonly Feature[] = [
     title: 'Stays up to date',
     text: (
       <>
-        An installed release fetches the next one on its own and restarts into it when you press{' '}
-        <kbd>u</kbd>; <code>ouija update</code> does it on demand.
+        An installed release downloads the next one on its own. Press <kbd>u</kbd> to restart into
+        it, or run <code>ouija update</code> to do it by hand.
       </>
     ),
   },
@@ -373,7 +374,7 @@ export const FEATURES: readonly Feature[] = [
     group: 'install',
     icon: '#i-cpu',
     title: 'One small binary',
-    text: 'Written in Go for Linux, macOS and Windows. No account and no API key: your agents keep their own logins.',
+    text: 'Written in Go, for Linux, macOS and Windows. Linux is where it is tested most. The workspace needs no account and no API key: your agents keep their own logins.',
   },
   {
     id: 'chat',
@@ -438,8 +439,9 @@ export const FEATURES: readonly Feature[] = [
     title: 'Config you can trust',
     text: (
       <>
-        <code>setup</code> and <code>init</code> keep your config; <code>trust</code> applies a
-        project config you did not write; <code>doctor</code> diagnoses the wiring.
+        <code>setup</code> and <code>init</code> ask a few questions and write your config;{' '}
+        <code>trust</code> approves a project config you did not write; <code>doctor</code>{' '}
+        checks that everything is wired.
       </>
     ),
   },
