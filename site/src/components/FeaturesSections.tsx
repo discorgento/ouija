@@ -1,9 +1,7 @@
 // Copyright (c) 2026 discorgento (https://discorgento.com/)
 // SPDX-License-Identifier: MIT
 
-'use client';
-
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import type { CSSProperties } from 'react';
 import Link from 'next/link';
 import { DOCS_URL } from '@/lib/constants';
 import { FEATURE_GROUPS, FEATURES } from '@/lib/features';
@@ -66,7 +64,6 @@ export function FeaturesHero() {
     </section>
   );
 }
-
 
 export function FeatureChapters() {
   return (
