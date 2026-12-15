@@ -4,13 +4,13 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { AppBar } from '@/components/AppBar';
-import { CopyButton } from '@/components/CopyButton';
 import { FeaturesHeroDemo } from '@/components/FeaturesHeroDemo';
 import { Header } from '@/components/Header';
+import { InstallSection } from '@/components/InstallSection';
 import { PageEffects } from '@/components/PageEffects';
 import { ScrollToTop } from '@/components/ScrollToTop';
 import { Footer } from '@/components/StaticSections';
-import { DOCS_URL, INSTALL_SH_URL, SITE_URL } from '@/lib/constants';
+import { DOCS_URL, SITE_URL } from '@/lib/constants';
 import { FEATURE_GROUPS, FEATURES } from '@/lib/features';
 
 const TITLE = 'Features — ouija';
@@ -132,30 +132,7 @@ export default function FeaturesPage() {
           </section>
         ))}
 
-        <section className="features-install" aria-labelledby="features-install-title">
-          <div className="wrap head-c">
-            <p className="eyebrow">Install</p>
-            <h2 id="features-install-title">One command. Then every agent.</h2>
-            <p className="sub">
-              Linux, macOS and Windows. No account and no API key: your agents keep their own
-              logins.
-            </p>
-            <div className="install-box">
-              <pre className="cmd">
-                <CopyButton />
-                <span className="p">$ </span>
-                {`curl -fsSL ${INSTALL_SH_URL} | sh`}
-                {'\n'}
-                <span className="p">$ </span>ouija
-              </pre>
-            </div>
-            <p className="feature-actions">
-              <a className="feature-cta secondary" href={DOCS_URL}>
-                Read the docs
-              </a>
-            </p>
-          </div>
-        </section>
+        <InstallSection />
       </main>
       <Footer />
       <AppBar />
