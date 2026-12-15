@@ -2,32 +2,18 @@
 // SPDX-License-Identifier: MIT
 
 import type { Metadata } from 'next';
-import Link from 'next/link';
 import { AppBar } from '@/components/AppBar';
-import { FeaturesHeroDemo } from '@/components/FeaturesHeroDemo';
+import { FeatureChapters, FeatureChaptersNav, FeaturesHero } from '@/components/FeaturesSections';
 import { Header } from '@/components/Header';
 import { InstallSection } from '@/components/InstallSection';
 import { PageEffects } from '@/components/PageEffects';
 import { ScrollToTop } from '@/components/ScrollToTop';
 import { Footer } from '@/components/StaticSections';
-import { DOCS_URL, SITE_URL } from '@/lib/constants';
-import { FEATURE_GROUPS, FEATURES } from '@/lib/features';
+import { SITE_URL } from '@/lib/constants';
 
 const TITLE = 'Features — ouija';
 const DESCRIPTION =
   'Every feature of ouija: projects, tabs, splits, agent states, alerts, Limbo, notes, files, changes, updates, and the optional chat harness with totems and MCP.';
-
-const GROUPS = FEATURE_GROUPS.map((group) => ({
-  ...group,
-  items: FEATURES.filter((feature) => feature.group === group.id),
-}));
-
-const STATS = [
-  { value: '5', label: 'agent states' },
-  { value: '4', label: 'splits per tab' },
-  { value: '3', label: 'platforms' },
-  { value: '1', label: 'small binary' },
-];
 
 export const metadata: Metadata = {
   title: TITLE,
@@ -52,89 +38,9 @@ export default function FeaturesPage() {
         Skip to content
       </a>
       <main id="features-content" className="features-page">
-        <section className="features-hero" aria-labelledby="features-title">
-          <div className="features-hero-bg" aria-hidden="true">
-            <div className="hero-nodes" />
-          </div>
-          <div className="wrap">
-            <div className="features-hero-grid">
-              <div className="features-hero-copy">
-                <p className="eyebrow rv" style={{ '--d': '0ms' } as React.CSSProperties}>Features</p>
-                <h1 id="features-title" className="rv" style={{ '--d': '100ms' } as React.CSSProperties}>What ouija does.</h1>
-                <p className="sub rv" style={{ '--d': '200ms' } as React.CSSProperties}>
-                  Run agents side by side, see who needs you, keep your work and edit files without
-                  leaving the terminal.
-                </p>
-                <ul className="feature-stats rv" style={{ '--d': '300ms' } as React.CSSProperties} aria-label="At a glance">
-                  {STATS.map((stat, i) => (
-                    <li key={stat.label} className="stat-item rv" style={{ '--d': `${400 + i * 80}ms` } as React.CSSProperties}>
-                      <b className="stat-value">{stat.value}</b>
-                      <span className="stat-label">{stat.label}</span>
-                    </li>
-                  ))}
-                </ul>
-                <div className="feature-actions rv" style={{ '--d': '700ms' } as React.CSSProperties}>
-                  <Link className="feature-cta" href="/#install">
-                    Install ouija
-                  </Link>
-                  <a className="feature-cta secondary" href={DOCS_URL}>
-                    Read the docs
-                  </a>
-                </div>
-              </div>
-              <FeaturesHeroDemo />
-            </div>
-          </div>
-        </section>
-
-        <nav className="feature-chapters" aria-label="Feature chapters">
-          <div className="wrap">
-            <div className="faq-tabs" style={{ '--n': GROUPS.length } as React.CSSProperties}>
-              <span className="faq-ind" aria-hidden="true" />
-              {GROUPS.map((group) => (
-                <a key={group.id} href={`#${group.id}`} title={group.hint}>
-                  <svg className="ic" aria-hidden="true">
-                    <use href={group.icon} />
-                  </svg>
-                  {group.navLabel}
-                </a>
-              ))}
-            </div>
-          </div>
-        </nav>
-
-        {GROUPS.map((group) => (
-          <section
-            key={group.id}
-            id={group.id}
-            className="feature-chapter"
-            aria-labelledby={`${group.id}-title`}
-          >
-            <div className="wrap">
-              <div className="feature-chapter-head">
-                <p className="eyebrow">{group.eyebrow}</p>
-                <h2 id={`${group.id}-title`}>{group.title}</h2>
-                <p className="sub">{group.description}</p>
-              </div>
-              <ul className="feature-list">
-                {group.items.map((feature) => (
-                  <li className="feature-item" key={feature.id}>
-                    <span className="feature-item-icon">
-                      <svg className="ic" aria-hidden="true">
-                        <use href={feature.icon} />
-                      </svg>
-                    </span>
-                    <div className="feature-item-copy">
-                      <h3>{feature.title}</h3>
-                      <p>{feature.text}</p>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </section>
-        ))}
-
+        <FeaturesHero />
+        <FeatureChaptersNav />
+        <FeatureChapters />
         <InstallSection />
       </main>
       <Footer />

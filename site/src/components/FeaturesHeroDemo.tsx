@@ -7,7 +7,7 @@
 // behind tabs. They are the same ones, drawn the same way, so it shows what
 // ouija looks like and never a second picture of it.
 
-import { useState, type KeyboardEvent, type ReactNode } from 'react';
+import { useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
 import { ChatShot, ClosingShot, FilesShot, WorkingShot } from './terminal/LiveShots';
 
 type DemoId = 'agents' | 'safety' | 'files' | 'chat';
@@ -38,7 +38,7 @@ export function FeaturesHeroDemo() {
   };
 
   return (
-    <div className="features-hero-illustration rv" style={{ '--d': '260ms' } as React.CSSProperties}>
+    <div className="features-hero-illustration rv" style={{ '--d': '260ms' } as CSSProperties}>
       <div className="tabs" role="tablist" aria-label="Screens of ouija">
         {TABS.map((tab, index) => (
           <button
