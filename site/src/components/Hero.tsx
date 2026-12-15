@@ -30,7 +30,7 @@ export function Hero() {
       </div>
       <HeroInstallBox />
       <HeroMeta />
-      <p className="hero-note">Tested on Linux. macOS and Windows are not yet tried with real agents.</p>
+      <p className="hero-note">Tested on Linux, macOS and Windows with real agents.</p>
     </div>
   );
 }
