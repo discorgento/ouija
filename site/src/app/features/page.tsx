@@ -3,7 +3,8 @@
 
 import type { Metadata } from 'next';
 import { AppBar } from '@/components/AppBar';
-import { FeatureChapters, FeatureChaptersNav, FeaturesHero } from '@/components/FeaturesSections';
+import { FeatureChaptersNav } from '@/components/FeatureChaptersNav';
+import { FeatureChapters, FeaturesHero } from '@/components/FeaturesSections';
 import { Header } from '@/components/Header';
 import { InstallSection } from '@/components/InstallSection';
 import { PageEffects } from '@/components/PageEffects';
