@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.30.1](https://github.com/discorgento/ouija/compare/v0.30.0...v0.30.1) (2026-12-15)
+
+
+### Bug Fixes
+
+* **site:** make boot splash fail-open and optimize initial animation ([#179](https://github.com/discorgento/ouija/issues/179)) ([37d697e](https://github.com/discorgento/ouija/commit/37d697e2640b78739d3037ba568a60aad26464e5))
+
+
+### Performance
+
+* **site:** optimize Converge SVG animation rendering and lifecycle ([#178](https://github.com/discorgento/ouija/issues/178)) ([5495a9d](https://github.com/discorgento/ouija/commit/5495a9d3299715140e81c7860e44351dd258234a))
+
 ## [0.30.0](https://github.com/discorgento/ouija/compare/v0.29.1...v0.30.0) (2026-12-14)
 
 
