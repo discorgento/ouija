@@ -83,12 +83,15 @@ export function PageEffects() {
       const chapterSections = chapterLinks
         .map((a) => document.querySelector<HTMLElement>(a.getAttribute('href') || ''))
         .filter((el): el is HTMLElement => Boolean(el));
+      const pill = chapterLinks[0].parentElement;
       const setActiveChapter = (id: string) => {
-        chapterLinks.forEach((a) => {
+        chapterLinks.forEach((a, i) => {
           const on = a.getAttribute('href') === `#${id}`;
-          a.classList.toggle('active', on);
-          if (on) a.setAttribute('aria-current', 'true');
-          else a.removeAttribute('aria-current');
+          if (on) {
+            a.setAttribute('aria-current', 'true');
+            pill?.style.setProperty('--i', String(i));
+            a.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' });
+          } else a.removeAttribute('aria-current');
         });
       };
       const chapterIO = new IntersectionObserver(

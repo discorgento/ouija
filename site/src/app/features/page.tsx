@@ -89,14 +89,17 @@ export default function FeaturesPage() {
 
         <nav className="feature-chapters" aria-label="Feature chapters">
           <div className="wrap">
-            {GROUPS.map((group) => (
-              <a key={group.id} href={`#${group.id}`} title={group.hint}>
-                <svg className="ic" aria-hidden="true">
-                  <use href={group.icon} />
-                </svg>
-                {group.navLabel}
-              </a>
-            ))}
+            <div className="faq-tabs" style={{ '--n': GROUPS.length } as React.CSSProperties}>
+              <span className="faq-ind" aria-hidden="true" />
+              {GROUPS.map((group) => (
+                <a key={group.id} href={`#${group.id}`} title={group.hint}>
+                  <svg className="ic" aria-hidden="true">
+                    <use href={group.icon} />
+                  </svg>
+                  {group.navLabel}
+                </a>
+              ))}
+            </div>
           </div>
         </nav>
 
