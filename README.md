@@ -60,10 +60,10 @@ setup: your agents keep their own logins.
   sound when it stops, a bell ✉ with a balloon that takes you to it and an inbox, `i`,
   of all you have not opened. `a` jumps to the one that needs you.
 - **Pin what you keep, rest what can wait.** A pinned project or tab stays first
-  and asks before it closes; a closed tab comes back with `T`. A tab you need
+  and will not close by accident (unpin it first); a closed tab comes back with `T`. A tab you need
   later rests in Limbo (`☾`): its agents end and free their memory, and invoking
-  it brings them back in their conversations. When a tab has been idle out of
-  sight for two hours, ouija asks whether to rest it.
+  it brings them back in their conversations. When the agents of a tab stay quiet
+  and out of sight for a while (two hours by default), ouija asks whether to rest it.
 - **Comes back as you left it.** Projects, tabs and folders are restored, and
   your agents start again in the conversations they were in.
 - **Stays up to date.** An installed release fetches the next one on its own and
