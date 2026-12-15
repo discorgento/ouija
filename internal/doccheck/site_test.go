@@ -11,6 +11,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -169,5 +170,36 @@ func TestSiteListsEveryPlugin(t *testing.T) {
 		if !entry.MatchString(list) {
 			t.Errorf("site/src/lib/workspace-plugins.ts has no %s with %q and Alt+Shift+%s", name, m[1], strings.ToUpper(m[2]))
 		}
+	}
+}
+
+// The numbers at the top of the features page are written by hand, so they
+// follow the code: the splits of a tab, and the states an agent shows.
+func TestFeaturesPageStatsMatchTheCode(t *testing.T) {
+	page := read(t, "site/src/app/features/page.tsx")
+	stat := func(label string) string {
+		m := regexp.MustCompile(`value: '(\d+)', label: '` + label + `'`).FindStringSubmatch(page)
+		if m == nil {
+			t.Fatalf("no %q stat in site/src/app/features/page.tsx: has its shape changed?", label)
+		}
+		return m[1]
+	}
+
+	layout := regexp.MustCompile(`const maxPanes = (\d+)`).FindStringSubmatch(read(t, "internal/workspace/layout.go"))
+	if layout == nil {
+		t.Fatal("no maxPanes in internal/workspace/layout.go: has it moved?")
+	}
+	if got := stat("splits per tab"); got != layout[1] {
+		t.Errorf("the features page says %s splits per tab, the code allows %s", got, layout[1])
+	}
+
+	block := regexp.MustCompile(`(?s)const \(\n\tstateRunning state = iota.*?\n\)`).FindString(read(t, "internal/workspace/status.go"))
+	if block == "" {
+		t.Fatal("no state constants in internal/workspace/status.go: has it moved?")
+	}
+	// stateRunning is ouija not knowing yet, not a state the user sees.
+	shown := strings.Count(block, "\n\tstate") - 1
+	if got := stat("agent states"); got != strconv.Itoa(shown) {
+		t.Errorf("the features page says %s agent states, the code shows %d", got, shown)
 	}
 }
