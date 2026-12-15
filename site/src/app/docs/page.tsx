@@ -9,6 +9,7 @@ import { PluginsGuide } from '@/components/docs/PluginsGuide';
 import { REPO_URL, SITE_URL } from '@/lib/constants';
 import { compileDocBySlug } from '@/lib/docs-engine';
 import { DOCS_ENTRIES, DOCS_NAV_GROUPS } from '@/lib/docs-manifest';
+import { socialMetadata } from '@/lib/metadata';
 
 export const metadata: Metadata = {
   title: 'Documentation — ouija',
@@ -17,13 +18,12 @@ export const metadata: Metadata = {
   alternates: {
     canonical: `${SITE_URL}/docs`,
   },
-  openGraph: {
+  ...socialMetadata({
     title: 'Documentation — ouija',
     description:
       'Learn how to run Claude Code, Codex, OpenCode, and other CLI agents side by side with ouija.',
     url: `${SITE_URL}/docs`,
-    type: 'website',
-  },
+  }),
 };
 
 export default async function DocsHubPage() {

@@ -20,6 +20,7 @@ import { InlineCodeText } from '@/components/docs/InlineCodeText';
 import { REPO_URL, SITE_URL } from '@/lib/constants';
 import { compileDocBySlug, extractCliShortcuts } from '@/lib/docs-engine';
 import { DOCS_ENTRIES, getAdjacentDocs } from '@/lib/docs-manifest';
+import { socialMetadata } from '@/lib/metadata';
 
 export const dynamicParams = false;
 
@@ -41,12 +42,7 @@ export async function generateMetadata({
     title: `${doc.title} — ouija docs`,
     description: doc.tagline,
     alternates: { canonical: url },
-    openGraph: {
-      title: `${doc.title} — ouija docs`,
-      description: doc.tagline,
-      url,
-      type: 'article',
-    },
+    ...socialMetadata({ title: `${doc.title} — ouija docs`, description: doc.tagline, url, type: 'article' }),
   };
 }
 
