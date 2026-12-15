@@ -50,7 +50,7 @@ export const FEATURE_GROUPS = [
     icon: '#i-download',
     hint: 'Updates, icons and the binary',
     eyebrow: 'Setup',
-    title: 'Small, current and everywhere',
+    title: 'Small and always current',
     description:
       'Keep the binary current, sharpen the icons with a Nerd Font and run one small binary on Linux, macOS and Windows.',
   },
