@@ -9,7 +9,8 @@ import { Header } from '@/components/Header';
 import { InstallSection } from '@/components/InstallSection';
 import { PageEffects } from '@/components/PageEffects';
 import { Footer } from '@/components/StaticSections';
-import { SITE_URL, SOCIAL_IMAGE } from '@/lib/constants';
+import { SITE_URL } from '@/lib/constants';
+import { socialMetadata } from '@/lib/metadata';
 
 const TITLE = 'Features — ouija';
 const DESCRIPTION =
@@ -21,23 +22,7 @@ export const metadata: Metadata = {
   alternates: {
     canonical: `${SITE_URL}/features`,
   },
-  // A page's openGraph and twitter replace the layout's whole, so the image,
-  // site name and locale are given again here.
-  openGraph: {
-    title: TITLE,
-    description: DESCRIPTION,
-    url: `${SITE_URL}/features`,
-    type: 'website',
-    siteName: 'ouija',
-    locale: 'en_US',
-    images: [SOCIAL_IMAGE],
-  },
-  twitter: {
-    card: 'summary_large_image',
-    title: TITLE,
-    description: DESCRIPTION,
-    images: [SOCIAL_IMAGE.url],
-  },
+  ...socialMetadata({ title: TITLE, description: DESCRIPTION, url: `${SITE_URL}/features` }),
 };
 
 export default function FeaturesPage() {
