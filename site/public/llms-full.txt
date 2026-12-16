@@ -120,8 +120,22 @@ ouija version
 ```
 
 Not on your `PATH` yet? [Install](../how-to/install.md) explains where the
-binary landed and how to fix it for your shell. You also need the agent you
-want to run, such as Claude Code, Codex or OpenCode, installed and logged in.
+binary landed and how to fix it for your shell.
+
+ouija does not come with the agents: it runs the ones you already have. Each
+agent is a command-line tool (CLI) of its own, installed apart from ouija.
+Install at least one and log in to it once in a normal terminal:
+
+| Agent | Command | Install |
+|---|---|---|
+| Claude Code | `claude` | [code.claude.com](https://code.claude.com/docs/en/setup) |
+| Codex | `codex` | [OpenAI](https://learn.chatgpt.com/docs/codex/cli) |
+| OpenCode | `opencode` | [opencode.ai](https://opencode.ai/docs) |
+| Gemini CLI | `gemini` | [GitHub](https://github.com/google-gemini/gemini-cli) |
+| aider | `aider` | [aider.chat](https://aider.chat/docs/install.html) |
+
+Check that it works: its command, such as `claude --version`, answers in your
+terminal. Any other agent that runs in a terminal works too.
 
 ## 2. Open the workspace
 
@@ -142,8 +156,20 @@ runs yet.
    ```
 
    The sidebar now names the project after that folder.
-3. Start your agent, for example `claude`. It appears in the sidebar under
+3. Start your agent: in that same terminal, type its command and press `Enter`,
+   as you would in any terminal.
+
+   ```sh
+   claude      # or codex, opencode, gemini, aider…
+   ```
+
+   The agent opens inside the terminal and appears in the sidebar under
    **AGENTS**.
+
+ouija has no button that starts an agent. Each agent is its own command-line
+tool (CLI): you run it by its command, in a terminal of the workspace, the same
+way you run it anywhere else. If the shell answers `command not found`, that
+agent is not installed yet, or not on your `PATH`: see the table in step 1.
 
 ## 4. Review what it changed
 
@@ -162,7 +188,8 @@ The rest of that line works the same way: **files** finds a file and sends it to
 ## 5. Add a second one and come back
 
 1. Press `Ctrl+Q` to reach the board, then `s`. A second terminal opens beside the
-   first, in the same folder. Run another agent in it.
+   first, in the same folder. Type the command of another agent in it, such as
+   `codex`.
 2. Press `Ctrl+Q`, then `q`, then `y` to quit.
 3. Run `ouija` again. You are back on your project, and the agents start again
    in the conversations they were in.
