@@ -13,5 +13,15 @@ export default function nextConfig(phase: string): NextConfig {
     images: {
       unoptimized: true,
     },
+    // The build moves the Markdown of each page of the docs from /docs-md/<slug>
+    // to /docs/<slug>.md (scripts/sync-assets.mjs); the dev server, which has no
+    // build, finds it there by this rewrite.
+    ...(isDev
+      ? {
+          async rewrites() {
+            return [{ source: '/docs/:slug.md', destination: '/docs-md/:slug' }];
+          },
+        }
+      : {}),
   };
 }

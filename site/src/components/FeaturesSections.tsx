@@ -4,7 +4,7 @@
 import type { CSSProperties } from 'react';
 import Link from 'next/link';
 import { DOCS_URL } from '@/lib/constants';
-import { FEATURE_GROUPS, FEATURES } from '@/lib/features';
+import { FEATURE_GROUPS, FEATURES, FEATURES_INTRO, FEATURES_TITLE } from '@/lib/features';
 import { FeaturesHeroDemo } from './FeaturesHeroDemo';
 
 const GROUPS = FEATURE_GROUPS.map((group) => ({
@@ -35,11 +35,10 @@ export function FeaturesHero() {
               Features
             </p>
             <h1 id="features-title" className="rv" style={delay(100)}>
-              What ouija does.
+              {FEATURES_TITLE}
             </h1>
             <p className="sub rv" style={delay(200)}>
-              Run agents side by side, see who needs you, keep your work and edit files without
-              leaving the terminal.
+              {FEATURES_INTRO}
             </p>
             <ul className="feature-stats rv" style={delay(300)} aria-label="At a glance">
               {STATS.map((stat, i) => (

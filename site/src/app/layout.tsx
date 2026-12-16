@@ -52,6 +52,7 @@ export const metadata: Metadata = {
     canonical: `${SITE_URL}/`,
     types: {
       'text/plain': [{ url: `${SITE_URL}/llms.txt`, title: 'llms.txt' }],
+      'text/markdown': `${SITE_URL}/index.md`,
     },
   },
   icons: {

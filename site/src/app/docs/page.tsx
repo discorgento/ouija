@@ -9,15 +9,14 @@ import { PluginsGuide } from '@/components/docs/PluginsGuide';
 import { REPO_URL, SITE_URL } from '@/lib/constants';
 import { compileDocBySlug } from '@/lib/docs-engine';
 import { DOCS_ENTRIES, DOCS_NAV_GROUPS } from '@/lib/docs-manifest';
+import { pageAlternates } from '@/lib/markdown';
 import { socialMetadata } from '@/lib/metadata';
 
 export const metadata: Metadata = {
   title: 'Documentation — ouija',
   description:
     'Complete documentation for ouija: workspace guides, own agent harness, CLI & config reference, architecture, and contributing.',
-  alternates: {
-    canonical: `${SITE_URL}/docs`,
-  },
+  alternates: pageAlternates('/docs'),
   ...socialMetadata({
     title: 'Documentation — ouija',
     description:
