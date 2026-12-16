@@ -181,6 +181,8 @@ export default function RootLayout({
       suppressHydrationWarning
     >
       <head>
+        {/* The llms.txt that covers every page, for the agents that land on one (llms.txt v2). */}
+        <link rel="describedby" type="text/plain" href={`${SITE_URL}/llms.txt`} />
         <script dangerouslySetInnerHTML={{ __html: PRE_HYDRATION_SCRIPT }} />
         <script
           type="application/ld+json"
