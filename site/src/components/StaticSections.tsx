@@ -8,7 +8,7 @@ import { HOME_FEATURES } from '@/lib/features';
 import { FooterWordmark } from './FooterWordmark';
 import { FeaturesLink } from './FeaturesLink';
 
-const AGENT_CHIPS = ['claude', 'codex', 'opencode', 'gemini', 'aider', 'copilot', 'cursor-agent', 'your shell'];
+const AGENT_CHIPS = ['claude', 'codex', 'opencode', 'agy', 'aider', 'copilot', 'cursor-agent', 'your shell'];
 
 export function AgentsStrip() {
   return (
@@ -46,7 +46,7 @@ export function FreedomSection() {
           </div>
           <div className="tcard">
             <b>Any agent</b>
-            <p>claude, codex, gemini, aider or any other that runs in a terminal. Several at once, side by side.</p>
+            <p>claude, codex, agy, aider or any other that runs in a terminal. Several at once, side by side.</p>
           </div>
           <div className="tcard">
             <b>Your editor</b>
@@ -315,7 +315,7 @@ export function LimitsSection() {
     {
       icon: '#i-split',
       title: 'Agents race',
-      text: 'Send the same task to claude, codex and gemini side by side, then compare what each one did.',
+      text: 'Send the same task to claude, codex and agy side by side, then compare what each one did.',
     },
     {
       icon: '#i-bell',

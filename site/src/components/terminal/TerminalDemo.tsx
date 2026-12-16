@@ -1135,7 +1135,7 @@ export function TerminalDemo() {
           [
             ['done', 'aider', 'docs', 'update the changelog'],
             ['failed', 'codex', 'api', 'fix the login test'],
-            ['waiting', 'gemini', 'web', 'approve the edit?'],
+            ['waiting', 'agy', 'web', 'approve the edit?'],
           ] as const
         ).forEach((x, i) => {
           it(i * 1500, () => {

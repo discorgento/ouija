@@ -20,6 +20,7 @@ import { InlineCodeText } from '@/components/docs/InlineCodeText';
 import { REPO_URL, SITE_URL } from '@/lib/constants';
 import { compileDocBySlug, extractCliShortcuts } from '@/lib/docs-engine';
 import { DOCS_ENTRIES, getAdjacentDocs } from '@/lib/docs-manifest';
+import { pageAlternates } from '@/lib/markdown';
 import { socialMetadata } from '@/lib/metadata';
 
 export const dynamicParams = false;
@@ -41,7 +42,7 @@ export async function generateMetadata({
   return {
     title: `${doc.title} — ouija docs`,
     description: doc.tagline,
-    alternates: { canonical: url },
+    alternates: pageAlternates(`/docs/${slug}`),
     ...socialMetadata({ title: `${doc.title} — ouija docs`, description: doc.tagline, url, type: 'article' }),
   };
 }

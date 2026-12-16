@@ -39,7 +39,7 @@ setup: your agents keep their own logins.
 ## Features
 
 - **Any agent, as you already use it.** A terminal is a terminal: `claude`,
-  `codex`, `opencode`, `gemini`, `aider`, a dev server or a plain shell.
+  `codex`, `opencode`, `agy`, `aider`, a dev server or a plain shell.
 - **Projects as workspaces.** Each keeps its own tabs, named after its folder or
   as you like, with the git branch beside it.
 - **Up to four terminals side by side** in a tab: one agent writes while another

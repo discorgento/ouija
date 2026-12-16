@@ -86,11 +86,11 @@ function repoRoot(): string {
   return path.resolve(process.cwd(), '..');
 }
 
-function readSourceMarkdown(sourcePath: string): string {
+export function readSourceMarkdown(sourcePath: string): string {
   return fs.readFileSync(path.resolve(repoRoot(), sourcePath), 'utf8');
 }
 
-function normalizeDocSource(raw: string, slug?: string): {
+export function normalizeDocSource(raw: string, slug?: string): {
   title: string | null;
   tagline: string;
   audience: DocAudience | null;

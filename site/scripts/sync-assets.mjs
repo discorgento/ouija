@@ -1,7 +1,7 @@
 // Copyright (c) 2026 discorgento (https://discorgento.com/)
 // SPDX-License-Identifier: MIT
 
-import { copyFileSync, cpSync, existsSync, mkdirSync, readFileSync, rmSync, statSync, symlinkSync } from 'node:fs';
+import { copyFileSync, cpSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, symlinkSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { extname, join, resolve } from 'node:path';
 
@@ -11,6 +11,18 @@ const repoAssets = resolve(siteDir, '..', 'assets');
 const devAssetsLink = join(siteDir, 'public', 'assets');
 const srcFontsDir = join(siteDir, 'src', 'fonts');
 const distDir = join(siteDir, 'dist');
+
+// The Markdown copy of a page of the docs is built at /docs-md/<slug>, since
+// the app cannot hold a route named [slug].md beside the page [slug]: move each
+// one to /docs/<slug>.md, beside its page. The other pages have a route of
+// their own name (src/app/features.md) and need nothing here.
+function placeDocsMarkdown() {
+  const built = join(distDir, 'docs-md');
+  for (const slug of readdirSync(built)) {
+    renameSync(join(built, slug), join(distDir, 'docs', `${slug}.md`));
+  }
+  rmSync(built, { recursive: true });
+}
 
 function syncFonts() {
   mkdirSync(srcFontsDir, { recursive: true });
@@ -37,6 +49,7 @@ if (mode === 'dev') {
   cpSync(join(repoAssets, 'fonts'), join(distDir, 'assets', 'fonts'), { recursive: true });
   cpSync(join(repoAssets, 'screens'), join(distDir, 'assets', 'screens'), { recursive: true });
   cpSync(join(repoAssets, 'sounds'), join(distDir, 'assets', 'sounds'), { recursive: true });
+  placeDocsMarkdown();
 } else if (mode === 'preview') {
   const MIME = {
     '.html': 'text/html; charset=utf-8',
@@ -49,6 +62,7 @@ if (mode === 'dev') {
     '.mp3': 'audio/mpeg',
     '.xml': 'application/xml; charset=utf-8',
     '.txt': 'text/plain; charset=utf-8',
+    '.md': 'text/markdown; charset=utf-8',
     '.json': 'application/json; charset=utf-8',
   };
 

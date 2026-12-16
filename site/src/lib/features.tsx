@@ -3,6 +3,11 @@
 
 import type { ReactNode } from 'react';
 
+/** The title and the line under it at the top of the features page. */
+export const FEATURES_TITLE = 'What ouija does.';
+export const FEATURES_INTRO =
+  'Run agents side by side, see who needs you, keep your work and edit files without leaving the terminal.';
+
 export const FEATURE_GROUPS = [
   {
     id: 'workspace',
@@ -84,7 +89,7 @@ export const FEATURES: readonly Feature[] = [
     title: 'Any agent',
     text: (
       <>
-        <code>claude</code>, <code>codex</code>, <code>opencode</code>, <code>gemini</code>,{' '}
+        <code>claude</code>, <code>codex</code>, <code>opencode</code>, <code>agy</code>,{' '}
         <code>aider</code>, a dev server or a plain shell. Each runs as the real CLI it already is.
       </>
     ),

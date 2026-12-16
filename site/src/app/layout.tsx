@@ -52,6 +52,7 @@ export const metadata: Metadata = {
     canonical: `${SITE_URL}/`,
     types: {
       'text/plain': [{ url: `${SITE_URL}/llms.txt`, title: 'llms.txt' }],
+      'text/markdown': `${SITE_URL}/index.md`,
     },
   },
   icons: {
@@ -125,7 +126,7 @@ const APP_SCHEMA = {
       programmingLanguage: 'Go',
       license: 'https://opensource.org/licenses/MIT',
       featureList: [
-        'Run Claude Code, Codex, OpenCode, Gemini CLI, aider or any terminal agent side by side',
+        'Run Claude Code, Codex, OpenCode, Antigravity, aider or any terminal agent side by side',
         'Projects with tabs and up to four splits per tab',
         'Sidebar listing every running agent with its state: idle, working, done, error, waiting',
         'Notifications: a soft tone, a balloon and an inbox when an agent is done, fails or needs you',
@@ -180,6 +181,8 @@ export default function RootLayout({
       suppressHydrationWarning
     >
       <head>
+        {/* The llms.txt that covers every page, for the agents that land on one (llms.txt v2). */}
+        <link rel="describedby" type="text/plain" href={`${SITE_URL}/llms.txt`} />
         <script dangerouslySetInnerHTML={{ __html: PRE_HYDRATION_SCRIPT }} />
         <script
           type="application/ld+json"

@@ -5,9 +5,7 @@
 
 import Link from 'next/link';
 import { useMemo, useState } from 'react';
-import { INSTALL_PS1_URL, INSTALL_SH_URL } from '@/lib/constants';
 import type { CliShortcutRow, TocHeading } from '@/lib/docs-engine';
-import { useOsStore } from '@/lib/os-store';
 import { PluginsGuide } from './PluginsGuide';
 
 function InlineCopy({ text }: { text: string }) {
@@ -52,7 +50,9 @@ function tutorialSteps(headings: readonly TocHeading[]): TutorialStep[] {
 }
 
 function stepRange(steps: readonly TutorialStep[]): string {
-  return steps.length ? `Steps ${steps[0].num}–${steps[steps.length - 1].num}` : '';
+  if (steps.length === 0) return '';
+  if (steps.length === 1) return `Step ${steps[0].num}`;
+  return `Steps ${steps[0].num}–${steps[steps.length - 1].num}`;
 }
 
 function TrackSteps({ steps }: { steps: readonly TutorialStep[] }) {
@@ -70,11 +70,6 @@ function TrackSteps({ steps }: { steps: readonly TutorialStep[] }) {
 }
 
 export function GettingStartedTrack({ headings }: { headings: readonly TocHeading[] }) {
-  const { heroOs } = useOsStore();
-  const isWin = heroOs === 'win';
-  const cmd = isWin
-    ? `irm ${INSTALL_PS1_URL} | iex`
-    : `curl -fsSL ${INSTALL_SH_URL} | sh`;
   const steps = tutorialSteps(headings);
   const core = steps.filter((s) => !s.optional);
   const optional = steps.filter((s) => s.optional);
@@ -97,18 +92,6 @@ export function GettingStartedTrack({ headings }: { headings: readonly TocHeadin
           </div>
           <TrackSteps steps={optional} />
         </div>
-      </div>
-
-      <div className="docs-code" data-lang={isWin ? 'powershell' : 'sh'}>
-        <div className="docs-code-bar">
-          <span className="docs-code-lang">
-            quick install · {isWin ? 'PowerShell (Windows)' : 'sh (Linux & macOS)'}
-          </span>
-          <InlineCopy text={cmd} />
-        </div>
-        <pre tabIndex={0}>
-          <code>{cmd}</code>
-        </pre>
       </div>
     </section>
   );

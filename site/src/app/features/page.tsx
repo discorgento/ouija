@@ -10,6 +10,7 @@ import { InstallSection } from '@/components/InstallSection';
 import { PageEffects } from '@/components/PageEffects';
 import { Footer } from '@/components/StaticSections';
 import { SITE_URL } from '@/lib/constants';
+import { pageAlternates } from '@/lib/markdown';
 import { socialMetadata } from '@/lib/metadata';
 
 const TITLE = 'Features — ouija';
@@ -19,9 +20,7 @@ const DESCRIPTION =
 export const metadata: Metadata = {
   title: TITLE,
   description: DESCRIPTION,
-  alternates: {
-    canonical: `${SITE_URL}/features`,
-  },
+  alternates: pageAlternates('/features'),
   ...socialMetadata({ title: TITLE, description: DESCRIPTION, url: `${SITE_URL}/features` }),
 };
 

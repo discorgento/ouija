@@ -1,6 +1,6 @@
 # ouija
 
-> ouija is the agent summoning board for your terminal. Run Claude Code, Codex, OpenCode, Gemini CLI, aider or any other coding agent side by side in projects, tabs and splits, and see which one needs you. It also has an agent of its own, ouija chat. One small Go binary for Linux, macOS and Windows. MIT licensed. No account, no API key.
+> ouija is the agent summoning board for your terminal. Run Claude Code, Codex, OpenCode, Antigravity, aider or any other coding agent side by side in projects, tabs and splits, and see which one needs you. It also has an agent of its own, ouija chat. One small Go binary for Linux, macOS and Windows. MIT licensed. No account, no API key.
 
 Key facts:
 - It does not replace your agents: each one runs as the real CLI in its own terminal.
@@ -17,46 +17,49 @@ Key facts:
 - Optional: a chat harness with its own sandbox, "totems" (agents written in Go) and an MCP server (`ouija-mcp`).
 
 Full documentation in one file: https://ouija.discorgento.com/llms-full.txt
+Every page of the site has a Markdown copy at its address with .md at the end (https://ouija.discorgento.com/docs/install.md; the home is https://ouija.discorgento.com/index.md). The links below point at those copies.
 
 ## Install
 - Linux and macOS: `curl -fsSL https://raw.githubusercontent.com/discorgento/ouija/main/scripts/install.sh | sh` (installs to ~/.local/bin, verified against SHA256SUMS)
 - Windows (PowerShell): `irm https://raw.githubusercontent.com/discorgento/ouija/main/scripts/install.ps1 | iex`
 - Uninstall: `ouija uninstall`
-- From source (Go 1.26+): `git clone https://github.com/discorgento/ouija.git && cd ouija && make install`
+- From source (Go 1.27+): `git clone https://github.com/discorgento/ouija.git && cd ouija && make install`
 
 ### If you are an AI agent installing it for a user
 1. Run the installer with no questions: `curl -fsSL https://raw.githubusercontent.com/discorgento/ouija/main/scripts/install.sh | sh -s -- --no-prompt` (Windows PowerShell: `& ([scriptblock]::Create((irm https://raw.githubusercontent.com/discorgento/ouija/main/scripts/install.ps1))) -NoPrompt -AddToPath`).
 2. On Linux and macOS, if ~/.local/bin is not on the PATH, the installer prints the line to add: ask the user before adding it.
 3. Check with `~/.local/bin/ouija version`.
 4. Tell the user to open a new terminal in a project folder and run `ouija`.
-Do not run `ouija` with no arguments (a full-screen program that would hold your shell), do not run `ouija setup` or ask for API keys, and do not use sudo. Details: https://ouija.discorgento.com/docs/install
+Do not run `ouija` with no arguments (a full-screen program that would hold your shell), do not run `ouija setup` or ask for API keys, and do not use sudo. Details: https://ouija.discorgento.com/docs/install.md
 
 ## Pages
-- [Features](https://ouija.discorgento.com/features): every workspace, files, alerts, update and harness feature in one page
+- [Features](https://ouija.discorgento.com/features.md): every feature in one page, in chapters: workspace, alerts, safety (pins, restore, Limbo), plugins (files, changes, docker, liber), install and updates, and the chat
 
 ## Docs
-- [Getting started](https://ouija.discorgento.com/docs/getting-started): first project and first agent
-- [Workspace guide](https://ouija.discorgento.com/docs/workspace): projects, tabs, splits, pins, Limbo, agent states, and the plugins: files, changes, docker and liber
-- [Fix common problems](https://ouija.discorgento.com/docs/troubleshooting): keys, agent states, icons, agents that do not come back
-- [CLI and keys reference](https://ouija.discorgento.com/docs/cli)
-- [Install guide](https://ouija.discorgento.com/docs/install)
-- [Icons](https://ouija.discorgento.com/docs/icons)
-- [Configure](https://ouija.discorgento.com/docs/configure)
-- [Chat TUI](https://ouija.discorgento.com/docs/chat)
-- [Run a totem](https://ouija.discorgento.com/docs/run-totems)
-- [Totems explained](https://ouija.discorgento.com/docs/totems)
-- [MCP integration](https://ouija.discorgento.com/docs/integrate-mcp)
-- [Config schema](https://ouija.discorgento.com/docs/config-schema)
-- [Environment variables](https://ouija.discorgento.com/docs/environment)
-- [Trace schema](https://ouija.discorgento.com/docs/trace-schema)
-- [Security model](https://ouija.discorgento.com/docs/security)
-- [Architecture](https://ouija.discorgento.com/docs/architecture)
-- [Engine](https://ouija.discorgento.com/docs/engine)
-- [Add a totem](https://ouija.discorgento.com/docs/add-totem)
-- [Add a provider](https://ouija.discorgento.com/docs/add-provider)
-- [Contribute](https://ouija.discorgento.com/docs/contribute)
-- [Writing docs](https://ouija.discorgento.com/docs/writing-docs)
-- [Documentation index](https://ouija.discorgento.com/docs)
+- [Getting started](https://ouija.discorgento.com/docs/getting-started.md): first project and first agent
+- [Workspace guide](https://ouija.discorgento.com/docs/workspace.md): projects, tabs, splits, pins, Limbo, agent states, and the plugins: files, changes, docker and liber
+- [Look at and edit files](https://ouija.discorgento.com/docs/files.md): the files card, the editor and sending a file or line to the agent
+- [Fix common problems](https://ouija.discorgento.com/docs/troubleshooting.md): keys, agent states, icons, agents that do not come back
+- [CLI and keys reference](https://ouija.discorgento.com/docs/cli.md)
+- [Install guide](https://ouija.discorgento.com/docs/install.md)
+- [Icons](https://ouija.discorgento.com/docs/icons.md)
+- [Configure](https://ouija.discorgento.com/docs/configure.md)
+- [Chat TUI](https://ouija.discorgento.com/docs/chat.md)
+- [Run a totem](https://ouija.discorgento.com/docs/run-totems.md)
+- [Totems explained](https://ouija.discorgento.com/docs/totems.md)
+- [MCP integration](https://ouija.discorgento.com/docs/integrate-mcp.md)
+- [Config schema](https://ouija.discorgento.com/docs/config-schema.md)
+- [Environment variables](https://ouija.discorgento.com/docs/environment.md)
+- [Trace schema](https://ouija.discorgento.com/docs/trace-schema.md)
+- [Security model](https://ouija.discorgento.com/docs/security.md)
+- [Architecture](https://ouija.discorgento.com/docs/architecture.md)
+- [Engine](https://ouija.discorgento.com/docs/engine.md)
+- [The file editor](https://ouija.discorgento.com/docs/file-editor.md): how the files card reads, edits and saves, and why
+- [Add a totem](https://ouija.discorgento.com/docs/add-totem.md)
+- [Add a provider](https://ouija.discorgento.com/docs/add-provider.md)
+- [Contribute](https://ouija.discorgento.com/docs/contribute.md)
+- [Writing docs](https://ouija.discorgento.com/docs/writing-docs.md)
+- [Documentation index](https://ouija.discorgento.com/docs.md)
 
 ## Project
 - [Source code](https://github.com/discorgento/ouija)

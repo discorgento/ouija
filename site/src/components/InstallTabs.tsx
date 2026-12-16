@@ -153,7 +153,7 @@ export function InstallTabs() {
       <div className="panel" data-panel="ai" hidden={installTab !== 'ai'}>
         <pre className="cmd" data-title="paste into your agent" style={{ whiteSpace: 'pre-wrap' }}>
           <CopyButton />
-          <span className="cm"># Claude Code, Codex, OpenCode, Gemini CLI, aider…</span>
+          <span className="cm"># Claude Code, Codex, OpenCode, Antigravity, aider…</span>
           {'\n'}
           {INSTALL_PROMPT}
         </pre>
