@@ -213,3 +213,60 @@ func TestFeaturesPageStatsMatchTheCode(t *testing.T) {
 		t.Errorf("the features page says %s plugins, the code has %d", got, len(plugins))
 	}
 }
+
+// Every page of the site has a Markdown copy at its address with .md at the
+// end, for the agents that read the site, and names it in its head. A page at
+// app/<path>/page.tsx is copied by app/<path>.md/route.ts (the home by
+// app/index.md); the pages of the docs, whose segment is dynamic, by
+// app/docs-md/[slug]/route.ts, which the build moves beside them.
+func TestEveryPageHasAMarkdownCopy(t *testing.T) {
+	root := repoRoot(t)
+	app := filepath.Join(root, "site", "src", "app")
+	found := 0
+	err := filepath.WalkDir(app, func(p string, d fs.DirEntry, err error) error {
+		if err != nil || d.IsDir() || d.Name() != "page.tsx" {
+			return err
+		}
+		found++
+		dir, err := filepath.Rel(app, filepath.Dir(p))
+		if err != nil {
+			return err
+		}
+		dir = filepath.ToSlash(dir)
+		var route string
+		switch {
+		case dir == ".":
+			route = "index.md/route.ts"
+		case dir == "docs/[slug]":
+			route = "docs-md/[slug]/route.ts"
+		case strings.Contains(dir, "["):
+			t.Errorf("app/%s/page.tsx has a dynamic segment with no Markdown copy: add a route for it and a case here", dir)
+			return nil
+		default:
+			route = dir + ".md/route.ts"
+		}
+		if _, err := os.Stat(filepath.Join(app, route)); err != nil {
+			t.Errorf("app/%s/page.tsx has no Markdown copy: add app/%s", dir, route)
+		}
+		page, err := os.ReadFile(p)
+		if err != nil {
+			return err
+		}
+		if dir == "." {
+			page, err = os.ReadFile(filepath.Join(app, "layout.tsx"))
+			if err != nil {
+				return err
+			}
+		}
+		if !strings.Contains(string(page), "pageAlternates(") && !strings.Contains(string(page), "'text/markdown'") {
+			t.Errorf("app/%s does not name its Markdown copy in its head: use pageAlternates", dir)
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if found == 0 {
+		t.Fatal("no page.tsx in site/src/app: has it moved?")
+	}
+}
