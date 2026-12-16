@@ -36,7 +36,7 @@ ouija
 
 ## Let your agent install it
 
-With a coding agent already running (Claude Code, Codex, OpenCode, Gemini CLI,
+With a coding agent already running (Claude Code, Codex, OpenCode, Antigravity,
 aider…), paste this to it:
 
 ```text

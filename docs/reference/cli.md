@@ -283,7 +283,7 @@ Files written by `ouija init` and by the chat are trusted automatically. See
 ### `ouija agents [list | add <name>… | remove <name>…]`
 
 The commands the [workspace](../how-to/workspace.md#come-back-later) lists as
-agents besides the ones it knows (`claude`, `codex`, `gemini`…). `add` and
+agents besides the ones it knows (`claude`, `codex`, `agy`…). `add` and
 `remove` change `agents` in the global config; `list`, the default, prints them.
 A name is the command's plain name: letters, digits, `.`, `_` and `-`, at most
 32. They start again by that name, with no conversation to resume, from the next

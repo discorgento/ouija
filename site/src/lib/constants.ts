@@ -46,7 +46,7 @@ export const FAQ_ITEMS: readonly FaqItem[] = [
     q: 'What is ouija?',
     tag: 'workspace',
     aText:
-      'The agent workspace for your terminal. Run Claude Code, Codex, OpenCode, Gemini CLI, aider or any other coding agent side by side in projects, tabs and splits, and see which one needs you. It also ships an optional agent of its own (ouija chat).',
+      'The agent workspace for your terminal. Run Claude Code, Codex, OpenCode, Antigravity, aider or any other coding agent side by side in projects, tabs and splits, and see which one needs you. It also ships an optional agent of its own (ouija chat).',
   },
   {
     id: 'replaces-agents',
@@ -60,7 +60,7 @@ export const FAQ_ITEMS: readonly FaqItem[] = [
     q: 'Which agents work with it?',
     tag: 'workspace',
     aText:
-      'Any command that runs in a terminal: claude, codex, opencode, gemini, aider, a dev server or a plain shell. ouija detects agents found on your PATH, and you can add a custom command with "ouija agents add <name>".',
+      'Any command that runs in a terminal: claude, codex, opencode, agy, aider, a dev server or a plain shell. ouija detects agents found on your PATH, and you can add a custom command with "ouija agents add <name>".',
   },
   {
     id: 'plugins',

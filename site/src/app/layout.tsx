@@ -126,7 +126,7 @@ const APP_SCHEMA = {
       programmingLanguage: 'Go',
       license: 'https://opensource.org/licenses/MIT',
       featureList: [
-        'Run Claude Code, Codex, OpenCode, Gemini CLI, aider or any terminal agent side by side',
+        'Run Claude Code, Codex, OpenCode, Antigravity, aider or any terminal agent side by side',
         'Projects with tabs and up to four splits per tab',
         'Sidebar listing every running agent with its state: idle, working, done, error, waiting',
         'Notifications: a soft tone, a balloon and an inbox when an agent is done, fails or needs you',
