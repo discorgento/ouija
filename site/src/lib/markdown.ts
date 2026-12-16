@@ -9,7 +9,7 @@
 import { isValidElement, type ReactNode } from 'react';
 import { readSourceMarkdown, normalizeDocSource } from './docs-engine';
 import { DOCS_ENTRIES, resolveDocHref } from './docs-manifest';
-import { FAQ_ITEMS, INSTALL_PS1_URL, INSTALL_SH_URL, REPO_URL, SITE_URL } from './constants';
+import { DOCS_DESCRIPTION, FAQ_ITEMS, INSTALL_PS1_URL, INSTALL_SH_URL, REPO_URL, SITE_URL } from './constants';
 import { FEATURE_GROUPS, FEATURES, FEATURES_INTRO, FEATURES_TITLE, HOME_FEATURES } from './features';
 
 /** Where the Markdown copy of a page is served, from the page's own path. */
@@ -74,14 +74,20 @@ function siteLinks(sourcePath: string, body: string): string {
     .join('');
 }
 
-function docMarkdown(sourcePath: string, slug: string | undefined, pagePath: string, fallbackTitle: string): string {
+function docMarkdown(
+  sourcePath: string,
+  slug: string | undefined,
+  pagePath: string,
+  fallback: { title: string; description?: string },
+): string {
   const doc = normalizeDocSource(readSourceMarkdown(sourcePath), slug);
-  const title = doc.title ?? fallbackTitle;
+  const title = doc.title ?? fallback.title;
+  const description = doc.tagline || fallback.description || '';
   return [
-    frontmatter({ title, description: doc.tagline, url: `${SITE_URL}${pagePath}` }),
+    frontmatter({ title, description, url: `${SITE_URL}${pagePath}` }),
     `# ${title}`,
     '',
-    doc.tagline ? `> ${doc.tagline}\n` : '',
+    ...(doc.tagline ? [`> ${doc.tagline}`, ''] : []),
     siteLinks(sourcePath, doc.body).trim(),
     '',
   ].join('\n');
@@ -91,12 +97,12 @@ function docMarkdown(sourcePath: string, slug: string | undefined, pagePath: str
 export function docPageMarkdown(slug: string): string | null {
   const entry = DOCS_ENTRIES.find((e) => e.slug === slug);
   if (!entry) return null;
-  return docMarkdown(entry.sourcePath, entry.slug, `/docs/${entry.slug}`, entry.title);
+  return docMarkdown(entry.sourcePath, entry.slug, `/docs/${entry.slug}`, { title: entry.title });
 }
 
 /** The Markdown of the docs hub, from docs/index.md. */
 export function docsIndexMarkdown(): string {
-  return docMarkdown('docs/index.md', undefined, '/docs', 'ouija documentation');
+  return docMarkdown('docs/index.md', undefined, '/docs', { title: 'ouija documentation', description: DOCS_DESCRIPTION });
 }
 
 const INSTALL = [
@@ -139,6 +145,14 @@ export function featuresMarkdown(): string {
   ].join('\n');
 }
 
+/**
+ * A FAQ answer as Markdown: the commands written in quotes ("ouija status")
+ * are code, as the FAQ of the page shows them (FaqSection's renderAnswer).
+ */
+function faqAnswer(text: string): string {
+  return text.replace(/"(ouija [^"]+)"/g, '`$1`');
+}
+
 /** The Markdown of the home page: what ouija is, its main features, install and the FAQ. */
 export function homeMarkdown(): string {
   const intro = FAQ_ITEMS.find((item) => item.id === 'what-is-ouija')?.aText ?? '';
@@ -157,7 +171,7 @@ export function homeMarkdown(): string {
     INSTALL,
     '## FAQ',
     '',
-    ...FAQ_ITEMS.flatMap((item) => [`### ${item.q}`, '', item.aText, '']),
+    ...FAQ_ITEMS.flatMap((item) => [`### ${item.q}`, '', faqAnswer(item.aText), '']),
     '## More',
     '',
     `- Documentation: ${SITE_URL}/docs.md`,

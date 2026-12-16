@@ -2,6 +2,10 @@
 // SPDX-License-Identifier: MIT
 
 export const SITE_URL = 'https://ouija.discorgento.com';
+
+/** What the docs hub is, for its page and its Markdown copy. */
+export const DOCS_DESCRIPTION =
+  'Complete documentation for ouija: workspace guides, own agent harness, CLI & config reference, architecture, and contributing.';
 export const BASE_PATH = '';
 export const ASSET_BASE = `${BASE_PATH}/assets`;
 
