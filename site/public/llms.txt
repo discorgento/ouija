@@ -22,7 +22,7 @@ Full documentation in one file: https://ouija.discorgento.com/llms-full.txt
 - Linux and macOS: `curl -fsSL https://raw.githubusercontent.com/discorgento/ouija/main/scripts/install.sh | sh` (installs to ~/.local/bin, verified against SHA256SUMS)
 - Windows (PowerShell): `irm https://raw.githubusercontent.com/discorgento/ouija/main/scripts/install.ps1 | iex`
 - Uninstall: `ouija uninstall`
-- From source (Go 1.26+): `git clone https://github.com/discorgento/ouija.git && cd ouija && make install`
+- From source (Go 1.27+): `git clone https://github.com/discorgento/ouija.git && cd ouija && make install`
 
 ### If you are an AI agent installing it for a user
 1. Run the installer with no questions: `curl -fsSL https://raw.githubusercontent.com/discorgento/ouija/main/scripts/install.sh | sh -s -- --no-prompt` (Windows PowerShell: `& ([scriptblock]::Create((irm https://raw.githubusercontent.com/discorgento/ouija/main/scripts/install.ps1))) -NoPrompt -AddToPath`).
@@ -32,11 +32,12 @@ Full documentation in one file: https://ouija.discorgento.com/llms-full.txt
 Do not run `ouija` with no arguments (a full-screen program that would hold your shell), do not run `ouija setup` or ask for API keys, and do not use sudo. Details: https://ouija.discorgento.com/docs/install
 
 ## Pages
-- [Features](https://ouija.discorgento.com/features): every workspace, files, alerts, update and harness feature in one page
+- [Features](https://ouija.discorgento.com/features): every feature in one page, in chapters: workspace, alerts, safety (pins, restore, Limbo), plugins (files, changes, docker, liber), install and updates, and the chat
 
 ## Docs
 - [Getting started](https://ouija.discorgento.com/docs/getting-started): first project and first agent
 - [Workspace guide](https://ouija.discorgento.com/docs/workspace): projects, tabs, splits, pins, Limbo, agent states, and the plugins: files, changes, docker and liber
+- [Look at and edit files](https://ouija.discorgento.com/docs/files): the files card, the editor and sending a file or line to the agent
 - [Fix common problems](https://ouija.discorgento.com/docs/troubleshooting): keys, agent states, icons, agents that do not come back
 - [CLI and keys reference](https://ouija.discorgento.com/docs/cli)
 - [Install guide](https://ouija.discorgento.com/docs/install)
@@ -52,6 +53,7 @@ Do not run `ouija` with no arguments (a full-screen program that would hold your
 - [Security model](https://ouija.discorgento.com/docs/security)
 - [Architecture](https://ouija.discorgento.com/docs/architecture)
 - [Engine](https://ouija.discorgento.com/docs/engine)
+- [The file editor](https://ouija.discorgento.com/docs/file-editor): how the files card reads, edits and saves, and why
 - [Add a totem](https://ouija.discorgento.com/docs/add-totem)
 - [Add a provider](https://ouija.discorgento.com/docs/add-provider)
 - [Contribute](https://ouija.discorgento.com/docs/contribute)

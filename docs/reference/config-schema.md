@@ -31,7 +31,7 @@ print the path in use.
 | Field | Type | Required | Description |
 |---|---|---|---|
 | `apiKeys` | `map[string]string` | No | API keys per provider. An empty string means not configured |
-| `defaults.provider` | `string` | Yes (if defaults block) | Default provider name |
+| `defaults.provider` | `string` | Yes (if defaults block) | Default provider name: `anthropic`, `openai`, `openrouter`, `opencode` (OpenCode Zen) or `ollama` |
 | `defaults.model` | `string` | Yes (if defaults block) | Default model ID |
 | `agents` | `[]string` | No | Commands the workspace lists as agents besides the ones it knows, such as `["my-agent"]`. Each is a plain name (letters, digits, `.`, `_`, `-`, at most 32); the workspace starts it again by that name, with no conversation to resume. Only this file sets it, never a project's. See [Come back later](../how-to/workspace.md#come-back-later) |
 | `theme` | `string` | No | UI color theme: `ouija` (default), `catppuccin`, `dracula`, `mono`. Set by `/theme` in the chat; `OUIJA_THEME` overrides it |
@@ -84,7 +84,7 @@ ones set most often:
 
 | Field | Type | Required | Description |
 |---|---|---|---|
-| `provider` | `string` | No | Override default provider |
+| `provider` | `string` | No | Override default provider, with the same names as `defaults.provider` |
 | `model` | `string` | No | Override default model |
 | `apiKey` | `string` | No | Override the API key (set it only when it differs from the global one) |
 | `permission` | `PermissionRule` | No | Permission defaults (see the [`permission` field](#permission-field)) |
