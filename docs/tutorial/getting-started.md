@@ -29,10 +29,8 @@ See [Install](../how-to/install.md).
 
 ## 2. Open ouija
 
-From here on, everything happens **inside ouija**. Its terminals are real
-terminals: in them you run your agents, and any other terminal command too,
-such as `git`, `npm`, your tests or a dev server. You do not need another
-terminal open beside it.
+From here on, you work **inside ouija**: its terminals run your agents and any
+other command, such as `git` or `npm`.
 
 1. Run `ouija`.
 2. Click **+ New project**, or press `Enter`. A terminal opens inside ouija.
@@ -44,11 +42,8 @@ terminal open beside it.
 
 ## 3. Install an agent
 
-ouija does not include any agent: it runs the ones you install. Each one is a
-command-line tool (CLI) of its own. Already have one? Go to step 4.
-
-Otherwise, install one from its page, running its install command in the
-terminal of ouija you just opened, and log in to it once:
+ouija includes no agent. Already have one? Go to step 4. If not, install one in
+the terminal you just opened, and log in to it once:
 
 | Agent | Command | Install |
 |---|---|---|
@@ -62,14 +57,11 @@ Any other agent that runs in a terminal works too.
 
 ## 4. Start your agent
 
-In the same terminal, type the command of your agent and press `Enter`:
-`claude` for Claude Code, `codex` for Codex, `opencode` for OpenCode, `agy`
-for Antigravity or `aider` for aider.
+In the same terminal, type its command from the table, such as `claude`, and
+press `Enter`. It shows up in the sidebar under **AGENTS**.
 
-The agent opens in the terminal and shows up in the sidebar under **AGENTS**.
-
-`command not found`? The agent is not installed yet: see step 3. Just
-installed it? Open a new terminal (`Ctrl+Q`, then `s`) so that it finds it.
+`command not found`? Just installed it? Open a new terminal (`Ctrl+Q`, then
+`s`). Otherwise, see step 3.
 
 ## 5. Review what it changed
 
