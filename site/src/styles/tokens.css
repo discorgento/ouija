@@ -16,5 +16,6 @@
   --wm1: #c39bff;
   --wm2: #8b5cf6;
   --wm3: #6d28d9;
+  --scroll-thumb: color-mix(in srgb, var(--accent) 28%, var(--line));
   color-scheme: dark;
 }

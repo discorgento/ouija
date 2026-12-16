@@ -5,6 +5,14 @@ export const SITE_URL = 'https://ouija.discorgento.com';
 export const BASE_PATH = '';
 export const ASSET_BASE = `${BASE_PATH}/assets`;
 
+/** The picture a shared link of the site shows. */
+export const SOCIAL_IMAGE = {
+  url: `${SITE_URL}/assets/social.png`,
+  width: 1200,
+  height: 630,
+  alt: 'The ouija shield logo and the line: the agent summoning board, with claude, codex and opencode in one terminal window.',
+};
+
 export const REPO_URL = 'https://github.com/discorgento/ouija';
 export const DOCS_URL = '/docs';
 /** The version the screens show until GitHub tells the latest. */

@@ -1,6 +1,50 @@
 /* Copyright (c) 2026 discorgento (https://discorgento.com/) */
 /* SPDX-License-Identifier: MIT */
 
+/* Scrollbars: one thin, quiet bar for the whole site and the docs, in the
+   colors of the theme. Chrome, Edge and Safari draw it from the -webkit- rules:
+   rounded, without arrows, lit with the purple of the logo under the pointer. Firefox has
+   no such rules and reads the standard properties; they are kept to it,
+   because Chrome would drop the -webkit- rules once it sees them. */
+@supports (-moz-appearance: none) {
+  :root {
+    scrollbar-color: var(--scroll-thumb) transparent;
+  }
+
+  * {
+    scrollbar-width: thin;
+  }
+}
+
+::-webkit-scrollbar {
+  width: 11px;
+  height: 11px;
+}
+
+::-webkit-scrollbar-track,
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--scroll-thumb);
+  background-clip: padding-box;
+  border: 3px solid transparent;
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background-image: linear-gradient(135deg, var(--wm1), var(--wm2));
+}
+
+::-webkit-scrollbar-thumb:active {
+  background-image: linear-gradient(135deg, var(--wm2), var(--wm3));
+}
+
+::-webkit-scrollbar-button {
+  display: none;
+}
+
 .wrap {
   max-width: 1120px;
   margin: 0 auto;

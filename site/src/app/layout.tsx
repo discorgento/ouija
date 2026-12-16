@@ -6,7 +6,7 @@ import localFont from 'next/font/local';
 import '@/styles/globals.css';
 import { Analytics } from '@/components/Analytics';
 import { SvgSprite } from '@/components/SvgSprite';
-import { ASSET_BASE, FAQ_ITEMS, REPO_URL, SITE_URL } from '@/lib/constants';
+import { ASSET_BASE, FAQ_ITEMS, REPO_URL, SITE_URL, SOCIAL_IMAGE } from '@/lib/constants';
 
 const inter = localFont({
   src: '../fonts/inter-latin.woff2',
@@ -65,21 +65,14 @@ export const metadata: Metadata = {
     siteName: 'ouija',
     url: `${SITE_URL}/`,
     locale: 'en_US',
-    images: [
-      {
-        url: `${SITE_URL}/assets/social.png`,
-        width: 1200,
-        height: 630,
-        alt: 'The ouija shield logo and the line: the agent summoning board, with claude, codex and opencode in one terminal window.',
-      },
-    ],
+    images: [SOCIAL_IMAGE],
   },
   twitter: {
     card: 'summary_large_image',
     title: 'ouija: the agent summoning board',
     description:
       'The agent summoning board for your terminal: run Claude Code, Codex or any coding agent side by side in projects, tabs and splits, and see which one needs you.',
-    images: [`${SITE_URL}/assets/social.png`],
+    images: [SOCIAL_IMAGE.url],
   },
   robots: {
     index: true,
@@ -148,7 +141,7 @@ const APP_SCHEMA = {
         price: '0',
         priceCurrency: 'USD',
       },
-      image: `${SITE_URL}/assets/social.png`,
+      image: SOCIAL_IMAGE.url,
       url: `${SITE_URL}/`,
       author: {
         '@type': 'Organization',
@@ -182,6 +175,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
+      data-scroll-behavior="smooth"
       className={`${inter.variable} ${jetbrainsMono.variable} ${geistMono.variable}`}
       suppressHydrationWarning
     >

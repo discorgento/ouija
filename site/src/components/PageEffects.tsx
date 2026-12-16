@@ -18,7 +18,7 @@ const INTRO_ELS: readonly [string, number][] = [
   ['.hero .meta', 0.58],
 ];
 
-const REVEAL_GROUPS = ['.tiles', '.keys', '.limits'];
+const REVEAL_GROUPS = ['.tiles', '.keys', '.limits', '.feature-list'];
 
 export function PageEffects() {
   useEffect(() => {
@@ -76,6 +76,7 @@ export function PageEffects() {
       c.addEventListener('pointermove', onMove);
       cleanups.push(() => c.removeEventListener('pointermove', onMove));
     });
+
 
     // press a key on the page -> highlight matching card in Keys section
     const keyCards = Array.from(document.querySelectorAll<HTMLElement>('.key'));
@@ -147,16 +148,16 @@ export function PageEffects() {
       // scroll reveal
       const targets = Array.from(
         document.querySelectorAll<HTMLElement>(
-          'section h2, section .sub, .tile, .key, .limit, .card, .row, .works, .shot',
+          'section h2, section .sub, .tile, .key, .limit, .card, .row, .works, .shot, .feature-chapter-head, .feature-item',
         ),
       );
       targets.forEach((el) => {
-        if (el.closest('.hero') || el.closest('.term')) return;
+        if (el.closest('.hero') || el.closest('.term') || el.closest('.rv')) return;
         el.classList.add('rv');
         const par = el.parentElement;
         const idx = par ? Array.prototype.indexOf.call(par.children, el) : 0;
         if (par && REVEAL_GROUPS.some((g) => par.matches(g))) {
-          el.style.setProperty('--d', `${Math.min(idx, 8) * 0.06}s`);
+          el.style.setProperty('--d', `${Math.min(idx, 10) * 0.05}s`);
         }
       });
 

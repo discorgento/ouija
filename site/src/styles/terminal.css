@@ -1715,7 +1715,6 @@
   flex: 1 1 0;
   min-height: 0;
   overflow-y: auto;
-  scrollbar-width: thin;
 }
 
 .term .tbody > .side > .projs > .proj {
@@ -1736,6 +1735,14 @@
 
 .term.live .tbody {
   height: 580px;
+}
+
+/* Until the script measures the column, the screen would show at the default
+   scale and then jump to its own: keep it hidden until then. */
+@media (scripting: enabled) {
+  .shot:not([style*='--k']) .term.live {
+    visibility: hidden;
+  }
 }
 
 .term.live .side .newp {

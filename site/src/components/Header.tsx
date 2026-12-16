@@ -3,23 +3,24 @@
 
 import Link from 'next/link';
 import { ASSET_BASE, DOCS_URL, REPO_URL } from '@/lib/constants';
+import { FeaturesLink } from './FeaturesLink';
 import { ThemeToggle } from './ThemeToggle';
 import { WordmarkSvg } from './WordmarkSvg';
 
-export function Header() {
+export function Header({ home = false }: { home?: boolean }) {
   return (
     <header className="nav">
       <div className="wrap">
-        <a className="brand" href="#top">
+        <a className="brand" href={home ? '#top' : '/'}>
           <img src={`${ASSET_BASE}/logo.svg`} alt="" width={24} height={24} />
           <WordmarkSvg variant="nav" />
         </a>
         <nav>
-          <a href="#features">Features</a>
-          <a href="#files">Files</a>
-          <a href="#alerts">Alerts</a>
-          <a href="#install">Install</a>
-          <a href="#keys">Keys</a>
+          <FeaturesLink>Features</FeaturesLink>
+          <a href={home ? '#files' : '/#files'}>Files</a>
+          <a href={home ? '#alerts' : '/#alerts'}>Alerts</a>
+          <a href={home ? '#install' : '/#install'}>Install</a>
+          <a href={home ? '#keys' : '/#keys'}>Keys</a>
           <Link className="keep" href={DOCS_URL}>
             Docs
           </Link>

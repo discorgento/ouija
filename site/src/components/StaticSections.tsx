@@ -1,31 +1,14 @@
 // Copyright (c) 2026 discorgento (https://discorgento.com/)
 // SPDX-License-Identifier: MIT
 
-import { ChatShot, ClosingShot, FilesShot, WorkingShot } from './terminal/LiveShots';
+import { ChatShot, FilesShot } from './terminal/LiveShots';
 import Link from 'next/link';
 import { DOCS_URL, REPO_URL } from '@/lib/constants';
+import { HOME_FEATURES } from '@/lib/features';
 import { FooterWordmark } from './FooterWordmark';
+import { FeaturesLink } from './FeaturesLink';
 
 const AGENT_CHIPS = ['claude', 'codex', 'opencode', 'gemini', 'aider', 'copilot', 'cursor-agent', 'your shell'];
-
-const TILES = [
-  { icon: '#i-split', title: 'Splits', text: 'Up to four terminals in a tab. One writes, another reviews.' },
-  { icon: '#i-folder', title: 'Projects', text: 'Each with its own tabs and git branch. You add them; ouija never scans your disk.' },
-  { icon: '#i-bell', title: 'Alerts', text: 'A sound when an agent finishes, fails or needs you.' },
-  {
-    icon: '#i-restore',
-    title: 'Restore',
-    text: 'Reopen ouija and your projects, tabs and agents are back, mid-conversation.',
-  },
-  { icon: '#i-code', title: 'Changes', text: 'Review what your agents wrote, commit, push and switch branches.' },
-  { icon: '#i-layers', title: 'Containers', text: 'Your Docker containers with their logs and what they take. Start, stop, limit or open a shell.' },
-  { icon: '#i-book', title: 'Notes', text: 'A page for each tab, only for you, that stays with it.' },
-  { icon: '#i-plug', title: 'Limbo', text: 'Rest a tab to free its memory, and invoke it back mid-conversation.' },
-  { icon: '#i-pin', title: 'Pins', text: 'Pinned tabs and projects stay first and ask before closing.' },
-  { icon: '#i-search', title: 'Go to', text: <>Press <code>/</code> and type the name of a project or tab.</> },
-  { icon: '#i-mouse', title: 'Mouse too', text: 'Click, drag to reorder, drag over text to copy.' },
-  { icon: '#i-download', title: 'Self-updating', text: 'Downloads new versions in the background. Press u to switch to the new one.' },
-];
 
 export function AgentsStrip() {
   return (
@@ -85,56 +68,28 @@ export function FeaturesSection() {
         <div className="head-c">
           <p className="eyebrow">Workspace</p>
           <h2>A home for restless agents.</h2>
+          <p className="sub">
+            Projects, splits, alerts and restore: the board keeps every agent in reach.
+          </p>
         </div>
         <div className="tiles">
-          {TILES.map((t) => (
-            <div className="tile" key={t.title}>
-              <svg className="ic">
-                <use href={t.icon} />
+          {HOME_FEATURES.map((feature) => (
+            <div className="tile" key={feature.id}>
+              <svg className="ic" aria-hidden="true">
+                <use href={feature.icon} />
               </svg>
-              <h3>{t.title}</h3>
-              <p>{t.text}</p>
+              <h3>{feature.title}</h3>
+              <p>{feature.text}</p>
             </div>
           ))}
         </div>
-
-        <div className="row">
-          <div className="text">
-            <h3>Know who is calling.</h3>
-            <p>
-              Every agent is listed by project with its state. Press <code>a</code> to jump to the one that is
-              waiting.
-            </p>
-            <div className="states">
-              <span className="state idle">
-                <i>●</i>idle
-              </span>
-              <span className="state working">
-                <i>⠹</i>working
-              </span>
-              <span className="state done">
-                <i>✓</i>done
-              </span>
-              <span className="state error">
-                <i>✗</i>error
-              </span>
-              <span className="state waiting">
-                <i>!</i>waiting
-              </span>
-            </div>
-          </div>
-          <WorkingShot />
-        </div>
-
-        <div className="row flip">
-          <div className="text">
-            <h3>Nothing closes by surprise.</h3>
-            <p>
-              Closing anything that still runs asks first, and your files are never touched. Closed a tab by mistake?{' '}
-              <code>T</code> brings it back.
-            </p>
-          </div>
-          <ClosingShot />
+        <div className="features-cta">
+          <Link href="/features">
+            See every feature
+            <svg className="ic" aria-hidden="true">
+              <use href="#i-arrow-right" />
+            </svg>
+          </Link>
         </div>
       </div>
     </section>
@@ -503,6 +458,7 @@ export function Footer() {
           </span>
         </div>
         <nav>
+          <FeaturesLink>Features</FeaturesLink>
           <a href={REPO_URL}>GitHub</a>
           <Link href={DOCS_URL}>Docs</Link>
           <a href={`${REPO_URL}/blob/main/CHANGELOG.md`}>Changelog</a>

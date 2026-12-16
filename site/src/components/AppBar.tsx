@@ -4,16 +4,19 @@
 'use client';
 
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { useEffect, useRef } from 'react';
 import { DOCS_URL, REPO_URL } from '@/lib/constants';
+import { FeaturesLink } from './FeaturesLink';
 import { ThemeToggle } from './ThemeToggle';
 
 export function AppBar() {
   const barRef = useRef<HTMLElement>(null);
+  const home = usePathname() === '/';
 
   useEffect(() => {
     const bar = barRef.current;
-    if (!bar) return;
+    if (!bar || !home) return;
     const links = Array.from(bar.querySelectorAll<HTMLAnchorElement>('[data-s]'));
     let tick = false;
     let raf = 0;
@@ -49,28 +52,53 @@ export function AppBar() {
       window.removeEventListener('scroll', onScroll);
       cancelAnimationFrame(raf);
     };
-  }, []);
+  }, [home]);
 
   return (
     <nav className="appbar" id="appbar" ref={barRef} aria-label="Sections">
-      <a href="#features" data-s="features">
-        <svg className="ic">
-          <use href="#i-split" />
-        </svg>
-        Features
-      </a>
-      <a href="#alerts" data-s="alerts">
-        <svg className="ic">
-          <use href="#i-bell" />
-        </svg>
-        Alerts
-      </a>
-      <a href="#install" data-s="install">
-        <svg className="ic">
-          <use href="#i-download" />
-        </svg>
-        Install
-      </a>
+      {home ? (
+        <>
+          <FeaturesLink>
+            <svg className="ic">
+              <use href="#i-split" />
+            </svg>
+            Features
+          </FeaturesLink>
+          <a href="#alerts" data-s="alerts">
+            <svg className="ic">
+              <use href="#i-bell" />
+            </svg>
+            Alerts
+          </a>
+          <a href="#install" data-s="install">
+            <svg className="ic">
+              <use href="#i-download" />
+            </svg>
+            Install
+          </a>
+        </>
+      ) : (
+        <>
+          <Link href="/">
+            <svg className="ic">
+              <use href="#i-arrow-left" />
+            </svg>
+            Home
+          </Link>
+          <FeaturesLink>
+            <svg className="ic">
+              <use href="#i-split" />
+            </svg>
+            Features
+          </FeaturesLink>
+          <Link href="/#install">
+            <svg className="ic">
+              <use href="#i-download" />
+            </svg>
+            Install
+          </Link>
+        </>
+      )}
       <Link href={DOCS_URL}>
         <svg className="ic">
           <use href="#i-book" />

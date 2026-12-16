@@ -38,9 +38,50 @@
   }
 }
 
+/* Beside the demo the copy column is narrow: two by two, not three and one. */
+@media (min-width: 961px) and (max-width: 1240px) {
+  .feature-stats {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    max-width: 340px;
+  }
+}
+
+@media (max-width: 960px) {
+  .features-hero-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 40px;
+  }
+
+  .features-hero h1,
+  .features-hero .sub {
+    max-width: none;
+  }
+
+  .feature-stats {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .features-hero-illustration {
+    width: 100%;
+    max-width: 720px;
+    margin-inline: auto;
+  }
+}
+
 @media (max-width: 860px) {
   section {
     padding-top: 84px;
+  }
+
+  /* The header is gone here, so the chapter bar sticks to the top. */
+  .feature-chapters {
+    top: 0;
+  }
+
+  .feature-chapter {
+    scroll-margin-top: 64px;
   }
 
   .row,
@@ -76,7 +117,7 @@
   .panel .cmd {
     white-space: pre-wrap;
     overflow-wrap: anywhere;
-    font-size: 12px;
+    font-size: 11px;
     padding: 50px 14px 16px;
   }
 }
@@ -173,7 +214,7 @@
   }
 
   .cmd {
-    font-size: 12px;
+    font-size: 11px;
     padding-right: 70px;
   }
 
@@ -230,7 +271,7 @@
 
   .copy {
     padding: 8px 14px;
-    font-size: 13px;
+    font-size: 11px;
   }
 
   .panel .cmd .copy {
@@ -354,6 +395,57 @@
     line-height: 1.45;
   }
 
+  .features-hero {
+    padding-top: 20px;
+  }
+
+  .features-hero-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 40px;
+  }
+
+  .hero-illustration-svg {
+    max-width: 100%;
+    margin-left: 0;
+  }
+
+  .features-hero h1 {
+    max-width: 12ch;
+  }
+
+  .feature-stats {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .stat-item {
+    min-width: 0;
+    padding: 10px 14px;
+  }
+
+  .stat-value {
+    font-size: 26px;
+  }
+
+  .feature-chapters {
+    margin-top: 40px;
+  }
+
+  .feature-chapter {
+    padding-top: 56px;
+  }
+
+  .feature-list {
+    grid-template-columns: 1fr;
+    column-gap: 0;
+    margin-top: 24px;
+  }
+
+  .feature-item {
+    padding: 18px 0;
+  }
+
   .row,
   .row.flip,
   .two {
@@ -386,7 +478,7 @@
 
   kbd {
     padding: 2px 8px;
-    font-size: 13px;
+    font-size: 11px;
   }
 
   .key p {
@@ -512,5 +604,61 @@
   .chip:hover,
   .tries button:hover {
     transform: none !important;
+  }
+}
+
+@media (max-width: 600px) {
+  .feature-stats {
+    margin-top: 22px;
+  }
+
+  .stat-value {
+    font-size: 24px;
+  }
+
+  .stat-label {
+    font-size: 10.5px;
+  }
+
+  .feature-actions {
+    margin-top: 16px;
+  }
+
+  .feature-cta {
+    flex: 1 1 0;
+    padding-inline: 12px;
+  }
+
+  .features-hero-illustration .tabs {
+    margin-top: 0;
+  }
+
+  .features-hero-illustration .tabs button {
+    min-height: 44px;
+  }
+
+  .feature-chapters a {
+    min-height: 44px;
+    padding: 8px 10px;
+    font-size: 12.5px;
+  }
+
+  .feature-chapters a .ic {
+    width: 16px;
+    height: 16px;
+  }
+
+  .feature-item-icon {
+    width: 34px;
+    height: 34px;
+  }
+
+  .feature-item-copy h3 {
+    font-size: 15.5px;
+  }
+
+  .feature-item-copy p {
+    font-size: 13.5px;
+    line-height: 1.5;
   }
 }
