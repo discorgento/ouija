@@ -30,6 +30,11 @@ func (t *terminal) typed(k tea.KeyPressMsg, shown string) {
 	switch k.Keystroke() {
 	case "enter":
 		t.asked = true
+		// A new message of the user's starts a stopped flow again; an
+		// approval along the way does not.
+		if t.state != stateWaiting {
+			t.wrote = true
+		}
 		// What answers a question of the agent is not a task.
 		if line := t.sent(shown); t.state != stateWaiting && isTask(line) {
 			t.task = line

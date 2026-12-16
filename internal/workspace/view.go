@@ -383,7 +383,7 @@ func (w *workspace) agentsTitle(s sidebarPlan) string {
 	if n := w.waiting(); n > 0 {
 		title += paint(theme.Amber).Bold(true).Render(fmt.Sprintf(" · %d waiting", n))
 	}
-	return title
+	return title + w.flowTitle()
 }
 
 // soundRow is the place of the volume controls, or false where they are not
@@ -1033,7 +1033,9 @@ func (w *workspace) agentRow(l agentLine, place Rect, width int) string {
 		ink(theme.Muted, bg).Render(l.tag+" ")
 	// A space at least before the word.
 	room := max(width-2-ansi.StringWidth(left)-ansi.StringWidth(word)-1, 0)
-	left += name.Render(ansi.Truncate(agentName(l.agent), room, "…"))
+	mail := flowMail(l.project.tabs[l.tab].terms[l.term], bg)
+	room = max(room-ansi.StringWidth(mail), 0)
+	left += name.Render(ansi.Truncate(agentName(l.agent), room, "…")) + mail
 	gap := max(width-2-ansi.StringWidth(left)-ansi.StringWidth(word), 0)
 	body := line(left+ink(theme.Text, bg).Render(strings.Repeat(" ", gap))+word, max(width-2, 0), bg)
 	if bg == nil {
@@ -1234,6 +1236,7 @@ func (w *workspace) tabLabels(p *project) []tabLabel {
 		if t.note != "" && w.liberOn() {
 			heads[i] += w.icons.liber + " "
 		}
+		heads[i] += flowMark(p, t)
 	}
 	// texts are the labels of the tabs, each cut to fit in room.
 	texts := make([]string, len(p.tabs))

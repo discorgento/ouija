@@ -152,6 +152,12 @@ func run(args []string, stdout, stderr io.Writer) int {
 		return runCommand(commands.Agents, args[2:], stderr)
 	case "status":
 		return runCommand(commands.Status, args[2:], stderr)
+	case "whisper":
+		return runCommand(commands.Whisper, args[2:], stderr)
+	case "listen":
+		return runCommand(commands.Listen, args[2:], stderr)
+	case "flow":
+		return runCommand(commands.Flow, args[2:], stderr)
 	case "config":
 		return runCommand(commands.Config, args[2:], stderr)
 	case "learn":

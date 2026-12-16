@@ -49,6 +49,7 @@ func quits(cmd tea.Cmd) bool {
 // terminalFake is a fakePane that takes the mouse and has a location.
 type terminalFake struct {
 	fakePane
+	id           string // as OUIJA_PANE gives it
 	argv         []string
 	startDir     string
 	dir, command string
@@ -60,6 +61,7 @@ func (p *terminalFake) SendMouse(m uv.MouseEvent)  { p.mouse = append(p.mouse, m
 func (p *terminalFake) Wheel(m uv.MouseWheelEvent) { p.mouse = append(p.mouse, m) }
 func (p *terminalFake) Scrolled() int              { return p.scrolled }
 func (p *terminalFake) Location() (string, string) { return p.dir, p.command }
+func (p *terminalFake) ID() string                 { return p.id }
 
 // startDir is where the test workspace opens. It is absolute on every system,
 // as a saved folder must be: "/start" alone is not on Windows.
@@ -68,7 +70,7 @@ var startDir, _ = filepath.Abs("/start")
 func testWorkspace() (*workspace, *[]*terminalFake) {
 	opened := &[]*terminalFake{}
 	w := newWorkspace([]string{"sh"}, startDir, func(argv []string, dir string, _, _ int, _ chan<- struct{}) paneView {
-		p := &terminalFake{argv: argv, startDir: dir}
+		p := &terminalFake{argv: argv, startDir: dir, id: fmt.Sprintf("pane-%d", len(*opened)+1)}
 		p.screen = "a shell"
 		*opened = append(*opened, p)
 		return p

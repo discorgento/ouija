@@ -508,6 +508,9 @@ func (p *Pane) Calls() uint64 { return p.calls.Load() }
 // Said is what the agent in it has said it does, with `ouija status`.
 func (p *Pane) Said() (state, bool) { return readSignal(p.id) }
 
+// ID is the name it gives its program in paneEnv.
+func (p *Pane) ID() string { return p.id }
+
 // ForgetSaid forgets what the agent in it has said it does.
 func (p *Pane) ForgetSaid() { dropSignal(p.id) }
 

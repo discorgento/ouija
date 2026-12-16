@@ -10,6 +10,7 @@ package plugins
 
 import (
 	tea "charm.land/bubbletea/v2"
+	"time"
 
 	"github.com/discorgento/ouija/internal/workspace/ui"
 )
@@ -139,6 +140,75 @@ type Host interface {
 	Keep(p Program, dir, title string)
 
 	Close()
+}
+
+// Spirit is an agent of the project as the flow card sees it.
+type Spirit struct {
+	ID      string // its terminal's
+	Name    string // unique in the project
+	Agent   string
+	State   string   // idle, working, done, failed, waiting, running
+	Flows   []string // the IDs its answers go to, by themselves
+	Waiting int      // answers waiting to reach it
+	Doing   string   // what it does now, as its screen says; "" when not known
+	// Role is its part in the flow: RolePlans, RoleBuilds, RoleReviews,
+	// RoleTests or the user's own words; Chosen says the user set it, not the drawing.
+	Role   string
+	Chosen bool
+}
+
+// The roles an agent may have in a flow.
+const (
+	RolePlans   = "plans"   // plans and splits the work, writes no code
+	RoleBuilds  = "builds"  // does the work
+	RoleReviews = "reviews" // reviews what comes to it, writes no code
+	RoleTests   = "tests"   // tests what comes to it, changes no code under test
+)
+
+// Board is what the workspace does for the flow card, beside Host: the agents
+// of the project and the flows between them.
+type Board interface {
+	// Spirits are the agents open in the project in sight.
+	Spirits() []Spirit
+	Autonomous() bool
+	SetAutonomous(on bool)
+	// Flow makes the answers of from go to to, or stops it if they do. It says
+	// why it could not.
+	Flow(from, to string) (why string)
+	// Unflow stops every flow from and to id.
+	Unflow(id string)
+	// Rename gives id a name, which its tab takes too; "" is the automatic one.
+	Rename(id, name string)
+	// SetRole gives id a role; "" goes back to the one the drawing suggests.
+	SetRole(id, role string)
+	// Team starts a team of agent, drawn ready: a lider, a pm and two devs,
+	// the lider's answers to the pm, the pm's to both devs, theirs back to the
+	// lider. lead is the lider's id, the one to write to.
+	Team(agent string) (lead, why string)
+	// CloseAgent asks the user, as closing its terminal does, and closes the card.
+	CloseAgent(id string)
+	// Stopped says why the flow stopped, "" while it runs.
+	Stopped() string
+	// GoTo goes to the terminal of id, and closes the card.
+	GoTo(id string)
+	// Agents are the ones that can be started, the most used first.
+	Agents() []string
+	// Summon starts agent in a new tab of the project. With after, the answers
+	// of after go to it. It says why it could not.
+	Summon(agent, after string) (why string)
+	// Passing is the last answer seen passing, "" when it is old news.
+	Passing() string
+	// History is what happened in the flow, the last last.
+	History() []Happening
+}
+
+// Happening is a thing that happened in a flow: an answer passing, an agent
+// done, a question for the user.
+type Happening struct {
+	At    time.Time
+	Head  string // who and what: "lider → pm", "lider asks you"
+	Gist  string // the first words of what was said
+	Needs bool   // it needs the user
 }
 
 // Program is one running in a terminal. One with a cursor or that takes the

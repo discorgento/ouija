@@ -9,6 +9,8 @@ import (
 	"io"
 	"os"
 	"regexp"
+	"slices"
+	"strings"
 )
 
 // answerTail is how much of the end of a conversation is read for its last answer:
@@ -87,6 +89,51 @@ func claudeAnswer(path string) (by string, ok bool) {
 			return effort, true
 		}
 		return model + " · " + effort, true
+	}
+	return "", false
+}
+
+// claudeAnswerText reads, near the end of a conversation of Claude Code, the
+// text of its last answer. ok is false when there is none there.
+func claudeAnswerText(path string) (text string, ok bool) {
+	f, err := os.Open(path)
+	if err != nil {
+		return "", false
+	}
+	defer f.Close()
+	info, err := f.Stat()
+	if err != nil {
+		return "", false
+	}
+	data, err := io.ReadAll(io.NewSectionReader(f, max(info.Size()-answerTail, 0), answerTail))
+	if err != nil {
+		return "", false
+	}
+	for len(data) > 0 {
+		at := bytes.LastIndexByte(data, '\n')
+		last := data[at+1:]
+		data = data[:max(at, 0)]
+		if !bytes.Contains(last, []byte(`"assistant"`)) {
+			continue
+		}
+		var said struct {
+			Type      string `json:"type"`
+			Sidechain bool   `json:"isSidechain"`
+			Message   struct {
+				Content []struct {
+					Type string `json:"type"`
+					Text string `json:"text"`
+				} `json:"content"`
+			} `json:"message"`
+		}
+		if json.Unmarshal(last, &said) != nil || said.Type != "assistant" || said.Sidechain {
+			continue
+		}
+		for _, c := range slices.Backward(said.Message.Content) {
+			if c.Type == "text" && strings.TrimSpace(c.Text) != "" {
+				return c.Text, true
+			}
+		}
 	}
 	return "", false
 }

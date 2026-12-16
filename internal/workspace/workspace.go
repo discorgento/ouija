@@ -86,19 +86,28 @@ type terminal struct {
 	since    time.Time // zero while there is none
 	done     bool      // it stopped working, and the user has not been back
 
-	activity activity
-	reopen   *savedAgent // the agent on its way back, until it is seen
-	queued   string      // what waits to be typed into the shell, once it is ready
-	queuedAt time.Time   // since when
-	record   savedAgent  // the conversation it was last read to be in
-	noted    time.Time   // when
-	draft    []rune      // the line being typed to the agent
-	unseen   bool        // the agent pasted into it something ouija did not get
-	task     string      // the last one sent to it; never saved
-	asked    bool        // the user sent it something it has not finished
+	activity   activity
+	reopen     *savedAgent // the agent on its way back, until it is seen
+	queued     string      // what waits to be typed into the shell, once it is ready
+	queuedAt   time.Time   // since when
+	queuedGone int         // the pid that has to leave the foreground first, 0 none
+	record     savedAgent  // the conversation it was last read to be in
+	noted      time.Time   // when
+	draft      []rune      // the line being typed to the agent
+	unseen     bool        // the agent pasted into it something ouija did not get
+	task       string      // the last one sent to it; never saved
+	asked      bool        // the user sent it something it has not finished
 	// answeredBy is the model and effort of the last answer in record's
 	// conversation, where the agent tells.
 	answeredBy string
+
+	// The flow (flow.go): the answers of other agents waiting to be typed
+	// into it, and whether the user wrote to it since the flow last looked.
+	flowIn []flowAnswer
+	wrote  bool
+	// fromFlow says it last got an answer along a flow, not the user's message:
+	// only then may its "done" stop the flow.
+	fromFlow bool
 }
 
 // isAgent reports whether t runs an agent.
@@ -137,6 +146,7 @@ type project struct {
 	// it, even with the active tab out of sight.
 	scrolled   *tab
 	scrolledAt int
+	flow       flowPlan // see flow.go
 }
 
 func (p *project) current() *tab { return p.tabs[p.active] }
@@ -291,8 +301,13 @@ type branch struct {
 // beside it, the selected project's tabs and the terminals of the active one.
 type workspace struct {
 	projects []*project
-	shell    []string
-	dir      string // where a new project's first terminal starts
+	// flowRoster is the roster of the flow as last written, and flowSaw the
+	// last whisper seen passing, until flowSawAt+flowShown; see flow.go.
+	flowRoster []byte
+	flowSaw    string
+	flowSawAt  time.Time
+	shell      []string
+	dir        string // where a new project's first terminal starts
 	// installed are the agents found on the PATH, which the welcome offers to start.
 	installed []string
 	find      func() []string // looks for them again; nil does not
@@ -586,9 +601,12 @@ func (w *workspace) newProject() {
 }
 
 // newTab opens a tab with a terminal in dir and goes into it.
-func (w *workspace) newTab(p *project, dir string) {
-	p.tabs = append(p.tabs, &tab{terms: []*terminal{w.startShell(dir, 1, Split{})}})
-	p.active, w.typing = len(p.tabs)-1, true
+func (w *workspace) newTab(p *project, dir string) { w.newTabAt(p, dir, len(p.tabs)) }
+
+// newTabAt is newTab with the new tab at place i of the bar.
+func (w *workspace) newTabAt(p *project, dir string, i int) {
+	p.tabs = slices.Insert(p.tabs, i, &tab{terms: []*terminal{w.startShell(dir, 1, Split{})}})
+	p.active, w.typing = i, true
 }
 
 // split adds a terminal beside the others of p's tab, in the focused one's
@@ -849,6 +867,7 @@ func (w *workspace) readNews(now time.Time) (news state, from *terminal, seen st
 				t.said, t.saying = sp.Said()
 			}
 			told := t.observe(t.see(p.Screen()), now)
+			told = w.flowNews(t, told) // a question for the user, or no news at all
 			switch {
 			case w.watching(t):
 				seen = max(seen, told)
@@ -1060,6 +1079,7 @@ func (w *workspace) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		sound := tea.Batch(w.announce(news, from, msg.at), w.chime(seen), w.suggest(msg.at))
 		w.spin++
 		w.typeQueued(msg.at)
+		w.flowTick()
 		if len(w.agents()) == 0 && !w.queuedAny() {
 			w.reading = false
 			return w, sound

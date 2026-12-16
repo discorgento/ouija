@@ -470,6 +470,12 @@ func (w *workspace) typeQueued(now time.Time) {
 			t.queued = ""
 			continue
 		}
+		if fp, ok := t.pane.(foregroundPane); ok && t.queuedGone > 0 {
+			if fp.Foreground() == t.queuedGone && now.Sub(t.queuedAt) < shellGiveUp {
+				continue // the program it replaces is still leaving
+			}
+			t.queuedGone, t.queuedAt = 0, now
+		}
 		quiet, _ := t.pane.(quietPane)
 		line, _ := t.pane.(linePane)
 		waited, silent := now.Sub(t.queuedAt), quiet.Quiet() >= shellQuiet

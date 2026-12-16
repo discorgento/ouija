@@ -49,6 +49,8 @@ type savedProject struct {
 	Pinned bool       `json:"pinned,omitempty"`
 	Active int        `json:"active,omitempty"`
 	Tabs   []savedTab `json:"tabs"`
+	// Flow is the drawing of its agents' flow; absent with none.
+	Flow *savedDrawing `json:"flow,omitempty"`
 }
 
 type savedTab struct {
@@ -207,7 +209,7 @@ func (w *workspace) snapshot() savedState {
 		s.RestAfter = restLabel(w.restAfter)
 	}
 	for _, p := range w.projects {
-		saved := savedProject{Name: p.title, Pinned: p.pinned, Active: p.active}
+		saved := savedProject{Name: p.title, Pinned: p.pinned, Active: p.active, Flow: savedDrawingOf(p)}
 		for _, t := range p.tabs {
 			tab := savedTabOf(t)
 			tab.Names = t != p.tabs[0] && t.terms[0] == p.named
@@ -296,6 +298,7 @@ func (w *workspace) restore() {
 			active := p.current()
 			slices.SortStableFunc(p.tabs, func(a, b *tab) int { return b2i(b.pinned) - b2i(a.pinned) })
 			p.active = slices.Index(p.tabs, active)
+			restoreDrawing(p, saved.Flow) // after the sort: its places are of the tabs as they stand
 			w.projects = append(w.projects, p)
 		}
 	}

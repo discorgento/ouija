@@ -12,6 +12,7 @@ import (
 	"github.com/discorgento/ouija/internal/workspace/plugins/changes"
 	"github.com/discorgento/ouija/internal/workspace/plugins/docker"
 	"github.com/discorgento/ouija/internal/workspace/plugins/files"
+	"github.com/discorgento/ouija/internal/workspace/plugins/flow"
 	"github.com/discorgento/ouija/internal/workspace/plugins/liber"
 )
 
@@ -26,6 +27,7 @@ func Plugins() []plugins.Plugin {
 		changes.New(),
 		docker.New(),
 		liber.New(),
+		flow.New(),
 	}
 }
 
