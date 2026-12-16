@@ -34,6 +34,11 @@ cd path/to/your-project
 ouija
 ```
 
+ouija does not include any agent. To run one in it, install its CLI too, such
+as Claude Code (`claude`), Codex (`codex`) or OpenCode (`opencode`): the list,
+with each install page, is in
+[Getting started](../tutorial/getting-started.md#3-install-an-agent).
+
 ## Let your agent install it
 
 With a coding agent already running (Claude Code, Codex, OpenCode, Antigravity,
@@ -149,7 +154,7 @@ to undo it, and what to do on a Mac.
 - **Go 1.27+**, only to build from source. ouija uses `iter.Seq2`, `log/slog`,
   `slices`, `errors.Join`, `clear` and `range-over-int`.
 - For the workspace, only the agents you want to run in it, installed and logged
-  in.
+  in ([which ones, and where to get them](../tutorial/getting-started.md#3-install-an-agent)).
 - For the optional chat and totems, at least one configured provider (the
   service that runs the model): an API key entered with `ouija setup`, or a local
   Ollama, which needs no key. The installer offers this step; skipping it costs

@@ -6,7 +6,7 @@
 
 > From zero to your agents running side by side in a few minutes. Audience: user
 
-Steps 1 to 5 get you working. The rest is optional.
+Steps 1 to 6 get you working. The rest is optional.
 
 ## 1. Install ouija
 
@@ -27,10 +27,28 @@ irm https://raw.githubusercontent.com/discorgento/ouija/main/scripts/install.ps1
 Check it with `ouija version`. Not found, or you want to build from source?
 See [Install](../how-to/install.md).
 
-## 2. Install an agent
+## 2. Open ouija
+
+From here on, everything happens **inside ouija**. Its terminals are real
+terminals: in them you run your agents, and any other terminal command too,
+such as `git`, `npm`, your tests or a dev server. You do not need another
+terminal open beside it.
+
+1. Run `ouija`.
+2. Click **+ New project**, or press `Enter`. A terminal opens inside ouija.
+3. In that terminal, go to your project:
+
+   ```sh
+   cd /path/to/your/project
+   ```
+
+## 3. Install an agent
 
 ouija does not include any agent: it runs the ones you install. Each one is a
-command-line tool (CLI) of its own. Install at least one and log in to it once:
+command-line tool (CLI) of its own. Already have one? Go to step 4.
+
+Otherwise, install one from its page, running its install command in the
+terminal of ouija you just opened, and log in to it once:
 
 | Agent | Command | Install |
 |---|---|---|
@@ -40,37 +58,27 @@ command-line tool (CLI) of its own. Install at least one and log in to it once:
 | Antigravity | `agy` | [antigravity.google](https://antigravity.google/cli) |
 | aider | `aider` | [aider.chat](https://aider.chat/docs/install.html) |
 
-Check it with its command, such as `claude --version`. Any other agent that
-runs in a terminal works too.
+Any other agent that runs in a terminal works too.
 
-## 3. Start your agent in ouija
+## 4. Start your agent
 
-1. Run `ouija`.
-2. Click **+ New project**, or press `Enter`. A terminal opens.
-3. In that terminal, go to your project:
+In the same terminal, type the command of your agent and press `Enter`:
+`claude` for Claude Code, `codex` for Codex, `opencode` for OpenCode, `agy`
+for Antigravity or `aider` for aider.
 
-   ```sh
-   cd /path/to/your/project
-   ```
+The agent opens in the terminal and shows up in the sidebar under **AGENTS**.
 
-4. Type the command of your agent and press `Enter`:
+`command not found`? The agent is not installed yet: see step 3. Just
+installed it? Open a new terminal (`Ctrl+Q`, then `s`) so that it finds it.
 
-   ```sh
-   claude
-   ```
-
-   The agent opens in the terminal and shows up in the sidebar under **AGENTS**.
-
-`command not found`? The agent is not installed yet: see step 2.
-
-## 4. Review what it changed
+## 5. Review what it changed
 
 1. Press `Ctrl+Q`, then `g`. The **changes** card opens.
 2. `↑` and `↓` go through the files. `Space` marks one, `c` writes the message,
    `Enter` commits.
 3. `Esc` closes the card.
 
-## 5. Add a second agent and come back
+## 6. Add a second agent and come back
 
 1. Press `Ctrl+Q`, then `s`. A second terminal opens beside the first: type the
    command of another agent, such as `codex`.
@@ -81,7 +89,7 @@ runs in a terminal works too.
 That is all you need. Everything else is in
 [Use the workspace](../how-to/workspace.md).
 
-## 6. (Optional) ouija's own agent
+## 7. (Optional) ouija's own agent
 
 ouija also ships an agent of its own, which calls a model itself. Set up a
 provider once, with an API key, or Ollama with none:
