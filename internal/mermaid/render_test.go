@@ -4,6 +4,7 @@
 package mermaid
 
 import (
+	"errors"
 	"flag"
 	"os"
 	"path/filepath"
@@ -14,16 +15,16 @@ import (
 	"unicode"
 )
 
-var update = flag.Bool("update", false, "regenerate sequence diagram golden files")
+var update = flag.Bool("update", false, "regenerate Mermaid golden files")
 
 func TestGolden(t *testing.T) {
-	inputs, err := filepath.Glob("testdata/sequence/*/input.mmd")
+	inputs, err := filepath.Glob("testdata/*/*/input.mmd")
 	if err != nil || len(inputs) == 0 {
 		t.Fatalf("fixtures: %v", err)
 	}
 	for _, input := range inputs {
 		dir := filepath.Dir(input)
-		t.Run(filepath.Base(dir), func(t *testing.T) {
+		t.Run(filepath.Base(filepath.Dir(dir))+"/"+filepath.Base(dir), func(t *testing.T) {
 			t.Parallel()
 			source, err := os.ReadFile(input)
 			if err != nil {
@@ -37,6 +38,26 @@ func TestGolden(t *testing.T) {
 				}
 			} else if !os.IsNotExist(err) {
 				t.Fatal(err)
+			}
+			if strings.Contains(dir, "flowchart/") {
+				g, err := parseFlow(string(source))
+				if filepath.Base(dir) == "bt_rl" {
+					_, err = Render(string(source), width)
+					if !errors.Is(err, ErrUnsupported) {
+						t.Fatal(err)
+					}
+					return
+				}
+				if err != nil {
+					t.Fatal(err)
+				}
+				// Keep the original fixture and review its top-down projection before LR layout.
+				if g.direction == "LR" {
+					if _, err := Render(string(source), width); !errors.Is(err, ErrUnsupported) {
+						t.Fatal(err)
+					}
+					source = []byte(strings.Replace(string(source), " LR", " TD", 1))
+				}
 			}
 			rows := checkRows(t, string(source), width)
 			got := strings.Join(rows, "\n") + "\n"

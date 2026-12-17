@@ -210,11 +210,14 @@ func Render(source string, width int) ([]string, error) {
 		}
 		switch strings.Fields(line)[0] {
 		case "graph", "flowchart":
-			_, err := parseFlow(source)
+			g, err := parseFlow(source)
 			if err != nil {
 				return nil, err
 			}
-			return nil, fmt.Errorf("line 1: %w", ErrUnsupported)
+			if g.direction != "TD" {
+				return nil, fmt.Errorf("line 1: %w", ErrUnsupported)
+			}
+			return drawFlow(g), nil
 		}
 		break
 	}

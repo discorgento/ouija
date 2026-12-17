@@ -1,0 +1,6 @@
+flowchart LR
+  A[Client] -->|POST /orders| B[Gateway]
+  B -- validated --> C[Orders]
+  C -.->|async| D[Queue]
+  D ==> E[Worker]
+  E --- F[Log]
