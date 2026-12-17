@@ -49,7 +49,12 @@ func centres(d diagram) []int {
 		a, b := min(m.from, m.to), max(m.from, m.to)
 		// Leave padding around the label and space for the arrow head.
 		need := labelWidth(m.label) + 4
-		if m.kind == overNote && a == b {
+		if m.kind == overNote {
+			// A shared note can overhang both lifelines.
+			if a != b {
+				continue
+			}
+
 			// Reserve half the centred box on each side, plus a clear column.
 			if a > 0 {
 				key := span{a - 1, a}
