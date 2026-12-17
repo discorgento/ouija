@@ -16,6 +16,7 @@ import (
 
 	"github.com/discorgento/ouija/engine"
 	"github.com/discorgento/ouija/internal/app"
+	"github.com/discorgento/ouija/internal/termsettle"
 	"github.com/discorgento/ouija/internal/theme"
 	"github.com/discorgento/ouija/registry"
 )
@@ -166,6 +167,9 @@ func Run(eng *engine.Engine, buildProvider ProviderFactory, system, configPath s
 	}()
 
 	final, runErr := p.Run()
+	// Mouse reports sent while the chat closed are not the shell's to read, nor
+	// those of the chat restarted for a theme.
+	termsettle.Settle(os.Stdin, os.Stdout, termsettle.Wait)
 
 	// Cancel root context — stops the bridge goroutine and engine callbacks.
 	m.cancel()
