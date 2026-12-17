@@ -154,8 +154,9 @@ func TestPeekFitsAnyScreen(t *testing.T) {
 func TestPeekGoesBackFromAFolder(t *testing.T) {
 	w, _ := peekProject(t, 150, "a shell")
 	peeking(w)
-	press(w, keyInto) // src, the first
-	press(w, keyInto) // deep
+	// Tab goes into a folder of the tree, as a path typed; → opens it in place.
+	press(w, tea.KeyPressMsg{Code: tea.KeyTab}) // src, the first
+	press(w, keyInto)                           // deep, in the folder listed
 	shows(t, w, "src/deep/", "‹ ..", "main.go")
 	press(w, tea.KeyPressMsg{Code: tea.KeyLeft})
 	if c := fileCard(w); c.Query() != "src/" || filepath.Base(c.Marked()) != "deep" {

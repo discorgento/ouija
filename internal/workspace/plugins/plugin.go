@@ -113,8 +113,10 @@ type Host interface {
 	// CanSend reports whether there is an agent to send things to.
 	CanSend() bool
 	// Send types where a file or folder is into the agent, without submitting,
-	// and closes the card. It returns why it could not.
-	Send(path string, folder bool, line int) (why string)
+	// and closes the card: with the lines from first to last, both in, from 1;
+	// with last no more than first, the one line first; with first 0, none. It
+	// returns why it could not.
+	Send(path string, folder bool, first, last int) (why string)
 	// SendText types text where TextTarget says, as Send does a path: on one
 	// line, so that nothing of it submits, and without the Enter, which is the
 	// user's. It closes the card, and returns why it could not.

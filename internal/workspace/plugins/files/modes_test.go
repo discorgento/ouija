@@ -79,12 +79,12 @@ func ctrlKey(r rune) tea.KeyPressMsg { return tea.KeyPressMsg{Code: r, Mod: tea.
 
 const sample = "# Title\n\nSome *words* here.\n\n- one\n- two\n"
 
-// A Markdown file that takes the card is rendered, with the buttons of the way
-// to see it, and no list beside it.
+// A Markdown file opened is rendered, with the buttons of the way to see it, and
+// the list stays beside it to go on through the folders.
 func TestMarkdownOpensInPreview(t *testing.T) {
 	c, dir, _ := fileCard(t, 140, map[string]string{"a.md": sample})
 	takeIn(t, c, filepath.Join(dir, "a.md"))
-	if !c.previewing() || c.areas().list.W != 0 || c.editing {
+	if !c.previewing() || c.areas().list.W == 0 || c.editing {
 		t.Fatalf("view %d, list %d, editing %v", c.view(), c.areas().list.W, c.editing)
 	}
 	screen := strings.Join(strip(c.Draw()), "\n")
@@ -115,13 +115,17 @@ func TestAltMCyclesTheModes(t *testing.T) {
 	}
 }
 
-// With the list showing, alt+m takes the file into the card in the rendering.
+// Marked in the list, a Markdown file is rendered beside it at once, and alt+m
+// goes on to the two columns, with the list still there.
 func TestAltMFromTheListStartsAtThePreview(t *testing.T) {
 	c, dir, _ := fileCard(t, 140, map[string]string{"a.md": sample})
 	mark(t, c, filepath.Join(dir, "a.md"))
+	if !c.previewing() {
+		t.Fatalf("marked: view %d", c.view())
+	}
 	c.Update(alt('m'))
-	if !c.read || !c.previewing() {
-		t.Fatalf("read %v, view %d", c.read, c.view())
+	if c.view() != modeSplit || c.areas().list.W == 0 {
+		t.Fatalf("view %d, list %d", c.view(), c.areas().list.W)
 	}
 }
 

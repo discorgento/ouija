@@ -5,6 +5,8 @@ package files
 
 import (
 	tea "charm.land/bubbletea/v2"
+
+	"github.com/discorgento/ouija/internal/workspace/ui"
 )
 
 // A Markdown file is seen in one of three ways: rendered, rendered beside the
@@ -32,16 +34,22 @@ func (p *Card) stored() viewMode {
 	return modePreview
 }
 
-// splitFits reports whether the card has room for two columns.
-func (p *Card) splitFits() bool { return p.host.Area().W-3 >= minSplit }
+// splitFits reports whether the file, beside the list where it has room, has
+// room for two columns.
+func (p *Card) splitFits() bool {
+	inner := p.host.Area().W - 2
+	if inner >= ui.Split {
+		inner -= p.listWidth(inner) + 1
+	}
+	return inner-1 >= minSplit
+}
 
-// view is the way the file is seen now. A file that is not Markdown, or that is
-// seen beside the list, is text, as it always was; and one asked to be seen in
-// two columns, in a card too narrow for them, is text too, which does not change
-// what was asked for.
+// view is the way the file is seen now. A file that is not Markdown is text, as
+// it always was; and one asked to be seen in two columns, in a card too narrow
+// for them, is text too, which does not change what was asked for.
 func (p *Card) view() viewMode {
 	switch {
-	case !p.read || !isMarkdown(p.path):
+	case !isMarkdown(p.path):
 		return modeSource
 	case p.stored() == modeSplit && !p.splitFits():
 		return modeSource
@@ -108,7 +116,7 @@ func (p *Card) leavePreview() {
 // modeButtons are the buttons of the title that choose the way: the one in use
 // is filled.
 func (p *Card) modeButtons() (all []action) {
-	if !p.read || !isMarkdown(p.path) {
+	if !isMarkdown(p.path) {
 		return nil
 	}
 	nerd, now := p.host.Look().Icons.Nerd, p.view()

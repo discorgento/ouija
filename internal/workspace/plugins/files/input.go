@@ -4,6 +4,7 @@
 package files
 
 import (
+	"fmt"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -34,6 +35,8 @@ func (p *Card) enter() {
 	case !ok:
 	case r.up:
 		p.up()
+	case r.dir && r.tree: // a folder of the tree opens in place
+		p.toggle()
 	case r.dir:
 		p.listFolder(r.path)
 	case p.areas().code.W == 0, isMarkdown(r.path):
@@ -45,7 +48,7 @@ func (p *Card) enter() {
 func (p *Card) key(msg tea.KeyPressMsg) tea.Cmd {
 	msg.Mod &^= ui.LockMods
 	page := max(p.areas().code.H-1, 1)
-	if p.previewing() && p.previewKeys(msg.String()) {
+	if p.read && p.previewing() && p.previewKeys(msg.String()) { // with the list, the arrows go through it
 		return nil
 	}
 	switch key := msg.String(); {
@@ -98,7 +101,14 @@ func (p *Card) key(msg tea.KeyPressMsg) tea.Cmd {
 		p.markRow(p.sel-1, -1)
 	case key == "down", key == "ctrl+n":
 		p.markRow(p.sel+1, 1)
-	case key == "tab", key == "right" && p.atFolder():
+	case (key == "left" || key == "right") && p.treeKey(key):
+	case key == "tab":
+		if r, ok := p.current(); ok && r.dir && r.tree { // into the folder, as a path typed: the tree opens by click and →
+			p.listFolder(r.path)
+		} else {
+			p.enter()
+		}
+	case key == "right" && p.atFolder():
 		p.enter()
 	case (key == "left" || key == "backspace" && strings.HasSuffix(filepath.ToSlash(p.input.Value()), "/")) && p.atFolder():
 		p.up()
@@ -147,13 +157,56 @@ func (p *Card) tellAgent() {
 	if !ok || r.up {
 		return
 	}
-	if p.mark > 0 && p.draft() != nil { // the agent reads the file on disk
-		p.said = "Save it first, so that the line is the same for the agent."
+	first, last := 0, 0
+	if !r.dir {
+		first, last = p.sendLines()
+	}
+	if first > 0 && p.draft() != nil { // the agent reads the file on disk
+		p.said = "Save it first, so that the lines are the same for the agent."
 		return
 	}
-	if why := p.host.Send(r.path, r.dir, p.mark); why != "" {
+	if why := p.host.Send(r.path, r.dir, first, last); why != "" {
 		p.said = why
 	}
+}
+
+// sendLines are the lines of the file shown that go to the agent, from 1: those
+// selected, in the text or in the preview, or else the one marked, or the one of
+// the cursor in the editor. first is 0 for none: the whole file.
+func (p *Card) sendLines() (first, last int) {
+	switch {
+	case p.editing:
+		from, to, ok := p.doc.span()
+		if !ok {
+			return p.doc.cur.line + 1, p.doc.cur.line + 1
+		}
+		if to.col == 0 && to.line > from.line { // a selection that ends where a line starts does not take it
+			to.line--
+		}
+		return from.line + 1, to.line + 1
+	case p.showsPreview():
+		if from, to, ok := p.pv.pick.span(); ok && p.pv.doc != nil {
+			if first, last := p.pv.doc.linesOf(from.line, to.line); first > 0 {
+				return first, last
+			}
+		}
+	default:
+		if from, to, ok := p.pick.span(); ok {
+			return from.line + 1, to.line + 1
+		}
+	}
+	return p.mark, p.mark
+}
+
+// sendLabel is the button that sends those lines.
+func sendLabel(first, last int) string {
+	switch {
+	case first <= 0:
+		return " ↵ send file "
+	case last > first:
+		return fmt.Sprintf(" ↵ send lines %d-%d ", first, last)
+	}
+	return fmt.Sprintf(" ↵ send line %d ", first)
 }
 
 // mouse acts on the card; a click away from it closes it.
