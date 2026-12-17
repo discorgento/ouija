@@ -4,9 +4,10 @@
 package mermaid
 
 import (
-	"github.com/charmbracelet/x/ansi"
 	"slices"
 	"strings"
+
+	"github.com/charmbracelet/x/ansi"
 )
 
 func (k kind) isNote() bool { return k == leftNote || k == rightNote || k == overNote }
