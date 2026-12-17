@@ -88,3 +88,12 @@ func TestFlowLimits(t *testing.T) {
 		}
 	}
 }
+
+func TestGroupEndpoints(t *testing.T) {
+	t.Parallel()
+	for _, body := range []string{"subgraph S\nA\nend\nB --> S", "S --> B\nsubgraph S [Services]\nA\nend", "subgraph S\nA\nend\nB --> C & S"} {
+		if _, err := parseFlow("flowchart TD\n" + body); !errors.Is(err, ErrUnsupported) {
+			t.Errorf("%q: %v", body, err)
+		}
+	}
+}

@@ -14,9 +14,9 @@ type flowNode struct {
 	group            int
 }
 type flowEdge struct {
-	from, to     int
-	style, label string
-	arrow        bool
+	from, to, line int
+	style, label   string
+	arrow          bool
 }
 type flowGroup struct {
 	id, title string
@@ -58,17 +58,25 @@ func parseFlow(source string) (flow, error) {
 		if s == "" {
 			return flow{}, fmt.Errorf("line %d: %w", line, ErrSyntax)
 		}
-		if err := p.statement(s); err != nil {
+		if err := p.statement(s, line); err != nil {
 			return flow{}, fmt.Errorf("line %d: %w", line, err)
 		}
 	}
 	if p.group != -1 || len(p.nodes) == 0 {
 		return flow{}, fmt.Errorf("line %d: %w", line, ErrSyntax)
 	}
+	// A group may be declared after an edge that references it.
+	for _, group := range p.groups {
+		for _, edge := range p.edges {
+			if p.nodes[edge.from].id == group.id || p.nodes[edge.to].id == group.id {
+				return flow{}, fmt.Errorf("line %d: %w", edge.line, ErrUnsupported)
+			}
+		}
+	}
 	return p.flow, nil
 }
 
-func (p *flowParser) statement(s string) error {
+func (p *flowParser) statement(s string, line int) error {
 	fields := strings.Fields(s)
 	if p.direction == "" {
 		if fields[0] != "flowchart" && fields[0] != "graph" {
@@ -121,7 +129,7 @@ func (p *flowParser) statement(s string) error {
 		p.group = p.groups[p.group].parent
 		return nil
 	}
-	return p.chain(s)
+	return p.chain(s, line)
 }
 
 func (p *flowParser) openGroup(text string) error {
@@ -135,7 +143,7 @@ func (p *flowParser) openGroup(text string) error {
 	if depth > maxDepth {
 		return ErrUnsupported
 	}
-	id, title := "", text
+	id, title := text, text
 	if match := groupTitle.FindStringSubmatch(text); match != nil {
 		id, title = match[1], match[2]
 	} else if strings.ContainsAny(text, "[]") {
@@ -150,7 +158,7 @@ func (p *flowParser) openGroup(text string) error {
 	return nil
 }
 
-func (p *flowParser) chain(s string) error {
+func (p *flowParser) chain(s string, line int) error {
 	sources, rest, err := p.nodesAt(s)
 	if err != nil {
 		return err
@@ -169,7 +177,7 @@ func (p *flowParser) chain(s string) error {
 				if len(p.edges) >= maxEdges {
 					return ErrUnsupported
 				}
-				edge.from, edge.to = a, b
+				edge.from, edge.to, edge.line = a, b, line
 				p.edges = append(p.edges, edge)
 			}
 		}
