@@ -31,8 +31,8 @@ func (s span) include(t span) span { return span{min(s.left, t.left), max(s.righ
 func caption(m statement) string { return "[" + strings.TrimSpace(string(m.kind)+" "+m.label) + "]" }
 
 type frame struct {
-	start, titleWidth int
-	bounds            span
+	start  int
+	bounds span
 }
 
 // Measure children before their parents so nested borders have a column of their own.
@@ -44,11 +44,9 @@ func frames(d diagram, c []int) (map[int]span, int) {
 		var bounds span
 		switch m.kind {
 		case loop, alt, opt, par:
-			stack = append(stack, frame{i, labelWidth(caption(m)), span{1, 0}})
+			stack = append(stack, frame{i, span{1, 0}})
 			continue
 		case alternative, parallel:
-			f := &stack[len(stack)-1]
-			f.titleWidth = max(f.titleWidth, labelWidth(caption(m)))
 			continue
 		case end:
 			f := stack[len(stack)-1]
@@ -58,7 +56,7 @@ func frames(d diagram, c []int) (map[int]span, int) {
 				bounds = span{c[0], c[len(c)-1]}
 			}
 			bounds.left -= 2
-			bounds.right = max(bounds.right+2, bounds.left+f.titleWidth+2)
+			bounds.right = max(bounds.right+2, bounds.left+8) // Fit the longest bracketed keyword and a stroke.
 			// Keep borders clear of neighbouring lifelines as well as the contents.
 			for j := len(c) - 1; j >= 0; j-- {
 				if c[j] >= bounds.left-1 && c[j] <= bounds.left+1 {
@@ -136,7 +134,7 @@ func drawStatements(d diagram, c []int, boxes map[int]span, out []string) []stri
 			} else {
 				stack = append(stack, b)
 			}
-			for _, s := range labelLines(caption(m)) {
+			for _, s := range labelLines(wrapLabel(caption(m), b.right-b.left-2)) {
 				out = append(out, boxRow(cols, b, left, fill, right, s))
 				left, right = "│", "│"
 			}
