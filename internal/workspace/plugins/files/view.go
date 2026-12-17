@@ -196,6 +196,8 @@ func (p *Card) status(a peekAreas) string {
 	if r, ok := p.current(); said == "" && ok && !r.dir {
 		said, ink = "click to type  ·  click a number to mark its line  ·  ↑↓ choose", ui.Paint(theme.Muted)
 		switch {
+		case p.showsPreview() && p.changesSaid() != "":
+			said = p.changesSaid()
 		case p.editing:
 			said = "editing  ·  esc to leave"
 		case p.previewing():
@@ -272,7 +274,11 @@ func (p *Card) drawBody(a peekAreas) []string {
 		if s.top == nil {
 			return rows
 		}
-		for i, cell := range p.cells(s, held) {
+		cells := p.cells(s, held)
+		if held == 2 {
+			p.markBar(cells, s)
+		}
+		for i, cell := range cells {
 			rows[i] += cell
 		}
 		return rows

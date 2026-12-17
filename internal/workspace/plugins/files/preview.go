@@ -30,6 +30,7 @@ type span struct {
 type previewDoc struct {
 	lines []string // rows with only colors in them
 	spans []span   // where each block is, in order
+	texts []string // the text of each block, in the same order
 	width int
 }
 
@@ -111,6 +112,7 @@ func renderPreview(source string, width int, cache *blockCache) previewDoc {
 		from := len(doc.lines)
 		doc.lines = append(doc.lines, rendered[i]...)
 		doc.spans = append(doc.spans, span{b.from, b.to, from, len(doc.lines)})
+		doc.texts = append(doc.texts, b.text)
 	}
 	return doc
 }

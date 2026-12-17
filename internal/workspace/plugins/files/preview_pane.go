@@ -35,6 +35,9 @@ type previewPane struct {
 	top     int        // the first row in sight
 	anchor  int        // the line of the file at the top before it was read again, from 1, or 0
 	pick    selection
+	disk    bool        // the text was read again from disk since the last render
+	fresh   []time.Time // when each block was changed on disk, or zero (fresh.go)
+	ticking bool        // the next shade of the bars is on its way
 }
 
 // previewMsg brings a file rendered.
@@ -103,13 +106,15 @@ func (p *Card) previewAsk() tea.Cmd {
 }
 
 // previewed takes a file rendered, if it is still the one wanted.
-func (p *Card) previewed(msg previewMsg) {
+func (p *Card) previewed(msg previewMsg) tea.Cmd {
 	pv := &p.pv
 	pv.running = false
 	if !p.showsPreview() || msg.key != p.previewKeyNow() {
-		return
+		return nil
 	}
 	doc, first := msg.doc, pv.doc == nil
+	pv.fresh = freshMarks(pv.doc, pv.fresh, &doc, pv.disk, time.Now())
+	pv.disk = false
 	pv.doc, pv.key = &doc, msg.key
 	at := p.previewArea(p.areas())
 	switch {
@@ -123,6 +128,7 @@ func (p *Card) previewed(msg previewMsg) {
 	if !pv.pick.held { // a drag in course goes on
 		pv.pick = selection{}
 	}
+	return p.fade()
 }
 
 // remember keeps the line of the file at the top, to go back to it when the file
@@ -167,10 +173,14 @@ func (p *Card) drawPreview(at ui.Rect) (lines []string) {
 		}
 	}
 	from, to, picked := pv.pick.span()
+	now := time.Now()
 	for i := range at.H {
 		n, s := pv.top+i, ""
 		if n < len(doc.lines) {
 			bar := " "
+			if fresh := pv.freshAt(n); !fresh.IsZero() {
+				bar = freshShade(fresh, now).Render("▌")
+			}
 			if n >= asked.rowFrom && n < asked.rowTo {
 				bar = ui.Paint(theme.Amber).Render("▌")
 			}

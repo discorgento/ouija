@@ -131,6 +131,9 @@ func (p *Card) Update(msg tea.Msg) tea.Cmd {
 		switch {
 		case msg.String() == "alt+m":
 			return p.cycleMode()
+		case (msg.String() == "alt+n" || msg.String() == "alt+p") && p.showsPreview() && len(p.pv.changes()) > 0:
+			p.goChange(map[string]int{"alt+n": 1, "alt+p": -1}[msg.String()])
+			return nil
 		case msg.String() == "ctrl+f":
 			return p.openFind()
 		case p.find.open:
@@ -172,7 +175,9 @@ func (p *Card) Update(msg tea.Msg) tea.Cmd {
 	case editColorsMsg:
 		p.dyedText(msg)
 	case previewMsg:
-		p.previewed(msg)
+		return p.previewed(msg)
+	case fadeMsg:
+		return p.faded()
 	case pasteMsg:
 		if p.editing && p.doc == msg.d {
 			p.put(msg.text)
