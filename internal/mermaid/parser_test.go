@@ -71,3 +71,15 @@ func TestLabelSyntax(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestQuotedAliasID(t *testing.T) {
+	t.Parallel()
+	_, err := parse("sequenceDiagram\nparticipant \"Payment Service\" as PS\nPS->>B: pay")
+	if !errors.Is(err, ErrUnsupported) {
+		t.Fatal(err)
+	}
+	d, err := parse("sequenceDiagram\nparticipant PS as Payment Service\nPS->>B: pay")
+	if err != nil || len(d.people) != 2 || d.people[0].label != "Payment Service" {
+		t.Fatalf("%+v, %v", d, err)
+	}
+}

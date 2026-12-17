@@ -1,4 +1,4 @@
 sequenceDiagram
 participant Order Service
-participant "Payment Service" as Pay
-Order Service->>"Payment Service": pay
+participant Pay as Payment Service
+Order Service->>Pay: pay

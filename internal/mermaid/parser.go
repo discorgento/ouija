@@ -296,6 +296,9 @@ func (p *parser) declare(rest string) error {
 	}
 	id, label := rest, rest
 	if sep := aliasSeparator.FindStringIndex(rest); sep != nil {
+		if strings.HasPrefix(rest, `"`) {
+			return ErrUnsupported
+		}
 		id, label = rest[:sep[0]], rest[sep[1]:]
 	}
 	id, label = clean(id), clean(label)
