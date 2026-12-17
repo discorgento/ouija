@@ -298,4 +298,33 @@ test.describe('site i18n auto-detection, fallback, and switching', () => {
       await context.close();
     });
   });
+
+  test.describe('docs search', () => {
+    test('a PT_BR visitor finds guides by their Portuguese titles, with or without accents', async ({ browser }) => {
+      const context = await browser.newContext({ locale: 'pt-BR' });
+      const page = await context.newPage();
+      const errors = trackRuntimeErrors(page);
+      await preparePage(page);
+
+      await page.goto('/docs');
+      await expect(page.locator('html')).toHaveAttribute('data-locale', 'PT_BR');
+      await page.keyboard.press('/');
+      const input = page.locator('.docs-search-input');
+      await expect(input).toBeVisible();
+      const firstTitle = page.locator('.docs-search-item-title').first();
+
+      await input.fill('primeiros passos');
+      await expect(firstTitle).toHaveText('Primeiros passos');
+
+      await input.fill('icones');
+      await expect(firstTitle).toHaveText('Ícones');
+
+      // The English words still find the guide, shown under its Portuguese title.
+      await input.fill('getting started');
+      await expect(firstTitle).toHaveText('Primeiros passos');
+
+      expect(errors).toEqual([]);
+      await context.close();
+    });
+  });
 });

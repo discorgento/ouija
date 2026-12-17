@@ -12,11 +12,16 @@ interface DocsSearchDialogProps {
   items: readonly DocsSearchItem[];
 }
 
+/** Lowercase and without accents, so "instalacao" finds "Instalação". */
+function fold(text: string): string {
+  return text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+}
+
 function scoreItem(item: DocsSearchItem, tokens: string[]): number {
-  const title = item.title.toLowerCase();
-  const section = (item.section || '').toLowerCase();
-  const snippet = item.snippet.toLowerCase();
-  const keywords = item.keywords.toLowerCase();
+  const title = fold(item.title);
+  const section = fold(item.section || '');
+  const snippet = fold(item.snippet);
+  const keywords = fold(item.keywords);
 
   let score = 0;
   for (const t of tokens) {
@@ -103,19 +108,39 @@ export const DocsSearchDialog = memo(function DocsSearchDialog({ items }: DocsSe
     };
   }, []);
 
+  // The index is built from the English Markdown: show each guide under the
+  // title the visitor's language gives it, and let both titles find it.
+  const localized = useMemo(
+    () =>
+      items.map((item) => {
+        if (item.id === 'overview') {
+          return { ...item, title: docs.sidebar.overview, keywords: `${item.keywords} ${item.title} ${docs.sidebar.overview}` };
+        }
+        const entry = docs.entries[item.id.split('#')[0] as keyof typeof docs.entries];
+        if (!entry) return item;
+        return {
+          ...item,
+          title: entry.title,
+          snippet: item.section ? item.snippet : entry.summary,
+          keywords: `${item.keywords} ${item.title} ${entry.title} ${entry.summary}`,
+        };
+      }),
+    [items, docs],
+  );
+
   const results = useMemo(() => {
-    const trimmed = query.trim().toLowerCase();
+    const trimmed = fold(query.trim());
     if (!trimmed) {
-      return items.filter((item) => !item.section);
+      return localized.filter((item) => !item.section);
     }
     const tokens = trimmed.split(/\s+/).filter(Boolean);
-    return items
+    return localized
       .map((item) => ({ item, score: scoreItem(item, tokens) }))
       .filter((r) => r.score > 0)
       .sort((a, b) => b.score - a.score)
       .slice(0, 14)
       .map((r) => r.item);
-  }, [items, query]);
+  }, [localized, query]);
 
   const navigateTo = (href: string) => {
     dialogRef.current?.close();
