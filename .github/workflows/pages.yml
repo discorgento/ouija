@@ -27,7 +27,7 @@ jobs:
   build:
     name: build
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -42,7 +42,14 @@ jobs:
         working-directory: site
         run: |
           npm ci
+          npm run i18n:check
           npm run build
+      # The same browser tests as the PR, on what is about to go live: a red run publishes nothing.
+      - name: Test the page in a browser
+        working-directory: site
+        run: |
+          npx playwright install --with-deps chromium
+          npm run test:e2e
       - name: Assemble the site
         run: |
           mkdir -p _site/assets/screens

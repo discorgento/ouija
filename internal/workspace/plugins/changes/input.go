@@ -22,7 +22,7 @@ func (c *Card) sendHunk() {
 	if h, found := c.current(); found && !f.Untracked() {
 		line = h.Start
 	}
-	c.warn = c.host.Send(filepath.Join(c.repo.Root, filepath.FromSlash(f.Path)), false, line)
+	c.warn = c.host.Send(filepath.Join(c.repo.Root, filepath.FromSlash(f.Path)), false, line, line)
 }
 
 // onKey takes the keys while the card is open.

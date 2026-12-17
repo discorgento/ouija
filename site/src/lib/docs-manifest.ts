@@ -327,8 +327,8 @@ export function getDocBySlug(slug: string): DocEntry | undefined {
 }
 
 export function getAdjacentDocs(slug: string): {
-  prev: { href: string; title: string } | null;
-  next: { href: string; title: string } | null;
+  prev: { href: string; title: string; slug?: string } | null;
+  next: { href: string; title: string; slug?: string } | null;
 } {
   const index = DOCS_ENTRIES.findIndex((d) => d.slug === slug);
   if (index === -1) return { prev: null, next: null };
@@ -338,10 +338,15 @@ export function getAdjacentDocs(slug: string): {
       : {
           href: `/docs/${DOCS_ENTRIES[index - 1].slug}`,
           title: DOCS_ENTRIES[index - 1].title,
+          slug: DOCS_ENTRIES[index - 1].slug,
         };
   const nextEntry =
     index + 1 < DOCS_ENTRIES.length
-      ? { href: `/docs/${DOCS_ENTRIES[index + 1].slug}`, title: DOCS_ENTRIES[index + 1].title }
+      ? {
+          href: `/docs/${DOCS_ENTRIES[index + 1].slug}`,
+          title: DOCS_ENTRIES[index + 1].title,
+          slug: DOCS_ENTRIES[index + 1].slug,
+        }
       : null;
   return { prev: prevEntry, next: nextEntry };
 }

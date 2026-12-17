@@ -21,7 +21,7 @@ the one your agent just mentioned is at the top.
 | To | Do |
 |---|---|
 | Find a file | Type part of its name or path. Add `:42` to go to line 42 |
-| Browse folders | Click one, or press `→` (or `Tab`) to go in and `←` to go back. Typing `src/` lists that folder |
+| Browse folders | With nothing typed the project is a tree: click a folder, or press `→`, to open it in place, and again, or `←`, to close it. `Tab` lists that folder alone, and `←` goes back. Typing `src/` lists that folder |
 | Choose another | `↑` and `↓`, or click it |
 | Scroll | The wheel, `PgUp` and `PgDn`, or drag the scrollbar |
 | Resize the list | Drag the line between the list and the file |
@@ -34,6 +34,7 @@ the one your agent just mentioned is at the top.
 | Select | Drag, `Shift`+click, or double-click a word |
 | Copy | Click **copy** or press `Ctrl+C` |
 | Mark a line | Click its number. Click it again to take the mark off |
+| Choose lines to send | Select them, by drag or `Shift`+click |
 | Send it to your agent | `Enter`, or click **send** |
 | Open it in another app | Click **open with…**, or press `Ctrl+O` |
 | Show it in your file manager | Click **show folder** |
@@ -41,8 +42,9 @@ the one your agent just mentioned is at the top.
 
 **send** types where the file is into the agent of the tab, the one in focus or
 else one beside it: `README.md` for a file, `README.md:12` for a marked line,
-`docs/` for a folder. The button says which. Nothing is submitted: finish your
-question and press `Enter` yourself. In a tab with no agent, nothing is typed.
+`README.md:9-18` for the lines selected, `docs/` for a folder. The button says
+which. Nothing is submitted: finish your question and press `Enter` yourself. In
+a tab with no agent the button is dimmed, and pointing at it says why.
 
 Point the mouse at a button to see its key.
 
@@ -50,9 +52,9 @@ Point the mouse at a button to see its key.
 
 A `.md` or `.markdown` file can be seen rendered: titles, lists, tables, quotes
 and code blocks laid out and colored, with no `#`, `**` or `|` marks. Images are
-not drawn. Press `→` or `Tab` on the file, or click it, and it takes the card in
-the rendered form. Moving through the list with `↑` and `↓` keeps showing the
-text beside the list.
+not drawn. Choose the file in the list and it shows rendered beside it; the list
+stays, to go on through the folders. Press `→` or `Tab` on the file, or click
+it, for the arrows to scroll it instead of moving through the list.
 
 Three buttons at the top right choose how the file is shown, and `Alt+M` goes
 to the next one:
@@ -63,8 +65,8 @@ to the next one:
 | **split** | The text on the left and the rendered file on the right, changing as you type |
 | **src** | The text alone |
 
-- **split** needs room: the card must be about 83 columns wide. In a narrower
-  card the button is not shown, and **view** and **src** remain.
+- **split** needs room: about 81 columns for the file, beside the list. In a
+  narrower card the button is not shown, and **view** and **src** remain.
 - The choice is kept for each file while ouija runs. Files that are not Markdown
   have no buttons.
 - In **view**, scroll with the wheel, `↑` `↓`, `j` `k`, `PgUp` `PgDn`, `Space`,
@@ -95,6 +97,11 @@ to the next one:
 - The rendered file shows what you have typed and not saved, not what is on
   disk. When your agent writes the file, it is rendered again from where you
   were.
+- Each block your agent changed gets a bar at its left, lit when it comes and
+  then a quiet green that stays, and a mark on the scrollbar. `Alt+N` and
+  `Alt+P` go to the next and previous change, and the line under the title
+  counts them. A block you change yourself loses its bar, and so does the file
+  when you leave it.
 
 <p align="center">
   <img src="../../assets/screens/workspace-files-mermaid.png" alt="A Markdown file in split: its text on the left, and on the right a flowchart and a sequence diagram drawn with box characters" width="800">
@@ -126,7 +133,7 @@ Click in the text, or press `Ctrl+E`. **EDITING** shows beside the file name.
 | Move the line up or down | `Alt+↑`, `Alt+↓` |
 | Duplicate the line | `Ctrl+D` |
 | Select a whole line | Click its number |
-| Send the line to your agent | Click **send**, after saving |
+| Send the line, or the lines selected, to your agent | Click **send**, after saving |
 | Go back to reading | `Esc` |
 
 ## Not losing work

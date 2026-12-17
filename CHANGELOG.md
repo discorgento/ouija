@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.31.1](https://github.com/discorgento/ouija/compare/v0.31.0...v0.31.1) (2026-12-17)
+
+
+### Bug Fixes
+
+* **workspace:** keep mouse moves from reaching the shell after quitting ([#189](https://github.com/discorgento/ouija/issues/189)) ([5f48f4f](https://github.com/discorgento/ouija/commit/5f48f4f5b8ae12195ae5aec8776effc73cabe9a9))
+
+## [0.31.0](https://github.com/discorgento/ouija/compare/v0.30.1...v0.31.0) (2026-12-17)
+
+
+### Features
+
+* **files:** review what the agent wrote without leaving the files card ([#185](https://github.com/discorgento/ouija/issues/185)) ([78fcdc5](https://github.com/discorgento/ouija/commit/78fcdc526e1e89aef0514c1199f1fa76253d13b2))
+
 ## [0.30.1](https://github.com/discorgento/ouija/compare/v0.30.0...v0.30.1) (2026-12-15)
 
 

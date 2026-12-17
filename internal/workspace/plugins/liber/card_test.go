@@ -51,7 +51,7 @@ func (d *desk) TextTarget() string {
 	}
 	return ""
 }
-func (d *desk) Send(string, bool, int) string { return "no" }
+func (d *desk) Send(string, bool, int, int) string { return "no" }
 func (d *desk) SendText(text string) string {
 	d.sent = append(d.sent, text)
 	d.closed++ // as Send, it closes the card

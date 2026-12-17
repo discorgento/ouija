@@ -3,9 +3,11 @@
 
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useRef, useState } from 'react';
+import { useMessages } from '@/lib/i18n';
 
-export function CopyButton() {
+export const CopyButton = memo(function CopyButton() {
+  const { common } = useMessages();
   const [copied, setCopied] = useState(false);
   const btnRef = useRef<HTMLButtonElement>(null);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -41,7 +43,7 @@ export function CopyButton() {
 
   return (
     <button ref={btnRef} className="copy" type="button" onClick={onCopy}>
-      {copied ? 'Copied' : 'Copy'}
+      {copied ? common.copied : common.copy}
     </button>
   );
-}
+});

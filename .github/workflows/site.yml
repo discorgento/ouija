@@ -4,8 +4,8 @@
 name: site
 
 # The landing page and the docs are deployed by pages.yml once they are on main.
-# This checks a PR that changes them first — lint, types and the static export — so a broken
-# page is found in review, not on the live site.
+# This checks a PR that changes them first — lint, types, the translations, the static export
+# and the browser tests against it — so a broken page is found in review, not on the live site.
 on:
   pull_request:
     paths:
@@ -24,9 +24,9 @@ permissions:
 
 jobs:
   check:
-    name: lint, types, build
+    name: lint, types, build, e2e
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     defaults:
       run:
         working-directory: site
@@ -50,5 +50,23 @@ jobs:
       - name: types
         run: npm run typecheck
 
+      - name: translations
+        run: npm run i18n:check
+
       - name: build
         run: npm run build
+
+      - name: browser
+        run: npx playwright install --with-deps chromium
+
+      - name: e2e
+        run: npm run test:e2e
+
+      - name: e2e report
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: site-e2e
+          path: site/test-results/
+          if-no-files-found: ignore
+          retention-days: 7

@@ -53,10 +53,12 @@ func (p *Card) followDisk() {
 			return
 		}
 		d.move(p.doc.cur, false)
+		p.pv.disk = true
 		p.doc, p.colored, p.of, p.dyeing, p.said = d, nil, 0, false, "Updated from disk."
 		return
 	}
 	p.pv.remember()
+	p.pv.disk = true
 	path, mark, at, seen := p.path, p.mark, p.at, p.seen
 	p.viewer = viewer{}
 	p.viewer.show(path, mark)

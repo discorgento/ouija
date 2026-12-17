@@ -8,7 +8,7 @@ const eslintConfig = [
   ...nextCoreWebVitals,
   ...nextTypescript,
   {
-    ignores: ['.next/**', 'out/**', 'dist/**', 'next-env.d.ts'],
+    ignores: ['.next/**', 'out/**', 'dist/**', 'next-env.d.ts', 'playwright-report/**', 'test-results/**'],
   },
   {
     rules: {

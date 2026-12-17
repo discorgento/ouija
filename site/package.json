@@ -6,6 +6,8 @@
     "dev": "node scripts/sync-assets.mjs dev && next dev",
     "build": "node scripts/sync-assets.mjs clean-dev && next build && rm -rf dist && mv out dist && node scripts/sync-assets.mjs dist",
     "preview": "node scripts/sync-assets.mjs preview",
+    "i18n:check": "node scripts/check-i18n.mjs",
+    "test:e2e": "playwright test",
     "lint": "eslint .",
     "typecheck": "next typegen && tsc --noEmit"
   },
@@ -25,6 +27,7 @@
     "unist-util-visit": "^5.2.0"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.0",
     "@types/node": "^26.6.11",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",

@@ -1,91 +1,100 @@
 // Copyright (c) 2026 discorgento (https://discorgento.com/)
 // SPDX-License-Identifier: MIT
 
-import { ChatShot, FilesShot } from './terminal/LiveShots';
+'use client';
+
+import { Fragment, memo } from 'react';
 import Link from 'next/link';
 import { DOCS_URL, REPO_URL } from '@/lib/constants';
 import { HOME_FEATURES } from '@/lib/features';
-import { FooterWordmark } from './FooterWordmark';
+import { RichText, useMessages } from '@/lib/i18n';
 import { FeaturesLink } from './FeaturesLink';
+import { FooterWordmark } from './FooterWordmark';
+import { ChatShot, FilesShot } from './terminal/LiveShots';
 
-const AGENT_CHIPS = ['claude', 'codex', 'opencode', 'agy', 'aider', 'copilot', 'cursor-agent', 'your shell'];
+const STATIC_AGENT_CHIPS = ['claude', 'codex', 'opencode', 'agy', 'aider', 'copilot', 'cursor-agent'] as const;
 
-export function AgentsStrip() {
+export const AgentsStrip = memo(function AgentsStrip() {
+  const { agents } = useMessages();
   return (
     <div className="works">
-      <span className="l">Any agent you can summon in a terminal:</span>
-      {AGENT_CHIPS.map((chip) => (
+      <span className="l">{agents.label}</span>
+      {STATIC_AGENT_CHIPS.map((chip) => (
         <span className="chip" key={chip}>
           {chip}
         </span>
       ))}
+      <span className="chip">{agents.yourShell}</span>
     </div>
   );
-}
+});
 
-export function FreedomSection() {
+export const FreedomSection = memo(function FreedomSection() {
+  const { freedom } = useMessages();
   return (
     <section id="freedom">
       <div className="wrap">
         <div className="head-c">
-          <p className="eyebrow">Nothing locked in</p>
+          <p className="eyebrow">{freedom.eyebrow}</p>
           <h2>
-            Any terminal. Any agent.
+            {freedom.titleLine1}
             <br />
-            No IDE required.
+            {freedom.titleLine2}
           </h2>
-          <p className="sub">
-            Run your agents, read the code and send them the exact line, all in ouija. Keep the tools you already
-            like.
-          </p>
+          <p className="sub">{freedom.sub}</p>
         </div>
         <div className="three">
           <div className="tcard">
-            <b>Any terminal</b>
-            <p>Ghostty, GNOME, Terminator or the one you already use, with your font and background.</p>
-          </div>
-          <div className="tcard">
-            <b>Any agent</b>
-            <p>claude, codex, agy, aider or any other that runs in a terminal. Several at once, side by side.</p>
-          </div>
-          <div className="tcard">
-            <b>Your editor</b>
+            <b>{freedom.cards.terminal.title}</b>
             <p>
-              Open a file in vim, helix or whatever <code>$EDITOR</code> says, in a tab of ouija. Or in an app of your
-              system.
+              <RichText text={freedom.cards.terminal.text} />
+            </p>
+          </div>
+          <div className="tcard">
+            <b>{freedom.cards.agent.title}</b>
+            <p>
+              <RichText text={freedom.cards.agent.text} />
+            </p>
+          </div>
+          <div className="tcard">
+            <b>{freedom.cards.editor.title}</b>
+            <p>
+              <RichText text={freedom.cards.editor.text} />
             </p>
           </div>
         </div>
       </div>
     </section>
   );
-}
+});
 
-export function FeaturesSection() {
+export const FeaturesSection = memo(function FeaturesSection() {
+  const { homeFeatures, featuresPage } = useMessages();
   return (
     <section id="features">
       <div className="wrap">
         <div className="head-c">
-          <p className="eyebrow">Workspace</p>
-          <h2>A home for restless agents.</h2>
-          <p className="sub">
-            Projects, splits, alerts and restore: the board keeps every agent in reach.
-          </p>
+          <p className="eyebrow">{homeFeatures.eyebrow}</p>
+          <h2>{homeFeatures.title}</h2>
+          <p className="sub">{homeFeatures.sub}</p>
         </div>
         <div className="tiles">
-          {HOME_FEATURES.map((feature) => (
-            <div className="tile" key={feature.id}>
-              <svg className="ic" aria-hidden="true">
-                <use href={feature.icon} />
-              </svg>
-              <h3>{feature.title}</h3>
-              <p>{feature.text}</p>
-            </div>
-          ))}
+          {HOME_FEATURES.map((feature) => {
+            const copy = featuresPage.items[feature.id as keyof typeof featuresPage.items];
+            return (
+              <div className="tile" key={feature.id}>
+                <svg className="ic" aria-hidden="true">
+                  <use href={feature.icon} />
+                </svg>
+                <h3>{copy?.title ?? feature.title}</h3>
+                <p>{copy ? <RichText text={copy.text} /> : feature.text}</p>
+              </div>
+            );
+          })}
         </div>
         <div className="features-cta">
           <Link href="/features">
-            See every feature
+            {homeFeatures.cta}
             <svg className="ic" aria-hidden="true">
               <use href="#i-arrow-right" />
             </svg>
@@ -94,100 +103,95 @@ export function FeaturesSection() {
       </div>
     </section>
   );
-}
+});
 
-export function FilesSection() {
+export const FilesSection = memo(function FilesSection() {
+  const { files } = useMessages();
   return (
     <section id="files">
       <div className="wrap">
         <div className="head-c">
-          <p className="eyebrow">Files</p>
-          <h2>Read the code. Tell the agent.</h2>
-          <p className="sub">
-            Find a file, read it and send the exact line to your agent, without leaving the terminal. To edit it,
-            open it in your own editor.
-          </p>
+          <p className="eyebrow">{files.eyebrow}</p>
+          <h2>{files.title}</h2>
+          <p className="sub">{files.sub}</p>
         </div>
         <FilesShot />
         <div className="three">
           <div className="tcard">
             <span className="tn">1</span>
-            <b>Find it</b>
+            <b>{files.steps.find.title}</b>
             <p>
-              Click <code>files</code> or press <kbd>Alt+Shift+E</kbd>. The files your terminal just named come first.
+              <RichText text={files.steps.find.text} />
             </p>
           </div>
           <div className="tcard">
             <span className="tn">2</span>
-            <b>Read it</b>
-            <p>In colors, over your terminals, which stay as they were. Click a line to mark it.</p>
+            <b>{files.steps.read.title}</b>
+            <p>
+              <RichText text={files.steps.read.text} />
+            </p>
           </div>
           <div className="tcard">
             <span className="tn">3</span>
-            <b>Send it</b>
+            <b>{files.steps.send.title}</b>
             <p>
-              <kbd>Enter</kbd> types the file, the line or the folder into the agent. Nothing is sent until you press
-              it there.
+              <RichText text={files.steps.send.text} />
             </p>
           </div>
         </div>
       </div>
     </section>
   );
-}
+});
 
-export function AlertsSection() {
+export const AlertsSection = memo(function AlertsSection() {
+  const { alerts } = useMessages();
   return (
     <section id="alerts" className="spot">
       <div className="wrap">
         <div className="head-c">
-          <p className="eyebrow">Notifications</p>
-          <h2>Hear who is calling.</h2>
-          <p className="sub">
-            Run five agents and watch one. ouija tells you when another is done, fails or needs you, with a tone, a
-            balloon and an inbox. Nothing covers the terminal you work in.
-          </p>
+          <p className="eyebrow">{alerts.eyebrow}</p>
+          <h2>{alerts.title}</h2>
+          <p className="sub">{alerts.sub}</p>
         </div>
         <div className="three">
           <div className="tcard">
             <span className="tn">1</span>
-            <b>A tone</b>
+            <b>{alerts.cards.tone.title}</b>
             <p>
-              Three notes rising when it is done, two falling when it fails, a double knock when it needs you. Soft, and
-              made by ouija itself, so it is the same on every system.
+              <RichText text={alerts.cards.tone.text} />
             </p>
           </div>
           <div className="tcard">
             <span className="tn">2</span>
-            <b>A balloon</b>
+            <b>{alerts.cards.balloon.title}</b>
             <p>
-              It slides in under the bell, so it covers no terminal, waits while the mouse is over it and leaves by
-              itself. Click it to go to the agent.
+              <RichText text={alerts.cards.balloon.text} />
             </p>
           </div>
           <div className="tcard">
             <span className="tn">3</span>
-            <b>An inbox</b>
+            <b>{alerts.cards.inbox.title}</b>
             <p>
-              The bell counts what you have not opened. Press <kbd>Alt+Shift+I</kbd> anywhere to list it, newest
-              first, and go to any agent with a click or <kbd>Enter</kbd>.
+              <RichText text={alerts.cards.inbox.text} />
             </p>
           </div>
         </div>
       </div>
     </section>
   );
-}
+});
 
-export function KeysSection() {
+export const KeysSection = memo(function KeysSection() {
+  const { keys } = useMessages();
   return (
     <section id="keys">
       <div className="wrap">
         <div className="head-c">
-          <p className="eyebrow">Keys</p>
-          <h2>Spell it out.</h2>
+          <p className="eyebrow">{keys.eyebrow}</p>
+          <h2>{keys.title}</h2>
           <p className="sub">
-            <kbd>Ctrl+Q</kbd> leaves a terminal for the board. <kbd>?</kbd> there lists every key.
+            <RichText text={keys.sub} />
           </p>
         </div>
         <div className="keys">
@@ -197,7 +201,7 @@ export function KeysSection() {
               <kbd>←</kbd>
               <kbd>→</kbd>
             </div>
-            <p>Previous or next tab</p>
+            <p>{keys.items.switchTab}</p>
           </div>
           <div className="key">
             <div className="caps">
@@ -205,13 +209,13 @@ export function KeysSection() {
               <kbd>↑</kbd>
               <kbd>↓</kbd>
             </div>
-            <p>Previous or next project</p>
+            <p>{keys.items.switchProject}</p>
           </div>
           <div className="key">
             <div className="caps">
               <kbd>a</kbd>
             </div>
-            <p>Go to the agent that needs you</p>
+            <p>{keys.items.needAgent}</p>
           </div>
           <div className="key">
             <div className="caps">
@@ -219,149 +223,138 @@ export function KeysSection() {
               <kbd>t</kbd>
               <kbd>s</kbd>
             </div>
-            <p>New project, tab or split</p>
+            <p>{keys.items.newItem}</p>
           </div>
           <div className="key">
             <div className="caps">
               <kbd>p</kbd>
               <kbd>P</kbd>
             </div>
-            <p>Pin the tab, or the project</p>
+            <p>{keys.items.pin}</p>
           </div>
           <div className="key">
             <div className="caps">
               <kbd>T</kbd>
               <kbd>C</kbd>
             </div>
-            <p>Bring back a closed tab, or choose one</p>
+            <p>{keys.items.reopen}</p>
           </div>
           <div className="key">
             <div className="caps">
               <kbd>o</kbd>
               <kbd>O</kbd>
             </div>
-            <p>Rest a tab in Limbo, then invoke it back</p>
+            <p>{keys.items.limbo}</p>
           </div>
           <div className="key">
             <div className="caps">
               <kbd>/</kbd>
             </div>
-            <p>Go to a project or tab by name</p>
+            <p>{keys.items.goto}</p>
           </div>
           <div className="key">
             <div className="caps">
               <kbd>f</kbd>
             </div>
-            <p>Find text in the terminal&apos;s output</p>
+            <p>{keys.items.find}</p>
           </div>
           <div className="key">
             <div className="caps">
               <kbd>e</kbd>
             </div>
-            <p>Look at a file and send it to the agent</p>
+            <p>{keys.items.files}</p>
           </div>
           <div className="key">
             <div className="caps">
               <kbd>g</kbd>
             </div>
-            <p>See what changed, and commit</p>
+            <p>{keys.items.changes}</p>
           </div>
           <div className="key">
             <div className="caps">
               <kbd>D</kbd>
             </div>
-            <p>See your containers and their logs</p>
+            <p>{keys.items.docker}</p>
           </div>
           <div className="key">
             <div className="caps">
               <kbd>B</kbd>
             </div>
-            <p>Write notes for the tab</p>
+            <p>{keys.items.liber}</p>
           </div>
           <div className="key">
             <div className="caps">
               <kbd>w</kbd>
             </div>
-            <p>Turn plugins on or off</p>
+            <p>{keys.items.plugins}</p>
           </div>
           <div className="key">
             <div className="caps">
               <kbd>i</kbd>
             </div>
-            <p>Open what the agents told you</p>
+            <p>{keys.items.inbox}</p>
           </div>
           <div className="key">
             <div className="caps">
               <kbd>z</kbd>
             </div>
-            <p>Zoom one terminal of a split</p>
+            <p>{keys.items.zoom}</p>
           </div>
         </div>
         <p className="small head-c">
-          Every key and mouse action: <Link href="/docs/cli#ouija">CLI reference</Link>.
+          {keys.referencePrefix} <Link href="/docs/cli#ouija">{keys.referenceLink}</Link>.
         </p>
       </div>
     </section>
   );
-}
+});
 
-export function LimitsSection() {
-  const next = [
-    {
-      icon: '#i-folder',
-      title: 'One branch per agent',
-      text: 'Each agent works in its own git worktree, so none steps on another. See every diff and keep the one you like.',
-    },
-    {
-      icon: '#i-split',
-      title: 'Agents race',
-      text: 'Send the same task to claude, codex and agy side by side, then compare what each one did.',
-    },
-    {
-      icon: '#i-bell',
-      title: 'Answer from your phone',
-      text: 'When an agent needs you, the alert reaches your phone and you approve or reply from there.',
-    },
-    {
-      icon: '#i-restore',
-      title: 'Agents that keep going',
-      text: 'Close ouija and your agents keep working, so a long task survives.',
-    },
-  ];
+const ROADMAP_ITEMS = [
+  { id: 'worktrees', icon: '#i-folder' },
+  { id: 'race', icon: '#i-split' },
+  { id: 'phone', icon: '#i-bell' },
+  { id: 'persist', icon: '#i-restore' },
+] as const;
+
+export const LimitsSection = memo(function LimitsSection() {
+  const { roadmap } = useMessages();
 
   return (
     <section id="roadmap">
       <div className="wrap">
         <div className="head-c">
-          <p className="eyebrow">Roadmap</p>
-          <h2>What comes next.</h2>
+          <p className="eyebrow">{roadmap.eyebrow}</p>
+          <h2>{roadmap.title}</h2>
         </div>
         <div className="limits">
-          {next.map((l) => (
-            <div className="limit" key={l.title}>
-              <svg className="ic">
-                <use href={l.icon} />
-              </svg>
-              <b>{l.title}</b>
-              <p>{l.text}</p>
-            </div>
-          ))}
+          {ROADMAP_ITEMS.map((item) => {
+            const copy = roadmap.items[item.id];
+            return (
+              <div className="limit" key={item.id}>
+                <svg className="ic">
+                  <use href={item.icon} />
+                </svg>
+                <b>{copy.title}</b>
+                <p>{copy.text}</p>
+              </div>
+            );
+          })}
         </div>
       </div>
     </section>
   );
-}
+});
 
-export function HarnessSection() {
+export const HarnessSection = memo(function HarnessSection() {
+  const { harness } = useMessages();
   return (
     <section id="harness">
       <div className="wrap">
         <div className="head-c">
-          <p className="eyebrow">Also included</p>
-          <h2>ouija has an agent of its own.</h2>
+          <p className="eyebrow">{harness.eyebrow}</p>
+          <h2>{harness.title}</h2>
           <p className="sub">
-            Run <code>ouija setup</code> once, then <code>ouija chat</code> in any terminal of the workspace, like
-            you would <code>claude</code> or <code>codex</code>.
+            <RichText text={harness.sub} />
           </p>
         </div>
         <div className="two">
@@ -372,8 +365,10 @@ export function HarnessSection() {
                 <use href="#i-chat" />
               </svg>
               <div>
-                <b>Chat</b>
-                <span>Talk to your project in the terminal. Every edit waits for your OK.</span>
+                <b>{harness.points.chat.title}</b>
+                <span>
+                  <RichText text={harness.points.chat.text} />
+                </span>
               </div>
             </div>
             <div className="pt">
@@ -381,8 +376,10 @@ export function HarnessSection() {
                 <use href="#i-shield" />
               </svg>
               <div>
-                <b>Sandboxed</b>
-                <span>On Linux and macOS, by default its commands have no network and write only in the project.</span>
+                <b>{harness.points.sandboxed.title}</b>
+                <span>
+                  <RichText text={harness.points.sandboxed.text} />
+                </span>
               </div>
             </div>
             <div className="pt">
@@ -390,8 +387,10 @@ export function HarnessSection() {
                 <use href="#i-cpu" />
               </svg>
               <div>
-                <b>Any model</b>
-                <span>Anthropic, OpenAI, OpenRouter, OpenCode, or free local models with Ollama.</span>
+                <b>{harness.points.anyModel.title}</b>
+                <span>
+                  <RichText text={harness.points.anyModel.text} />
+                </span>
               </div>
             </div>
             <div className="pt">
@@ -399,10 +398,9 @@ export function HarnessSection() {
                 <use href="#i-code" />
               </svg>
               <div>
-                <b>Totems</b>
+                <b>{harness.points.totems.title}</b>
                 <span>
-                  Ready-made commands, like <code>ouija review</code> and <code>ouija task</code>. Each step is
-                  code, so the model cannot skip it.
+                  <RichText text={harness.points.totems.text} />
                 </span>
               </div>
             </div>
@@ -411,24 +409,28 @@ export function HarnessSection() {
                 <use href="#i-plug" />
               </svg>
               <div>
-                <b>In your editor</b>
-                <span>Use the totems from Claude Code, Cursor or OpenCode (via MCP).</span>
+                <b>{harness.points.inEditor.title}</b>
+                <span>
+                  <RichText text={harness.points.inEditor.text} />
+                </span>
               </div>
             </div>
           </div>
         </div>
         <div className="links head-c" style={{ justifyContent: 'center' }}>
-          <Link href="/docs/chat">Chat →</Link>
-          <Link href="/docs/totems">Totems →</Link>
-          <Link href="/docs/security">Security →</Link>
+          <Link href="/docs/chat">{harness.links.chat}</Link>
+          <Link href="/docs/totems">{harness.links.totems}</Link>
+          <Link href="/docs/security">{harness.links.security}</Link>
         </div>
       </div>
     </section>
   );
-}
+});
 
+export const Footer = memo(function Footer() {
+  const { footer } = useMessages();
+  const loveParts = footer.madeWithTemplate.split(/(\{heart\}|\{org\})/g);
 
-export function Footer() {
   return (
     <footer>
       <div className="wrap">
@@ -450,23 +452,39 @@ export function Footer() {
             <span className="cursor" aria-hidden="true" />
           </a>
           <span className="love">
-            made with <b title="love" aria-label="love">&lt;3</b> by the{' '}
-            <a href="https://discorgento.com/">discorgento</a> community
+            {loveParts.map((part, i) => {
+              if (part === '{heart}') {
+                return (
+                  <b key={i} title={footer.loveLabel} aria-label={footer.loveLabel}>
+                    &lt;3
+                  </b>
+                );
+              }
+              if (part === '{org}') {
+                return (
+                  <a key={i} href="https://discorgento.com/">
+                    discorgento
+                  </a>
+                );
+              }
+              return <Fragment key={i}>{part}</Fragment>;
+            })}
           </span>
           <span className="legal">
-            ouija · oui + ja = yes, yes · <a href={`${REPO_URL}/blob/main/LICENSE`}>MIT</a> · © 2026 discorgento
+            {footer.legalTail}
+            <a href={`${REPO_URL}/blob/main/LICENSE`}>MIT</a> · © 2026 discorgento
           </span>
         </div>
         <nav>
-          <FeaturesLink>Features</FeaturesLink>
-          <a href={REPO_URL}>GitHub</a>
-          <Link href={DOCS_URL}>Docs</Link>
-          <a href={`${REPO_URL}/blob/main/CHANGELOG.md`}>Changelog</a>
-          <a href={`${REPO_URL}/releases`}>Releases</a>
-          <a href={`${REPO_URL}/blob/main/SECURITY.md`}>Security</a>
+          <FeaturesLink>{footer.nav.features}</FeaturesLink>
+          <a href={REPO_URL}>{footer.nav.github}</a>
+          <Link href={DOCS_URL}>{footer.nav.docs}</Link>
+          <a href={`${REPO_URL}/blob/main/CHANGELOG.md`}>{footer.nav.changelog}</a>
+          <a href={`${REPO_URL}/releases`}>{footer.nav.releases}</a>
+          <a href={`${REPO_URL}/blob/main/SECURITY.md`}>{footer.nav.security}</a>
         </nav>
       </div>
       <FooterWordmark />
     </footer>
   );
-}
+});

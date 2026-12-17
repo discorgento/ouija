@@ -1,36 +1,41 @@
 // Copyright (c) 2026 discorgento (https://discorgento.com/)
 // SPDX-License-Identifier: MIT
 
+'use client';
+
+import { memo } from 'react';
+import { RichText, useMessages } from '@/lib/i18n';
 import { InstallTabs } from './InstallTabs';
 
-export function InstallSection() {
+export const InstallSection = memo(function InstallSection() {
+  const { install } = useMessages();
+
   return (
     <section id="install">
       <div className="wrap">
         <div className="head-c">
-          <p className="eyebrow">Install</p>
-          <h2>Summon it in one command.</h2>
+          <p className="eyebrow">{install.eyebrow}</p>
+          <h2>{install.title}</h2>
         </div>
         <InstallTabs />
         <ol className="steps">
           <li>
-            <b>Install</b>
-            <span>Copy the command above into your terminal, or hand the text to your agent.</span>
+            <b>{install.steps.install.title}</b>
+            <span>{install.steps.install.text}</span>
           </li>
           <li>
-            <b>Open ouija in your project</b>
+            <b>{install.steps.open.title}</b>
             <code>{'cd path/to/your-project\nouija'}</code>
-            <span>Run these two lines in your terminal.</span>
+            <span>{install.steps.open.text}</span>
           </li>
           <li>
-            <b>Click an agent</b>
+            <b>{install.steps.click.title}</b>
             <span>
-              Use any agent you like: click <i>claude</i>, <i>codex</i>, <i>opencode</i> or any
-              other one ouija finds on your machine. It starts inside your project. That&apos;s it.
+              <RichText text={install.steps.click.text} />
             </span>
           </li>
         </ol>
       </div>
     </section>
   );
-}
+});

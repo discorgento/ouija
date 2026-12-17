@@ -5,26 +5,31 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useEffect, useRef } from 'react';
+import { memo, useEffect, useRef } from 'react';
 import { REPO_URL } from '@/lib/constants';
 import { DOCS_NAV_GROUPS } from '@/lib/docs-manifest';
+import { useMessages } from '@/lib/i18n';
 
 function normalizePath(p: string): string {
   if (p.length > 1 && p.endsWith('/')) return p.slice(0, -1);
   return p;
 }
 
-function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
+const SidebarNav = memo(function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
   const pathname = normalizePath(usePathname() || '/docs');
+  const { docs } = useMessages();
 
   return (
-    <nav className="docs-nav" aria-label="Documentation">
+    <nav className="docs-nav" aria-label={docs.sidebar.navAria}>
       {DOCS_NAV_GROUPS.map((group) => (
         <div className="docs-nav-group" key={group.title}>
-          <div className="docs-nav-heading">{group.title}</div>
+          <div className="docs-nav-heading">{docs.groups[group.title]}</div>
           <ul>
             {group.items.map((item) => {
               const active = pathname === item.href;
+              const label = item.slug
+                ? docs.entries[item.slug as keyof typeof docs.entries]?.navLabel ?? item.label
+                : docs.sidebar.overview;
               return (
                 <li key={item.href}>
                   <Link
@@ -33,7 +38,7 @@ function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
                     aria-current={active ? 'page' : undefined}
                     onClick={onNavigate}
                   >
-                    {item.label}
+                    {label}
                   </Link>
                 </li>
               );
@@ -43,7 +48,7 @@ function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
       ))}
 
       <div className="docs-nav-group docs-nav-group--meta">
-        <div className="docs-nav-heading">Community</div>
+        <div className="docs-nav-heading">{docs.sidebar.community}</div>
         <ul>
           <li>
             <a
@@ -53,7 +58,7 @@ function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
               rel="noopener noreferrer"
               onClick={onNavigate}
             >
-              <span>Issues</span>
+              <span>{docs.sidebar.issues}</span>
               <svg className="ic docs-ext-ic" aria-hidden="true">
                 <use href="#i-external" />
               </svg>
@@ -67,7 +72,7 @@ function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
               rel="noopener noreferrer"
               onClick={onNavigate}
             >
-              <span>Pull requests</span>
+              <span>{docs.sidebar.pullRequests}</span>
               <svg className="ic docs-ext-ic" aria-hidden="true">
                 <use href="#i-external" />
               </svg>
@@ -81,7 +86,7 @@ function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
               rel="noopener noreferrer"
               onClick={onNavigate}
             >
-              <span>Changelog</span>
+              <span>{docs.sidebar.changelog}</span>
               <svg className="ic docs-ext-ic" aria-hidden="true">
                 <use href="#i-external" />
               </svg>
@@ -91,7 +96,7 @@ function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
       </div>
     </nav>
   );
-}
+});
 
 export function DocsSidebar() {
   return <SidebarNav />;
@@ -100,6 +105,7 @@ export function DocsSidebar() {
 export function DocsMobileDrawer() {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const pathname = usePathname();
+  const { docs } = useMessages();
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -147,16 +153,16 @@ export function DocsMobileDrawer() {
     <dialog
       ref={dialogRef}
       className="docs-drawer"
-      aria-label="Documentation navigation"
+      aria-label={docs.sidebar.drawerAria}
       {...({ closedby: 'any' } as Record<string, string>)}
     >
       <div className="docs-drawer-sheet">
         <div className="docs-drawer-head">
-          <span className="docs-drawer-title">Documentation</span>
+          <span className="docs-drawer-title">{docs.sidebar.drawerTitle}</span>
           <button
             type="button"
             className="docs-icon-btn"
-            aria-label="Close navigation"
+            aria-label={docs.sidebar.closeNavAria}
             autoFocus
             onClick={close}
           >

@@ -6,6 +6,7 @@
 import { type CSSProperties, useEffect, useRef, useState } from 'react';
 import { markBootDone, resetBootSignal } from '@/lib/boot-signal';
 import { ASSET_BASE } from '@/lib/constants';
+import { useMessages } from '@/lib/i18n';
 
 declare global {
   interface Window {
@@ -16,6 +17,7 @@ declare global {
 }
 
 export function BootSplash() {
+  const { boot } = useMessages();
   const [visible, setVisible] = useState(true);
   const [closing, setClosing] = useState(false);
   const bootRef = useRef<HTMLDivElement>(null);
@@ -118,29 +120,29 @@ export function BootSplash() {
           <span className="p">$</span> ouija
         </div>
         <div className="ln dim" style={{ '--i': 1 } as CSSProperties}>
-          {'  '}opening the workspace…
+          {'  '}{boot.opening}
         </div>
         <div className="ln" style={{ '--i': 2 } as CSSProperties}>
           {'  '}
           <span className="ok">✓</span> claude{'     '}
-          <span className="dim">ready</span>
+          <span className="dim">{boot.ready}</span>
         </div>
         <div className="ln" style={{ '--i': 3 } as CSSProperties}>
           {'  '}
           <span className="ok">✓</span> codex{'      '}
-          <span className="dim">ready</span>
+          <span className="dim">{boot.ready}</span>
         </div>
         <div className="ln" style={{ '--i': 4 } as CSSProperties}>
           {'  '}
           <span className="ok">✓</span> opencode{'   '}
-          <span className="dim">ready</span>
+          <span className="dim">{boot.ready}</span>
         </div>
         <div className="ln" style={{ '--i': 5 } as CSSProperties}>
           {'  '}
-          <span className="acc">⠿</span> 3 agents, side by side
+          <span className="acc">⠿</span> {boot.agentsLine}
         </div>
       </div>
-      <div className="skip">click or press any key to skip</div>
+      <div className="skip">{boot.skip}</div>
     </div>
   );
 }

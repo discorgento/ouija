@@ -1393,6 +1393,7 @@ export function initEgg(): () => void {
   let psstEl: HTMLDivElement | null = null;
   let psstTick: ReturnType<typeof setInterval> | null = null;
   const psstTimer = setTimeout(() => {
+    if (window.innerWidth <= 860) return;
     const force = /[?&]psst\b/.test(location.search);
     let visits = 0;
     try {
