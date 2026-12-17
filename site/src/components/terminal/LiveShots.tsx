@@ -9,6 +9,7 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
 import { FALLBACK_TAG } from '@/lib/constants';
 import { useGitHubMeta } from '@/lib/github-meta';
+import { useMessages } from '@/lib/i18n';
 import { FilesCard, sendText, type CardState } from './FilesCard';
 import { GhosttyBar, Icon } from './Icons';
 import { EnvelopeIcon } from './NotifierOverlay';
@@ -332,13 +333,14 @@ const WORK: Omit<WorkspaceProps, 'frame'>[] = [
 ];
 
 export function WorkingShot() {
+  const { demo } = useMessages();
   const ref = useRef<HTMLDivElement>(null);
   const { step, frame } = useScene(ref, WORK_TIMES, WORK.length - 1);
   return (
     <Screen
       shot={ref}
       acc={AGENT_COLORS.claude}
-      label="Two projects in the sidebar, claude and codex side by side in the first, and the three running agents listed by project, with what each is doing"
+      label={demo.shotsAria.working}
     >
       <Workspace {...WORK[step]} frame={frame} />
     </Screen>
@@ -351,6 +353,7 @@ export function WorkingShot() {
 const CLOSE_TIMES = [1600, 900, 3200, 500, 1100, 1700, 900, 2200] as const;
 
 export function ClosingShot() {
+  const { demo } = useMessages();
   const ref = useRef<HTMLDivElement>(null);
   const { step, frame } = useScene(ref, CLOSE_TIMES, 2);
   const asking = step === 2 || step === 3;
@@ -358,7 +361,7 @@ export function ClosingShot() {
     <Screen
       shot={ref}
       acc={AGENT_COLORS.claude}
-      label="The question asked before removing a project: how many terminals end, and that files are not touched. Then a closed tab is brought back with T"
+      label={demo.shotsAria.closing}
     >
       <Workspace
         frame={frame}
@@ -396,6 +399,7 @@ const FILES_TIMES = [1500, 900, 1800, 1500, 900, 900, 3800] as const;
 const MARKED: CardState = { sel: 0, mark: 7 };
 
 export function FilesShot() {
+  const { demo } = useMessages();
   const ref = useRef<HTMLDivElement>(null);
   const { step, frame } = useScene(ref, FILES_TIMES, 3);
   const [typed, setTyped] = useState(0);
@@ -417,7 +421,7 @@ export function FilesShot() {
     <Screen
       shot={ref}
       acc={AGENT_COLORS.claude}
-      label="A card over the terminals lists the files and shows one in colors. A line is marked, and its place is typed into claude, ready for the question"
+      label={demo.shotsAria.files}
     >
       <Workspace
         frame={frame}
@@ -456,6 +460,7 @@ const DIFF: [number, '' | '+' | '-', string][] = [
 ];
 
 export function ChatShot() {
+  const { demo } = useMessages();
   const version = (useGitHubMeta().tag || FALLBACK_TAG).replace(/^v/, '');
   const ref = useRef<HTMLDivElement>(null);
   const { step } = useScene(ref, CHAT_TIMES, CHAT_TIMES.length - 1);
@@ -475,7 +480,7 @@ export function ChatShot() {
     <Screen
       shot={ref}
       acc="#875fff"
-      label="A reply of ouija's chat with its tools, a failed test's output and the diff it applied"
+      label={demo.shotsAria.chat}
     >
       <div className="chat">
         <div className="chead">

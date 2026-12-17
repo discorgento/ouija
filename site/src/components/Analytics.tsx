@@ -4,7 +4,8 @@
 'use client';
 
 import Script from 'next/script';
-import { useSyncExternalStore } from 'react';
+import { memo, useSyncExternalStore } from 'react';
+import { useMessages } from '@/lib/i18n';
 
 // The container ID is public: it ships in the page source of any site that uses it.
 const GTM_ID = process.env.NEXT_PUBLIC_GTM_ID ?? 'GTM-W3B93HJ9';
@@ -34,7 +35,8 @@ function read(): Choice | 'unset' {
   }
 }
 
-export function Analytics() {
+export const Analytics = memo(function Analytics() {
+  const { analytics } = useMessages();
   // The server snapshot is undefined, so nothing renders until the browser has read the choice.
   const choice = useSyncExternalStore(subscribe, read, () => undefined);
 
@@ -59,20 +61,18 @@ export function Analytics() {
         </>
       )}
       {choice === 'unset' && (
-        <div className="consent" role="dialog" aria-label="Analytics">
-          <p>
-            Can we count visits with Google Analytics? It sets cookies. If you say no, nothing is loaded.
-          </p>
+        <div className="consent" role="dialog" aria-label={analytics.dialogAria}>
+          <p>{analytics.prompt}</p>
           <div className="consent-actions">
             <button type="button" className="consent-no" onClick={() => decide('denied')}>
-              No
+              {analytics.no}
             </button>
             <button type="button" className="consent-yes" onClick={() => decide('granted')}>
-              Yes
+              {analytics.yes}
             </button>
           </div>
         </div>
       )}
     </>
   );
-}
+});

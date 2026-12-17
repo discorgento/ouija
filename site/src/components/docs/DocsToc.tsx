@@ -3,15 +3,17 @@
 
 'use client';
 
-import { useEffect, useState } from 'react';
+import { memo, useEffect, useState } from 'react';
 import type { TocHeading } from '@/lib/docs-engine';
+import { useMessages } from '@/lib/i18n';
 
 interface DocsTocProps {
   headings: readonly TocHeading[];
   variant: 'desktop' | 'mobile';
 }
 
-export function DocsToc({ headings, variant }: DocsTocProps) {
+export const DocsToc = memo(function DocsToc({ headings, variant }: DocsTocProps) {
+  const { docs } = useMessages();
   const [rawActiveId, setActiveId] = useState<string>(headings[0]?.id ?? '');
   const activeId = headings.some((h) => h.id === rawActiveId)
     ? rawActiveId
@@ -61,12 +63,12 @@ export function DocsToc({ headings, variant }: DocsTocProps) {
     return (
       <details className="docs-toc-mobile">
         <summary>
-          <span>On this page</span>
+          <span>{docs.toc.onThisPage}</span>
           <svg className="ic docs-toc-chevron" aria-hidden="true">
             <use href="#i-chevron" />
           </svg>
         </summary>
-        <nav aria-label="On this page">
+        <nav aria-label={docs.toc.onThisPage}>
           <ol>
             {headings.map((h) => (
               <li key={h.id} className={h.level === 3 ? 'is-sub' : undefined}>
@@ -80,9 +82,9 @@ export function DocsToc({ headings, variant }: DocsTocProps) {
   }
 
   return (
-    <aside className="docs-toc-col" aria-label="On this page">
+    <aside className="docs-toc-col" aria-label={docs.toc.onThisPage}>
       <div className="docs-toc-sticky">
-        <div className="docs-toc-title">On this page</div>
+        <div className="docs-toc-title">{docs.toc.onThisPage}</div>
         <nav>
           <ol className="docs-toc-list">
             {headings.map((h) => {
@@ -109,4 +111,4 @@ export function DocsToc({ headings, variant }: DocsTocProps) {
       </div>
     </aside>
   );
-}
+});

@@ -111,6 +111,10 @@
   .three {
     grid-template-columns: 1fr;
   }
+
+  .psst {
+    display: none;
+  }
 }
 
 @media (max-width: 640px) {

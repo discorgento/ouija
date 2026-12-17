@@ -4,10 +4,11 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useRef, useState } from 'react';
+import { memo, useEffect, useRef, useState } from 'react';
 import { INSTALL_PROMPT, INSTALL_PS1_URL, INSTALL_SH_URL, type OsKey, REPO_URL } from '@/lib/constants';
 import { createPlanchetteController, createWordmarkController } from '@/lib/hero-canvas';
 import { useGitHubMeta } from '@/lib/github-meta';
+import { useMessages } from '@/lib/i18n';
 import { setHeroOs, setInstallTab, useOsStore } from '@/lib/os-store';
 import { CopyButton } from './CopyButton';
 
@@ -17,8 +18,9 @@ const HERO_CMD: Record<OsKey, readonly [string, string]> = {
   win: ['PS> ', `irm ${INSTALL_PS1_URL} | iex`],
 };
 
-export function StarCta() {
+export const StarCta = memo(function StarCta() {
   const { stars } = useGitHubMeta();
+  const { hero } = useMessages();
   const linkRef = useRef<HTMLAnchorElement>(null);
 
   useEffect(() => {
@@ -35,7 +37,7 @@ export function StarCta() {
     <div className="starrow">
       <a ref={linkRef} className="starcta" href={REPO_URL} target="_blank" rel="noopener">
         <span className="stxt">
-          <b>Enjoying ouija?</b> Give it a star on GitHub
+          <b>{hero.starPromptLead}</b> {hero.starPromptAction}
         </span>
         <span className="sn" id="starn" hidden={!(typeof stars === 'number' && stars >= 10)}>
           {typeof stars === 'number' && stars >= 10 ? stars : ''}
@@ -44,7 +46,7 @@ export function StarCta() {
       </a>
     </div>
   );
-}
+});
 
 export function PlanchetteDust() {
   const ghostRef = useRef<HTMLDivElement>(null);
@@ -92,8 +94,9 @@ export function WordmarkDust() {
   );
 }
 
-export function HeroInstallBox() {
+export const HeroInstallBox = memo(function HeroInstallBox() {
   const { heroOs, detectedOs, heroAnimateSeq } = useOsStore();
+  const { hero } = useMessages();
   const cmdRef = useRef<HTMLSpanElement>(null);
 
   useEffect(() => {
@@ -115,7 +118,7 @@ export function HeroInstallBox() {
 
   return (
     <div className="install-box" id="ibox">
-      <div className="os-tabs" role="tablist" aria-label="Your system">
+      <div className="os-tabs" role="tablist" aria-label={hero.systemTablistAria}>
         <button
           className={`os${detectedOs === 'linux' ? ' mine' : ''}`}
           role="tab"
@@ -132,7 +135,7 @@ export function HeroInstallBox() {
             <path d="M6.600 19.600c-1.300.5-2.600.9-2.600 1.900h5M17.400 19.600c1.300.5 2.600.9 2.600 1.900h-5" />
           </svg>
           Linux
-          <i className="det">your system</i>
+          <i className="det">{hero.yourSystem}</i>
         </button>
         <button
           className={`os${detectedOs === 'mac' ? ' mine' : ''}`}
@@ -146,7 +149,7 @@ export function HeroInstallBox() {
             <path d="M15.700 12.600c0-2.100 1.700-3.100 1.800-3.200-1-1.400-2.500-1.700-3.100-1.700-1.300-.1-2.500.8-3.200.8s-1.700-.8-2.800-.7C6.900 7.800 5.500 8.700 4.800 10c-1.500 2.600-.4 6.500 1.100 8.600.7 1 1.600 2.200 2.700 2.200 1.100 0 1.500-.7 2.800-.7s1.700.7 2.800.7c1.200 0 1.900-1 2.600-2 .8-1.200 1.200-2.300 1.200-2.400 0 0-2.300-.9-2.300-3.600zM13.600 6.300c.6-.7 1-1.700.9-2.700-.9 0-1.900.6-2.500 1.300-.6.600-1 1.600-.9 2.600 1 .1 1.900-.5 2.500-1.200z" />
           </svg>
           macOS
-          <i className="det">your system</i>
+          <i className="det">{hero.yourSystem}</i>
         </button>
         <button
           className={`os${detectedOs === 'win' ? ' mine' : ''}`}
@@ -160,7 +163,7 @@ export function HeroInstallBox() {
             <path d="M3 5.400 10.400 4.400v7.100H3zM11.500 4.200 21 3v8.500h-9.500zM3 12.500h7.400v7.100L3 18.600zM11.500 12.500H21V21l-9.500-1.300z" />
           </svg>
           Windows
-          <i className="det">your system</i>
+          <i className="det">{hero.yourSystem}</i>
         </button>
         <button
           className="os"
@@ -176,7 +179,7 @@ export function HeroInstallBox() {
           <svg className="ic" viewBox="0 0 24 24">
             <path d="M12 3c.8 4.6 2.9 6.9 7.500 8-4.600 1.1-6.700 3.4-7.500 8-.8-4.6-2.900-6.900-7.500-8 4.6-1.1 6.700-3.4 7.500-8z" />
           </svg>
-          Ask your agent
+          {hero.askYourAgent}
         </button>
       </div>
       <pre className="cmd" style={agent ? { whiteSpace: 'pre-wrap' } : undefined}>
@@ -190,29 +193,30 @@ export function HeroInstallBox() {
       </pre>
       {agent && (
         <p style={{ margin: '12px 0 0', textAlign: 'center', fontSize: 15, color: 'var(--muted)' }}>
-          Paste this into Claude Code, Codex or any agent, and it installs ouija for you.
+          {hero.agentPasteHint}
         </p>
       )}
     </div>
   );
-}
+});
 
-export function HeroMeta() {
+export const HeroMeta = memo(function HeroMeta() {
   const { stars, tag } = useGitHubMeta();
+  const { hero } = useMessages();
   return (
     <div className="meta">
       <span className="live" id="ver">
-        {tag || 'Latest release'}
+        {tag || hero.latestRelease}
       </span>
       <span id="stars" hidden={typeof stars !== 'number'}>
-        {typeof stars === 'number' ? `\u2605 ${stars}${stars === 1 ? ' star' : ' stars'}` : ''}
+        {typeof stars === 'number' ? `\u2605 ${stars} ${stars === 1 ? hero.starSingular : hero.starPlural}` : ''}
       </span>
       <span>MIT</span>
-      <span>No account, no API key</span>
-      <Link href="/docs/getting-started">Getting started →</Link>
+      <span>{hero.noAccountNoKey}</span>
+      <Link href="/docs/getting-started">{hero.gettingStartedCta}</Link>
     </div>
   );
-}
+});
 
 export function HeroAmbient() {
   useEffect(() => {

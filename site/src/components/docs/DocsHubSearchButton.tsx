@@ -3,7 +3,12 @@
 
 'use client';
 
-export function DocsHubSearchButton() {
+import { memo } from 'react';
+import { useMessages } from '@/lib/i18n';
+
+export const DocsHubSearchButton = memo(function DocsHubSearchButton() {
+  const { docs } = useMessages();
+
   return (
     <button
       type="button"
@@ -13,8 +18,8 @@ export function DocsHubSearchButton() {
       <svg className="ic" aria-hidden="true">
         <use href="#i-search" />
       </svg>
-      <span>Search commands, shortcuts, or guides</span>
+      <span>{docs.search.hubButton}</span>
       <kbd className="docs-kbd">/</kbd>
     </button>
   );
-}
+});

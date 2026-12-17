@@ -8,6 +8,7 @@ import { FeatureChapters, FeaturesHero } from '@/components/FeaturesSections';
 import { Header } from '@/components/Header';
 import { InstallSection } from '@/components/InstallSection';
 import { PageEffects } from '@/components/PageEffects';
+import { SkipLink } from '@/components/SkipLink';
 import { Footer } from '@/components/StaticSections';
 import { SITE_URL } from '@/lib/constants';
 import { pageAlternates } from '@/lib/markdown';
@@ -29,9 +30,7 @@ export default function FeaturesPage() {
     <>
       <div className="progress" id="progress" aria-hidden="true" />
       <Header />
-      <a className="skip-link" href="#features-content">
-        Skip to content
-      </a>
+      <SkipLink href="#features-content" />
       <main id="features-content" className="features-page">
         <FeaturesHero />
         <FeatureChaptersNav />

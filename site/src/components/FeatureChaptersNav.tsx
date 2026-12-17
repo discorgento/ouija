@@ -7,10 +7,12 @@
 // without script; with it, the pill follows the chapter in sight and, on a
 // narrow screen where the bar scrolls, brings its tab into view.
 
-import { type CSSProperties, useEffect, useRef, useState } from 'react';
+import { memo, type CSSProperties, useEffect, useRef, useState } from 'react';
 import { FEATURE_GROUPS } from '@/lib/features';
+import { useMessages } from '@/lib/i18n';
 
-export function FeatureChaptersNav() {
+export const FeatureChaptersNav = memo(function FeatureChaptersNav() {
+  const { featuresPage } = useMessages();
   const [active, setActive] = useState(0);
   const wrapRef = useRef<HTMLDivElement>(null);
   const linkRefs = useRef<(HTMLAnchorElement | null)[]>([]);
@@ -75,31 +77,34 @@ export function FeatureChaptersNav() {
   }, []);
 
   return (
-    <nav className="feature-chapters" aria-label="Feature chapters">
+    <nav className="feature-chapters" aria-label={featuresPage.chaptersNavAria}>
       <div className="wrap" ref={wrapRef}>
         <div
           className="faq-tabs"
           style={{ '--n': FEATURE_GROUPS.length, '--i': active } as CSSProperties}
         >
           <span className="faq-ind" aria-hidden="true" />
-          {FEATURE_GROUPS.map((group, index) => (
-            <a
-              key={group.id}
-              ref={(node) => {
-                linkRefs.current[index] = node;
-              }}
-              href={`#${group.id}`}
-              title={group.hint}
-              aria-current={active === index ? 'true' : undefined}
-            >
-              <svg className="ic" aria-hidden="true">
-                <use href={group.icon} />
-              </svg>
-              {group.navLabel}
-            </a>
-          ))}
+          {FEATURE_GROUPS.map((group, index) => {
+            const copy = featuresPage.groups[group.id];
+            return (
+              <a
+                key={group.id}
+                ref={(node) => {
+                  linkRefs.current[index] = node;
+                }}
+                href={`#${group.id}`}
+                title={copy.hint}
+                aria-current={active === index ? 'true' : undefined}
+              >
+                <svg className="ic" aria-hidden="true">
+                  <use href={group.icon} />
+                </svg>
+                {copy.navLabel}
+              </a>
+            );
+          })}
         </div>
       </div>
     </nav>
   );
-}
+});

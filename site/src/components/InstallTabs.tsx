@@ -4,7 +4,9 @@
 'use client';
 
 import Link from 'next/link';
+import { memo } from 'react';
 import { INSTALL_PROMPT, INSTALL_PS1_URL, INSTALL_SH_URL, type InstallTab, REPO_URL } from '@/lib/constants';
+import { RichText, useMessages } from '@/lib/i18n';
 import { setInstallTab, useOsStore } from '@/lib/os-store';
 import { CopyButton } from './CopyButton';
 
@@ -17,14 +19,15 @@ function ShieldNoteIcon() {
   );
 }
 
-export function InstallTabs() {
+export const InstallTabs = memo(function InstallTabs() {
   const { installTab } = useOsStore();
+  const { install } = useMessages();
 
   const select = (tab: InstallTab) => () => setInstallTab(tab);
 
   return (
     <div style={{ maxWidth: 860, margin: '0 auto' }}>
-      <div className="tabs ostabs" role="tablist" aria-label="Your system">
+      <div className="tabs ostabs" role="tablist" aria-label={install.tabsAria}>
         <button
           className="os"
           role="tab"
@@ -79,7 +82,7 @@ export function InstallTabs() {
           <svg className="ic" viewBox="0 0 24 24">
             <path d="M12 3c.8 4.6 2.9 6.9 7.500 8-4.600 1.1-6.700 3.4-7.500 8-.8-4.6-2.900-6.900-7.500-8 4.6-1.1 6.700-3.4 7.500-8z" />
           </svg>
-          Ask your agent
+          {install.tabs.askAgent}
         </button>
         <button
           className="os"
@@ -95,14 +98,14 @@ export function InstallTabs() {
             <circle cx="17" cy="9.500" r="2.200" />
             <path d="M6 7.700v8.600M17 11.700c0 3.300-4 3-9 5.200" />
           </svg>
-          From source
+          {install.tabs.fromSource}
         </button>
       </div>
 
       <div className="panel" data-panel="linux" hidden={installTab !== 'linux'}>
         <pre className="cmd" data-title="bash">
           <CopyButton />
-          <span className="cm"># no sudo: it goes to ~/.local/bin</span>
+          <span className="cm">{install.comments.noSudo}</span>
           {'\n'}
           <span className="p">$ </span>
           {`curl -fsSL ${INSTALL_SH_URL} | sh`}
@@ -111,15 +114,15 @@ export function InstallTabs() {
         </pre>
         <p className="note">
           <ShieldNoteIcon />
-          Verified against <code>SHA256SUMS</code>. amd64 and arm64.{' '}
-          <a href={`${REPO_URL}/releases/latest`}>Download by hand</a>.
+          <RichText text={install.notes.unixPrefix} />{' '}
+          <a href={`${REPO_URL}/releases/latest`}>{install.notes.downloadByHand}</a>.
         </p>
       </div>
 
       <div className="panel" data-panel="mac" hidden={installTab !== 'mac'}>
         <pre className="cmd" data-title="zsh">
           <CopyButton />
-          <span className="cm"># no sudo: it goes to ~/.local/bin</span>
+          <span className="cm">{install.comments.noSudo}</span>
           {'\n'}
           <span className="p">$ </span>
           {`curl -fsSL ${INSTALL_SH_URL} | sh`}
@@ -128,15 +131,15 @@ export function InstallTabs() {
         </pre>
         <p className="note">
           <ShieldNoteIcon />
-          Verified against <code>SHA256SUMS</code>. amd64 and arm64.{' '}
-          <a href={`${REPO_URL}/releases/latest`}>Download by hand</a>.
+          <RichText text={install.notes.unixPrefix} />{' '}
+          <a href={`${REPO_URL}/releases/latest`}>{install.notes.downloadByHand}</a>.
         </p>
       </div>
 
       <div className="panel" data-panel="win" hidden={installTab !== 'win'}>
         <pre className="cmd" data-title="PowerShell">
           <CopyButton />
-          <span className="cm"># PowerShell, no administrator rights</span>
+          <span className="cm">{install.comments.powershell}</span>
           {'\n'}
           <span className="p">PS&gt; </span>
           {`irm ${INSTALL_PS1_URL} | iex`}
@@ -145,22 +148,21 @@ export function InstallTabs() {
         </pre>
         <p className="note">
           <ShieldNoteIcon />
-          Open a new terminal afterwards. The agent&apos;s bash tool needs{' '}
-          <a href="https://gitforwindows.org">Git for Windows</a>.
+          {install.notes.winPrefix} <a href="https://gitforwindows.org">{install.notes.winLink}</a>.
         </p>
       </div>
 
       <div className="panel" data-panel="ai" hidden={installTab !== 'ai'}>
-        <pre className="cmd" data-title="paste into your agent" style={{ whiteSpace: 'pre-wrap' }}>
+        <pre className="cmd" data-title={install.pasteTitle} style={{ whiteSpace: 'pre-wrap' }}>
           <CopyButton />
-          <span className="cm"># Claude Code, Codex, OpenCode, Antigravity, aider…</span>
+          <span className="cm">{install.comments.agentsList}</span>
           {'\n'}
           {INSTALL_PROMPT}
         </pre>
         <p className="note">
           <ShieldNoteIcon />
-          Your agent runs the installer with no questions, checks it and asks before changing your{' '}
-          <code>PATH</code>. <Link href="/docs/install#let-your-agent-install-it">What it does</Link>.
+          <RichText text={install.notes.aiPrefix} />{' '}
+          <Link href="/docs/install#let-your-agent-install-it">{install.notes.aiLink}</Link>.
         </p>
       </div>
 
@@ -176,10 +178,10 @@ export function InstallTabs() {
         </pre>
         <p className="note">
           <ShieldNoteIcon />
-          Without <code>make</code>: <code>go install ./cmd/ouija ./cmd/ouija-mcp</code>.{' '}
-          <Link href="/docs/install">Install guide</Link>.
+          <RichText text={install.notes.goPrefix} />{' '}
+          <Link href="/docs/install">{install.notes.goLink}</Link>.
         </p>
       </div>
     </div>
   );
-}
+});

@@ -3,7 +3,8 @@
 
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { memo, useCallback, useEffect, useState } from 'react';
+import { useMessages } from '@/lib/i18n';
 
 type Theme = 'light' | 'dark';
 
@@ -64,8 +65,9 @@ interface ThemeToggleProps {
   variant: 'header' | 'appbar';
 }
 
-export function ThemeToggle({ variant }: ThemeToggleProps) {
+export const ThemeToggle = memo(function ThemeToggle({ variant }: ThemeToggleProps) {
   const [to, setTo] = useState<Theme | undefined>(undefined);
+  const { common } = useMessages();
 
   useEffect(() => {
     const sync = () => setTo(currentTheme() === 'light' ? 'dark' : 'light');
@@ -79,6 +81,13 @@ export function ThemeToggle({ variant }: ThemeToggleProps) {
   const onClick = useCallback((e: React.MouseEvent<HTMLButtonElement>) => {
     flipTheme(e.clientX, e.clientY);
   }, []);
+
+  const ariaLabel =
+    to === 'light'
+      ? common.switchToLight
+      : to === 'dark'
+        ? common.switchToDark
+        : common.switchTheme;
 
   const icons = (
     <>
@@ -99,11 +108,11 @@ export function ThemeToggle({ variant }: ThemeToggleProps) {
         id="theme2"
         type="button"
         data-to={to}
-        aria-label={to ? `Switch to ${to} theme` : 'Switch theme'}
+        aria-label={ariaLabel}
         onClick={onClick}
       >
         <span className="ticons">{icons}</span>
-        Theme
+        {common.theme}
       </button>
     );
   }
@@ -114,10 +123,10 @@ export function ThemeToggle({ variant }: ThemeToggleProps) {
       id="theme"
       type="button"
       data-to={to}
-      aria-label={to ? `Switch to ${to} theme` : 'Switch theme'}
+      aria-label={ariaLabel}
       onClick={onClick}
     >
       {icons}
     </button>
   );
-}
+});

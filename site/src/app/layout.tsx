@@ -7,6 +7,7 @@ import '@/styles/globals.css';
 import { Analytics } from '@/components/Analytics';
 import { SvgSprite } from '@/components/SvgSprite';
 import { ASSET_BASE, FAQ_ITEMS, REPO_URL, SITE_URL, SOCIAL_IMAGE } from '@/lib/constants';
+import { I18nProvider } from '@/lib/i18n';
 
 const inter = localFont({
   src: '../fonts/inter-latin.woff2',
@@ -166,7 +167,7 @@ const APP_SCHEMA = {
 };
 
 const PRE_HYDRATION_SCRIPT =
-  'try{var nv=performance.getEntriesByType("navigation")[0];if(!location.hash&&nv&&nv.type!=="back_forward"){history.scrollRestoration="manual";}}catch(e){}try{var t=localStorage.getItem("ouija-theme");if(t)document.documentElement.dataset.theme=t;}catch(e){}try{var p=location.pathname,seen=false;try{seen=Boolean(sessionStorage.getItem("ouija-booted"));}catch(e){seen=false;}if((p==="/"||p==="/index.html")&&!location.hash&&!seen&&innerWidth>860&&matchMedia("(hover:hover) and (pointer:fine)").matches&&!matchMedia("(prefers-reduced-motion:reduce)").matches){var r=document.documentElement,ft=0,done=0;r.dataset.boot="1";window.__ouijaBootStart=performance.now();var clean=function(){clearTimeout(ft);document.removeEventListener("click",onPreSkip);window.removeEventListener("keydown",onPreSkip);};var onPreSkip=function(){if(done)return;done=1;clean();window.__ouijaBootSkipped=true;try{sessionStorage.setItem("ouija-booted","1");}catch(e){}r.dataset.boot="out";setTimeout(function(){if(r.dataset.boot==="out")delete r.dataset.boot;},600);};document.addEventListener("click",onPreSkip);window.addEventListener("keydown",onPreSkip,{once:true});ft=setTimeout(function(){if(r.dataset.boot==="1"){done=1;clean();delete r.dataset.boot;}},2500);window.__ouijaBootClean=clean;}}catch(e){}';
+  'try{var nv=performance.getEntriesByType("navigation")[0];if(!location.hash&&nv&&nv.type!=="back_forward"){history.scrollRestoration="manual";}}catch(e){}try{var t=localStorage.getItem("ouija-theme");if(t)document.documentElement.dataset.theme=t;}catch(e){}try{var lm={EN_US:"en-US",PT_BR:"pt-BR",ES_ES:"es-ES"},lc=null;try{var sl=localStorage.getItem("ouija-locale");if(sl&&lm[sl])lc=sl;}catch(e){}if(!lc){var langs=(navigator.languages&&navigator.languages.length?navigator.languages:[navigator.language]).filter(Boolean);for(var li=0;li<langs.length;li++){var tg=String(langs[li]).trim().toLowerCase().replace(/_/g,"-");if(tg==="pt"||tg.indexOf("pt-")===0){lc="PT_BR";break;}if(tg==="es"||tg.indexOf("es-")===0){lc="ES_ES";break;}if(tg==="en"||tg.indexOf("en-")===0){lc="EN_US";break;}}}lc=lc||"EN_US";document.documentElement.lang=lm[lc];document.documentElement.dataset.locale=lc;if(lc!=="EN_US"){document.documentElement.dataset.i18nPending="1";setTimeout(function(){delete document.documentElement.dataset.i18nPending;},3000);}}catch(e){}try{var p=location.pathname,seen=false;try{seen=Boolean(sessionStorage.getItem("ouija-booted"));}catch(e){seen=false;}if((p==="/"||p==="/index.html")&&!location.hash&&!seen&&innerWidth>860&&matchMedia("(hover:hover) and (pointer:fine)").matches&&!matchMedia("(prefers-reduced-motion:reduce)").matches){var r=document.documentElement,ft=0,done=0;r.dataset.boot="1";window.__ouijaBootStart=performance.now();var clean=function(){clearTimeout(ft);document.removeEventListener("click",onPreSkip);window.removeEventListener("keydown",onPreSkip);};var onPreSkip=function(){if(done)return;done=1;clean();window.__ouijaBootSkipped=true;try{sessionStorage.setItem("ouija-booted","1");}catch(e){}r.dataset.boot="out";setTimeout(function(){if(r.dataset.boot==="out")delete r.dataset.boot;},600);};document.addEventListener("click",onPreSkip);window.addEventListener("keydown",onPreSkip,{once:true});ft=setTimeout(function(){if(r.dataset.boot==="1"){done=1;clean();delete r.dataset.boot;}},2500);window.__ouijaBootClean=clean;}}catch(e){}';
 
 export default function RootLayout({
   children,
@@ -194,9 +195,11 @@ export default function RootLayout({
         />
       </head>
       <body>
-        <SvgSprite />
-        {children}
-        <Analytics />
+        <I18nProvider>
+          <SvgSprite />
+          {children}
+          <Analytics />
+        </I18nProvider>
       </body>
     </html>
   );
