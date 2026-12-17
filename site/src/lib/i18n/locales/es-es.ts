@@ -17,6 +17,12 @@ export const ES_ES: Messages = {
     languageSwitcherLabel: 'Cambiar idioma',
     languageMenuLabel: 'Idiomas disponibles',
   },
+  pageTitle: {
+    home: 'ouija: el tablero de invocación de agentes',
+    features: 'Funciones — ouija',
+    docs: 'Documentación — ouija',
+    doc: '{title} — docs de ouija',
+  },
   analytics: {
     dialogAria: 'Analítica',
     prompt: '¿Podemos contar visitas con Google Analytics? Establece cookies. Si dices que no, no se carga nada.',

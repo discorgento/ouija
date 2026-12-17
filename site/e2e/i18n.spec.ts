@@ -231,7 +231,7 @@ test.describe('site i18n auto-detection, fallback, and switching', () => {
     });
   });
 
-  test.describe('first paint', () => {
+  test.describe('first paint and tab title', () => {
     test('a PT_BR visitor never sees the English hero painted before the translation', async ({ browser }) => {
       const context = await browser.newContext({ locale: 'pt-BR' });
       const page = await context.newPage();
@@ -267,6 +267,34 @@ test.describe('site i18n auto-detection, fallback, and switching', () => {
       await preparePage(page);
       await page.goto('/');
       await expect(page.locator('html')).not.toHaveAttribute('data-i18n-pending');
+      await context.close();
+    });
+
+    test('the tab title follows the language on every page', async ({ browser }) => {
+      const context = await browser.newContext({ locale: 'en-US' });
+      const page = await context.newPage();
+      const errors = trackRuntimeErrors(page);
+      await preparePage(page);
+
+      await page.goto('/');
+      await expect(page).toHaveTitle('ouija: the agent summoning board');
+
+      await page.locator('header.nav .lbtn').click();
+      await page.locator('.lang-popover--header [data-locale-option="PT_BR"]').click();
+      await expect(page).toHaveTitle('ouija: o tabuleiro de invocação de agentes');
+
+      await page.goto('/features');
+      await expect(page).toHaveTitle('Recursos — ouija');
+      await page.goto('/docs');
+      await expect(page).toHaveTitle('Documentação — ouija');
+      await page.goto('/docs/getting-started');
+      await expect(page).toHaveTitle('Primeiros passos — docs do ouija');
+
+      await page.locator('.docs-header .lbtn').click();
+      await page.locator('.lang-popover--header [data-locale-option="EN_US"]').click();
+      await expect(page).toHaveTitle('Getting started — ouija docs');
+
+      expect(errors).toEqual([]);
       await context.close();
     });
   });

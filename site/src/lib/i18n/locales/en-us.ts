@@ -15,6 +15,12 @@ export const EN_US = {
     languageSwitcherLabel: 'Switch language',
     languageMenuLabel: 'Available languages',
   },
+  pageTitle: {
+    home: 'ouija: the agent summoning board',
+    features: 'Features — ouija',
+    docs: 'Documentation — ouija',
+    doc: '{title} — ouija docs',
+  },
   analytics: {
     dialogAria: 'Analytics',
     prompt: 'Can we count visits with Google Analytics? It sets cookies. If you say no, nothing is loaded.',
