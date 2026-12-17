@@ -72,8 +72,8 @@ press `Enter`. It shows up in the sidebar under **AGENTS**.
 
 ## 6. Add a second agent and come back
 
-1. Press `Ctrl+Q`, then `s`. A second terminal opens beside the first: type the
-   command of another agent, such as `codex`.
+1. Closing the card left you on the board. Press `t`: a new tab opens with a
+   terminal. Type the command of another agent there, such as `codex`.
 2. Quit with `Ctrl+Q`, `q`, `y`.
 3. Run `ouija` again. Your project comes back, and each agent resumes its
    conversation.
