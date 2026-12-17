@@ -93,6 +93,7 @@ func (p *parser) person(id string) int {
 func parse(source string) (diagram, error) {
 	p := parser{diagram: diagram{ids: make(map[string]int)}}
 	declared := false
+	statements := 0
 	n := 0
 	for raw := range strings.SplitSeq(source, "\n") {
 		n++
@@ -108,8 +109,15 @@ func parse(source string) (diagram, error) {
 			declared = true
 			continue
 		}
+		statements++
+		if statements > 200 {
+			return diagram{}, fmt.Errorf("line %d: %w", n, ErrUnsupported)
+		}
 		if err := p.parseLine(s, n); err != nil {
 			return diagram{}, fmt.Errorf("line %d: %w", n, err)
+		}
+		if len(p.people) > 30 {
+			return diagram{}, fmt.Errorf("line %d: %w", n, ErrUnsupported)
 		}
 	}
 	if !declared {

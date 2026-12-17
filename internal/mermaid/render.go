@@ -49,6 +49,18 @@ func centres(d diagram) []int {
 		a, b := min(m.from, m.to), max(m.from, m.to)
 		// Leave padding around the label and space for the arrow head.
 		need := labelWidth(m.label) + 4
+		if m.kind == overNote && a == b {
+			// Reserve half the centred box on each side, plus a clear column.
+			if a > 0 {
+				key := span{a - 1, a}
+				needs[key] = max(needs[key], (need-1)/2+2)
+			}
+			if a+1 < len(c) {
+				key := span{a, a + 1}
+				needs[key] = max(needs[key], need/2+2)
+			}
+			continue
+		}
 		if m.kind == leftNote {
 			if a == 0 {
 				continue
@@ -180,16 +192,10 @@ func Render(source string, width int) ([]string, error) {
 	if len(d.people) == 0 {
 		return nil, fmt.Errorf("line %d: %w", d.declaration, ErrUnsupported)
 	}
-	c := centres(d)
-	boxes, margin := frames(d, c)
-	for i := range c {
-		c[i] += margin
-	}
-	for i, b := range boxes {
-		boxes[i] = span{b.left + margin, b.right + margin}
-	}
+	d, layout := fit(d, width)
+	c := layout.centres
 	out := append(headers(d, c), lifeRow(c, -1, ""))
-	return drawStatements(d, c, boxes, out), nil
+	return drawStatements(d, c, layout.frames, out), nil
 }
 
 func drawMessage(out []string, c, cols []int, m statement) []string {
