@@ -288,7 +288,9 @@ the CLI commands, lives in `internal/` and cannot be imported from outside.
   bash sandbox). The workspace runs its terminals with `charmbracelet/x/xpty`
   (pseudo-terminals) and `charm.land/cvt` (the terminal emulator), and draws
   with `charmbracelet/ultraviolet`, the cell library under them. It plays its
-  tones with `ebitengine/oto`. `jezek/xgb` copies through X11 where no clipboard
+  tones with `ebitengine/oto`. The files card draws Mermaid diagrams as text
+  with `AlexanderGrooff/mermaid-ascii`, which brings `elliotchance/orderedmap`,
+  `gookit/color` and `sirupsen/logrus`. `jezek/xgb` copies through X11 where no clipboard
   tool is installed, and `golang.org/x/sys` reaches the system calls.
 - Everything else comes from the Go standard library.
 - Vendor nothing; `go.mod` manages every dependency.

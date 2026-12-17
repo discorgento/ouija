@@ -43,6 +43,10 @@ Linked into the `ouija` and `ouija-mcp` binaries. The full license text of each 
 
 ### MIT
 
+- github.com/AlexanderGrooff/mermaid-ascii
+- github.com/elliotchance/orderedmap/v2
+- github.com/gookit/color
+- github.com/sirupsen/logrus
 - charm.land/bubbles/v2
 - charm.land/bubbletea/v2
 - charm.land/glamour/v2

@@ -81,6 +81,15 @@ to the next one:
   instead of scrolling sideways. The file itself is not changed: only the
   screen breaks the lines, and list items continue under their text. Other
   files still scroll sideways.
+- A fenced block written as `mermaid` is drawn as a diagram, with box
+  characters and no colors, in place of its code. `flowchart` (or `graph`) and
+  `sequenceDiagram` are the ones that are tried. A flowchart written
+  left-to-right that is wider than the column is drawn top-down instead, with a
+  note under it, as the same graph is narrower that way. A diagram still wider
+  than the column is cut at its edge. When it cannot be drawn (another type of
+  diagram, a link with no node at one end, a shape that is not closed, a source
+  of 100 lines or more) the block stays as the code it was written as. Only a block at the top level of the file
+  is drawn, not one inside a list or a quote.
 - The rendered file shows what you have typed and not saved, not what is on
   disk. When your agent writes the file, it is rendered again from where you
   were.
