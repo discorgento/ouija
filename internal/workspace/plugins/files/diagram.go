@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"regexp"
 	"strings"
+	"sync"
 
 	"github.com/AlexanderGrooff/mermaid-ascii/pkg/diagram"
 	"github.com/AlexanderGrooff/mermaid-ascii/pkg/render"
@@ -35,15 +36,29 @@ var pipeLabel = regexp.MustCompile(`\|[^|]*\|`)
 // a "]", which has no "[" to match.
 var asymmetric = regexp.MustCompile(`[A-Za-z0-9_]>[^\]]*\]`)
 
-// maxDiagramLines is how long a Mermaid source can be and still be drawn. The
-// drawing grows faster than the source, and the preview draws it again at every
-// change of width or of text, because the cache is by both: measured with a
-// chain of services that each call the next and the one after it, 58 lines took
-// 62 ms and 113 MB, 118 lines took 195 ms and 388 MB and 158 lines took 327 ms
-// and 635 MB. Past 100 lines the block stays as code, so a large generated
-// diagram cannot make the preview lag; a hand-written flow of services is far
-// under it.
-const maxDiagramLines = 100
+// linkOperator is a link of a flowchart, in any of its strokes.
+var linkOperator = regexp.MustCompile(`-\.+->|-\.-|-{2,}>?|={2,}>?`)
+
+// What a diagram may ask of the drawing. The drawing grows faster than the
+// source and the preview draws again at every change of width or of text, because
+// the cache is by both, so a diagram that is too big must stay as code instead
+// of making the preview lag or take the memory of the machine. Measured in the
+// drawing of a flowchart (time, and the most memory the process held):
+// 60 links, one hub to sixty nodes: 125 ms and 125 MB; 98 links of the same
+// shape: 356 ms and 316 MB; 399 links in a single line of 3.5 KB: 1.05 s and
+// 1.1 GB; one label of 200 KB: 343 ms and 300 MB. The number of lines alone does
+// not bound it, as one line can hold hundreds of links. A hand-written flow of
+// services is far under these.
+const (
+	maxDiagramLines = 100
+	maxDiagramBytes = 8 * 1024
+	maxFlowLinks    = 60
+)
+
+// diagramLock lets one diagram be drawn at a time: the preview renders its blocks in
+// several goroutines, and the biggest drawing allowed still takes memory that
+// several of them at once would add up.
+var diagramLock sync.Mutex
 
 // mermaidSource is what is inside a fenced block that was written as Mermaid,
 // and whether text is such a block.
@@ -73,7 +88,7 @@ func renderDiagram(source string, width int) (rows []string, err error) {
 			rows, err = nil, errors.New("diagram: the drawing failed")
 		}
 	}()
-	if strings.Count(source, "\n") >= maxDiagramLines {
+	if len(source) > maxDiagramBytes || strings.Count(source, "\n") >= maxDiagramLines {
 		return nil, errors.New("diagram: the source is too long to draw")
 	}
 	source, err = cleanFlowchart(source)
@@ -107,6 +122,8 @@ func renderDiagram(source string, width int) (rows []string, err error) {
 
 // drawDiagram is the drawing of source, in Unicode and without colors.
 func drawDiagram(source string) (string, error) {
+	diagramLock.Lock()
+	defer diagramLock.Unlock()
 	out, _, err := render.RenderDiagramWithStatus(source, diagram.DefaultConfig())
 	if err != nil {
 		return "", fmt.Errorf("diagram: %w", err)
@@ -169,6 +186,9 @@ func cleanFlowchart(source string) (string, error) {
 	}
 	if kind := strings.Fields(lines[at]); len(kind) == 0 || (kind[0] != "graph" && kind[0] != "flowchart") {
 		return source, nil
+	}
+	if len(linkOperator.FindAllStringIndex(quoted.ReplaceAllString(source, ""), -1)) > maxFlowLinks {
+		return "", errors.New("diagram: the flowchart has too many links to draw")
 	}
 	for i := at + 1; i < len(lines); i++ {
 		lines[i] = strings.TrimRight(lines[i], "; \t\r")

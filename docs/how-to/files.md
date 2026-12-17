@@ -88,7 +88,8 @@ to the next one:
   note under it, as the same graph is narrower that way. A diagram still wider
   than the column is cut at its edge. When it cannot be drawn (another type of
   diagram, a link with no node at one end, a shape that is not closed, a source
-  of 100 lines or more) the block stays as the code it was written as. Only a block at the top level of the file
+  of 100 lines or 8 KiB or more, a flowchart of more than 60 links) the block
+  stays as the code it was written as. Only a block at the top level of the file
   is drawn, not one inside a list or a quote.
 - The rendered file shows what you have typed and not saved, not what is on
   disk. When your agent writes the file, it is rendered again from where you

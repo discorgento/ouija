@@ -56,6 +56,16 @@ func TestMermaidSource(t *testing.T) {
 	}
 }
 
+// chainOf is a flowchart of n links in a single line, each between two nodes of their own.
+func chainOf(n int) string {
+	var source strings.Builder
+	source.WriteString("flowchart TD\n  N0")
+	for i := 1; i <= n; i++ {
+		fmt.Fprintf(&source, " --> N%d", i)
+	}
+	return source.String()
+}
+
 func TestRenderDiagram(t *testing.T) {
 	for _, tc := range []struct {
 		name, source string
@@ -79,6 +89,10 @@ func TestRenderDiagram(t *testing.T) {
 		{"asymmetric shape", "flowchart TD\n  A>flag] --> B", 80, false, false},
 		{"bracket in a link label", "flowchart LR\n  A -->|a (b| C", 80, false, false},
 		{"source too long", "flowchart TD\n" + strings.Repeat("  A --> B\n", maxDiagramLines), 80, true, false},
+		{"source with too many bytes", "flowchart LR\n  A[" + strings.Repeat("x", maxDiagramBytes) + "] --> B", 80, true, false},
+		{"too many links in one line", chainOf(maxFlowLinks + 1), 80, true, false},
+		{"links at the limit", chainOf(maxFlowLinks), 80, false, false},
+		{"escape sequences in a label", "flowchart LR\n  A[\"\x1b]0;title\x07 \x1b[2J x\"] --> B[\"\x1b]8;;http://x\x1b\\link\"]", 80, false, false},
 		{"top-down is not turned", "flowchart TD\n  A --> B", 4, false, false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
