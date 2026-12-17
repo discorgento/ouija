@@ -46,6 +46,28 @@ func TestFit(t *testing.T) {
 	}
 }
 
+func TestThirtyParticipantsAtPreviewWidths(t *testing.T) {
+	t.Parallel()
+	var source strings.Builder
+	source.WriteString("sequenceDiagram\n")
+	for i := range 30 {
+		fmt.Fprintf(&source, "participant P%02d\n", i)
+	}
+	// Width is best effort: preserve every participant name even when the headers overflow.
+	for _, width := range []int{40, 100} {
+		rows := checkRows(t, source.String(), width)
+		if len(rows) < 2 || ansi.StringWidth(rows[1]) <= width {
+			t.Fatalf("expected overflowing headers at %d columns", width)
+		}
+		for i := range 30 {
+			label := fmt.Sprintf("│ P%02d │", i)
+			if !strings.Contains(rows[1], label) {
+				t.Errorf("missing %q at width %d", label, width)
+			}
+		}
+	}
+}
+
 func FuzzRender(f *testing.F) {
 	paths, err := filepath.Glob("testdata/sequence/*/input.mmd")
 	if err != nil {
