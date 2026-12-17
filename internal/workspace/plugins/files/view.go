@@ -38,6 +38,11 @@ type action struct {
 	do    func() tea.Cmd
 }
 
+// listWidth is the columns of the list, in a card that has inner of them.
+func (p *Card) listWidth(inner int) int {
+	return p.plugin.side.Width(min(max(inner*34/100, 30), 48), inner)
+}
+
 func (p *Card) areas() (a peekAreas) {
 	a.card = p.host.Area()
 	cw, ch := a.card.W, a.card.H
@@ -51,12 +56,12 @@ func (p *Card) areas() (a peekAreas) {
 	y, h := a.card.Y+3, ch-6
 	list := 0
 	switch {
-	case p.read, p.editing && inner < ui.Split:
-		a.back = ui.Rect{X: x, Y: y, W: ui.CloseWidth, H: 1}
-	case inner >= ui.Split:
-		list = p.plugin.side.Width(min(max(inner*34/100, 30), 48), inner)
+	case inner >= ui.Split: // the folders stay in sight wherever there is room for them
+		list = p.listWidth(inner)
 		a.list = ui.Rect{X: x, Y: y, W: list, H: h}
 		list++
+	case p.read, p.editing:
+		a.back = ui.Rect{X: x, Y: y, W: ui.CloseWidth, H: 1}
 	default:
 		a.list = ui.Rect{X: x, Y: y, W: inner, H: h}
 		return a

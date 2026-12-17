@@ -46,7 +46,7 @@ func (p *Card) enter() {
 func (p *Card) key(msg tea.KeyPressMsg) tea.Cmd {
 	msg.Mod &^= ui.LockMods
 	page := max(p.areas().code.H-1, 1)
-	if p.previewing() && p.previewKeys(msg.String()) {
+	if p.read && p.previewing() && p.previewKeys(msg.String()) { // with the list, the arrows go through it
 		return nil
 	}
 	switch key := msg.String(); {
