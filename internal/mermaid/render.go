@@ -203,6 +203,21 @@ func arrowParts(arrow string, reverse bool) (string, string) {
 // Render draws a Mermaid source as rows of text no wider than width columns
 // when that can be had; the rows have no trailing spaces and no control characters.
 func Render(source string, width int) ([]string, error) {
+	for raw := range strings.SplitSeq(source, "\n") {
+		line := strings.TrimSpace(raw)
+		if line == "" || strings.HasPrefix(line, "%%") {
+			continue
+		}
+		switch strings.Fields(line)[0] {
+		case "graph", "flowchart":
+			_, err := parseFlow(source)
+			if err != nil {
+				return nil, err
+			}
+			return nil, fmt.Errorf("line 1: %w", ErrUnsupported)
+		}
+		break
+	}
 	d, err := parse(source)
 	if err != nil {
 		return nil, err
