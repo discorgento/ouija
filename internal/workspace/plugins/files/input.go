@@ -35,6 +35,8 @@ func (p *Card) enter() {
 	case !ok:
 	case r.up:
 		p.up()
+	case r.dir && r.tree: // a folder of the tree opens in place
+		p.toggle()
 	case r.dir:
 		p.listFolder(r.path)
 	case p.areas().code.W == 0, isMarkdown(r.path):
@@ -99,7 +101,14 @@ func (p *Card) key(msg tea.KeyPressMsg) tea.Cmd {
 		p.markRow(p.sel-1, -1)
 	case key == "down", key == "ctrl+n":
 		p.markRow(p.sel+1, 1)
-	case key == "tab", key == "right" && p.atFolder():
+	case (key == "left" || key == "right") && p.treeKey(key):
+	case key == "tab":
+		if r, ok := p.current(); ok && r.dir && r.tree { // into the folder, as a path typed: the tree opens by click and →
+			p.listFolder(r.path)
+		} else {
+			p.enter()
+		}
+	case key == "right" && p.atFolder():
 		p.enter()
 	case (key == "left" || key == "backspace" && strings.HasSuffix(filepath.ToSlash(p.input.Value()), "/")) && p.atFolder():
 		p.up()

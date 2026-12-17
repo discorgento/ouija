@@ -420,7 +420,18 @@ func (p *Card) listRow(r peekRow, width int, browsing bool, bg color.Color) stri
 	if r.dir {
 		icon, iconInk = p.host.Look().Icons.Dir, ui.Ink(theme.Lavender, bg)
 	}
-	s := ui.Ink(theme.Text, bg).Render(" ") + iconInk.Render(icon) + ui.Ink(theme.Text, bg).Render(" ")
+	s := ui.Ink(theme.Text, bg).Render(" ")
+	if r.tree {
+		chevron := " "
+		switch {
+		case r.open:
+			chevron = "▾"
+		case r.dir:
+			chevron = "▸"
+		}
+		s += ui.Ink(theme.Muted, bg).Render(strings.Repeat("  ", r.depth) + chevron + " ")
+	}
+	s += iconInk.Render(icon) + ui.Ink(theme.Text, bg).Render(" ")
 	for i, c := range rel[start:] {
 		style := ui.Ink(theme.Silver, bg)
 		if slices.Contains(r.marks, start+i) {
@@ -428,7 +439,7 @@ func (p *Card) listRow(r peekRow, width int, browsing bool, bg color.Color) stri
 		}
 		s += style.Render(ui.OneLine(string(c)))
 	}
-	if r.dir {
+	if r.dir && !r.tree {
 		s += ui.Ink(theme.Muted, bg).Render("/")
 	}
 	if r.line > 0 {
@@ -441,7 +452,7 @@ func (p *Card) listRow(r peekRow, width int, browsing bool, bg color.Color) stri
 		s += ui.Ink(theme.Pink, bg).Bold(true).Render(" >_")
 	}
 	// The folder shows where the list is not that of one folder.
-	if left := width - ansi.StringWidth(s) - 2; start > 0 && !browsing && left >= 4 {
+	if left := width - ansi.StringWidth(s) - 2; start > 0 && !browsing && !r.tree && left >= 4 {
 		dim := theme.Muted
 		if bg == picked { // too faint to read over it
 			dim = theme.Silver

@@ -28,11 +28,12 @@ type Plugin struct {
 	trash   map[string]*doc     // the changes discarded, to be brought back
 	modes   map[string]viewMode // the way each Markdown file is seen, by path
 	blocks  *blockCache         // the Markdown blocks rendered, for any card
+	opened  map[string]bool     // the folders open in the tree, by path
 }
 
 // New is the plugin.
 func New() *Plugin {
-	return &Plugin{editors: map[string]*editing{}, drafts: map[string]*doc{}, pending: map[string]bool{}, trash: map[string]*doc{}, modes: map[string]viewMode{}, blocks: newBlockCache(maxCachedBlocks)}
+	return &Plugin{editors: map[string]*editing{}, drafts: map[string]*doc{}, pending: map[string]bool{}, trash: map[string]*doc{}, modes: map[string]viewMode{}, opened: map[string]bool{}, blocks: newBlockCache(maxCachedBlocks)}
 }
 
 // Info names it.

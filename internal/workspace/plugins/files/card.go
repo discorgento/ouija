@@ -82,6 +82,9 @@ type peekRow struct {
 	dir     bool
 	up      bool  // the way back to the folder above
 	marks   []int // the letters of the path that were found, by byte
+	tree    bool  // a row of the tree of the project (tree.go)
+	depth   int   // of the tree: 0 for the root's
+	open    bool  // a folder of the tree with its rows under it
 }
 
 // peekIndexMsg brings the files of a project.

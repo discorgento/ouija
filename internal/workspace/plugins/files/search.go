@@ -35,7 +35,8 @@ func (p *Card) list() {
 			p.items = append(append(p.items, peekRow{heading: "IN THE TERMINAL"}), named...)
 			p.items = append(p.items, peekRow{heading: "PROJECT"})
 		}
-		p.items = append(p.items, folderRows(p.root)...)
+		budget := maxEntries
+		p.items = append(p.items, p.treeRows(p.root, 0, &budget)...)
 	case browsing:
 		rows := folderRows(dir)
 		if rest != "" {
