@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.32.0](https://github.com/discorgento/ouija/compare/v0.31.1...v0.32.0) (2026-12-17)
+
+
+### Features
+
+* **files:** draw Mermaid diagrams in the Markdown preview ([#188](https://github.com/discorgento/ouija/issues/188)) ([b533be2](https://github.com/discorgento/ouija/commit/b533be2c359e1a017a9863a1b7fe02bb39b36c97)), closes [#187](https://github.com/discorgento/ouija/issues/187)
+
 ## [0.31.1](https://github.com/discorgento/ouija/compare/v0.31.0...v0.31.1) (2026-12-17)
 
 
