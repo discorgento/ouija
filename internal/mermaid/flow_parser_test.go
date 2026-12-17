@@ -97,3 +97,12 @@ func TestGroupEndpoints(t *testing.T) {
 		}
 	}
 }
+
+func TestEmptyGroup(t *testing.T) {
+	t.Parallel()
+	for _, body := range []string{"subgraph S\nend", "A\nsubgraph S [Services]\n%% comment\nend", "subgraph S\nA\nsubgraph T\nend\nend"} {
+		if _, err := parseFlow("graph TD\n" + body); !errors.Is(err, ErrUnsupported) {
+			t.Errorf("%q: %v", body, err)
+		}
+	}
+}

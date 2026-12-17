@@ -126,6 +126,9 @@ func (p *flowParser) statement(s string, line int) error {
 		if len(fields) != 1 || p.group < 0 {
 			return ErrSyntax
 		}
+		if !p.hasMembers() {
+			return ErrUnsupported
+		}
 		p.group = p.groups[p.group].parent
 		return nil
 	}
@@ -267,4 +270,15 @@ func readShape(s string) (string, string, string, error) {
 		return open, label, tail, nil
 	}
 	return "", "", s, nil
+}
+
+func (p *flowParser) hasMembers() bool {
+	for _, n := range p.nodes {
+		for i := n.group; i >= 0; i = p.groups[i].parent {
+			if i == p.group {
+				return true
+			}
+		}
+	}
+	return false
 }
