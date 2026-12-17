@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.31.1](https://github.com/discorgento/ouija/compare/v0.31.0...v0.31.1) (2026-12-17)
+
+
+### Bug Fixes
+
+* **workspace:** keep mouse moves from reaching the shell after quitting ([#189](https://github.com/discorgento/ouija/issues/189)) ([5f48f4f](https://github.com/discorgento/ouija/commit/5f48f4f5b8ae12195ae5aec8776effc73cabe9a9))
+
 ## [0.31.0](https://github.com/discorgento/ouija/compare/v0.30.1...v0.31.0) (2026-12-17)
 
 
