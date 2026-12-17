@@ -18,17 +18,17 @@ import (
 // room is a host with a folder and room for the card, and nothing else.
 type room struct{ dir string }
 
-func (r room) Area() ui.Rect                   { return ui.Rect{W: 140, H: 30} }
-func (r room) Height() int                     { return 30 }
-func (r room) Look() ui.Look                   { return ui.Look{} }
-func (r room) Dir() string                     { return r.dir }
-func (r room) Home() string                    { return r.dir }
-func (r room) Short(path string) string        { return path }
-func (r room) Terminal(int) (string, []string) { return r.dir, nil }
-func (r room) CanSend() bool                   { return false }
-func (r room) Send(string, bool, int) string   { return "no" }
-func (r room) SendText(string) string          { return "no" }
-func (r room) TextTarget() string              { return "" }
+func (r room) Area() ui.Rect                      { return ui.Rect{W: 140, H: 30} }
+func (r room) Height() int                        { return 30 }
+func (r room) Look() ui.Look                      { return ui.Look{} }
+func (r room) Dir() string                        { return r.dir }
+func (r room) Home() string                       { return r.dir }
+func (r room) Short(path string) string           { return path }
+func (r room) Terminal(int) (string, []string)    { return r.dir, nil }
+func (r room) CanSend() bool                      { return false }
+func (r room) Send(string, bool, int, int) string { return "no" }
+func (r room) SendText(string) string             { return "no" }
+func (r room) TextTarget() string                 { return "" }
 func (r room) Edit(string, int, string) tea.Cmd {
 	return nil
 }

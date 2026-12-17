@@ -82,6 +82,9 @@ type peekRow struct {
 	dir     bool
 	up      bool  // the way back to the folder above
 	marks   []int // the letters of the path that were found, by byte
+	tree    bool  // a row of the tree of the project (tree.go)
+	depth   int   // of the tree: 0 for the root's
+	open    bool  // a folder of the tree with its rows under it
 }
 
 // peekIndexMsg brings the files of a project.
@@ -131,6 +134,9 @@ func (p *Card) Update(msg tea.Msg) tea.Cmd {
 		switch {
 		case msg.String() == "alt+m":
 			return p.cycleMode()
+		case (msg.String() == "alt+n" || msg.String() == "alt+p") && p.showsPreview() && len(p.pv.changes()) > 0:
+			p.goChange(map[string]int{"alt+n": 1, "alt+p": -1}[msg.String()])
+			return nil
 		case msg.String() == "ctrl+f":
 			return p.openFind()
 		case p.find.open:
@@ -172,7 +178,9 @@ func (p *Card) Update(msg tea.Msg) tea.Cmd {
 	case editColorsMsg:
 		p.dyedText(msg)
 	case previewMsg:
-		p.previewed(msg)
+		return p.previewed(msg)
+	case fadeMsg:
+		return p.faded()
 	case pasteMsg:
 		if p.editing && p.doc == msg.d {
 			p.put(msg.text)

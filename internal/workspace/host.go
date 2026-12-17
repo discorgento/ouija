@@ -64,8 +64,8 @@ func (h host) Terminal(lines int) (dir string, output []string) {
 	return t.dir, slices.Clone(output[max(len(output)-lines, 0):])
 }
 
-func (h host) Send(path string, folder bool, line int) string {
-	return h.w.typeWhere(path, folder, line)
+func (h host) Send(path string, folder bool, first, last int) string {
+	return h.w.typeWhere(path, folder, first, last)
 }
 
 func (h host) SendText(text string) string { return h.w.typeText(text) }
@@ -142,10 +142,10 @@ func (w *workspace) openWithSystem(path string) string {
 	return "Opened outside ouija."
 }
 
-// typeWhere types a path, with a line of it, into the agent of the tab, closing
-// the card first. Nothing is submitted: that Enter is the user's. It returns why
-// it could not.
-func (w *workspace) typeWhere(path string, dir bool, line int) string {
+// typeWhere types a path, with a line of it or the lines from first to last, into
+// the agent of the tab, closing the card first. Nothing is submitted: that Enter
+// is the user's. It returns why it could not.
+func (w *workspace) typeWhere(path string, dir bool, first, last int) string {
 	t := w.agentHere()
 	if t == nil {
 		return "No agent in this tab: start claude, codex or another."
@@ -161,8 +161,10 @@ func (w *workspace) typeWhere(path string, dir bool, line int) string {
 	switch {
 	case dir:
 		name = filepath.Clean(name) + string(filepath.Separator)
-	case line > 0:
-		name += ":" + strconv.Itoa(line)
+	case first > 0 && last > first:
+		name += ":" + strconv.Itoa(first) + "-" + strconv.Itoa(last)
+	case first > 0:
+		name += ":" + strconv.Itoa(first)
 	}
 	name += " "
 	w.closeCard()

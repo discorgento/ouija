@@ -34,7 +34,13 @@ type action struct {
 	label string
 	key   string // said when the mouse is on it
 	main  bool   // filled to stand out
+	off   string // why it cannot do it now: it is dimmed, and a click says why
 	do    func() tea.Cmd
+}
+
+// listWidth is the columns of the list, in a card that has inner of them.
+func (p *Card) listWidth(inner int) int {
+	return p.plugin.side.Width(min(max(inner*34/100, 30), 48), inner)
 }
 
 func (p *Card) areas() (a peekAreas) {
@@ -50,12 +56,12 @@ func (p *Card) areas() (a peekAreas) {
 	y, h := a.card.Y+3, ch-6
 	list := 0
 	switch {
-	case p.read, p.editing && inner < ui.Split:
-		a.back = ui.Rect{X: x, Y: y, W: ui.CloseWidth, H: 1}
-	case inner >= ui.Split:
-		list = p.plugin.side.Width(min(max(inner*34/100, 30), 48), inner)
+	case inner >= ui.Split: // the folders stay in sight wherever there is room for them
+		list = p.listWidth(inner)
 		a.list = ui.Rect{X: x, Y: y, W: list, H: h}
 		list++
+	case p.read, p.editing:
+		a.back = ui.Rect{X: x, Y: y, W: ui.CloseWidth, H: 1}
 	default:
 		a.list = ui.Rect{X: x, Y: y, W: inner, H: h}
 		return a
@@ -77,16 +83,21 @@ func (p *Card) areas() (a peekAreas) {
 // mouse.
 var picked color.Color = lipgloss.Color("#443a75")
 
+// noAgent says why nothing can be sent, with no agent in the tab to send it to.
+func (p *Card) noAgent() string {
+	if p.host.CanSend() {
+		return ""
+	}
+	return "No agent in this tab: start claude, codex or another to send to it."
+}
+
 // sendButton says what Enter types into the agent.
 func (p *Card) sendButton() string {
 	r, _ := p.current()
-	switch {
-	case r.dir:
+	if r.dir {
 		return " ↵ send folder "
-	case p.mark > 0:
-		return fmt.Sprintf(" ↵ send line %d ", p.mark)
 	}
-	return " ↵ send file "
+	return sendLabel(p.sendLines())
 }
 
 func (p *Card) folderButton() string { return " " + p.host.Look().Icons.Files + " show folder " }
@@ -98,7 +109,7 @@ func (p *Card) offered() []action {
 	}
 	if p.editing {
 		return []action{
-			{label: fmt.Sprintf(" ↵ send line %d ", p.doc.cur.line+1), do: quietly(p.sendFromEdit)},
+			{label: sendLabel(p.sendLines()), off: p.noAgent(), do: quietly(p.sendFromEdit)},
 			{label: " save ", key: "ctrl+s", main: p.doc.dirty, do: quietly(p.save)},
 			{label: " done ", key: "esc", do: quietly(p.stopEdit)},
 			{label: " copy ", key: "ctrl+c", do: p.edCopy},
@@ -117,7 +128,7 @@ func (p *Card) offered() []action {
 	}
 	all := p.draftActions()
 	if !r.up {
-		all = append(all, action{label: p.sendButton(), key: "enter", main: true, do: quietly(p.tellAgent)})
+		all = append(all, action{label: p.sendButton(), key: "enter", main: true, off: p.noAgent(), do: quietly(p.tellAgent)})
 	}
 	if !r.dir && len(p.raw) > 0 {
 		all = append(all, action{label: " edit ", key: "ctrl+e", main: true, do: quietly(p.startEdit)},
@@ -151,6 +162,8 @@ func (p *Card) actionLine(a peekAreas, width int) string {
 		}
 		fg, fill := color.Color(theme.Lavender), color.Color(ui.Selected)
 		switch hovered := p.host.Look().Hovered(b.at); {
+		case b.off != "":
+			fg = theme.Gray
 		case b.main && hovered:
 			fg, fill = theme.Bright, theme.Pink
 		case b.main || hovered:
@@ -196,6 +209,8 @@ func (p *Card) status(a peekAreas) string {
 	if r, ok := p.current(); said == "" && ok && !r.dir {
 		said, ink = "click to type  ·  click a number to mark its line  ·  ↑↓ choose", ui.Paint(theme.Muted)
 		switch {
+		case p.showsPreview() && p.changesSaid() != "":
+			said = p.changesSaid()
 		case p.editing:
 			said = "editing  ·  esc to leave"
 		case p.previewing():
@@ -203,7 +218,10 @@ func (p *Card) status(a peekAreas) string {
 		}
 	}
 	for _, b := range a.actions {
-		if b.key != "" && p.host.Look().Hovered(b.at) {
+		switch hovered := p.host.Look().Hovered(b.at); {
+		case hovered && b.off != "" && p.said == "":
+			said, ink = b.off, ui.Paint(theme.Amber)
+		case hovered && b.key != "":
 			said, ink = "shortcut: "+b.key, ui.Paint(theme.Lavender)
 		}
 	}
@@ -272,7 +290,11 @@ func (p *Card) drawBody(a peekAreas) []string {
 		if s.top == nil {
 			return rows
 		}
-		for i, cell := range p.cells(s, held) {
+		cells := p.cells(s, held)
+		if held == 2 {
+			p.markBar(cells, s)
+		}
+		for i, cell := range cells {
 			rows[i] += cell
 		}
 		return rows
@@ -398,7 +420,18 @@ func (p *Card) listRow(r peekRow, width int, browsing bool, bg color.Color) stri
 	if r.dir {
 		icon, iconInk = p.host.Look().Icons.Dir, ui.Ink(theme.Lavender, bg)
 	}
-	s := ui.Ink(theme.Text, bg).Render(" ") + iconInk.Render(icon) + ui.Ink(theme.Text, bg).Render(" ")
+	s := ui.Ink(theme.Text, bg).Render(" ")
+	if r.tree {
+		chevron := " "
+		switch {
+		case r.open:
+			chevron = "▾"
+		case r.dir:
+			chevron = "▸"
+		}
+		s += ui.Ink(theme.Muted, bg).Render(strings.Repeat("  ", r.depth) + chevron + " ")
+	}
+	s += iconInk.Render(icon) + ui.Ink(theme.Text, bg).Render(" ")
 	for i, c := range rel[start:] {
 		style := ui.Ink(theme.Silver, bg)
 		if slices.Contains(r.marks, start+i) {
@@ -406,7 +439,7 @@ func (p *Card) listRow(r peekRow, width int, browsing bool, bg color.Color) stri
 		}
 		s += style.Render(ui.OneLine(string(c)))
 	}
-	if r.dir {
+	if r.dir && !r.tree {
 		s += ui.Ink(theme.Muted, bg).Render("/")
 	}
 	if r.line > 0 {
@@ -419,7 +452,7 @@ func (p *Card) listRow(r peekRow, width int, browsing bool, bg color.Color) stri
 		s += ui.Ink(theme.Pink, bg).Bold(true).Render(" >_")
 	}
 	// The folder shows where the list is not that of one folder.
-	if left := width - ansi.StringWidth(s) - 2; start > 0 && !browsing && left >= 4 {
+	if left := width - ansi.StringWidth(s) - 2; start > 0 && !browsing && !r.tree && left >= 4 {
 		dim := theme.Muted
 		if bg == picked { // too faint to read over it
 			dim = theme.Silver

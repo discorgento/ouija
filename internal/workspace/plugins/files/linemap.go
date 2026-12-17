@@ -53,6 +53,24 @@ func (d previewDoc) lineOf(row float64) float64 {
 	return from.line + (row-from.row)/(to.row-from.row)*(to.line-from.line)
 }
 
+// linesOf are the lines of the file, from 1, of the blocks rendered on the rows
+// from first to last, or 0, 0 when no block is on them.
+func (d previewDoc) linesOf(first, last int) (from, to int) {
+	from, to = -1, -1
+	for _, s := range d.spans {
+		if from < 0 && s.rowTo > first {
+			from = s.srcFrom
+		}
+		if s.rowFrom <= last {
+			to = s.srcTo
+		}
+	}
+	if from < 0 || to < from {
+		return 0, 0
+	}
+	return from + 1, to + 1
+}
+
 // blockAt is the block that takes a line of the file, if one does.
 func (d previewDoc) blockAt(line int) (span, bool) {
 	i := sort.Search(len(d.spans), func(i int) bool { return d.spans[i].srcTo >= line })
