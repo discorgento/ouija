@@ -95,6 +95,9 @@ func run(u *update.Updater) (again bool, err error) {
 	if w.shape == handPointer { // the terminal keeps the hand otherwise
 		fmt.Fprint(os.Stdout, ansi.SetPointerShape(defaultPointer))
 	}
+	// Mouse moves reported while ouija closed are not the shell's to read, nor
+	// the restarted ouija's.
+	settleTerminal(os.Stdin, os.Stdout, settleWait)
 	return w.restarting, err
 }
 
