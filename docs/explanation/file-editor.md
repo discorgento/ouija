@@ -31,7 +31,7 @@ workspace only through `plugins.Host`.
 | `reload.go` | Reading again what changed on disk |
 | `markdown.go` | Cutting a `.md` into blocks |
 | `preview.go` | Rendering the blocks with the style of the chat, the cache of what each renders to, and the rows each takes |
-| `diagram.go` | Drawing a Mermaid block as text, the only file that knows the library that does it |
+| `diagram.go` | Reading Mermaid fences, calling `internal/mermaid` and retrying wide flowcharts top-down |
 | `linemap.go` | Which row of the rendered file a line of the text is at, and back |
 | `preview_pane.go` | The rendered file as a column: asking for it, drawing, selecting, copying |
 | `modes.go` | The three ways of showing a `.md` and the buttons for them |
@@ -102,18 +102,19 @@ paragraph renders that paragraph and takes the rest from the cache
 runs, an answer for text that has since changed is dropped and the next `Settle`
 asks again.
 
-**Diagrams are blocks too.** A block that is fenced as `mermaid` goes to
-`diagram.go` instead of glamour, and what it returns is cached and cleaned like
-any other block. Ouija draws sequence diagrams in `internal/mermaid`. A syntax error
-keeps the source visible as code. For unsupported sequence syntax and other
-diagram types, `diagram.go` calls the diagram library. The library draws some incomplete sources without
-a word (a link with no node at one end), so the source is checked first and a
-wrong diagram is never shown in place of the code. A left-to-right flowchart
-wider than the column is drawn again top-down, which is narrower for the same
-graph; whatever is still wider is cut by the column like any other row. If
-anything fails, the block takes the path it had before. A diagram takes more
-rows than the lines it came from, so the map below is only as exact as a straight
-line inside it.
+**Diagrams are blocks too.** For a top-level `mermaid` fence, `diagram.go`
+checks the source size and passes the text and column width to
+`internal/mermaid`. The package draws sequence diagrams and top-down or
+left-to-right flowcharts in plain text. Each call owns its layout, so preview
+workers can draw different blocks concurrently. If a left-to-right flowchart
+overflows, the preview tries it top-down and keeps the narrower drawing.
+The column clips any remaining overflow.
+
+The preview cleans and caches the rows like any other block. A syntax error,
+unsupported feature, size limit or drawing failure leaves the block visible
+as code. The [files guide](../how-to/files.md) lists supported constructs and
+limits. A diagram can occupy more rows than its source, so the line map
+interpolates within the block.
 
 **A map between the two.** Each block knows the lines it came from and the rows
 it takes, so `linemap.go` turns a line of the text, with a fraction, into a row

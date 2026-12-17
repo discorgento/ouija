@@ -83,17 +83,31 @@ to the next one:
   instead of scrolling sideways. The file itself is not changed: only the
   screen breaks the lines, and list items continue under their text. Other
   files still scroll sideways.
-- A fenced block written as `mermaid` is drawn as a diagram, with box
-  characters and no colors, in place of its code. `flowchart` (or `graph`) and
-  `sequenceDiagram` are the ones that are tried. Ouija draws sequence diagrams with its
-  own renderer and tries the diagram library for unsupported syntax. A flowchart written
-  left-to-right that is wider than the column is drawn top-down instead, with a
-  note under it, as the same graph is narrower that way. A diagram still wider
-  than the column is cut at its edge. When it cannot be drawn (another type of
-  diagram, a link with no node at one end, a shape that is not closed, a source
-  of 100 lines or 8 KiB or more, a flowchart of more than 60 links) the block
-  stays as the code it was written as. Only a block at the top level of the file
-  is drawn, not one inside a list or a quote.
+- Use a top-level `mermaid` fence to draw a diagram in plain text. Fences inside
+  lists or quotes stay as code. Ouija draws these diagrams:
+  - `sequenceDiagram` supports participants and actors, aliases, a title on the
+    first line after the declaration, numbered messages, self-messages,
+    activations, notes and nested `loop`, `alt`/`else`, `opt`, `par`/`and`,
+    `critical`/`option` and `break` blocks. Write `participant PS as Payment Service`
+    and use `PS` in messages. Use one statement per line.
+  - `flowchart` and `graph` support `TD`, `TB` and `LR`. Nodes can be rectangles,
+    rounded boxes, stadiums, decisions, cylinders or circles. Links can be
+    solid, dotted or thick, with optional labels and arrows. You can chain
+    links, group endpoints with `&`, draw cycles and nest subgraphs. Ouija
+    ignores `classDef`, `class`, `style`, `linkStyle` and `:::` because they
+    only affect styling.
+  - A wide left-to-right flowchart gets a second drawing from top to bottom.
+    If that drawing is narrower, the preview uses it and adds a note. The
+    column clips any remaining overflow.
+  - Invalid or unsupported diagrams stay as code. Examples include front
+    matter, bidirectional arrows, sequence `rect`, `box`, `create`, `destroy`,
+    `link`, `links`, `accTitle` and `accDescr`, and flowcharts with `RL`, `BT`,
+    `click`, asymmetric nodes, empty subgraphs, links to subgraph frames or
+    a separate direction inside a subgraph.
+  - The preview accepts up to 100 lines and 8 KiB per diagram. Sequences allow
+    30 participants and 200 statements. Flowcharts allow 50 nodes, 100 links
+    and 10 subgraphs up to five levels deep. Diagrams that exceed those limits
+    or require an excessively large drawing stay as code.
 - The rendered file shows what you have typed and not saved, not what is on
   disk. When your agent writes the file, it is rendered again from where you
   were.

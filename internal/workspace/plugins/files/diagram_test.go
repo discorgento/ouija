@@ -60,16 +60,6 @@ func TestMermaidSource(t *testing.T) {
 	}
 }
 
-// chainOf is a flowchart of n links in a single line, each between two nodes of their own.
-func chainOf(n int) string {
-	var source strings.Builder
-	source.WriteString("flowchart TD\n  N0")
-	for i := 1; i <= n; i++ {
-		fmt.Fprintf(&source, " --> N%d", i)
-	}
-	return source.String()
-}
-
 func TestRenderDiagram(t *testing.T) {
 	for _, tc := range []struct {
 		name, source string
@@ -90,12 +80,12 @@ func TestRenderDiagram(t *testing.T) {
 		{"brackets in a quoted label", "flowchart LR\n  A[\"a (b\"] --> B", 80, false, false},
 		{"semicolons that end the lines", "flowchart LR;\n  A --> B;\n  B --> C;;", 80, false, false},
 		{"two statements on a line", "flowchart LR\n  A --> B; B --> C", 80, true, false},
-		{"asymmetric shape", "flowchart TD\n  A>flag] --> B", 80, false, false},
+		{"asymmetric shape", "flowchart TD\n  A>flag] --> B", 80, true, false},
 		{"bracket in a link label", "flowchart LR\n  A -->|a (b| C", 80, false, false},
+		{"at line limit", "flowchart TD\n" + strings.Repeat("%% comment\n", maxDiagramLines-2) + "A", 80, false, false},
+		{"at byte limit", "flowchart TD\nA\n%%" + strings.Repeat("x", maxDiagramBytes-len("flowchart TD\nA\n%%")), 80, false, false},
 		{"source too long", "flowchart TD\n" + strings.Repeat("  A --> B\n", maxDiagramLines), 80, true, false},
 		{"source with too many bytes", "flowchart LR\n  A[" + strings.Repeat("x", maxDiagramBytes) + "] --> B", 80, true, false},
-		{"too many links in one line", chainOf(maxFlowLinks + 1), 80, true, false},
-		{"links at the limit", chainOf(maxFlowLinks), 80, false, false},
 		{"escape sequences in a label", "flowchart LR\n  A[\"\x1b]0;title\x07 \x1b[2J x\"] --> B[\"\x1b]8;;http://x\x1b\\link\"]", 80, false, false},
 		{"top-down is not turned", "flowchart TD\n  A --> B", 4, false, false},
 	} {
@@ -157,11 +147,15 @@ func TestPreviewDrawsMermaid(t *testing.T) {
 }
 
 func TestPreviewKeepsABrokenMermaidAsCode(t *testing.T) {
-	source := "```mermaid\nflowchart LR\n  A -->\n```\n"
-	doc := renderPreview(source, 80, newBlockCache(maxCachedBlocks))
-	text := ansi.Strip(strings.Join(doc.lines, "\n"))
-	if !strings.Contains(text, "flowchart LR") || strings.Contains(text, "┌") {
-		t.Fatalf("a broken diagram must stay as the code it was written as:\n%s", text)
+	for _, body := range []string{"flowchart LR\n  A -->", "flowchart TD\n  A>flag] --> B", "sequenceDiagram\n  rect rgb(0,255,0)\n  A->>B: done\n  end"} {
+		source := "```mermaid\n" + body + "\n```\n"
+		doc := renderPreview(source, 80, newBlockCache(maxCachedBlocks))
+		text := ansi.Strip(strings.Join(doc.lines, "\n"))
+		for line := range strings.SplitSeq(body, "\n") {
+			if !strings.Contains(text, strings.TrimSpace(line)) || strings.Contains(text, "┌") {
+				t.Fatalf("expected source %q in %q", body, text)
+			}
+		}
 	}
 }
 
@@ -192,12 +186,17 @@ func bigFlow(n int) string {
 func BenchmarkRenderDiagram(b *testing.B) {
 	for _, tc := range []struct {
 		name, source string
-	}{{"8 services", wideFlow}, {"30 services", bigFlow(30)}, {"60 services", bigFlow(60)}, {"80 services", bigFlow(80)}, {"sequence", sequence}} {
+		rejected     bool
+	}{
+		{"8 services", wideFlow, false}, {"30 services", bigFlow(30), false},
+		{"60 services over line limit", bigFlow(60), true}, {"80 services over line limit", bigFlow(80), true},
+		{"sequence", sequence, false},
+	} {
 		b.Run(tc.name, func(b *testing.B) {
 			b.ReportAllocs()
 			for b.Loop() {
-				if _, err := renderDiagram(tc.source, 80); err != nil {
-					b.Fatal(err)
+				if _, err := renderDiagram(tc.source, 80); (err != nil) != tc.rejected {
+					b.Fatalf("unexpected result: %v", err)
 				}
 			}
 		})
@@ -242,21 +241,15 @@ func TestSequenceDispatch(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	fallback := sequence + "\nrect rgb(0,255,0)\nG-->>C: done\nend"
-	library, err := drawDiagram(fallback)
-	if err != nil {
-		t.Fatal(err)
-	}
-	expected := trimBlank(cleanRows(library))
-	for i, row := range expected {
-		expected[i] = strings.TrimRight(row, " ")
-	}
+	unsupported := sequence + "\nrect rgb(0,255,0)\nG-->>C: done\nend"
 	for _, tc := range []struct {
 		name, source string
 		want         []string
 		err          error
 	}{
-		{"native", sequence, own, nil}, {"fallback", fallback, expected, nil}, {"syntax", sequence + "\nend", nil, mermaid.ErrSyntax},
+		{"native", sequence, own, nil},
+		{"unsupported", unsupported, nil, mermaid.ErrUnsupported},
+		{"syntax", sequence + "\nend", nil, mermaid.ErrSyntax},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			got, err := renderDiagram(tc.source, 80)
@@ -269,15 +262,7 @@ func TestSequenceDispatch(t *testing.T) {
 
 func TestFlowDispatch(t *testing.T) {
 	t.Parallel()
-	fallback := "flowchart TD\nA>flag] --> B"
-	library, err := drawDiagram(fallback)
-	if err != nil {
-		t.Fatal(err)
-	}
-	expected := trimBlank(cleanRows(library))
-	for i, row := range expected {
-		expected[i] = strings.TrimRight(row, " ")
-	}
+	unsupported := "flowchart TD\nA>flag] --> B"
 	for _, tc := range []struct {
 		name, source string
 		turn         bool
@@ -285,7 +270,7 @@ func TestFlowDispatch(t *testing.T) {
 	}{
 		{"native", smallFlow, false, nil},
 		{"graph", "%% header\ngraph LR\nA --> B", false, nil},
-		{"fallback", fallback, false, nil},
+		{"unsupported", unsupported, false, mermaid.ErrUnsupported},
 		{"syntax", "flowchart TD\nA -->", false, mermaid.ErrSyntax},
 		{"turn", wideFlow, true, nil},
 	} {
@@ -305,12 +290,7 @@ func TestFlowDispatch(t *testing.T) {
 				source, _ = topDown(source)
 			}
 			want, err := mermaid.Render(source, 80)
-			if tc.source == fallback {
-				if !errors.Is(err, mermaid.ErrUnsupported) {
-					t.Fatalf("expected fallback, got %v", err)
-				}
-				want = expected
-			} else if err != nil {
+			if err != nil {
 				t.Fatal(err)
 			}
 			if tc.turn {

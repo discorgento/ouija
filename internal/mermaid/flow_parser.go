@@ -55,7 +55,7 @@ func parseFlow(source string) (flow, error) {
 		if s == "" || strings.HasPrefix(s, "%%") {
 			continue
 		}
-		s = strings.TrimSpace(strings.TrimSuffix(s, ";"))
+		s = strings.TrimSpace(strings.TrimRight(s, ";"))
 		if s == "" {
 			return flow{}, fmt.Errorf("line %d: %w", line, ErrSyntax)
 		}

@@ -106,3 +106,39 @@ func TestEmptyGroup(t *testing.T) {
 		}
 	}
 }
+
+func TestFlowPreviewInputs(t *testing.T) {
+	t.Parallel()
+	for _, tc := range []struct {
+		name, source string
+		want         error
+	}{
+		{"missing source", "flowchart LR\n--> B", ErrSyntax},
+		{"missing target", "flowchart LR\nA -->", ErrSyntax},
+		{"label without target", "flowchart LR\nA -->|x|", ErrSyntax},
+		{"unclosed shape", "flowchart LR\nA[unterminated --> B", ErrSyntax},
+		{"quoted brackets", "flowchart LR\nA[\"a (b\"] --> B", nil},
+		{"link brackets", "flowchart LR\nA -->|a (b| B", nil},
+		{"asymmetric", "flowchart TD\nA>text] --> B", ErrUnsupported},
+		{"two statements", "flowchart LR\nA --> B; B --> C", ErrUnsupported},
+		{"terminators", "flowchart LR;\nA --> B;\nB --> C;;", nil},
+		{"escape sequences", "flowchart LR\nA[\"\x1b]0;title\x07 \x1b[2J x\"] --> B[\"\x1b]8;;http://x\x1b\\link\"]", nil},
+		{"single line at edge limit", "flowchart TD\nA" + strings.Repeat(" --> A", maxEdges), nil},
+		{"single line over edge limit", "flowchart TD\nA" + strings.Repeat(" --> A", maxEdges+1), ErrUnsupported},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			g, err := parseFlow(tc.source)
+			if !errors.Is(err, tc.want) {
+				t.Fatalf("got %v, want %v", err, tc.want)
+			}
+			if tc.want == nil {
+				for _, node := range g.nodes {
+					if strings.ContainsAny(node.label, "\x1b\x07") {
+						t.Errorf("control in %q", node.label)
+					}
+				}
+				checkRows(t, tc.source, 80)
+			}
+		})
+	}
+}
