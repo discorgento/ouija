@@ -1,0 +1,7 @@
+flowchart LR
+  G[Gateway] --> O[Orders]
+  G --> P[Payments]
+  G --> I[Inventory]
+  O --> N[Notify]
+  P --> N
+  I --> N

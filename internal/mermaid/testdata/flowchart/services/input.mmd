@@ -1,0 +1,14 @@
+flowchart TD
+ Client --> Gateway
+ Gateway --> Identity & Catalog & Checkout
+ Identity --> Sessions
+ Catalog --> Search & Pricing
+ Search --> Index
+ Pricing --> Offers
+ Checkout --> Orders & Payments
+ Orders --> Inventory & Shipping
+ Inventory --> Stock
+ Shipping --> Carrier
+ Payments --> Bank
+ Orders --> Events
+ Events --> Email & Audit

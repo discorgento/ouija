@@ -1,0 +1,6 @@
+flowchart LR
+  C[Client] --> G[Gateway]
+  subgraph Backend
+    O[Orders] --> P[Payments]
+  end
+  G --> O

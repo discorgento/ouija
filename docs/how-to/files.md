@@ -83,6 +83,31 @@ to the next one:
   instead of scrolling sideways. The file itself is not changed: only the
   screen breaks the lines, and list items continue under their text. Other
   files still scroll sideways.
+- Use a top-level `mermaid` fence to draw a diagram in plain text. Fences inside
+  lists or quotes stay as code. Ouija draws these diagrams:
+  - `sequenceDiagram` supports participants and actors, aliases, a title on the
+    first line after the declaration, numbered messages, self-messages,
+    activations, notes and nested `loop`, `alt`/`else`, `opt`, `par`/`and`,
+    `critical`/`option` and `break` blocks. Write `participant PS as Payment Service`
+    and use `PS` in messages. Use one statement per line.
+  - `flowchart` and `graph` support `TD`, `TB` and `LR`. Nodes can be rectangles,
+    rounded boxes, stadiums, decisions, cylinders or circles. Links can be
+    solid, dotted or thick, with optional labels and arrows. You can chain
+    links, group endpoints with `&`, draw cycles and nest subgraphs. Ouija
+    ignores `classDef`, `class`, `style`, `linkStyle` and `:::` because they
+    only affect styling.
+  - A wide left-to-right flowchart gets a second drawing from top to bottom.
+    If that drawing is narrower, the preview uses it and adds a note. The
+    column clips any remaining overflow.
+  - Invalid or unsupported diagrams stay as code. Examples include front
+    matter, bidirectional arrows, sequence `rect`, `box`, `create`, `destroy`,
+    `link`, `links`, `accTitle` and `accDescr`, and flowcharts with `RL`, `BT`,
+    `click`, asymmetric nodes, empty subgraphs, links to subgraph frames or
+    a separate direction inside a subgraph.
+  - The preview accepts up to 100 lines and 8 KiB per diagram. Sequences allow
+    30 participants and 200 statements. Flowcharts allow 50 nodes, 100 links
+    and 10 subgraphs up to five levels deep. Diagrams that exceed those limits
+    or require an excessively large drawing stay as code.
 - The rendered file shows what you have typed and not saved, not what is on
   disk. When your agent writes the file, it is rendered again from where you
   were.
@@ -91,6 +116,10 @@ to the next one:
   `Alt+P` go to the next and previous change, and the line under the title
   counts them. A block you change yourself loses its bar, and so does the file
   when you leave it.
+
+<p align="center">
+  <img src="../../assets/screens/workspace-files-mermaid.png" alt="A Markdown file in split: its text on the left, and on the right a flowchart and a sequence diagram drawn with box characters" width="800">
+</p>
 
 ## Search, replace and jump
 

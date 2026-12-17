@@ -1,0 +1,15 @@
+sequenceDiagram
+loop retry
+alt ready
+A->>B: send
+else busy
+opt wait
+B->>B: pause
+end
+end
+end
+par read
+A->>B: load
+and write
+B-->>A: save
+end

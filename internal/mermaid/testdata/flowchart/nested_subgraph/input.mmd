@@ -1,0 +1,13 @@
+flowchart TD
+  subgraph Cloud
+    subgraph Edge
+      G[Gateway]
+    end
+    subgraph Core
+      O[Orders]
+      P[Payments]
+    end
+  end
+  C[Client] --> G
+  G --> O
+  O --> P

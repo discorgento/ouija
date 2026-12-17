@@ -131,6 +131,12 @@ func renderMissing(blocks []mdBlock, rendered [][]string, missing []int, width i
 			// A renderer is not for two goroutines at once: each has its own.
 			r, err := glamour.NewTermRenderer(glamour.WithStylesFromJSONBytes(theme.MarkdownDocument()), glamour.WithWordWrap(width))
 			for i := range jobs {
+				if source, ok := mermaidSource(blocks[i].text); ok {
+					if rows, drawn := renderDiagram(source, width); drawn == nil {
+						rendered[i] = rows
+						continue
+					}
+				}
 				rendered[i] = renderedRows(r, err, blocks[i].text)
 			}
 		}()

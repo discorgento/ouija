@@ -1,0 +1,626 @@
+[
+  {
+    "name": "activation_keywords",
+    "source": "sequenceDiagram\n    A->>B: start\n    activate B\n    B->>B: work\n    deactivate B\n    B-->>A: done",
+    "people": [
+      "A",
+      "B"
+    ],
+    "messages": [
+      "A->>B: start",
+      "B->>B: work",
+      "B-->>A: done"
+    ]
+  },
+  {
+    "name": "activation_shorthand",
+    "source": "sequenceDiagram\n    Alice-->>+Bob: Hello Bob, how are you?\n    Bob-->>- Alice: I am fine and you?",
+    "people": [
+      "Alice",
+      "Bob"
+    ],
+    "messages": [
+      "Alice-->>Bob: Hello Bob, how are you?",
+      "Bob-->>Alice: I am fine and you?"
+    ]
+  },
+  {
+    "name": "activation_stacked",
+    "source": "sequenceDiagram\n    Alice->>+Bob: request\n    Bob->>+Carol: sub-request\n    Carol-->>-Bob: sub-reply\n    Bob-->>-Alice: reply",
+    "people": [
+      "Alice",
+      "Bob",
+      "Carol"
+    ],
+    "messages": [
+      "Alice->>Bob: request",
+      "Bob->>Carol: sub-request",
+      "Carol-->>Bob: sub-reply",
+      "Bob-->>Alice: reply"
+    ]
+  },
+  {
+    "name": "actor_alias",
+    "source": "sequenceDiagram\n    actor A as Alice\n    actor B as Bob\n    A->>B: Hello Bob, how are you?\n    B-->>A: I am good thanks!",
+    "people": [
+      "A",
+      "B"
+    ],
+    "messages": [
+      "A->>B: Hello Bob, how are you?",
+      "B-->>A: I am good thanks!"
+    ]
+  },
+  {
+    "name": "actor_participant_mix",
+    "source": "sequenceDiagram\n    actor Alice as Alice2\n    participant John as John2\n    Alice->>John: Hi John\n    John->>Mandy: Hi Mandy",
+    "people": [
+      "Alice",
+      "John",
+      "Mandy"
+    ],
+    "messages": [
+      "Alice->>John: Hi John",
+      "John->>Mandy: Hi Mandy"
+    ]
+  },
+  {
+    "name": "adjacent_participants_communication",
+    "source": "sequenceDiagram\n    participant A\n    participant B\n    participant C\n    A->>B: First\n    B->>C: Second\n    A->>C: Direct",
+    "people": [
+      "A",
+      "B",
+      "C"
+    ],
+    "messages": [
+      "A->>B: First",
+      "B->>C: Second",
+      "A->>C: Direct"
+    ]
+  },
+  {
+    "name": "alt_basic",
+    "source": "sequenceDiagram\n    A->>B: request\n    alt is valid\n        B-->>A: success\n    else is invalid\n        B-->>A: error\n    end",
+    "people": [
+      "A",
+      "B"
+    ],
+    "messages": [
+      "A->>B: request",
+      "B-->>A: success",
+      "B-->>A: error"
+    ]
+  },
+  {
+    "name": "alt_multiple_else",
+    "source": "sequenceDiagram\n    alt a\n        A->>B: 1\n    else b\n        A->>B: 2\n    else c\n        A->>B: 3\n    end",
+    "people": [
+      "A",
+      "B"
+    ],
+    "messages": [
+      "A->>B: 1",
+      "A->>B: 2",
+      "A->>B: 3"
+    ]
+  },
+  {
+    "name": "arrow_types",
+    "source": "sequenceDiagram\n    A->>B: solid head\n    A->B: solid open\n    A-->>B: dotted head\n    A-->B: dotted open\n    B->>A: rtl solid head\n    B->A: rtl solid open\n    A->>A: self solid head\n    A-->A: self dotted open",
+    "people": [
+      "A",
+      "B"
+    ],
+    "messages": [
+      "A->>B: solid head",
+      "A->B: solid open",
+      "A-->>B: dotted head",
+      "A-->B: dotted open",
+      "B->>A: rtl solid head",
+      "B->A: rtl solid open",
+      "A->>A: self solid head",
+      "A-->A: self dotted open"
+    ]
+  },
+  {
+    "name": "async_point_arrows",
+    "source": "sequenceDiagram\n    participant A\n    participant B\n    A-)B: solid point\n    B--)A: dotted point",
+    "people": [
+      "A",
+      "B"
+    ],
+    "messages": [
+      "A-)B: solid point",
+      "B--)A: dotted point"
+    ]
+  },
+  {
+    "name": "autonumber",
+    "source": "sequenceDiagram\n    autonumber\n    Alice->>Bob: Hello\n    Bob->>Bob: Think\n    Bob-->>Alice: Hi\n    Alice->>Bob: Bye",
+    "people": [
+      "Alice",
+      "Bob"
+    ],
+    "messages": [
+      "Alice->>Bob: 1. Hello",
+      "Bob->>Bob: 2. Think",
+      "Bob-->>Alice: 3. Hi",
+      "Alice->>Bob: 4. Bye"
+    ]
+  },
+  {
+    "name": "bidirectional_arrows",
+    "source": "sequenceDiagram\n    participant A\n    participant B\n    A<<->>B: solid bidirectional\n    A<<-->>B: dotted bidirectional\n    B<<->>A: reverse solid",
+    "unsupported": true
+  },
+  {
+    "name": "bidirectional_messages",
+    "source": "sequenceDiagram\n    participant Client\n    participant Server\n    Client->>Server: Request\n    Server-->>Client: Response\n    Client->>Server: Acknowledge",
+    "people": [
+      "Client",
+      "Server"
+    ],
+    "messages": [
+      "Client->>Server: Request",
+      "Server-->>Client: Response",
+      "Client->>Server: Acknowledge"
+    ]
+  },
+  {
+    "name": "box_basic",
+    "source": "sequenceDiagram\n    box Payments\n    participant GW\n    participant PAY\n    end\n    participant S as Shop\n    GW->>PAY: authorize\n    PAY-->>GW: ok\n    GW->>S: receipt",
+    "unsupported": true
+  },
+  {
+    "name": "box_multiple",
+    "source": "sequenceDiagram\n    box rgb(23, 124, 207) Profiles\n    participant A\n    participant B\n    end\n    box Green New serwis\n    participant C\n    end\n    A->>B: x\n    B->>C: y",
+    "unsupported": true
+  },
+  {
+    "name": "break_rect",
+    "source": "sequenceDiagram\n    break invalid\n        A->>B: abort\n    end\n    rect rgb(0,255,0)\n        A->>B: highlighted\n    end",
+    "unsupported": true
+  },
+  {
+    "name": "central_connection_self",
+    "source": "sequenceDiagram\n    participant A\n    A ()->>() A: t1",
+    "unsupported": true
+  },
+  {
+    "name": "central_connections",
+    "source": "sequenceDiagram\n    participant A\n    participant B\n    A ->>() B: t1\n    A ()->> B: t2\n    A ()->>() B: t3\n    B ()--x() A: t4\n    A ()<<->>() B: t5",
+    "unsupported": true
+  },
+  {
+    "name": "central_spaced_names",
+    "source": "sequenceDiagram\n    cron job ()->>() data svc: run",
+    "unsupported": true
+  },
+  {
+    "name": "cjk_feature_matrix",
+    "source": "sequenceDiagram\nbox 日本語サービス\nparticipant A as 顧客\nparticipant B as 服务\nend\nactor C as 監査\nparticipant D as 数据库\nA->>B: 注文\nB-->>A: 応答\nB->>B: 自己\nNote over A,B: 注記\nalt 成功\n A-xC: 失敗\nelse 失敗\n C-)D: 完了\nend\nloop 再試行\n D<<->>A: 再送\nend\nactivate B\nB-->>D: 更新\ndeactivate B\ncreate participant E as 新規\nD->>E: 作成\ndestroy E\nA-xE: 終了",
+    "unsupported": true
+  },
+  {
+    "name": "cjk_matrix",
+    "source": "sequenceDiagram\nparticipant A as 顧客\nparticipant B as サービス\nA->>B: 注文",
+    "people": [
+      "A",
+      "B"
+    ],
+    "messages": [
+      "A->>B: 注文"
+    ]
+  },
+  {
+    "name": "combining_marks_mixed_width",
+    "source": "sequenceDiagram\nparticipant A as 用户́\nparticipant B as Service\nA->>B: é 混合\nNote over A,B: 注́ note\nloop ループ é\n A-->>B: 回́ return\nend\nB->>B: 自́ self",
+    "people": [
+      "A",
+      "B"
+    ],
+    "messages": [
+      "A->>B: é 混合",
+      "A-->>B: 回́ return",
+      "B->>B: 自́ self"
+    ]
+  },
+  {
+    "name": "create_actor_alias",
+    "source": "sequenceDiagram\n    participant a as Alice\n    a->>b: Hello Bob?\n    create actor d as Donald\n    a->>d: Hello Donald?",
+    "unsupported": true
+  },
+  {
+    "name": "create_destroy",
+    "source": "sequenceDiagram\n    Alice->>Bob: Hello Bob\n    create participant Carl\n    Alice->>Carl: Hi Carl\n    destroy Carl\n    Alice-xCarl: We are too many\n    destroy Bob\n    Bob->>Alice: I agree",
+    "unsupported": true
+  },
+  {
+    "name": "critical_basic",
+    "source": "sequenceDiagram\n    critical connect\n        A->>B: open\n    option timeout\n        A->>B: retry\n    end",
+    "people": [
+      "A",
+      "B"
+    ],
+    "messages": [
+      "A->>B: open",
+      "A->>B: retry"
+    ]
+  },
+  {
+    "name": "cross_arrows",
+    "source": "sequenceDiagram\n    participant A\n    participant B\n    A-xB: solid cross\n    B--xA: dotted cross",
+    "people": [
+      "A",
+      "B"
+    ],
+    "messages": [
+      "A-xB: solid cross",
+      "B--xA: dotted cross"
+    ]
+  },
+  {
+    "name": "dotted_arrows_only",
+    "source": "sequenceDiagram\n    participant A\n    participant B\n    A-->>B: Return value",
+    "people": [
+      "A",
+      "B"
+    ],
+    "messages": [
+      "A-->>B: Return value"
+    ]
+  },
+  {
+    "name": "east_asian_participants",
+    "source": "sequenceDiagram\nparticipant C as 客户\nparticipant J as サーバー\nparticipant K as 데이터베이스",
+    "people": [
+      "C",
+      "J",
+      "K"
+    ],
+    "messages": []
+  },
+  {
+    "name": "four_participants",
+    "source": "sequenceDiagram\n    participant A\n    participant B\n    participant C\n    participant D\n    A->>B: Msg1\n    B->>C: Msg2\n    C->>D: Msg3\n    D-->>A: Response",
+    "people": [
+      "A",
+      "B",
+      "C",
+      "D"
+    ],
+    "messages": [
+      "A->>B: Msg1",
+      "B->>C: Msg2",
+      "C->>D: Msg3",
+      "D-->>A: Response"
+    ]
+  },
+  {
+    "name": "fragment_partial_span",
+    "source": "sequenceDiagram\n    participant A\n    participant B\n    participant C\n    A->>C: kickoff\n    loop poll\n        B->>C: check\n    end",
+    "people": [
+      "A",
+      "B",
+      "C"
+    ],
+    "messages": [
+      "A->>C: kickoff",
+      "B->>C: check"
+    ]
+  },
+  {
+    "name": "fragment_spaced_names",
+    "source": "sequenceDiagram\n    alt cache hit\n    cron job->>data svc: read\n    else fall back -> origin: yes\n    cron job->>data svc: fetch\n    end",
+    "people": [
+      "cron job",
+      "data svc"
+    ],
+    "messages": [
+      "cron job->>data svc: read",
+      "cron job->>data svc: fetch"
+    ]
+  },
+  {
+    "name": "leading_combining_marks",
+    "source": "sequenceDiagram\nbox ́箱\nparticipant A as ́Alpha\nparticipant B as ́用户\nend\nparticipant C as ​C\nA->>B: ́ASCIÍ\nB->>C: ​用́\nC->>C: ́自́ self\nNote over A,B: ​注́ note\nloop ́ループ\n A-->>C: ́往復\nend",
+    "unsupported": true
+  },
+  {
+    "name": "literal_control_character",
+    "source": "sequenceDiagram\nparticipant A as A\u0001ctor\nparticipant B\nA->>B: send\u0001message",
+    "people": [
+      "A",
+      "B"
+    ],
+    "messages": [
+      "A->>B: sendmessage"
+    ]
+  },
+  {
+    "name": "long_participant_names",
+    "source": "sequenceDiagram\n    participant UserInterface\n    participant BackendAPI\n    participant DatabaseServer\n    UserInterface->>BackendAPI: Send Request\n    BackendAPI->>DatabaseServer: Query Data\n    DatabaseServer-->>BackendAPI: Return Results\n    BackendAPI-->>UserInterface: Send Response",
+    "people": [
+      "UserInterface",
+      "BackendAPI",
+      "DatabaseServer"
+    ],
+    "messages": [
+      "UserInterface->>BackendAPI: Send Request",
+      "BackendAPI->>DatabaseServer: Query Data",
+      "DatabaseServer-->>BackendAPI: Return Results",
+      "BackendAPI-->>UserInterface: Send Response"
+    ]
+  },
+  {
+    "name": "loop_autonumber",
+    "source": "sequenceDiagram\n    autonumber\n    A->>B: one\n    loop twice\n        A->>B: two\n        B-->>A: three\n    end",
+    "people": [
+      "A",
+      "B"
+    ],
+    "messages": [
+      "A->>B: 1. one",
+      "A->>B: 2. two",
+      "B-->>A: 3. three"
+    ]
+  },
+  {
+    "name": "loop_basic",
+    "source": "sequenceDiagram\n    Alice->>Bob: Hello\n    loop every minute\n        Alice->>Bob: Ping\n        Bob-->>Alice: Pong\n    end\n    Alice->>Bob: Bye",
+    "people": [
+      "Alice",
+      "Bob"
+    ],
+    "messages": [
+      "Alice->>Bob: Hello",
+      "Alice->>Bob: Ping",
+      "Bob-->>Alice: Pong",
+      "Alice->>Bob: Bye"
+    ]
+  },
+  {
+    "name": "loop_empty",
+    "source": "sequenceDiagram\n    A->>B: hi\n    loop nothing here\n    end",
+    "people": [
+      "A",
+      "B"
+    ],
+    "messages": [
+      "A->>B: hi"
+    ]
+  },
+  {
+    "name": "messages_without_labels",
+    "source": "sequenceDiagram\n    participant A\n    participant B\n    A->>B:\n    B-->>A:",
+    "people": [
+      "A",
+      "B"
+    ],
+    "messages": [
+      "A->>B: ",
+      "B-->>A: "
+    ]
+  },
+  {
+    "name": "mixed_width_cjk",
+    "source": "sequenceDiagram\nparticipant 用户 as 用户\nparticipant 服务 as 服务\n用户->>服务: 混合 mix\nactivate 服务\n服务->>服务: 自己 self\nNote over 用户,服务: 注 note\nloop ループ loop\n 用户-->>服务: 往返 return\nend\ndeactivate 服务",
+    "people": [
+      "用户",
+      "服务"
+    ],
+    "messages": [
+      "用户->>服务: 混合 mix",
+      "服务->>服务: 自己 self",
+      "用户-->>服务: 往返 return"
+    ]
+  },
+  {
+    "name": "multiword_labels",
+    "source": "sequenceDiagram\n    participant User\n    participant System\n    User->>System: This is a very long message with multiple words\n    System-->>User: Short reply",
+    "people": [
+      "User",
+      "System"
+    ],
+    "messages": [
+      "User->>System: This is a very long message with multiple words",
+      "System-->>User: Short reply"
+    ]
+  },
+  {
+    "name": "note_in_loop",
+    "source": "sequenceDiagram\n    loop retry\n        A->>B: try\n        Note over A,B: keep going\n    end",
+    "people": [
+      "A",
+      "B"
+    ],
+    "messages": [
+      "A->>B: try"
+    ]
+  },
+  {
+    "name": "note_over_single",
+    "source": "sequenceDiagram\n    A->>B: request\n    Note over B: processing\n    B-->>A: response",
+    "people": [
+      "A",
+      "B"
+    ],
+    "messages": [
+      "A->>B: request",
+      "B-->>A: response"
+    ]
+  },
+  {
+    "name": "note_over_spaced_names",
+    "source": "sequenceDiagram\n    participant cron job\n    participant data svc\n    cron job->>data svc: sync\n    Note over cron job,data svc: nightly -> at 02:00\n    Note right of data svc: ack",
+    "people": [
+      "cron job",
+      "data svc"
+    ],
+    "messages": [
+      "cron job->>data svc: sync"
+    ]
+  },
+  {
+    "name": "note_over_span",
+    "source": "sequenceDiagram\n    A->>B: x\n    B->>C: y\n    Note over A,C: spans all three",
+    "people": [
+      "A",
+      "B",
+      "C"
+    ],
+    "messages": [
+      "A->>B: x",
+      "B->>C: y"
+    ]
+  },
+  {
+    "name": "opt_basic",
+    "source": "sequenceDiagram\n    User->>Server: Request\n    opt is premium\n        Server->>Server: Apply discount\n    end\n    Server-->>User: Response",
+    "people": [
+      "User",
+      "Server"
+    ],
+    "messages": [
+      "User->>Server: Request",
+      "Server->>Server: Apply discount",
+      "Server-->>User: Response"
+    ]
+  },
+  {
+    "name": "opt_no_label",
+    "source": "sequenceDiagram\n    A->>B: x\n    opt\n        A->>B: y\n    end",
+    "people": [
+      "A",
+      "B"
+    ],
+    "messages": [
+      "A->>B: x",
+      "A->>B: y"
+    ]
+  },
+  {
+    "name": "par_basic",
+    "source": "sequenceDiagram\n    par fetch A\n        A->>B: get\n    and fetch C\n        A->>C: get\n    end",
+    "people": [
+      "A",
+      "B",
+      "C"
+    ],
+    "messages": [
+      "A->>B: get",
+      "A->>C: get"
+    ]
+  },
+  {
+    "name": "participant_names_alias_equals",
+    "source": "sequenceDiagram\n    participant cron job as Cron\n    participant data=svc as DS\n    cron job->>data=svc: sync\n    data=svc--)cron job: ok",
+    "people": [
+      "cron job",
+      "data=svc"
+    ],
+    "messages": [
+      "cron job->>data=svc: sync",
+      "data=svc--)cron job: ok"
+    ]
+  },
+  {
+    "name": "participant_names_dashes",
+    "source": "sequenceDiagram\n    Alice-in-Wonderland->Bob: hi\n    Bob-->Alice-in-Wonderland: yo",
+    "people": [
+      "Alice-in-Wonderland",
+      "Bob"
+    ],
+    "messages": [
+      "Alice-in-Wonderland->Bob: hi",
+      "Bob-->Alice-in-Wonderland: yo"
+    ]
+  },
+  {
+    "name": "participant_names_spaces",
+    "source": "sequenceDiagram\n    participant cron job\n    cron job->>customer-notifier: run\n    customer-notifier-->>cron job: done",
+    "people": [
+      "cron job",
+      "customer-notifier"
+    ],
+    "messages": [
+      "cron job->>customer-notifier: run",
+      "customer-notifier-->>cron job: done"
+    ]
+  },
+  {
+    "name": "quoted_name_with_arrow",
+    "source": "sequenceDiagram\n    \"A->B\" ->> C: quoted arrow name",
+    "people": [
+      "\"A->B\"",
+      "C"
+    ],
+    "messages": [
+      "\"A->B\"->>C: quoted arrow name"
+    ]
+  },
+  {
+    "name": "self_arrow_variants",
+    "source": "sequenceDiagram\n    participant A\n    A-xA: self cross\n    A-)A: self point\n    A<<->>A: self bidirectional",
+    "unsupported": true
+  },
+  {
+    "name": "self_message",
+    "source": "sequenceDiagram\n    participant A\n    participant B\n    A->>A: Self call\n    A->>B: Then to B",
+    "people": [
+      "A",
+      "B"
+    ],
+    "messages": [
+      "A->>A: Self call",
+      "A->>B: Then to B"
+    ]
+  },
+  {
+    "name": "self_message_spaced_name",
+    "source": "sequenceDiagram\n    cron job->>cron job: tick",
+    "people": [
+      "cron job"
+    ],
+    "messages": [
+      "cron job->>cron job: tick"
+    ]
+  },
+  {
+    "name": "simple_two_participants",
+    "source": "sequenceDiagram\n    participant A\n    participant B\n    A->>B: Hello",
+    "people": [
+      "A",
+      "B"
+    ],
+    "messages": [
+      "A->>B: Hello"
+    ]
+  },
+  {
+    "name": "single_message",
+    "source": "sequenceDiagram\n    participant A\n    participant B\n    A->>B: Message",
+    "people": [
+      "A",
+      "B"
+    ],
+    "messages": [
+      "A->>B: Message"
+    ]
+  },
+  {
+    "name": "three_participants",
+    "source": "sequenceDiagram\n    participant User\n    participant WebApp\n    participant Database\n    User->>WebApp: Login Request\n    WebApp->>Database: Query User Credentials\n    Database-->>WebApp: Return User Data\n    WebApp-->>User: Login Success",
+    "people": [
+      "User",
+      "WebApp",
+      "Database"
+    ],
+    "messages": [
+      "User->>WebApp: Login Request",
+      "WebApp->>Database: Query User Credentials",
+      "Database-->>WebApp: Return User Data",
+      "WebApp-->>User: Login Success"
+    ]
+  }
+]

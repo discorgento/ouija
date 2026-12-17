@@ -1,0 +1,9 @@
+sequenceDiagram
+loop retry
+alt ready
+opt send
+A->>B: ping
+B-->>A: pong
+end
+end
+end
