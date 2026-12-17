@@ -57,8 +57,19 @@ func frames(d diagram, c []int) (map[int]span, int) {
 			if bounds.left > bounds.right {
 				bounds = span{c[0], c[len(c)-1]}
 			}
-			bounds.left--
-			bounds.right = max(bounds.right+1, bounds.left+f.titleWidth+2)
+			bounds.left -= 2
+			bounds.right = max(bounds.right+2, bounds.left+f.titleWidth+2)
+			// Keep borders clear of neighbouring lifelines as well as the contents.
+			for j := len(c) - 1; j >= 0; j-- {
+				if c[j] >= bounds.left-1 && c[j] <= bounds.left+1 {
+					bounds.left = c[j] - 2
+				}
+			}
+			for _, col := range c {
+				if col >= bounds.right-1 && col <= bounds.right+1 {
+					bounds.right = col + 2
+				}
+			}
 			result[f.start] = bounds
 		case message:
 			bounds = span{min(c[m.from], c[m.to]), max(c[m.from], c[m.to])}
