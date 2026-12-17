@@ -1,0 +1,196 @@
+// Copyright (c) 2026 discorgento (https://discorgento.com/)
+// SPDX-License-Identifier: MIT
+
+package mermaid
+
+import (
+	"fmt"
+	"slices"
+	"strings"
+
+	"github.com/charmbracelet/x/ansi"
+)
+
+func labelLines(s string) []string {
+	return strings.Split(strings.ReplaceAll(strings.ReplaceAll(s, "<br/>", "\n"), "<br>", "\n"), "\n")
+}
+
+func labelWidth(s string) int {
+	w := 0
+	for _, line := range labelLines(s) {
+		w = max(w, ansi.StringWidth(line))
+	}
+	return w
+}
+
+type span struct{ left, right int }
+
+// Shorter spans fix their minimum gaps first. Longer spans add slack only at their right edge.
+func centres(d diagram) []int {
+	c := make([]int, len(d.people))
+	widths := make([]int, len(c))
+	for i, p := range d.people {
+		widths[i] = labelWidth(p.label) + 4
+		left := (widths[i] - 1) / 2
+		c[i] = left
+		if i > 0 {
+			c[i] += c[i-1] + widths[i-1] - (widths[i-1]-1)/2 + 1
+		}
+	}
+	needs := map[span]int{}
+	for _, m := range d.statements {
+		a, b := min(m.from, m.to), max(m.from, m.to)
+		need := labelWidth(m.label) + 4
+		if a == b {
+			b++
+			if b == len(c) {
+				continue
+			}
+			need = max(6, need)
+		}
+		key := span{a, b}
+		needs[key] = max(needs[key], need)
+	}
+	spans := make([]span, 0, len(needs))
+	for key := range needs {
+		spans = append(spans, key)
+	}
+	slices.SortFunc(spans, func(a, b span) int {
+		if diff := (a.right - a.left) - (b.right - b.left); diff != 0 {
+			return diff
+		}
+		return a.left - b.left
+	})
+	for _, s := range spans {
+		extra := needs[s] - (c[s.right] - c[s.left])
+		if extra > 0 {
+			for i := s.right; i < len(c); i++ {
+				c[i] += extra
+			}
+		}
+	}
+	return c
+}
+
+type row struct {
+	strings.Builder
+	column int
+}
+
+func (r *row) put(column int, s string) {
+	r.WriteString(strings.Repeat(" ", column-r.column))
+	r.WriteString(s)
+	r.column = column + ansi.StringWidth(s)
+}
+
+func headers(d diagram, c []int) []string {
+	height := 1
+	labels := make([][]string, len(c))
+	for i, p := range d.people {
+		labels[i] = labelLines(p.label)
+		height = max(height, len(labels[i]))
+	}
+	rows := make([]row, height+2)
+	for i, p := range d.people {
+		w := labelWidth(p.label) + 2
+		left := c[i] - (w+1)/2
+		rows[0].put(left, "┌"+strings.Repeat("─", w)+"┐")
+		for j := range height {
+			s := ""
+			if j < len(labels[i]) {
+				s = labels[i][j]
+			}
+			rows[j+1].put(left, "│ "+s+strings.Repeat(" ", w-1-ansi.StringWidth(s))+"│")
+		}
+		k := c[i] - left - 1
+		rows[height+1].put(left, "└"+strings.Repeat("─", k)+"┬"+strings.Repeat("─", w-k-1)+"┘")
+	}
+	out := make([]string, len(rows))
+	for i := range rows {
+		out[i] = rows[i].String()
+	}
+	return out
+}
+
+func lifeRow(c []int, start int, s string) string {
+	var r row
+	for _, col := range c {
+		if start >= 0 && start <= col {
+			r.put(start, s)
+			start = -1
+		}
+		if col >= r.column {
+			r.put(col, "│")
+		}
+	}
+	if start >= 0 {
+		r.put(start, s)
+	}
+	return strings.TrimRight(r.String(), " ")
+}
+
+func arrowParts(arrow string, reverse bool) (string, string) {
+	line := "─"
+	if strings.HasPrefix(arrow, "--") {
+		line = "┈"
+	}
+	head := line
+	switch {
+	case strings.HasSuffix(arrow, ">>"):
+		head = "►"
+		if reverse {
+			head = "◄"
+		}
+	case strings.HasSuffix(arrow, "x"):
+		head = "x"
+	case strings.HasSuffix(arrow, ")"):
+		head = "»"
+		if reverse {
+			head = "«"
+		}
+	}
+	return line, head
+}
+
+// Render draws a Mermaid source as rows of text no wider than width columns
+// when that can be had; the rows have no trailing spaces and no control characters.
+func Render(source string, width int) ([]string, error) {
+	d, err := parse(source)
+	if err != nil {
+		return nil, err
+	}
+	for _, st := range d.statements {
+		if st.kind != "message" {
+			return nil, fmt.Errorf("line %d: %w", st.line, ErrUnsupported)
+		}
+	}
+	if len(d.people) == 0 {
+		return nil, nil
+	}
+	c := centres(d)
+	out := headers(d, c)
+	empty := lifeRow(c, -1, "")
+	out = append(out, empty)
+	for _, m := range d.statements {
+		from, to := c[m.from], c[m.to]
+		left := min(from, to)
+		if m.label != "" {
+			for _, s := range labelLines(m.label) {
+				out = append(out, lifeRow(c, left+2, s))
+			}
+		}
+		line, head := arrowParts(m.arrow, from >= to)
+		if from == to {
+			out = append(out, lifeRow(c, left, "├"+line+line+"┐"), lifeRow(c, left+3, "│"), lifeRow(c, left, "│"+head+line+"┘"))
+		} else {
+			body := strings.Repeat(line, max(from, to)-left-2)
+			arrow := "├" + body + head
+			if from > to {
+				arrow = "│" + head + body + "┤"
+			}
+			out = append(out, lifeRow(c, left, arrow))
+		}
+		out = append(out, empty)
+	}
+	return out, nil
+}
