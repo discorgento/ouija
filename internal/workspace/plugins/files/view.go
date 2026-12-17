@@ -80,13 +80,10 @@ var picked color.Color = lipgloss.Color("#443a75")
 // sendButton says what Enter types into the agent.
 func (p *Card) sendButton() string {
 	r, _ := p.current()
-	switch {
-	case r.dir:
+	if r.dir {
 		return " ↵ send folder "
-	case p.mark > 0:
-		return fmt.Sprintf(" ↵ send line %d ", p.mark)
 	}
-	return " ↵ send file "
+	return sendLabel(p.sendLines())
 }
 
 func (p *Card) folderButton() string { return " " + p.host.Look().Icons.Files + " show folder " }
@@ -98,7 +95,7 @@ func (p *Card) offered() []action {
 	}
 	if p.editing {
 		return []action{
-			{label: fmt.Sprintf(" ↵ send line %d ", p.doc.cur.line+1), do: quietly(p.sendFromEdit)},
+			{label: sendLabel(p.sendLines()), do: quietly(p.sendFromEdit)},
 			{label: " save ", key: "ctrl+s", main: p.doc.dirty, do: quietly(p.save)},
 			{label: " done ", key: "esc", do: quietly(p.stopEdit)},
 			{label: " copy ", key: "ctrl+c", do: p.edCopy},

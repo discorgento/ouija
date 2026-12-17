@@ -561,7 +561,8 @@ func (p *Card) sendFromEdit() {
 		p.said = "Save it first, so that the agent sees your changes."
 		return
 	}
-	if why := p.host.Send(p.path, false, p.doc.cur.line+1); why != "" {
+	first, last := p.sendLines()
+	if why := p.host.Send(p.path, false, first, last); why != "" {
 		p.said = why
 	}
 }
