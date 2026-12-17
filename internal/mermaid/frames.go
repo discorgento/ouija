@@ -44,10 +44,10 @@ func frames(d diagram, c []int) (map[int]span, int) {
 	for i, m := range d.statements {
 		var bounds span
 		switch m.kind {
-		case loop, alt, opt, par:
+		case loop, alt, opt, par, critical, interrupt:
 			stack = append(stack, frame{i, labelWidth(caption(m)), span{1, 0}})
 			continue
-		case alternative, parallel:
+		case alternative, parallel, option:
 			f := &stack[len(stack)-1]
 			f.titleWidth = max(f.titleWidth, labelWidth(caption(m)))
 			continue
@@ -105,7 +105,7 @@ func posts(c []int, stack []span) []int {
 	return slices.Compact(cols)
 }
 
-func boxRow(cols []int, b span, left, fill, right, text string) string {
+func boxRow(cols columns, b span, left, fill, right, text string) string {
 	n := b.right - b.left - 1 - ansi.StringWidth(text)
 	return lifeRow(cols, b.left, left+text+strings.Repeat(fill, n)+right)
 }
@@ -113,7 +113,7 @@ func boxRow(cols []int, b span, left, fill, right, text string) string {
 func drawStatements(d diagram, c []int, boxes map[int]span, out []string) []string {
 	var stack []span
 	for i, m := range d.statements {
-		cols := posts(c, stack)
+		cols := columns{posts(c, stack), c, m.active}
 		switch m.kind {
 		case message:
 			out = drawMessage(out, c, cols, m)
@@ -131,7 +131,7 @@ func drawStatements(d diagram, c []int, boxes map[int]span, out []string) []stri
 		default:
 			b := boxes[i]
 			left, fill, right := "┌", "─", "┐"
-			if m.kind == alternative || m.kind == parallel {
+			if m.kind == alternative || m.kind == parallel || m.kind == option {
 				b = stack[len(stack)-1]
 				left, fill, right = "├", "┈", "┤"
 			} else {

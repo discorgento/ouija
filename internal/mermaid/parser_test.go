@@ -12,13 +12,13 @@ import (
 func TestParseErrors(t *testing.T) {
 	t.Parallel()
 	cases := map[string]error{}
-	for _, s := range strings.Fields("activate deactivate critical option break rect box create destroy link links title accTitle accDescr --- unknown") {
+	for _, s := range strings.Fields("rect box create destroy link links accTitle accDescr --- unknown") {
 		cases[s+" X"] = ErrUnsupported
 	}
-	for _, s := range []string{"A->>B: hi; B->>A: yo", "A->>B: hi;", "A->>B: #name;", "A->>B: #55296;", `participant DB@{ "type": "database" }`, "A<<->>B:", "A<<-->>B:", "A->>+B:", "A->>-B:", "A->>B+:", "A->>B-:"} {
+	for _, s := range []string{"A->>B: hi; B->>A: yo", "A->>B: hi;", "A->>B: #name;", "A->>B: #55296;", `participant DB@{ "type": "database" }`, "A<<->>B:", "A<<-->>B:"} {
 		cases[s] = ErrUnsupported
 	}
-	for _, s := range []string{"A==>B:", "A--->B:", "A->>:", "A->>B", "participant", "actor X as", "note over :", "note left of A,B:", "end", "else x", "and x", "opt x", "loop x\nelse y", "alt x\nand y"} {
+	for _, s := range []string{"deactivate A", "A->>-B:", "A->>B-:", "option bad", "critical data", "break failure", "A==>B:", "A--->B:", "A->>:", "A->>B", "participant", "actor X as", "note over :", "note left of A,B:", "end", "else x", "and x", "opt x", "loop x\nelse y", "alt x\nand y"} {
 		cases[s] = ErrSyntax
 	}
 	for s, want := range cases {

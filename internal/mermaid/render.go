@@ -147,15 +147,28 @@ func headers(d diagram, c []int) []string {
 	return out
 }
 
-func lifeRow(c []int, start int, s string) string {
+type columns struct {
+	posts, centres []int
+	active         uint32
+}
+
+func (c columns) stroke(col int) string {
+	if c.active != 0 {
+		if i, ok := slices.BinarySearch(c.centres, col); ok && c.active&(1<<i) != 0 {
+			return "┃"
+		}
+	}
+	return "│"
+}
+func lifeRow(c columns, start int, s string) string {
 	var r row
-	for _, col := range c {
+	for _, col := range c.posts {
 		if start >= 0 && start <= col {
 			r.put(start, s)
 			start = -1
 		}
 		if col >= r.column {
-			r.put(col, "│")
+			r.put(col, c.stroke(col))
 		}
 	}
 	if start >= 0 {
@@ -199,28 +212,42 @@ func Render(source string, width int) ([]string, error) {
 	}
 	d, layout := fit(d, width)
 	c := layout.centres
-	out := append(headers(d, c), lifeRow(c, -1, ""))
+	out := headers(d, c)
+	if d.title != "" {
+		var title []string
+		for _, line := range labelLines(d.title) {
+			title = append(title, strings.Repeat(" ", max(0, (ansi.StringWidth(out[0])-ansi.StringWidth(line))/2))+strings.TrimRight(line, " "))
+		}
+		out = append(append(title, ""), out...)
+	}
+	out = append(out, lifeRow(columns{posts: c, centres: c, active: d.initial}, -1, ""))
 	return drawStatements(d, c, layout.frames, out), nil
 }
 
-func drawMessage(out []string, c, cols []int, m statement) []string {
+func drawMessage(out []string, c []int, cols columns, m statement) []string {
 	from, to := c[m.from], c[m.to]
 	left := min(from, to)
 	if m.label != "" {
+		cols.active = m.before
 		for _, s := range labelLines(m.label) {
 			// One blank cell separates the label from the lifeline.
 			out = append(out, lifeRow(cols, left+2, s))
 		}
 	}
+	cols.active = m.active
 	line, head := arrowParts(m.arrow, from >= to)
+	sourceLeft, sourceRight := "├", "┤"
+	if cols.stroke(from) == "┃" {
+		sourceLeft, sourceRight = "┠", "┨"
+	}
 	if from == to {
 		// The loop turns three columns beyond its lifeline.
-		out = append(out, lifeRow(cols, left, "├"+line+line+"┐"), lifeRow(cols, left+3, "│"), lifeRow(cols, left, "│"+head+line+"┘"))
+		out = append(out, lifeRow(cols, left, sourceLeft+line+line+"┐"), lifeRow(cols, left+3, "│"), lifeRow(cols, left, cols.stroke(to)+head+line+"┘"))
 	} else {
 		body := strings.Repeat(line, max(from, to)-left-2)
-		arrow := "├" + body + head
+		arrow := sourceLeft + body + head
 		if from > to {
-			arrow = "│" + head + body + "┤"
+			arrow = cols.stroke(to) + head + body + sourceRight
 		}
 		// Crossings keep intermediate lifelines visible through the arrow.
 		strokes := []rune(arrow)
@@ -231,5 +258,6 @@ func drawMessage(out []string, c, cols []int, m statement) []string {
 		}
 		out = append(out, lifeRow(cols, left, string(strokes)))
 	}
+	cols.active = m.after
 	return append(out, lifeRow(cols, -1, ""))
 }

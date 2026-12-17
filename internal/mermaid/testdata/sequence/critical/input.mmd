@@ -1,0 +1,8 @@
+sequenceDiagram
+critical submit
+A->>B: save
+option failure
+break invalid
+B-->>A: stop
+end
+end

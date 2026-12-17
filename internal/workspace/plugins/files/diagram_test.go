@@ -242,7 +242,7 @@ func TestSequenceDispatch(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	fallback := sequence + "\nactivate G\nG-->>C: done\ndeactivate G"
+	fallback := sequence + "\nrect rgb(0,255,0)\nG-->>C: done\nend"
 	library, err := drawDiagram(fallback)
 	if err != nil {
 		t.Fatal(err)
