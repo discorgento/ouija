@@ -15,7 +15,7 @@ func TestParseErrors(t *testing.T) {
 	for _, s := range strings.Fields("activate deactivate critical option break rect box create destroy link links title accTitle accDescr --- unknown") {
 		cases[s+" X"] = ErrUnsupported
 	}
-	for _, s := range []string{"A<<->>B:", "A<<-->>B:", "A->>+B:", "A->>-B:", "A->>B+:", "A->>B-:"} {
+	for _, s := range []string{"A->>B: hi; B->>A: yo", "A->>B: hi;", "A->>B: #name;", "A->>B: #55296;", `participant DB@{ "type": "database" }`, "A<<->>B:", "A<<-->>B:", "A->>+B:", "A->>-B:", "A->>B+:", "A->>B-:"} {
 		cases[s] = ErrUnsupported
 	}
 	for _, s := range []string{"A==>B:", "A--->B:", "A->>:", "A->>B", "participant", "actor X as", "note over :", "note left of A,B:", "end", "else x", "and x", "opt x", "loop x\nelse y", "alt x\nand y"} {
@@ -52,5 +52,22 @@ func TestParseSequence(t *testing.T) {
 	msg, note := d.statements[2], d.statements[4]
 	if msg.arrow != "-->>" || msg.label != "x:y" || msg.from != 0 || msg.to != 1 || note.kind != "note over" || note.label != "label" {
 		t.Fatalf("%+v %+v", msg, note)
+	}
+}
+
+func TestLabelSyntax(t *testing.T) {
+	rows := checkRows(t, "sequenceDiagram\nparticipant A AS Alice\nA->>B: a\tb#59; #9829;#35;#27;\u202e<br />one<BR/>two<Br>three", 100)
+	text := strings.Join(rows, "\n")
+	for _, want := range []string{"Alice", "a b; ♥#", "one", "two", "three"} {
+		if !strings.Contains(text, want) {
+			t.Fatalf("missing %q in %s", want, text)
+		}
+	}
+	if strings.ContainsAny(text, "<>\u202e") {
+		t.Fatal(text)
+	}
+	_, err := Render("\nsequenceDiagram", 80)
+	if !errors.Is(err, ErrUnsupported) || !strings.HasPrefix(err.Error(), "line 2:") {
+		t.Fatal(err)
 	}
 }

@@ -5,14 +5,17 @@ package mermaid
 
 import (
 	"fmt"
+	"regexp"
 	"slices"
 	"strings"
 
 	"github.com/charmbracelet/x/ansi"
 )
 
+var lineBreak = regexp.MustCompile(`(?i)<br ?/?>`)
+
 func labelLines(s string) []string {
-	return strings.Split(strings.ReplaceAll(strings.ReplaceAll(s, "<br/>", "\n"), "<br>", "\n"), "\n")
+	return strings.Split(lineBreak.ReplaceAllString(s, "\n"), "\n")
 }
 
 func labelWidth(s string) int {
@@ -30,6 +33,7 @@ func centres(d diagram) []int {
 	c := make([]int, len(d.people))
 	widths := make([]int, len(c))
 	for i, p := range d.people {
+		// Two borders and two spaces surround a participant name.
 		widths[i] = labelWidth(p.label) + 4
 		left := (widths[i] - 1) / 2
 		c[i] = left
@@ -40,12 +44,14 @@ func centres(d diagram) []int {
 	needs := map[span]int{}
 	for _, m := range d.statements {
 		a, b := min(m.from, m.to), max(m.from, m.to)
+		// Leave padding around the label and space for the arrow head.
 		need := labelWidth(m.label) + 4
 		if a == b {
 			b++
 			if b == len(c) {
 				continue
 			}
+			// Keep the return loop clear of the next lifeline.
 			need = max(6, need)
 		}
 		key := span{a, b}
@@ -160,12 +166,12 @@ func Render(source string, width int) ([]string, error) {
 		return nil, err
 	}
 	for _, st := range d.statements {
-		if st.kind != "message" {
+		if st.kind != message {
 			return nil, fmt.Errorf("line %d: %w", st.line, ErrUnsupported)
 		}
 	}
 	if len(d.people) == 0 {
-		return nil, nil
+		return nil, fmt.Errorf("line %d: %w", d.declaration, ErrUnsupported)
 	}
 	c := centres(d)
 	out := headers(d, c)
@@ -176,11 +182,13 @@ func Render(source string, width int) ([]string, error) {
 		left := min(from, to)
 		if m.label != "" {
 			for _, s := range labelLines(m.label) {
+				// One blank cell separates the label from the lifeline.
 				out = append(out, lifeRow(c, left+2, s))
 			}
 		}
 		line, head := arrowParts(m.arrow, from >= to)
 		if from == to {
+			// The loop turns three columns beyond its lifeline.
 			out = append(out, lifeRow(c, left, "├"+line+line+"┐"), lifeRow(c, left+3, "│"), lifeRow(c, left, "│"+head+line+"┘"))
 		} else {
 			body := strings.Repeat(line, max(from, to)-left-2)
@@ -188,7 +196,14 @@ func Render(source string, width int) ([]string, error) {
 			if from > to {
 				arrow = "│" + head + body + "┤"
 			}
-			out = append(out, lifeRow(c, left, arrow))
+			// Crossings keep intermediate lifelines visible through the arrow.
+			strokes := []rune(arrow)
+			for _, col := range c {
+				if col > left && col < max(from, to) {
+					strokes[col-left] = '┼'
+				}
+			}
+			out = append(out, lifeRow(c, left, string(strokes)))
 		}
 		out = append(out, empty)
 	}

@@ -77,7 +77,7 @@ func checkRows(t *testing.T, s string, width int) []string {
 
 func TestExtraRows(t *testing.T) {
 	t.Parallel()
-	for _, s := range []string{"", "participant A", "A->>A:", "A->>C: long label\nB->>C:"} {
+	for _, s := range []string{"A->>B: before\x1b[31mafter", "participant A", "A->>A:", "A->>C: long label\nB->>C:"} {
 		checkRows(t, "sequenceDiagram\n"+s, 1)
 	}
 }

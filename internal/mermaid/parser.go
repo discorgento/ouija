@@ -7,8 +7,10 @@ import (
 	"errors"
 	"fmt"
 	"regexp"
+	"strconv"
 	"strings"
 	"unicode"
+	"unicode/utf8"
 )
 
 var (
@@ -19,14 +21,32 @@ var (
 )
 
 type participant struct{ id, label string }
+type kind string
+
+const (
+	message     kind = "message"
+	leftNote    kind = "note left of"
+	rightNote   kind = "note right of"
+	overNote    kind = "note over"
+	loop        kind = "loop"
+	alt         kind = "alt"
+	opt         kind = "opt"
+	par         kind = "par"
+	alternative kind = "else"
+	parallel    kind = "and"
+	end         kind = "end"
+)
+
 type statement struct {
-	kind, label, arrow string
-	from, to, line     int
+	kind           kind
+	label, arrow   string
+	from, to, line int
 }
 type diagram struct {
-	people     []participant
-	statements []statement
-	ids        map[string]int
+	declaration int
+	people      []participant
+	statements  []statement
+	ids         map[string]int
 }
 type parser struct {
 	diagram
@@ -35,9 +55,25 @@ type parser struct {
 	count    int
 }
 
+var entity = regexp.MustCompile(`#[0-9]+;|;`)
+
+func entityValue(s string) (rune, bool) {
+	if len(s) < 3 {
+		return 0, false
+	}
+	n, err := strconv.ParseUint(s[1:len(s)-1], 10, 32)
+	return rune(n), err == nil && utf8.ValidRune(rune(n))
+}
+
 func clean(s string) string {
+	if strings.Contains(s, ";") {
+		s = entity.ReplaceAllStringFunc(s, func(token string) string { r, _ := entityValue(token); return string(r) })
+	}
 	return strings.TrimSpace(strings.Map(func(r rune) rune {
-		if unicode.IsControl(r) {
+		if r == '\t' {
+			return ' '
+		}
+		if unicode.IsControl(r) || r >= 0x200b && r <= 0x200f || r >= 0x202a && r <= 0x202e || r >= 0x2066 && r <= 0x2069 || r == 0xfeff {
 			return -1
 		}
 		return r
@@ -68,6 +104,7 @@ func parse(source string) (diagram, error) {
 			if s != "sequenceDiagram" {
 				return diagram{}, fmt.Errorf("line %d: %w", n, ErrUnsupported)
 			}
+			p.declaration = n
 			declared = true
 			continue
 		}
@@ -85,11 +122,21 @@ func parse(source string) (diagram, error) {
 }
 
 func (p *parser) parseLine(s string, n int) error {
+	if strings.Contains(s, ";") {
+		for _, token := range entity.FindAllString(s, -1) {
+			if _, ok := entityValue(token); !ok {
+				return ErrUnsupported
+			}
+		}
+	}
 	key := strings.Fields(s)[0]
 	rest := strings.TrimSpace(s[len(key):])
-	st := statement{kind: key, label: clean(rest), line: n}
+	st := statement{kind: kind(key), label: clean(rest), line: n}
 	switch key {
 	case "participant", "actor":
+		if strings.Contains(strings.Fields(s)[0], "@{") || strings.Contains(strings.SplitN(rest, " ", 2)[0], "@{") {
+			return ErrUnsupported
+		}
 		fields := strings.Fields(rest)
 		if len(fields) == 0 {
 			return ErrSyntax
@@ -97,7 +144,7 @@ func (p *parser) parseLine(s string, n int) error {
 		id := clean(fields[0])
 		label := id
 		if len(fields) > 1 {
-			if fields[1] != "as" || len(fields) < 3 {
+			if !strings.EqualFold(fields[1], "as") || len(fields) < 3 {
 				return ErrSyntax
 			}
 			label = clean(strings.TrimSpace(strings.TrimSpace(rest[len(fields[0]):])[2:]))
@@ -113,9 +160,9 @@ func (p *parser) parseLine(s string, n int) error {
 		}
 		p.numbered = true
 		return nil
-	case "alt", "loop", "par", "opt":
+	case string(alt), string(loop), string(par), string(opt):
 		p.blocks = append(p.blocks, st)
-	case "else", "and", "end":
+	case string(alternative), string(parallel), string(end):
 		if len(p.blocks) == 0 {
 			return ErrSyntax
 		}
@@ -149,14 +196,14 @@ func (p *parser) note(rest string, n int) error {
 	a, b, pair := strings.Cut(m[2], ",")
 	a = clean(a)
 	b = clean(b)
-	kind := strings.ToLower(m[1])
-	if a == "" || pair && (kind != "over" || b == "" || strings.Contains(b, ",")) {
+	position := map[string]kind{"left of": leftNote, "right of": rightNote, "over": overNote}[strings.ToLower(m[1])]
+	if a == "" || pair && (position != overNote || b == "" || strings.Contains(b, ",")) {
 		return ErrSyntax
 	}
 	if !pair {
 		b = a
 	}
-	p.statements = append(p.statements, statement{kind: "note " + kind, label: clean(label), from: p.person(a), to: p.person(b), line: n})
+	p.statements = append(p.statements, statement{kind: position, label: clean(label), from: p.person(a), to: p.person(b), line: n})
 	return nil
 }
 
@@ -187,6 +234,6 @@ func (p *parser) message(s string, n int) error {
 		p.count++
 		label = strings.TrimSpace(fmt.Sprintf("%d. %s", p.count, label))
 	}
-	p.statements = append(p.statements, statement{kind: "message", arrow: m[2], label: label, from: p.person(a), to: p.person(b), line: n})
+	p.statements = append(p.statements, statement{kind: message, arrow: m[2], label: label, from: p.person(a), to: p.person(b), line: n})
 	return nil
 }
