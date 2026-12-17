@@ -93,28 +93,14 @@ func renderDiagram(source string, width int) (rows []string, err error) {
 	if len(source) > maxDiagramBytes || strings.Count(source, "\n") >= maxDiagramLines {
 		return nil, errors.New("diagram: the source is too long to draw")
 	}
-	source, err = cleanFlowchart(source)
-	if err != nil {
-		return nil, err
-	}
-	lines := strings.Split(source, "\n")
-	if at := declaration(lines); at >= 0 && strings.TrimSpace(lines[at]) == "sequenceDiagram" {
-		drawing, err := mermaid.Render(source, width)
-		if err == nil {
-			return trimBlank(cleanRows(strings.Join(drawing, "\n"))), nil
-		}
-		if !errors.Is(err, mermaid.ErrUnsupported) {
-			return nil, err
-		}
-	}
-	out, err := drawDiagram(source)
+	out, err := drawForPreview(source, width)
 	if err != nil {
 		return nil, err
 	}
 	turned := false
 	if widthOf(out) > width {
 		if top, ok := topDown(source); ok {
-			if again, err := drawDiagram(top); err == nil && widthOf(again) < widthOf(out) {
+			if again, err := drawForPreview(top, width); err == nil && widthOf(again) < widthOf(out) {
 				out, turned = again, true
 			}
 		}
@@ -130,6 +116,31 @@ func renderDiagram(source string, width int) (rows []string, err error) {
 		rows = append(rows, turnedNote)
 	}
 	return rows, nil
+}
+
+func drawForPreview(source string, width int) (string, error) {
+	lines := strings.Split(source, "\n")
+	if at := declaration(lines); at >= 0 {
+		kind := strings.Fields(lines[at])[0]
+		flowchart := kind == "flowchart" || kind == "graph"
+		if flowchart && len(linkOperator.FindAllStringIndex(quoted.ReplaceAllString(source, ""), -1)) > maxFlowLinks {
+			return "", errors.New("diagram: the flowchart has too many links to draw")
+		}
+		if kind == "sequenceDiagram" || flowchart {
+			rows, err := mermaid.Render(source, width)
+			if err == nil {
+				return strings.Join(rows, "\n"), nil
+			}
+			if !errors.Is(err, mermaid.ErrUnsupported) {
+				return "", err
+			}
+		}
+	}
+	cleaned, err := cleanFlowchart(source)
+	if err != nil {
+		return "", err
+	}
+	return drawDiagram(cleaned)
 }
 
 // drawDiagram is the drawing of source, in Unicode and without colors.
@@ -198,9 +209,6 @@ func cleanFlowchart(source string) (string, error) {
 	}
 	if kind := strings.Fields(lines[at]); len(kind) == 0 || (kind[0] != "graph" && kind[0] != "flowchart") {
 		return source, nil
-	}
-	if len(linkOperator.FindAllStringIndex(quoted.ReplaceAllString(source, ""), -1)) > maxFlowLinks {
-		return "", errors.New("diagram: the flowchart has too many links to draw")
 	}
 	for i := at + 1; i < len(lines); i++ {
 		lines[i] = strings.TrimRight(lines[i], "; \t\r")

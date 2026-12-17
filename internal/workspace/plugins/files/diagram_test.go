@@ -266,3 +266,59 @@ func TestSequenceDispatch(t *testing.T) {
 		})
 	}
 }
+
+func TestFlowDispatch(t *testing.T) {
+	t.Parallel()
+	fallback := "flowchart TD\nA>flag] --> B"
+	library, err := drawDiagram(fallback)
+	if err != nil {
+		t.Fatal(err)
+	}
+	expected := trimBlank(cleanRows(library))
+	for i, row := range expected {
+		expected[i] = strings.TrimRight(row, " ")
+	}
+	for _, tc := range []struct {
+		name, source string
+		turn         bool
+		wantErr      error
+	}{
+		{"native", smallFlow, false, nil},
+		{"graph", "%% header\ngraph LR\nA --> B", false, nil},
+		{"fallback", fallback, false, nil},
+		{"syntax", "flowchart TD\nA -->", false, mermaid.ErrSyntax},
+		{"turn", wideFlow, true, nil},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			got, err := renderDiagram(tc.source, 80)
+			if !errors.Is(err, tc.wantErr) {
+				t.Fatalf("got %v, want %v", err, tc.wantErr)
+			}
+			if tc.wantErr != nil {
+				if len(got) != 0 {
+					t.Fatal(got)
+				}
+				return
+			}
+			source := tc.source
+			if tc.turn {
+				source, _ = topDown(source)
+			}
+			want, err := mermaid.Render(source, 80)
+			if tc.source == fallback {
+				if !errors.Is(err, mermaid.ErrUnsupported) {
+					t.Fatalf("expected fallback, got %v", err)
+				}
+				want = expected
+			} else if err != nil {
+				t.Fatal(err)
+			}
+			if tc.turn {
+				want = append(want, turnedNote)
+			}
+			if !slices.Equal(got, want) {
+				t.Fatalf("got %q, want %q", got, want)
+			}
+		})
+	}
+}
