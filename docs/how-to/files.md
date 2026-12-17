@@ -94,6 +94,10 @@ to the next one:
   disk. When your agent writes the file, it is rendered again from where you
   were.
 
+<p align="center">
+  <img src="../../assets/screens/workspace-files-mermaid.png" alt="A Markdown file in split: its text on the left, and on the right a flowchart and a sequence diagram drawn with box characters" width="800">
+</p>
+
 ## Search, replace and jump
 
 | To | Do |
