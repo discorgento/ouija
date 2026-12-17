@@ -538,3 +538,9 @@ footer .legal {
     padding-bottom: calc(68px + env(safe-area-inset-bottom));
   }
 }
+
+/* A visitor reading another language waits for their catalog instead of
+   seeing the English HTML flash first (set by the pre-hydration script). */
+html[data-i18n-pending] body {
+  visibility: hidden;
+}

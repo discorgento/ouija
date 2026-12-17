@@ -7,6 +7,7 @@ import {
   createContext,
   memo,
   useContext,
+  useEffect,
   useMemo,
   useSyncExternalStore,
   type ReactNode,
@@ -60,6 +61,13 @@ export const I18nProvider = memo(function I18nProvider({ children }: { children:
       setLocale: setAppLocale,
       t: createTranslator(messages, fallback),
     };
+  }, [locale]);
+
+  // The pre-hydration script hid the page for a visitor whose language is
+  // not English; show it once the render in that language is committed.
+  useEffect(() => {
+    const root = document.documentElement;
+    if (root.dataset.locale === locale) delete root.dataset.i18nPending;
   }, [locale]);
 
   return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>;

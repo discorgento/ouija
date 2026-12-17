@@ -230,4 +230,44 @@ test.describe('site i18n auto-detection, fallback, and switching', () => {
       await context.close();
     });
   });
+
+  test.describe('first paint', () => {
+    test('a PT_BR visitor never sees the English hero painted before the translation', async ({ browser }) => {
+      const context = await browser.newContext({ locale: 'pt-BR' });
+      const page = await context.newPage();
+      const errors = trackRuntimeErrors(page);
+      await preparePage(page);
+      // Before every frame, note whether the English hero is visible on screen.
+      await page.addInitScript(() => {
+        const w = window as unknown as { __englishPainted?: boolean };
+        w.__englishPainted = false;
+        const check = () => {
+          const tag = document.querySelector('.hero .tag');
+          if (tag && /summoning board/.test(tag.textContent ?? '') && getComputedStyle(tag).visibility === 'visible') {
+            w.__englishPainted = true;
+          }
+          requestAnimationFrame(check);
+        };
+        requestAnimationFrame(check);
+      });
+
+      await page.goto('/');
+      await expect(page.locator('.hero .tag')).toContainText('invocação de agentes');
+      await expect(page.locator('html')).not.toHaveAttribute('data-i18n-pending');
+      await expect(page.locator('.hero .tag')).toBeVisible();
+      expect(await page.evaluate(() => (window as unknown as { __englishPainted?: boolean }).__englishPainted)).toBe(false);
+
+      expect(errors).toEqual([]);
+      await context.close();
+    });
+
+    test('an EN_US visitor is never hidden while the page loads', async ({ browser }) => {
+      const context = await browser.newContext({ locale: 'en-US' });
+      const page = await context.newPage();
+      await preparePage(page);
+      await page.goto('/');
+      await expect(page.locator('html')).not.toHaveAttribute('data-i18n-pending');
+      await context.close();
+    });
+  });
 });
