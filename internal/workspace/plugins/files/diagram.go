@@ -13,6 +13,8 @@ import (
 	"github.com/AlexanderGrooff/mermaid-ascii/pkg/diagram"
 	"github.com/AlexanderGrooff/mermaid-ascii/pkg/render"
 	"github.com/charmbracelet/x/ansi"
+
+	"github.com/discorgento/ouija/internal/mermaid"
 )
 
 // turnedNote is the row that tells a flowchart was drawn top-down although it
@@ -94,6 +96,16 @@ func renderDiagram(source string, width int) (rows []string, err error) {
 	source, err = cleanFlowchart(source)
 	if err != nil {
 		return nil, err
+	}
+	lines := strings.Split(source, "\n")
+	if at := declaration(lines); at >= 0 && strings.TrimSpace(lines[at]) == "sequenceDiagram" {
+		drawing, err := mermaid.Render(source, width)
+		if err == nil {
+			return trimBlank(cleanRows(strings.Join(drawing, "\n"))), nil
+		}
+		if !errors.Is(err, mermaid.ErrUnsupported) {
+			return nil, err
+		}
 	}
 	out, err := drawDiagram(source)
 	if err != nil {

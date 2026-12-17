@@ -4,13 +4,17 @@
 package files
 
 import (
+	"errors"
 	"fmt"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/x/ansi"
+
+	"github.com/discorgento/ouija/internal/mermaid"
 )
 
 const wideFlow = `flowchart LR
@@ -229,5 +233,36 @@ func TestCardShowsDiagramsInSplit(t *testing.T) {
 		for rendered(c) {
 		}
 		_ = screenText(c)
+	}
+}
+
+func TestSequenceDispatch(t *testing.T) {
+	t.Parallel()
+	own, err := mermaid.Render(sequence, 80)
+	if err != nil {
+		t.Fatal(err)
+	}
+	fallback := sequence + "\nactivate G\nG-->>C: done\ndeactivate G"
+	library, err := drawDiagram(fallback)
+	if err != nil {
+		t.Fatal(err)
+	}
+	expected := trimBlank(cleanRows(library))
+	for i, row := range expected {
+		expected[i] = strings.TrimRight(row, " ")
+	}
+	for _, tc := range []struct {
+		name, source string
+		want         []string
+		err          error
+	}{
+		{"native", sequence, own, nil}, {"fallback", fallback, expected, nil}, {"syntax", sequence + "\nend", nil, mermaid.ErrSyntax},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			got, err := renderDiagram(tc.source, 80)
+			if !errors.Is(err, tc.err) || !slices.Equal(got, tc.want) {
+				t.Fatalf("got %q, %v; want %q, %v", got, err, tc.want, tc.err)
+			}
+		})
 	}
 }

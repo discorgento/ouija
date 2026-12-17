@@ -83,7 +83,8 @@ to the next one:
   files still scroll sideways.
 - A fenced block written as `mermaid` is drawn as a diagram, with box
   characters and no colors, in place of its code. `flowchart` (or `graph`) and
-  `sequenceDiagram` are the ones that are tried. A flowchart written
+  `sequenceDiagram` are the ones that are tried. Ouija draws sequence diagrams with its
+  own renderer and tries the diagram library for unsupported syntax. A flowchart written
   left-to-right that is wider than the column is drawn top-down instead, with a
   note under it, as the same graph is narrower that way. A diagram still wider
   than the column is cut at its edge. When it cannot be drawn (another type of

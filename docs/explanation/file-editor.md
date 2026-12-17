@@ -104,9 +104,9 @@ asks again.
 
 **Diagrams are blocks too.** A block that is fenced as `mermaid` goes to
 `diagram.go` instead of glamour, and what it returns is cached and cleaned like
-any other block. The drawing is done by a library that turns the source into box
-characters; `diagram.go` is the only file that imports it, so it can be replaced
-without touching the preview. The library draws some incomplete sources without
+any other block. Ouija draws sequence diagrams in `internal/mermaid`. A syntax error
+keeps the source visible as code. For unsupported sequence syntax and other
+diagram types, `diagram.go` calls the diagram library. The library draws some incomplete sources without
 a word (a link with no node at one end), so the source is checked first and a
 wrong diagram is never shown in place of the code. A left-to-right flowchart
 wider than the column is drawn again top-down, which is narrower for the same
