@@ -34,6 +34,7 @@ type action struct {
 	label string
 	key   string // said when the mouse is on it
 	main  bool   // filled to stand out
+	off   string // why it cannot do it now: it is dimmed, and a click says why
 	do    func() tea.Cmd
 }
 
@@ -77,6 +78,14 @@ func (p *Card) areas() (a peekAreas) {
 // mouse.
 var picked color.Color = lipgloss.Color("#443a75")
 
+// noAgent says why nothing can be sent, with no agent in the tab to send it to.
+func (p *Card) noAgent() string {
+	if p.host.CanSend() {
+		return ""
+	}
+	return "No agent in this tab: start claude, codex or another to send to it."
+}
+
 // sendButton says what Enter types into the agent.
 func (p *Card) sendButton() string {
 	r, _ := p.current()
@@ -95,7 +104,7 @@ func (p *Card) offered() []action {
 	}
 	if p.editing {
 		return []action{
-			{label: sendLabel(p.sendLines()), do: quietly(p.sendFromEdit)},
+			{label: sendLabel(p.sendLines()), off: p.noAgent(), do: quietly(p.sendFromEdit)},
 			{label: " save ", key: "ctrl+s", main: p.doc.dirty, do: quietly(p.save)},
 			{label: " done ", key: "esc", do: quietly(p.stopEdit)},
 			{label: " copy ", key: "ctrl+c", do: p.edCopy},
@@ -114,7 +123,7 @@ func (p *Card) offered() []action {
 	}
 	all := p.draftActions()
 	if !r.up {
-		all = append(all, action{label: p.sendButton(), key: "enter", main: true, do: quietly(p.tellAgent)})
+		all = append(all, action{label: p.sendButton(), key: "enter", main: true, off: p.noAgent(), do: quietly(p.tellAgent)})
 	}
 	if !r.dir && len(p.raw) > 0 {
 		all = append(all, action{label: " edit ", key: "ctrl+e", main: true, do: quietly(p.startEdit)},
@@ -148,6 +157,8 @@ func (p *Card) actionLine(a peekAreas, width int) string {
 		}
 		fg, fill := color.Color(theme.Lavender), color.Color(ui.Selected)
 		switch hovered := p.host.Look().Hovered(b.at); {
+		case b.off != "":
+			fg = theme.Gray
 		case b.main && hovered:
 			fg, fill = theme.Bright, theme.Pink
 		case b.main || hovered:
@@ -202,7 +213,10 @@ func (p *Card) status(a peekAreas) string {
 		}
 	}
 	for _, b := range a.actions {
-		if b.key != "" && p.host.Look().Hovered(b.at) {
+		switch hovered := p.host.Look().Hovered(b.at); {
+		case hovered && b.off != "" && p.said == "":
+			said, ink = b.off, ui.Paint(theme.Amber)
+		case hovered && b.key != "":
 			said, ink = "shortcut: "+b.key, ui.Paint(theme.Lavender)
 		}
 	}

@@ -5,6 +5,7 @@ package files
 
 import (
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -59,3 +60,22 @@ func TestPreviewSendsTheLinesOfTheBlocksSelected(t *testing.T) {
 	}
 }
 
+// With no agent in the tab the send button is dimmed and says why, and a click
+// tells it again.
+func TestSendIsDimmedWithNoAgent(t *testing.T) {
+	c, _ := editingFile(t, "one\ntwo\n")
+	for _, b := range c.offered() {
+		if strings.Contains(b.label, "send") {
+			if b.off == "" {
+				t.Fatalf("%q is not dimmed with no agent", b.label)
+			}
+			c.said = ""
+			b.do()
+			if c.said == "" {
+				t.Fatal("a click on it says nothing")
+			}
+			return
+		}
+	}
+	t.Fatal("no send button")
+}
