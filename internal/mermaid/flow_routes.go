@@ -68,7 +68,11 @@ func (l *flowLayout) planRoutes(right int) []bends {
 		a, b := l.rank[r.upper], l.rank[r.lower]
 		g := &l.gaps[a]
 		if label := l.edges[i].label; label != "" {
-			g.labels = max(g.labels, 1+strings.Count(label, "\n"))
+			if l.direction == "LR" {
+				g.labels = max(g.labels, labelWidth(label))
+			} else {
+				g.labels = max(g.labels, 1+strings.Count(label, "\n"))
+			}
 		}
 		if b == a+1 {
 			turns[i].first = g.track(r.start, r.finish)
@@ -110,6 +114,9 @@ func (l *flowLayout) placeRows() {
 		y = bottom + 2
 		for i := len(last) - 1; i >= 0; i-- {
 			if last[i] == k && first[i] <= k {
+				if l.direction == "LR" {
+					y = max(y, l.frames[i].y+ansi.StringWidth(l.groups[i].title)+4)
+				}
 				l.frames[i].h = y - l.frames[i].y + 1
 				y += 2
 			}
@@ -139,6 +146,10 @@ func (l *flowLayout) placeRows() {
 		}
 		title := ansi.StringWidth(l.groups[i].title) + 2
 		b.x = left - 2
+		if l.direction == "LR" {
+			b.w = right + 3 - b.x
+			continue
+		}
 		for _, r := range l.routes {
 			if r.lower != r.upper && l.boxes[r.upper].bottom() < b.y && l.boxes[r.lower].y > b.y && l.rank[r.lower] == first[i] && r.finish >= left && r.finish <= right {
 				b.x = min(b.x, r.finish-title-2)

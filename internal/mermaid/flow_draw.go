@@ -4,35 +4,67 @@
 package mermaid
 
 import (
+	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/charmbracelet/x/ansi"
 )
 
-func drawFlow(g flow) []string {
+func drawFlow(g flow, width int) ([]string, error) {
 	n := len(g.nodes)
 	l := flowLayout{
 		flow: g, rank: make([]int, n),
 		boxes: make([]flowBox, n), frames: make([]flowBox, len(g.groups)),
 		incoming: make([][]int, n), outgoing: make([][]int, n), loops: make([][]int, n),
 	}
+	l.nodes = slices.Clone(g.nodes)
 	l.layerNodes()
 	l.orderLayers()
-	l.sizeNodes()
+	turns := l.arrange(30)
+	if l.bounds().w > width && slices.ContainsFunc(g.nodes, func(n flowNode) bool { return labelWidth(n.label) > 12 }) {
+		copy(l.nodes, g.nodes)
+		turns = l.arrange(12)
+	}
+	if !l.withinBudget() {
+		return nil, fmt.Errorf("line %d: %w", g.header, ErrUnsupported)
+	}
+	return l.paint(turns), nil
+}
+
+func (l *flowLayout) arrange(limit int) []bends {
+	l.sizeNodes(limit)
 	turns := l.planRoutes(l.placeColumns())
 	l.placeRows()
+	return turns
+}
+
+func (l *flowLayout) screen(b flowBox) flowBox {
+	if l.direction == "LR" {
+		return flowBox{b.y, b.x, b.h, b.w}
+	}
+	return b
+}
+
+func (l *flowLayout) paint(turns []bends) []string {
 	c := make(canvas)
 	for i, b := range l.frames {
+		b = l.screen(b)
 		if b.h != 0 {
 			c.box(b, false)
-			c.put(b.x+1, b.y, "["+g.groups[i].title+"]")
+			c.put(b.x+1, b.y, "["+l.groups[i].title+"]")
 		}
 	}
 	for i, b := range l.boxes {
+		b = l.screen(b)
 		c.node(b, l.nodes[i])
-		y := b.y + 1
+		y, x := b.y+1, b.x+1
 		for _, j := range l.loops[i] {
-			y = c.selfLink(b.right(), y, g.edges[j])
+			if l.direction == "LR" {
+				x = c.bottomLoop(x, b.bottom(), l.edges[j])
+			} else {
+				y = c.selfLink(b.right(), y, l.edges[j])
+			}
 		}
 	}
 	for i, r := range l.routes {
@@ -98,31 +130,66 @@ func (l *flowLayout) drawEdge(c canvas, i int, t bends) {
 	a, b := l.rank[r.upper], l.rank[r.lower]
 	top, bottom := l.boxes[r.upper].bottom(), l.boxes[r.lower].y
 	y := l.gaps[a].top + t.first
+	path := []point{{r.start, top}}
 	if r.lane != 0 {
 		z := l.gaps[b-1].top + t.last
-		c.vertical(r.start, top, y, e.style)
-		c.horizontal(r.start, r.lane, y, e.style)
-		c.vertical(r.lane, y, z, e.style)
-		c.horizontal(r.lane, r.finish, z, e.style)
-		c.vertical(r.finish, z, bottom, e.style)
-	} else if r.start == r.finish {
-		c.vertical(r.start, top, bottom, e.style)
-	} else {
-		c.vertical(r.start, top, y, e.style)
-		c.horizontal(r.start, r.finish, y, e.style)
-		c.vertical(r.finish, y, bottom, e.style)
+		path = append(path, point{r.start, y}, point{r.lane, y}, point{r.lane, z}, point{r.finish, z})
+	} else if r.start != r.finish {
+		path = append(path, point{r.start, y}, point{r.finish, y})
+	}
+	path = append(path, point{r.finish, bottom})
+	for j, p := range path {
+		if l.direction == "LR" {
+			p.x, p.y = p.y, p.x
+			path[j] = p
+		}
+		if j == 0 {
+			continue
+		}
+		prev := path[j-1]
+		if p.x == prev.x {
+			c.vertical(p.x, prev.y, p.y, e.style)
+		} else {
+			c.horizontal(prev.x, p.x, p.y, e.style)
+		}
 	}
 	if e.arrow {
-		if r.back {
+		switch {
+		case l.direction == "LR" && r.back:
+			c.put(top+1, r.start, "◄")
+		case l.direction == "LR":
+			c.put(bottom-1, r.finish, "►")
+		case r.back:
 			c.put(r.start, top+1, "▲")
-		} else {
+		default:
 			c.put(r.finish, bottom-1, "▼")
 		}
 	}
 	if e.label != "" {
 		g := l.gaps[a]
-		for j, line := range labelLines(e.label) {
-			c.put(r.start-ansi.StringWidth(line)/2, g.top-g.labels+j, line)
+		lines := labelLines(e.label)
+		for j, line := range lines {
+			if l.direction == "LR" {
+				c.put(g.top-g.labels, r.start-len(lines)/2+j, line)
+			} else {
+				c.put(r.start-ansi.StringWidth(line)/2, g.top-g.labels+j, line)
+			}
 		}
 	}
+}
+
+func (c canvas) bottomLoop(x, y int, e flowEdge) int {
+	end := x + 1 + labelWidth(e.label)
+	lines := labelLines(e.label)
+	bottom := y + 2 + len(lines)
+	c.vertical(x, y, bottom, e.style)
+	c.horizontal(x, end, bottom, e.style)
+	c.vertical(end, y, bottom, e.style)
+	for i, line := range lines {
+		c.put(x+1, y+2+i, line)
+	}
+	if e.arrow {
+		c.put(end, y+1, "▲")
+	}
+	return end + 1
 }

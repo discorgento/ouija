@@ -214,10 +214,7 @@ func Render(source string, width int) ([]string, error) {
 			if err != nil {
 				return nil, err
 			}
-			if g.direction != "TD" {
-				return nil, fmt.Errorf("line 1: %w", ErrUnsupported)
-			}
-			return drawFlow(g), nil
+			return drawFlow(g, width)
 		}
 		break
 	}

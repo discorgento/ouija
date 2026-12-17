@@ -136,24 +136,36 @@ func (l *flowLayout) orderLayers() {
 	}
 }
 
-func (l *flowLayout) sizeNodes() {
+func (l *flowLayout) sizeNodes(limit int) {
 	for v, n := range l.nodes {
-		label := wrapLabel(n.label, 30)
+		label := wrapLabel(n.label, limit)
 		l.nodes[v].label = label
-		w := max(labelWidth(label)+4, 2*len(l.incoming[v])+1)
+		// The first axis runs across a layer, the second follows the edges.
+		w, h := labelWidth(label)+4, strings.Count(label, "\n")+3
+		if n.shape == "[(" {
+			h++
+		}
+		if l.direction == "LR" {
+			w, h = h, w
+		}
+		w = max(w, 2*len(l.incoming[v])+1)
 		ports := 0
 		for _, i := range l.outgoing[v] {
-			space := 2 * (labelWidth(l.edges[i].label)/2 + 1)
+			size := labelWidth(l.edges[i].label)
+			if l.direction == "LR" {
+				size = strings.Count(l.edges[i].label, "\n") + 1
+			}
+			space := 2 * (size/2 + 1)
 			l.routes[i].start = ports + space/2
 			ports += space
 		}
 		w = max(w, ports+1)
-		h := strings.Count(label, "\n") + 3
-		if n.shape == "[(" {
-			h++
-		}
 		for _, i := range l.loops[v] {
-			h += strings.Count(l.edges[i].label, "\n") + 2
+			if l.direction == "LR" {
+				h += labelWidth(l.edges[i].label) + 2
+			} else {
+				h += strings.Count(l.edges[i].label, "\n") + 2
+			}
 		}
 		l.boxes[v] = flowBox{w: w, h: h}
 		for _, i := range l.outgoing[v] {
@@ -168,7 +180,11 @@ func (l *flowLayout) sizeNodes() {
 func (l *flowLayout) loopWidth(v int) int {
 	width := 0
 	for _, i := range l.loops[v] {
-		width = max(width, 4+labelWidth(l.edges[i].label))
+		if l.direction == "LR" {
+			width = max(width, 3+strings.Count(l.edges[i].label, "\n"))
+		} else {
+			width = max(width, 4+labelWidth(l.edges[i].label))
+		}
 	}
 	return width
 }
@@ -215,7 +231,10 @@ func (l *flowLayout) placeColumns() int {
 	total := 0
 	for k, w := range bands {
 		if k > 0 {
-			total += ansi.StringWidth(l.groups[k-1].title) + 6
+			total += 6
+			if l.direction != "LR" {
+				total += ansi.StringWidth(l.groups[k-1].title)
+			}
 		}
 		offset[k] = total
 		total += w

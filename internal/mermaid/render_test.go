@@ -39,25 +39,11 @@ func TestGolden(t *testing.T) {
 			} else if !os.IsNotExist(err) {
 				t.Fatal(err)
 			}
-			if strings.Contains(dir, "flowchart/") {
-				g, err := parseFlow(string(source))
-				if filepath.Base(dir) == "bt_rl" {
-					_, err = Render(string(source), width)
-					if !errors.Is(err, ErrUnsupported) {
-						t.Fatal(err)
-					}
-					return
-				}
-				if err != nil {
+			if filepath.Base(dir) == "bt_rl" {
+				if _, err := Render(string(source), width); !errors.Is(err, ErrUnsupported) {
 					t.Fatal(err)
 				}
-				// Keep the original fixture and review its top-down projection before LR layout.
-				if g.direction == "LR" {
-					if _, err := Render(string(source), width); !errors.Is(err, ErrUnsupported) {
-						t.Fatal(err)
-					}
-					source = []byte(strings.Replace(string(source), " LR", " TD", 1))
-				}
+				return
 			}
 			rows := checkRows(t, string(source), width)
 			got := strings.Join(rows, "\n") + "\n"

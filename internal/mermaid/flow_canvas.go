@@ -87,12 +87,13 @@ func (c canvas) rows() []string {
 	for _, p := range points {
 		start = min(start, p.x)
 	}
-	rows := make([]string, points[len(points)-1].y+1)
+	top := points[0].y
+	rows := make([]string, points[len(points)-1].y-top+1)
 	var line row
-	y := 0
+	y := top
 	for _, p := range points {
 		if p.y != y {
-			rows[y] = strings.TrimRight(line.String(), " ")
+			rows[y-top] = strings.TrimRight(line.String(), " ")
 			line = row{}
 			y = p.y
 		}
@@ -100,6 +101,6 @@ func (c canvas) rows() []string {
 			line.put(p.x-start, c[p].glyph())
 		}
 	}
-	rows[y] = strings.TrimRight(line.String(), " ")
+	rows[y-top] = strings.TrimRight(line.String(), " ")
 	return rows
 }

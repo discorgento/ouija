@@ -6,12 +6,13 @@ package mermaid
 import (
 	"errors"
 	"fmt"
-	"github.com/charmbracelet/x/ansi"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 	"unicode"
+
+	"github.com/charmbracelet/x/ansi"
 )
 
 func TestLimits(t *testing.T) {
@@ -69,7 +70,7 @@ func TestThirtyParticipantsAtPreviewWidths(t *testing.T) {
 }
 
 func FuzzRender(f *testing.F) {
-	paths, err := filepath.Glob("testdata/sequence/*/input.mmd")
+	paths, err := filepath.Glob("testdata/*/*/input.mmd")
 	if err != nil {
 		f.Fatal(err)
 	}
@@ -102,11 +103,64 @@ func BenchmarkRender(b *testing.B) {
 	for i := range 100 {
 		fmt.Fprintf(&s, "P%d->>P%d: message %d\n", i%30, (i+1)%30, i)
 	}
-	source := s.String()
-	b.ReportAllocs()
-	for b.Loop() {
-		if _, err := Render(source, 400); err != nil {
-			b.Fatal(err)
+	benchmarkDiagram(b, "sequence", s.String(), 400)
+	s.Reset()
+	s.WriteString("flowchart LR\n")
+	for i := range 50 {
+		fmt.Fprintf(&s, "N%d --> N%d & N%d\n", i, (i+1)%50, (i+7)%50)
+	}
+	benchmarkDiagram(b, "limits", s.String(), 120)
+	nested := "flowchart TD\n" + strings.Repeat("subgraph Group\n", 5) + "A --> B --> C\n" + strings.Repeat("end\n", 5)
+	benchmarkDiagram(b, "nested", nested, 120)
+}
+
+func benchmarkDiagram(b *testing.B, name, source string, width int) {
+	b.Run(name, func(b *testing.B) {
+		b.ReportAllocs()
+		for b.Loop() {
+			if _, err := Render(source, width); err != nil {
+				b.Fatal(err)
+			}
 		}
+	})
+}
+
+func TestFlowFit(t *testing.T) {
+	t.Parallel()
+	for _, direction := range []string{"TD", "LR"} {
+		source := "flowchart " + direction + "\nA[abcdefghijklmnopqrst] --> B"
+		for _, width := range []int{10, 100} {
+			rows := checkRows(t, source, width)
+			text := strings.Join(rows, "\n")
+			if strings.Contains(text, "abcdefghijklmnopqrst") != (width == 100) || !strings.Contains(text, "abcdefghijkl") {
+				t.Fatalf("width %d: %s", width, text)
+			}
+		}
+	}
+}
+
+func TestHorizontalLinks(t *testing.T) {
+	t.Parallel()
+	for _, tc := range []struct {
+		source string
+		want   string
+	}{
+		{"A-->B-->C-->A", "◄"},
+		{"A-->A", "▲"},
+		{"subgraph One\nsubgraph Two\nA --> B\nend\nend", "[Two]"},
+		{"A -->|first<br/>second| B", "second"},
+	} {
+		rows := checkRows(t, "flowchart LR\n"+tc.source, 80)
+		if len(rows) == 0 || rows[0] == "" || !strings.Contains(strings.Join(rows, "\n"), tc.want) {
+			t.Errorf("%q: %q", tc.source, rows)
+		}
+	}
+}
+
+func TestFlowBudget(t *testing.T) {
+	t.Parallel()
+	source := "flowchart LR\nA -->|" + strings.Repeat("x", 200000) + "| B"
+	if _, err := Render(source, 80); !errors.Is(err, ErrUnsupported) {
+		t.Fatal(err)
 	}
 }
