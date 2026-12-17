@@ -43,16 +43,28 @@ func centres(d diagram) []int {
 	}
 	needs := map[span]int{}
 	for _, m := range d.statements {
+		if m.kind != message && !m.kind.isNote() {
+			continue
+		}
 		a, b := min(m.from, m.to), max(m.from, m.to)
 		// Leave padding around the label and space for the arrow head.
 		need := labelWidth(m.label) + 4
-		if a == b {
+		if m.kind == leftNote {
+			if a == 0 {
+				continue
+			}
+			a--
+			need += 3
+		} else if a == b {
 			b++
 			if b == len(c) {
 				continue
 			}
 			// Keep the return loop clear of the next lifeline.
 			need = max(6, need)
+			if m.kind == rightNote {
+				need += 3
+			}
 		}
 		key := span{a, b}
 		needs[key] = max(needs[key], need)
@@ -165,47 +177,48 @@ func Render(source string, width int) ([]string, error) {
 	if err != nil {
 		return nil, err
 	}
-	for _, st := range d.statements {
-		if st.kind != message {
-			return nil, fmt.Errorf("line %d: %w", st.line, ErrUnsupported)
-		}
-	}
 	if len(d.people) == 0 {
 		return nil, fmt.Errorf("line %d: %w", d.declaration, ErrUnsupported)
 	}
 	c := centres(d)
-	out := headers(d, c)
-	empty := lifeRow(c, -1, "")
-	out = append(out, empty)
-	for _, m := range d.statements {
-		from, to := c[m.from], c[m.to]
-		left := min(from, to)
-		if m.label != "" {
-			for _, s := range labelLines(m.label) {
-				// One blank cell separates the label from the lifeline.
-				out = append(out, lifeRow(c, left+2, s))
-			}
-		}
-		line, head := arrowParts(m.arrow, from >= to)
-		if from == to {
-			// The loop turns three columns beyond its lifeline.
-			out = append(out, lifeRow(c, left, "├"+line+line+"┐"), lifeRow(c, left+3, "│"), lifeRow(c, left, "│"+head+line+"┘"))
-		} else {
-			body := strings.Repeat(line, max(from, to)-left-2)
-			arrow := "├" + body + head
-			if from > to {
-				arrow = "│" + head + body + "┤"
-			}
-			// Crossings keep intermediate lifelines visible through the arrow.
-			strokes := []rune(arrow)
-			for _, col := range c {
-				if col > left && col < max(from, to) {
-					strokes[col-left] = '┼'
-				}
-			}
-			out = append(out, lifeRow(c, left, string(strokes)))
-		}
-		out = append(out, empty)
+	boxes, margin := frames(d, c)
+	for i := range c {
+		c[i] += margin
 	}
-	return out, nil
+	for i, b := range boxes {
+		boxes[i] = span{b.left + margin, b.right + margin}
+	}
+	out := append(headers(d, c), lifeRow(c, -1, ""))
+	return drawStatements(d, c, boxes, out), nil
+}
+
+func drawMessage(out []string, c, cols []int, m statement) []string {
+	from, to := c[m.from], c[m.to]
+	left := min(from, to)
+	if m.label != "" {
+		for _, s := range labelLines(m.label) {
+			// One blank cell separates the label from the lifeline.
+			out = append(out, lifeRow(cols, left+2, s))
+		}
+	}
+	line, head := arrowParts(m.arrow, from >= to)
+	if from == to {
+		// The loop turns three columns beyond its lifeline.
+		out = append(out, lifeRow(cols, left, "├"+line+line+"┐"), lifeRow(cols, left+3, "│"), lifeRow(cols, left, "│"+head+line+"┘"))
+	} else {
+		body := strings.Repeat(line, max(from, to)-left-2)
+		arrow := "├" + body + head
+		if from > to {
+			arrow = "│" + head + body + "┤"
+		}
+		// Crossings keep intermediate lifelines visible through the arrow.
+		strokes := []rune(arrow)
+		for _, col := range c {
+			if col > left && col < max(from, to) {
+				strokes[col-left] = '┼'
+			}
+		}
+		out = append(out, lifeRow(cols, left, string(strokes)))
+	}
+	return append(out, lifeRow(cols, -1, ""))
 }
