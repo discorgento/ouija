@@ -3,7 +3,7 @@
 
 //go:build !windows
 
-package workspace
+package termsettle
 
 import (
 	"bytes"
@@ -15,24 +15,18 @@ import (
 	"golang.org/x/sys/unix"
 )
 
-// settleWait is how long settleTerminal waits for the terminal to answer.
-const settleWait = 300 * time.Millisecond
-
 // askAttributes asks the terminal who it is (DA1); every terminal answers.
 const askAttributes = "\x1b[c"
 
 // attributesReply is the answer to askAttributes.
 var attributesReply = regexp.MustCompile(`\x1b\[\?[0-9;]*c`)
 
-// settleTerminal reads, unseen, what the terminal still sent for ouija once it
-// closed, so the shell after it does not get it as typed text. The mouse is
-// followed on every move, and turning that off is among the last things said
-// to the terminal, after input stopped being read: a move in between left its
-// report waiting for the shell, which printed it as "35;82;26M35;80;26M…".
-// The terminal answers in order, so what it sent before it heard the mouse was
-// off comes before its answer to a question asked after: all of it is read up
-// to that answer, or for at most wait when none comes.
-func settleTerminal(in, out *os.File, wait time.Duration) {
+// Settle reads, unseen, what the terminal at in and out still sent for the
+// program that closed there. The terminal answers in order, so what it sent
+// before it heard the mouse was off comes before its answer to a question
+// asked after: all of it is read up to that answer, or for at most wait when
+// none comes. It does nothing where in or out is not a terminal.
+func Settle(in, out *os.File, wait time.Duration) {
 	fd := in.Fd()
 	if !term.IsTerminal(fd) || !term.IsTerminal(out.Fd()) {
 		return
@@ -53,30 +47,39 @@ func settleTerminal(in, out *os.File, wait time.Duration) {
 		if left <= 0 {
 			return
 		}
-		fds := []unix.PollFd{{Fd: int32(fd), Events: unix.POLLIN}}
-		n, err := unix.Poll(fds, int(left.Milliseconds())+1)
+		ready, err := readable(int(fd), left)
 		if err == unix.EINTR {
 			continue
 		}
-		if err != nil || n == 0 || fds[0].Revents&unix.POLLIN == 0 {
+		if err != nil || !ready {
 			return
 		}
-		r, err := unix.Read(int(fd), buf)
+		n, err := unix.Read(int(fd), buf)
 		if err == unix.EINTR || err == unix.EAGAIN {
 			continue
 		}
-		if err != nil || r <= 0 {
+		if err != nil || n <= 0 {
 			return
 		}
-		// Only the tail can hold the start of an answer cut in two.
-		seen = append(seen, buf[:r]...)
+		seen = append(seen, buf[:n]...)
 		if attributesReply.Match(seen) {
 			return
 		}
+		// Only the tail can hold the start of an answer cut in two.
 		if i := bytes.LastIndexByte(seen, 0x1b); i > 0 {
 			seen = seen[i:]
 		} else if i < 0 {
 			seen = seen[:0]
 		}
 	}
+}
+
+// readable waits up to wait for fd to have input. It uses select, not poll:
+// macOS's poll does not take terminals, and Bubble Tea selects there too.
+func readable(fd int, wait time.Duration) (bool, error) {
+	var set unix.FdSet
+	set.Set(fd)
+	tv := unix.NsecToTimeval(wait.Nanoseconds())
+	n, err := unix.Select(fd+1, &set, nil, nil, &tv)
+	return n > 0 && set.IsSet(fd), err
 }

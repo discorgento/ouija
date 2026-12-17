@@ -19,6 +19,7 @@ import (
 	"github.com/discorgento/ouija/internal/clipboard"
 	"github.com/discorgento/ouija/internal/iconfont"
 	"github.com/discorgento/ouija/internal/ouijaconfig"
+	"github.com/discorgento/ouija/internal/termsettle"
 	"github.com/discorgento/ouija/internal/theme"
 	"github.com/discorgento/ouija/internal/update"
 )
@@ -97,7 +98,7 @@ func run(u *update.Updater) (again bool, err error) {
 	}
 	// Mouse moves reported while ouija closed are not the shell's to read, nor
 	// the restarted ouija's.
-	settleTerminal(os.Stdin, os.Stdout, settleWait)
+	termsettle.Settle(os.Stdin, os.Stdout, termsettle.Wait)
 	return w.restarting, err
 }
 
