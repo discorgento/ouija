@@ -7,19 +7,21 @@
 // behind tabs. They are the same ones, drawn the same way, so it shows what
 // ouija looks like and never a second picture of it.
 
-import { useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
+import { memo, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
+import { useMessages } from '@/lib/i18n';
 import { ChatShot, ClosingShot, FilesShot, WorkingShot } from './terminal/LiveShots';
 
 type DemoId = 'agents' | 'safety' | 'files' | 'chat';
 
-const TABS: { id: DemoId; label: string; shot: ReactNode }[] = [
-  { id: 'agents', label: 'Agents', shot: <WorkingShot /> },
-  { id: 'safety', label: 'Safety', shot: <ClosingShot /> },
-  { id: 'files', label: 'Files', shot: <FilesShot /> },
-  { id: 'chat', label: 'Chat', shot: <ChatShot /> },
+const TABS: { id: DemoId; shot: ReactNode }[] = [
+  { id: 'agents', shot: <WorkingShot /> },
+  { id: 'safety', shot: <ClosingShot /> },
+  { id: 'files', shot: <FilesShot /> },
+  { id: 'chat', shot: <ChatShot /> },
 ];
 
-export function FeaturesHeroDemo() {
+export const FeaturesHeroDemo = memo(function FeaturesHeroDemo() {
+  const { featuresPage } = useMessages();
   const [active, setActive] = useState<DemoId>('agents');
   const tabRefs = useRef<Record<DemoId, HTMLButtonElement | null>>({
     agents: null,
@@ -46,7 +48,7 @@ export function FeaturesHeroDemo() {
 
   return (
     <div className="features-hero-illustration rv" style={{ '--d': '260ms' } as CSSProperties}>
-      <div className="tabs" role="tablist" aria-label="Screens of ouija">
+      <div className="tabs" role="tablist" aria-label={featuresPage.demoTabsAria}>
         {TABS.map((tab, index) => (
           <button
             key={tab.id}
@@ -62,7 +64,7 @@ export function FeaturesHeroDemo() {
             onClick={() => setActive(tab.id)}
             onKeyDown={(event) => onKey(event, index)}
           >
-            {tab.label}
+            {featuresPage.demoTabs[tab.id]}
           </button>
         ))}
       </div>
@@ -82,4 +84,4 @@ export function FeaturesHeroDemo() {
       })}
     </div>
   );
-}
+});

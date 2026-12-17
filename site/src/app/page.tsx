@@ -8,6 +8,7 @@ import { Header } from '@/components/Header';
 import { Hero } from '@/components/Hero';
 import { InstallSection } from '@/components/InstallSection';
 import { PageEffects } from '@/components/PageEffects';
+import { SkipLink } from '@/components/SkipLink';
 import {
   AgentsStrip,
   AlertsSection,
@@ -28,9 +29,7 @@ export default function HomePage() {
       <BootSplash />
       <div className="progress" id="progress" aria-hidden="true" />
       <Header home />
-      <a className="skip-link" href="#features">
-        Skip to content
-      </a>
+      <SkipLink href="#features" />
       <main id="top">
         <Hero />
         <Converge />

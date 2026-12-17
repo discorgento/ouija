@@ -4,8 +4,9 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { DocsSearchItem } from '@/lib/docs-engine';
+import { useI18n } from '@/lib/i18n';
 
 interface DocsSearchDialogProps {
   items: readonly DocsSearchItem[];
@@ -29,7 +30,9 @@ function scoreItem(item: DocsSearchItem, tokens: string[]): number {
   return score;
 }
 
-export function DocsSearchDialog({ items }: DocsSearchDialogProps) {
+export const DocsSearchDialog = memo(function DocsSearchDialog({ items }: DocsSearchDialogProps) {
+  const { messages, t } = useI18n();
+  const { docs } = messages;
   const router = useRouter();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -138,7 +141,7 @@ export function DocsSearchDialog({ items }: DocsSearchDialogProps) {
     <dialog
       ref={dialogRef}
       className="docs-search-dialog"
-      aria-label="Search documentation"
+      aria-label={docs.search.dialogAria}
       {...({ closedby: 'any' } as Record<string, string>)}
     >
       <div className="docs-search-box">
@@ -150,8 +153,8 @@ export function DocsSearchDialog({ items }: DocsSearchDialogProps) {
             ref={inputRef}
             type="search"
             className="docs-search-input"
-            placeholder="Search guides, commands, keys, config…"
-            aria-label="Search documentation"
+            placeholder={docs.search.placeholder}
+            aria-label={docs.search.inputAria}
             value={query}
             onChange={(e) => {
               setQuery(e.target.value);
@@ -163,7 +166,7 @@ export function DocsSearchDialog({ items }: DocsSearchDialogProps) {
           <button
             type="button"
             className="docs-icon-btn"
-            aria-label="Close search"
+            aria-label={docs.search.closeAria}
             onClick={() => dialogRef.current?.close()}
           >
             <svg className="ic" aria-hidden="true">
@@ -172,15 +175,16 @@ export function DocsSearchDialog({ items }: DocsSearchDialogProps) {
           </button>
         </div>
 
-        <div className="docs-search-results" role="listbox" aria-label="Search results">
+        <div className="docs-search-results" role="listbox" aria-label={docs.search.resultsAria}>
           {results.length === 0 ? (
             <div className="docs-search-empty">
-              <p>No matches for &ldquo;{query.trim()}&rdquo;.</p>
-              <span>Try &ldquo;limbo&rdquo;, &ldquo;split&rdquo;, &ldquo;sandbox&rdquo;, or &ldquo;Alt+Shift&rdquo;.</span>
+              <p>{t('docs.search.emptyTitle', { query: query.trim() })}</p>
+              <span>{docs.search.emptyHint}</span>
             </div>
           ) : (
             results.map((item, idx) => {
               const active = idx === selectedIndex;
+              const groupLabel = docs.groups[item.group as keyof typeof docs.groups] ?? item.group;
               return (
                 <button
                   key={item.id}
@@ -195,7 +199,7 @@ export function DocsSearchDialog({ items }: DocsSearchDialogProps) {
                     <span className="docs-search-item-title">
                       {item.section ? `${item.title} — ${item.section}` : item.title}
                     </span>
-                    <span className="docs-search-item-group">{item.group}</span>
+                    <span className="docs-search-item-group">{groupLabel}</span>
                   </div>
                   <div className="docs-search-item-snippet">{item.snippet}</div>
                 </button>
@@ -206,16 +210,16 @@ export function DocsSearchDialog({ items }: DocsSearchDialogProps) {
 
         <div className="docs-search-footer">
           <span>
-            <kbd className="docs-kbd">↑</kbd> <kbd className="docs-kbd">↓</kbd> navigate
+            <kbd className="docs-kbd">↑</kbd> <kbd className="docs-kbd">↓</kbd> {docs.search.footerNavigate}
           </span>
           <span>
-            <kbd className="docs-kbd">Enter</kbd> open
+            <kbd className="docs-kbd">Enter</kbd> {docs.search.footerOpen}
           </span>
           <span>
-            <kbd className="docs-kbd">Esc</kbd> close
+            <kbd className="docs-kbd">Esc</kbd> {docs.search.footerClose}
           </span>
         </div>
       </div>
     </dialog>
   );
-}
+});

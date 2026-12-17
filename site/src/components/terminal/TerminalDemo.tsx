@@ -27,6 +27,7 @@ import type { AgentStatus, DemoMode, DemoTab, NotificationItem, NotifyKind, Scen
 import { useNotifier } from './useNotifier';
 import { Welcome } from './Welcome';
 import { TOUR_EVENT } from '@/lib/constants';
+import { useMessages } from '@/lib/i18n';
 
 const PRIO: Record<AgentStatus, number> = { waiting: 4, working: 3, done: 2, idle: 1, error: 1 };
 
@@ -162,6 +163,7 @@ function syncAgentsFromTabs(tabs: DemoTab[]): Record<string, AgentStatus> {
 }
 
 export function TerminalDemo() {
+  const { demo } = useMessages();
   const [sim, setSim] = useState<SimState>(INITIAL_SIM);
   const [frame, setFrame] = useState(0);
   const [busyScene, setBusyScene] = useState<SceneKey | null>(null);
@@ -1238,7 +1240,7 @@ export function TerminalDemo() {
         role="group"
         // A terminal is not prose: a translator breaks its art and renames its keys.
         translate="no"
-        aria-label="Interactive demo of the ouija workspace in Ghostty: three projects with their tabs, the agents of each and what they are doing, Limbo, splits, the plugins for files, changes, containers and notes, and the welcome screen with its fire. The buttons below run short examples."
+        aria-label={demo.ariaLabel}
         style={{ '--acc': other ? other.accent : mineTab ? AGENT_COLORS[mineTab.name] : empty ? AGENT_COLORS.zsh : activeColor } as CSSProperties}
       >
         <GhosttyBar />
@@ -1953,14 +1955,14 @@ export function TerminalDemo() {
       </div>
 
       <div className="tries" id="tries">
-        <span className="tl">See it work:</span>
+        <span className="tl">{demo.triesLabel}</span>
         <button
           type="button"
           className={busyScene === 'need' ? 'busy' : undefined}
           data-try="need"
           onClick={() => runScene('need')}
         >
-          <kbd>a</kbd> the agent that needs you
+          <kbd>a</kbd> {demo.tries.need}
         </button>
         <button
           type="button"
@@ -1968,7 +1970,7 @@ export function TerminalDemo() {
           data-try="pin"
           onClick={() => runScene('pin')}
         >
-          <kbd>p</kbd> pin a tab
+          <kbd>p</kbd> {demo.tries.pin}
         </button>
         <button
           type="button"
@@ -1976,7 +1978,7 @@ export function TerminalDemo() {
           data-try="close"
           onClick={() => runScene('close')}
         >
-          <kbd>x</kbd> <kbd>T</kbd> close it, bring it back
+          <kbd>x</kbd> <kbd>T</kbd> {demo.tries.close}
         </button>
         <button
           type="button"
@@ -1984,7 +1986,7 @@ export function TerminalDemo() {
           data-try="goto"
           onClick={() => runScene('goto')}
         >
-          <kbd>/</kbd> go to a tab by name
+          <kbd>/</kbd> {demo.tries.goto}
         </button>
         <button
           type="button"
@@ -1992,7 +1994,7 @@ export function TerminalDemo() {
           data-try="tab"
           onClick={() => runScene('tab')}
         >
-          <kbd>t</kbd> a new tab
+          <kbd>t</kbd> {demo.tries.tab}
         </button>
         <button
           type="button"
@@ -2000,7 +2002,7 @@ export function TerminalDemo() {
           data-try="sound"
           onClick={() => runScene('sound')}
         >
-          <kbd>♪</kbd> hear the alerts
+          <kbd>♪</kbd> {demo.tries.sound}
         </button>
         <button
           type="button"
@@ -2008,7 +2010,7 @@ export function TerminalDemo() {
           data-try="files"
           onClick={() => runScene('files')}
         >
-          <kbd>e</kbd> send a line to the agent
+          <kbd>e</kbd> {demo.tries.files}
         </button>
         <button
           type="button"
@@ -2016,7 +2018,7 @@ export function TerminalDemo() {
           data-try="changes"
           onClick={() => runScene('changes')}
         >
-          <kbd>g</kbd> review and commit
+          <kbd>g</kbd> {demo.tries.changes}
         </button>
         <button
           type="button"
@@ -2024,10 +2026,10 @@ export function TerminalDemo() {
           data-try="docker"
           onClick={() => runScene('docker')}
         >
-          <kbd>D</kbd> look at the containers
+          <kbd>D</kbd> {demo.tries.docker}
         </button>
         <button type="button" data-try="replay" className="rp" onClick={startOver}>
-          ↺ start over
+          {demo.tries.replay}
         </button>
       </div>
     </div>

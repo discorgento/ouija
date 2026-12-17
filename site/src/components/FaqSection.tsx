@@ -3,25 +3,20 @@
 
 'use client';
 
-import { type CSSProperties, type KeyboardEvent, useMemo, useRef, useState } from 'react';
-import { FAQ_ITEMS, type FaqTag } from '@/lib/constants';
+import { memo, type CSSProperties, type KeyboardEvent, useMemo, useRef, useState } from 'react';
+import { FAQ_ITEMS } from '@/lib/constants';
+import { useMessages } from '@/lib/i18n';
 
 type FaqFilter = 'workspace' | 'harness' | 'all';
 
-const FAQ_FILTERS: { key: FaqFilter; label: string; icon: string }[] = [
-  { key: 'workspace', label: 'Workspace', icon: '#i-split' },
-  { key: 'harness', label: 'Harness', icon: '#i-chat' },
-  { key: 'all', label: 'All', icon: '#i-search' },
+const FAQ_FILTERS: { key: FaqFilter; icon: string }[] = [
+  { key: 'workspace', icon: '#i-split' },
+  { key: 'harness', icon: '#i-chat' },
+  { key: 'all', icon: '#i-search' },
 ];
 
 const countFor = (key: FaqFilter) =>
   FAQ_ITEMS.filter((item) => key === 'all' || item.tag === key || item.tag === 'general').length;
-
-const TAG_LABEL: Record<FaqTag, string> = {
-  workspace: 'Workspace',
-  harness: 'Harness',
-  general: 'General',
-};
 
 function renderAnswer(text: string) {
   const parts = text.split(/("ouija [^"]+"|`[^`]+`)/g).filter(Boolean);
@@ -36,7 +31,8 @@ function renderAnswer(text: string) {
   });
 }
 
-export function FaqSection() {
+export const FaqSection = memo(function FaqSection() {
+  const { faq } = useMessages();
   const [filter, setFilter] = useState<FaqFilter>('workspace');
   const [open, setOpen] = useState<Set<string>>(new Set());
   const [pulse, setPulse] = useState<string | null>(null);
@@ -81,13 +77,13 @@ export function FaqSection() {
     <section id="faq">
       <div className="wrap">
         <div className="head-c">
-          <p className="eyebrow">Questions</p>
-          <h2>Ask the board.</h2>
+          <p className="eyebrow">{faq.eyebrow}</p>
+          <h2>{faq.title}</h2>
         </div>
         <div
           className="faq-tabs"
           role="tablist"
-          aria-label="FAQ category"
+          aria-label={faq.categoryAria}
           style={{ ['--i' as string]: activeIndex } as CSSProperties}
           onKeyDown={onTabKeys}
         >
@@ -107,7 +103,7 @@ export function FaqSection() {
               <svg className="ic" aria-hidden="true">
                 <use href={f.icon} />
               </svg>
-              <span>{f.label}</span>
+              <span>{faq.filters[f.key]}</span>
               <em>{countFor(f.key)}</em>
             </button>
           ))}
@@ -116,6 +112,9 @@ export function FaqSection() {
           {items.map((item, index) => {
             const isOpen = open.has(item.id);
             const contentId = `faq-panel-${item.id}`;
+            const localized = faq.items[item.id as keyof typeof faq.items];
+            const question = localized?.q ?? item.q;
+            const answer = localized?.aText ?? item.aText;
             return (
               <div
                 key={item.id}
@@ -131,15 +130,15 @@ export function FaqSection() {
                     aria-controls={contentId}
                     onClick={() => toggle(item.id)}
                   >
-                    <span className="faq-q">{item.q}</span>
-                    <span className={`faq-tag faq-tag-${item.tag}`}>{TAG_LABEL[item.tag]}</span>
+                    <span className="faq-q">{question}</span>
+                    <span className={`faq-tag faq-tag-${item.tag}`}>{faq.tags[item.tag]}</span>
                     <span className="faq-icon" aria-hidden="true">
                       <span className="faq-icon-glyph">+</span>
                     </span>
                   </button>
                   <div id={contentId} className="faq-answer" role="region" aria-hidden={!isOpen}>
                     <div className="faq-answer-inner">
-                      <p>{renderAnswer(item.aText)}</p>
+                      <p>{renderAnswer(answer)}</p>
                     </div>
                   </div>
                 </div>
@@ -150,4 +149,4 @@ export function FaqSection() {
       </div>
     </section>
   );
-}
+});

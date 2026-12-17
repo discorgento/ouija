@@ -16,6 +16,7 @@ import {
   useSyncExternalStore,
 } from 'react';
 import { ASSET_BASE, TOUR_EVENT } from '@/lib/constants';
+import { useMessages } from '@/lib/i18n';
 import { AGENT_ICONS, type BrandIcon, TERMINAL_ICONS } from './brand-icons';
 
 type Pos = { x: number; y: number };
@@ -439,6 +440,7 @@ const Tiles = memo(function Tiles({
 });
 
 export function Converge() {
+  const { converge } = useMessages();
   const [t, setT] = useState(0);
   const [a, setA] = useState(0);
   const [auto, setAuto] = useState(true);
@@ -628,7 +630,7 @@ export function Converge() {
           </svg>
         ) : null}
         <Tiles
-          label="Terminals"
+          label={converge.terminalsLabel}
           icons={TERMINAL_ICONS}
           styles={TILE_STYLES_T}
           sel={t}
@@ -638,7 +640,7 @@ export function Converge() {
           reducedMotion={reducedMotion}
         />
         <Tiles
-          label="Agents"
+          label={converge.agentsLabel}
           icons={AGENT_ICONS}
           styles={TILE_STYLES_A}
           sel={a}
@@ -648,15 +650,15 @@ export function Converge() {
           reducedMotion={reducedMotion}
         />
         <span className="cv-label cv-label-t" aria-hidden="true">
-          any terminal
+          {converge.anyTerminal}
         </span>
         <span className="cv-label cv-label-a" aria-hidden="true">
-          any agent
+          {converge.anyAgent}
         </span>
         <a
           className="cv-planchette"
           href="#demo"
-          aria-label="ouija: see it in a terminal"
+          aria-label={converge.planchetteAria}
           onClick={() => window.dispatchEvent(new Event(TOUR_EVENT))}
         >
           {!reducedMotion && pulse > 0 ? <i key={`r${pulse}`} className="cv-ring" aria-hidden="true" /> : null}
@@ -672,7 +674,7 @@ export function Converge() {
           <button
             type="button"
             className="cv-pause"
-            aria-label={paused ? 'Play the animation' : 'Pause the animation'}
+            aria-label={paused ? converge.playAnimation : converge.pauseAnimation}
             onClick={toggle}
           >
             <svg viewBox="0 0 12 12" aria-hidden="true">

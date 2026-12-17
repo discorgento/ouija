@@ -5,14 +5,17 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useEffect, useRef } from 'react';
+import { memo, useEffect, useRef } from 'react';
 import { DOCS_URL, REPO_URL } from '@/lib/constants';
+import { useMessages } from '@/lib/i18n';
 import { FeaturesLink } from './FeaturesLink';
+import { LanguageSwitcher } from './LanguageSwitcher';
 import { ThemeToggle } from './ThemeToggle';
 
-export function AppBar() {
+export const AppBar = memo(function AppBar() {
   const barRef = useRef<HTMLElement>(null);
   const home = usePathname() === '/';
+  const { nav } = useMessages();
 
   useEffect(() => {
     const bar = barRef.current;
@@ -55,26 +58,26 @@ export function AppBar() {
   }, [home]);
 
   return (
-    <nav className="appbar" id="appbar" ref={barRef} aria-label="Sections">
+    <nav className="appbar" id="appbar" ref={barRef} aria-label={nav.sectionsAria}>
       {home ? (
         <>
           <FeaturesLink>
             <svg className="ic">
               <use href="#i-split" />
             </svg>
-            Features
+            {nav.features}
           </FeaturesLink>
           <a href="#alerts" data-s="alerts">
             <svg className="ic">
               <use href="#i-bell" />
             </svg>
-            Alerts
+            {nav.alerts}
           </a>
           <a href="#install" data-s="install">
             <svg className="ic">
               <use href="#i-download" />
             </svg>
-            Install
+            {nav.install}
           </a>
         </>
       ) : (
@@ -83,19 +86,19 @@ export function AppBar() {
             <svg className="ic">
               <use href="#i-arrow-left" />
             </svg>
-            Home
+            {nav.home}
           </Link>
           <FeaturesLink>
             <svg className="ic">
               <use href="#i-split" />
             </svg>
-            Features
+            {nav.features}
           </FeaturesLink>
           <Link href="/#install">
             <svg className="ic">
               <use href="#i-download" />
             </svg>
-            Install
+            {nav.install}
           </Link>
         </>
       )}
@@ -103,15 +106,16 @@ export function AppBar() {
         <svg className="ic">
           <use href="#i-book" />
         </svg>
-        Docs
+        {nav.docs}
       </Link>
       <a href={REPO_URL}>
         <svg className="ic">
           <use href="#i-code" />
         </svg>
-        GitHub
+        {nav.github}
       </a>
+      <LanguageSwitcher variant="appbar" />
       <ThemeToggle variant="appbar" />
     </nav>
   );
-}
+});

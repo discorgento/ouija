@@ -4,12 +4,14 @@
 'use client';
 
 import Link from 'next/link';
-import { useMemo, useState } from 'react';
+import { memo, useMemo, useState } from 'react';
 import type { CliShortcutRow, TocHeading } from '@/lib/docs-engine';
+import { RichText, useI18n, useMessages } from '@/lib/i18n';
 import { PluginsGuide } from './PluginsGuide';
 
-function InlineCopy({ text }: { text: string }) {
+const InlineCopy = memo(function InlineCopy({ text }: { text: string }) {
   const [copied, setCopied] = useState(false);
+  const { common, docs } = useMessages();
 
   const onCopy = () => {
     navigator.clipboard
@@ -22,14 +24,19 @@ function InlineCopy({ text }: { text: string }) {
   };
 
   return (
-    <button type="button" className="docs-copy-btn" onClick={onCopy} aria-label="Copy command">
+    <button
+      type="button"
+      className="docs-copy-btn"
+      onClick={onCopy}
+      aria-label={docs.enhancements.copyCommandAria}
+    >
       <svg className="ic docs-copy-ic" aria-hidden="true">
         <use href={copied ? '#i-check' : '#i-copy'} />
       </svg>
-      <span>{copied ? 'Copied' : 'Copy'}</span>
+      <span>{copied ? common.copied : common.copy}</span>
     </button>
   );
-}
+});
 
 const OPTIONAL = /^\(Optional\)\s*/;
 
@@ -49,12 +56,6 @@ function tutorialSteps(headings: readonly TocHeading[]): TutorialStep[] {
   });
 }
 
-function stepRange(steps: readonly TutorialStep[]): string {
-  if (steps.length === 0) return '';
-  if (steps.length === 1) return `Step ${steps[0].num}`;
-  return `Steps ${steps[0].num}–${steps[steps.length - 1].num}`;
-}
-
 function TrackSteps({ steps }: { steps: readonly TutorialStep[] }) {
   return (
     <ol className="docs-track-steps">
@@ -69,49 +70,71 @@ function TrackSteps({ steps }: { steps: readonly TutorialStep[] }) {
   );
 }
 
-export function GettingStartedTrack({ headings }: { headings: readonly TocHeading[] }) {
+export const GettingStartedTrack = memo(function GettingStartedTrack({
+  headings,
+}: {
+  headings: readonly TocHeading[];
+}) {
+  const { messages, t } = useI18n();
+  const { enhancements } = messages.docs;
   const steps = tutorialSteps(headings);
   const core = steps.filter((s) => !s.optional);
   const optional = steps.filter((s) => s.optional);
 
+  const stepRange = (list: readonly TutorialStep[]) => {
+    if (list.length === 0) return '';
+    if (list.length === 1) return t('docs.enhancements.stepSingle', { num: list[0].num });
+    return t('docs.enhancements.stepRange', {
+      first: list[0].num,
+      last: list[list.length - 1].num,
+    });
+  };
+
   return (
-    <section className="docs-widget docs-tracks" aria-label="Guide path">
+    <section className="docs-widget docs-tracks" aria-label={enhancements.guidePathAria}>
       <div className="docs-tracks-grid">
         <div className="docs-track-panel">
           <div className="docs-track-head">
-            <span className="docs-badge docs-badge--ok">Core workspace · {stepRange(core)}</span>
-            <span className="docs-track-meta">No account, no API key</span>
+            <span className="docs-badge docs-badge--ok">
+              {t('docs.enhancements.coreWorkspaceBadge', { range: stepRange(core) })}
+            </span>
+            <span className="docs-track-meta">{enhancements.noAccountNoKey}</span>
           </div>
           <TrackSteps steps={core} />
         </div>
 
         <div className="docs-track-panel">
           <div className="docs-track-head">
-            <span className="docs-badge">Optional harness · {stepRange(optional)}</span>
-            <span className="docs-track-meta">Requires provider key or Ollama</span>
+            <span className="docs-badge">
+              {t('docs.enhancements.optionalHarnessBadge', { range: stepRange(optional) })}
+            </span>
+            <span className="docs-track-meta">{enhancements.requiresKeyOrOllama}</span>
           </div>
           <TrackSteps steps={optional} />
         </div>
       </div>
     </section>
   );
-}
+});
 
 const AGENT_STATES = [
-  { glyph: '●', tone: 'muted', label: 'idle', desc: 'Quiet at prompt' },
-  { glyph: '⠿', tone: 'accent', label: 'working', desc: 'Generating or running tools' },
-  { glyph: '✓', tone: 'ok', label: 'done', desc: 'Finished, unread (3 rising notes)' },
-  { glyph: '✗', tone: 'err', label: 'error', desc: 'Ended on error (2 falling notes)' },
-  { glyph: '!', tone: 'warn', label: 'waiting', desc: 'Needs approval/input (double knock)' },
+  { glyph: '●', tone: 'muted', label: 'idle' },
+  { glyph: '⠿', tone: 'accent', label: 'working' },
+  { glyph: '✓', tone: 'ok', label: 'done' },
+  { glyph: '✗', tone: 'err', label: 'error' },
+  { glyph: '!', tone: 'warn', label: 'waiting' },
 ] as const;
 
-export function WorkspaceStatesLegend() {
+export const WorkspaceStatesLegend = memo(function WorkspaceStatesLegend() {
+  const { docs } = useMessages();
+  const { enhancements } = docs;
+
   return (
-    <section className="docs-widget docs-states" aria-label="Agent states and navigation">
+    <section className="docs-widget docs-states" aria-label={enhancements.statesAria}>
       <div className="docs-states-head">
-        <strong>Sidebar &amp; notification states</strong>
+        <strong>{enhancements.statesHead}</strong>
         <span>
-          Jump to next needing you: <kbd className="docs-kbd">a</kbd> or{' '}
+          {enhancements.statesJumpPrefix} <kbd className="docs-kbd">a</kbd> {enhancements.statesOr}{' '}
           <kbd className="docs-kbd">Alt+Shift+A</kbd>
         </span>
       </div>
@@ -122,39 +145,48 @@ export function WorkspaceStatesLegend() {
               {s.glyph}
             </span>
             <code>{s.label}</code>
-            <span>{s.desc}</span>
+            <span>{enhancements.statesDesc[s.label]}</span>
           </li>
         ))}
       </ul>
       <div className="docs-jump-pills">
-        <Link href="/docs/workspace#add-tabs-and-splits">Splits &amp; resize</Link>
-        <Link href="/docs/workspace#pin-projects-and-tabs">Pins</Link>
-        <Link href="/docs/workspace#rest-tabs-in-limbo">Limbo</Link>
-        <Link href="/docs/workspace#let-the-agent-say-what-it-does">Agent hooks</Link>
-        <Link href="/docs/workspace#copy-text">Copy text</Link>
-        <Link href="/docs/workspace#come-back-later">Session restore</Link>
-        <Link href="/docs/workspace#know-the-limits">Limits</Link>
-        <Link href="/docs/troubleshooting">Fix common problems</Link>
+        <Link href="/docs/workspace#add-tabs-and-splits">{enhancements.jumpPills.splits}</Link>
+        <Link href="/docs/workspace#pin-projects-and-tabs">{enhancements.jumpPills.pins}</Link>
+        <Link href="/docs/workspace#rest-tabs-in-limbo">{enhancements.jumpPills.limbo}</Link>
+        <Link href="/docs/workspace#let-the-agent-say-what-it-does">{enhancements.jumpPills.hooks}</Link>
+        <Link href="/docs/workspace#copy-text">{enhancements.jumpPills.copy}</Link>
+        <Link href="/docs/workspace#come-back-later">{enhancements.jumpPills.restore}</Link>
+        <Link href="/docs/workspace#know-the-limits">{enhancements.jumpPills.limits}</Link>
+        <Link href="/docs/troubleshooting">{enhancements.jumpPills.troubleshooting}</Link>
       </div>
     </section>
   );
-}
+});
 
-export function WorkspacePluginsGuide() {
+export const WorkspacePluginsGuide = memo(function WorkspacePluginsGuide() {
+  const { docs } = useMessages();
+  const { enhancements } = docs;
+
   return (
-    <section className="docs-widget" aria-label="Plugins of the workspace">
+    <section className="docs-widget" aria-label={enhancements.pluginsWidgetAria}>
       <div className="docs-widget-head">
-        <strong>Plugins on the last line</strong>
-        <span>Click one, or use its key</span>
+        <strong>{enhancements.pluginsWidgetHead}</strong>
+        <span>{enhancements.pluginsWidgetSub}</span>
       </div>
       <PluginsGuide />
     </section>
   );
-}
+});
 
 const WHERE_FILTERS = ['All', 'Board', 'Both', 'Terminal', 'Limbo list'] as const;
 
-export function CliShortcutsExplorer({ rows }: { rows: readonly CliShortcutRow[] }) {
+export const CliShortcutsExplorer = memo(function CliShortcutsExplorer({
+  rows,
+}: {
+  rows: readonly CliShortcutRow[];
+}) {
+  const { messages, t } = useI18n();
+  const { enhancements } = messages.docs;
   const [whereFilter, setWhereFilter] = useState<(typeof WHERE_FILTERS)[number]>('All');
   const [query, setQuery] = useState('');
 
@@ -175,26 +207,26 @@ export function CliShortcutsExplorer({ rows }: { rows: readonly CliShortcutRow[]
   }, [rows, whereFilter, query]);
 
   return (
-    <section className="docs-widget docs-shortcuts" aria-label="Interactive shortcut filter">
+    <section className="docs-widget docs-shortcuts" aria-label={enhancements.shortcutsAria}>
       <div className="docs-shortcuts-bar">
         <div className="docs-shortcuts-title">
           <svg className="ic" aria-hidden="true">
             <use href="#i-keyboard" />
           </svg>
-          <strong>Workspace key &amp; mouse cheat sheet</strong>
+          <strong>{enhancements.shortcutsTitle}</strong>
           <span className="docs-count">{filtered.length}</span>
         </div>
         <input
           type="search"
           className="docs-filter-input"
-          placeholder="Filter keys or actions (limbo, split…)"
-          aria-label="Filter shortcuts"
+          placeholder={enhancements.shortcutsPlaceholder}
+          aria-label={enhancements.shortcutsFilterInputAria}
           value={query}
           onChange={(e) => setQuery(e.target.value)}
         />
       </div>
 
-      <div className="docs-filter-pills" role="group" aria-label="Filter by mode">
+      <div className="docs-filter-pills" role="group" aria-label={enhancements.shortcutsFilterModeAria}>
         {WHERE_FILTERS.map((mode) => (
           <button
             key={mode}
@@ -203,26 +235,31 @@ export function CliShortcutsExplorer({ rows }: { rows: readonly CliShortcutRow[]
             aria-pressed={whereFilter === mode}
             onClick={() => setWhereFilter(mode)}
           >
-            {mode}
+            {enhancements.shortcutsModes[mode]}
           </button>
         ))}
       </div>
 
-      <div className="docs-table-wrap docs-shortcuts-table-wrap" tabIndex={0} role="region" aria-label="Filtered shortcuts">
+      <div
+        className="docs-table-wrap docs-shortcuts-table-wrap"
+        tabIndex={0}
+        role="region"
+        aria-label={enhancements.shortcutsTableAria}
+      >
         <table>
           <thead>
             <tr>
-              <th>Where</th>
-              <th>Key</th>
-              <th>Mouse</th>
-              <th>Action</th>
+              <th>{enhancements.shortcutsCols.where}</th>
+              <th>{enhancements.shortcutsCols.key}</th>
+              <th>{enhancements.shortcutsCols.mouse}</th>
+              <th>{enhancements.shortcutsCols.action}</th>
             </tr>
           </thead>
           <tbody>
             {filtered.length === 0 ? (
               <tr>
                 <td colSpan={4} className="docs-empty-cell">
-                  No shortcuts match &ldquo;{query.trim()}&rdquo;.
+                  {t('docs.enhancements.shortcutsEmpty', { query: query.trim() })}
                 </td>
               </tr>
             ) : (
@@ -242,38 +279,42 @@ export function CliShortcutsExplorer({ rows }: { rows: readonly CliShortcutRow[]
       </div>
     </section>
   );
-}
+});
 
 const CONFIG_LAYERS = [
-  { rank: '1', label: 'Project config', detail: '.ouija/config.json, or the file given with --config' },
-  { rank: '2', label: 'Global config', detail: '~/.config/ouija/config.json, written by ouija setup' },
-  { rank: '3', label: 'Built-in defaults', detail: 'what applies when neither sets it' },
+  { rank: '1', key: 'project' },
+  { rank: '2', key: 'global' },
+  { rank: '3', key: 'defaults' },
 ] as const;
 
-export function ConfigPrecedenceVisual() {
+export const ConfigPrecedenceVisual = memo(function ConfigPrecedenceVisual() {
+  const { docs } = useMessages();
+  const { enhancements } = docs;
+
   return (
-    <section className="docs-widget docs-precedence" aria-label="Configuration merge order">
+    <section className="docs-widget docs-precedence" aria-label={enhancements.precedenceAria}>
       <div className="docs-precedence-head">
-        <strong>Merge priority (highest to lowest)</strong>
-        <Link href="/docs/config-schema#merge-priority">See rules ↓</Link>
+        <strong>{enhancements.precedenceHead}</strong>
+        <Link href="/docs/config-schema#merge-priority">{enhancements.precedenceLink}</Link>
       </div>
       <ol className="docs-precedence-list">
-        {CONFIG_LAYERS.map((layer) => (
-          <li key={layer.rank}>
-            <span className="docs-rank">{layer.rank}</span>
-            <strong>{layer.label}</strong>
-            <code>{layer.detail}</code>
-          </li>
-        ))}
+        {CONFIG_LAYERS.map((layer) => {
+          const copy = enhancements.precedenceLayers[layer.key];
+          return (
+            <li key={layer.rank}>
+              <span className="docs-rank">{layer.rank}</span>
+              <strong>{copy.label}</strong>
+              <code>{copy.detail}</code>
+            </li>
+          );
+        })}
       </ol>
       <p className="docs-widget-note">
-        Some of a project&apos;s keys apply only after <code>ouija trust</code>. For one run,{' '}
-        <code>OUIJA_THEME</code> and <code>OUIJA_UPDATE</code> replace <code>theme</code> and{' '}
-        <code>update</code>.
+        <RichText text={enhancements.precedenceNote} />
       </p>
     </section>
   );
-}
+});
 
 /** The layers the page explains, read from its headings: "Layer 1: Filesystem sandbox". */
 function defenseLayers(headings: readonly TocHeading[]) {
@@ -283,28 +324,33 @@ function defenseLayers(headings: readonly TocHeading[]) {
   });
 }
 
-export function SecurityOverviewBanner({ headings }: { headings: readonly TocHeading[] }) {
+export const SecurityOverviewBanner = memo(function SecurityOverviewBanner({
+  headings,
+}: {
+  headings: readonly TocHeading[];
+}) {
+  const { messages, t } = useI18n();
+  const { enhancements } = messages.docs;
   const layers = defenseLayers(headings);
+
   return (
-    <section className="docs-widget docs-security-overview" aria-label="Security boundary summary">
+    <section className="docs-widget docs-security-overview" aria-label={enhancements.securityAria}>
       <div className="docs-boundary-grid">
         <div className="docs-boundary-box is-warn">
           <strong>
-            Workspace (<code>ouija</code>) — Not sandboxed
+            <RichText text={enhancements.securityWorkspaceTitle} />
           </strong>
           <p>
-            External agents (<code>claude</code>, <code>codex</code>, <code>opencode</code>) run
-            with your normal terminal permissions for files and network.
+            <RichText text={enhancements.securityWorkspaceBody} />
           </p>
         </div>
         <div className="docs-boundary-box is-ok">
           <strong>
-            Optional harness (<code>ouija chat</code> / totems) — {layers.length} layers
+            <RichText
+              text={t('docs.enhancements.securityHarnessTitle', { count: layers.length })}
+            />
           </strong>
-          <p>
-            Tool calls pass through filesystem confinement, protected paths, approvals, OS bash
-            sandbox, and loop detection.
-          </p>
+          <p>{enhancements.securityHarnessBody}</p>
         </div>
       </div>
 
@@ -320,24 +366,27 @@ export function SecurityOverviewBanner({ headings }: { headings: readonly TocHea
       </ol>
     </section>
   );
-}
+});
 
 const DOCS_CHECK_CMD =
-  'go test ./internal/doccheck && cd site && npm run lint && npm run typecheck && npm run build';
+  'go test ./internal/doccheck && cd site && npm run i18n:check && npm run lint && npm run typecheck && npm run build';
 
-export function WritingDocsGuide() {
+export const WritingDocsGuide = memo(function WritingDocsGuide() {
+  const { docs } = useMessages();
+  const { enhancements } = docs;
+
   return (
-    <section className="docs-widget docs-writing-guide" aria-label="Documentation contribution workflow">
+    <section className="docs-widget docs-writing-guide" aria-label={enhancements.writingAria}>
       <ol className="docs-quick-steps">
         <li>
           <div className="docs-step-row">
             <span className="docs-rank">1</span>
             <div>
-              <strong>Edit the single source in <code>docs/*.md</code></strong>
+              <strong>
+                <RichText text={enhancements.writingSteps.edit.title} />
+              </strong>
               <span>
-                Every page on this site compiles directly from <code>docs/</code> at build time.
-                Add or update Markdown there and register new pages in{' '}
-                <code>site/src/lib/docs-manifest.ts</code>.
+                <RichText text={enhancements.writingSteps.edit.text} />
               </span>
             </div>
           </div>
@@ -346,10 +395,9 @@ export function WritingDocsGuide() {
           <div className="docs-step-row">
             <span className="docs-rank">2</span>
             <div>
-              <strong>Preview locally in the web docs</strong>
+              <strong>{enhancements.writingSteps.preview.title}</strong>
               <span>
-                Run <code>cd site &amp;&amp; npm run dev</code> to check typography, callouts,
-                tables, code highlighting, and dark/light themes.
+                <RichText text={enhancements.writingSteps.preview.text} />
               </span>
             </div>
           </div>
@@ -358,10 +406,9 @@ export function WritingDocsGuide() {
           <div className="docs-step-row">
             <span className="docs-rank">3</span>
             <div>
-              <strong>Verify relative links &amp; static build</strong>
+              <strong>{enhancements.writingSteps.verify.title}</strong>
               <span>
-                CI runs <code>internal/doccheck</code> on the links and anchors of the docs and of this
-                site, and on CLI/config coverage, plus Next.js lint, typecheck, and export build.
+                <RichText text={enhancements.writingSteps.verify.text} />
               </span>
             </div>
           </div>
@@ -370,7 +417,7 @@ export function WritingDocsGuide() {
 
       <div className="docs-code" data-lang="sh">
         <div className="docs-code-bar">
-          <span className="docs-code-lang">verify docs &amp; site</span>
+          <span className="docs-code-lang">{enhancements.writingCodeLabel}</span>
           <InlineCopy text={DOCS_CHECK_CMD} />
         </div>
         <pre tabIndex={0}>
@@ -383,30 +430,31 @@ export function WritingDocsGuide() {
           <svg className="ic docs-callout-ic" aria-hidden="true">
             <use href="#i-info" />
           </svg>
-          <span>Authoring for upcoming i18n</span>
+          <span>{enhancements.writingCalloutTitle}</span>
         </div>
         <div className="docs-callout-body">
           <p>
-            Multi-language support is planned next. Keep long prose inside <code>docs/</code>{' '}
-            Markdown files rather than TSX components, stick to relative <code>.md</code> links,
-            and keep one reader intent per page so future translations map cleanly 1:1.
+            <RichText text={enhancements.writingCalloutBody} />
           </p>
         </div>
       </aside>
     </section>
   );
-}
+});
 
-export function HarnessQuickFlow() {
+export const HarnessQuickFlow = memo(function HarnessQuickFlow() {
+  const { docs } = useMessages();
+  const { enhancements } = docs;
+
   return (
-    <section className="docs-widget docs-harness-flow" aria-label="Harness workflow">
+    <section className="docs-widget docs-harness-flow" aria-label={enhancements.harnessFlowAria}>
       <div className="docs-jump-pills">
-        <Link href="/docs/configure">1. Configure provider</Link>
-        <Link href="/docs/chat">2. Chat TUI</Link>
-        <Link href="/docs/run-totems">3. Run totems</Link>
-        <Link href="/docs/integrate-mcp">4. Connect via MCP</Link>
-        <Link href="/docs/totems">Why totems are Go</Link>
+        <Link href="/docs/configure">{enhancements.harnessFlow.configure}</Link>
+        <Link href="/docs/chat">{enhancements.harnessFlow.chat}</Link>
+        <Link href="/docs/run-totems">{enhancements.harnessFlow.totems}</Link>
+        <Link href="/docs/integrate-mcp">{enhancements.harnessFlow.mcp}</Link>
+        <Link href="/docs/totems">{enhancements.harnessFlow.whyGo}</Link>
       </div>
     </section>
   );
-}
+});

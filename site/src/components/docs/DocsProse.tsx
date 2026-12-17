@@ -3,13 +3,15 @@
 
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { memo, useEffect, useRef, useState } from 'react';
+import { useMessages } from '@/lib/i18n';
 
 interface DocsProseProps {
   html: string;
 }
 
-export function DocsProse({ html }: DocsProseProps) {
+export const DocsProse = memo(function DocsProse({ html }: DocsProseProps) {
+  const { common, docs } = useMessages();
   const containerRef = useRef<HTMLDivElement>(null);
   const lightboxRef = useRef<HTMLDialogElement>(null);
   const [zoomed, setZoomed] = useState<{ src: string; alt: string } | null>(null);
@@ -58,14 +60,14 @@ export function DocsProse({ html }: DocsProseProps) {
           .then(() => {
             const label = copyBtn.querySelector('span');
             const use = copyBtn.querySelector('use');
-            if (label) label.textContent = 'Copied';
+            if (label) label.textContent = root.dataset.copiedLabel || 'Copied';
             if (use) use.setAttribute('href', '#i-check');
             copyBtn.classList.add('is-copied');
 
             const prev = timers.get(copyBtn);
             if (prev) window.clearTimeout(prev);
             const t = window.setTimeout(() => {
-              if (label) label.textContent = 'Copy';
+              if (label) label.textContent = root.dataset.copyLabel || 'Copy';
               if (use) use.setAttribute('href', '#i-copy');
               copyBtn.classList.remove('is-copied');
             }, 1500);
@@ -97,23 +99,25 @@ export function DocsProse({ html }: DocsProseProps) {
       <div
         ref={containerRef}
         className="docs-prose"
+        data-copy-label={common.copy}
+        data-copied-label={common.copied}
         dangerouslySetInnerHTML={{ __html: html }}
       />
 
       <dialog
         ref={lightboxRef}
         className="docs-lightbox"
-        aria-label={zoomed?.alt || 'Screenshot preview'}
+        aria-label={zoomed?.alt || docs.prose.screenshotPreview}
         {...({ closedby: 'any' } as Record<string, string>)}
       >
         {zoomed ? (
           <div className="docs-lightbox-inner">
             <div className="docs-lightbox-bar">
-              <span>{zoomed.alt || 'Screenshot'}</span>
+              <span>{zoomed.alt || docs.prose.screenshot}</span>
               <button
                 type="button"
                 className="docs-icon-btn"
-                aria-label="Close image preview"
+                aria-label={docs.prose.closePreviewAria}
                 autoFocus
                 onClick={() => lightboxRef.current?.close()}
               >
@@ -128,4 +132,4 @@ export function DocsProse({ html }: DocsProseProps) {
       </dialog>
     </>
   );
-}
+});
