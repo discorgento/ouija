@@ -50,11 +50,29 @@ jobs:
         run: |
           npx playwright install --with-deps chromium
           npm run test:e2e
+      # A deploy replaces the whole site, so a page a browser kept from an
+      # earlier build (cache, a restored tab) would ask for chunks that are gone
+      # and never come to life. The chunks of the last builds are kept here and
+      # published beside the new ones; their names are hashes of their content,
+      # so an old one never stands in for a new one.
+      - name: Restore the chunks of earlier builds
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .static-archive
+          key: pages-static-${{ github.run_id }}
+          restore-keys: pages-static-
       - name: Assemble the site
         run: |
           mkdir -p _site/assets/screens
           # the build: index.html, the hashed script, fonts and images, and what is in site/public
           cp -r site/dist/. _site/
+          # the chunks of earlier builds no build has used for 14 days go; the
+          # rest are published where the new build has no file of the same name
+          mkdir -p .static-archive _site/_next/static
+          find .static-archive -type f -mtime +14 -delete
+          cp -r --update=none .static-archive/. _site/_next/static/
+          # the chunks of this build, dated today, join the archive
+          cp -r site/dist/_next/static/. .static-archive/
           cp assets/logo.svg assets/workspace.gif assets/demo.gif assets/install.gif assets/social.png _site/assets/
           cp assets/screens/*.png assets/screens/*.avif _site/assets/screens/
           # the 404 page lives at any depth, so it names the fonts by their absolute path
@@ -72,6 +90,11 @@ jobs:
             done
           } > _site/llms-full.txt
           touch _site/.nojekyll
+      - name: Keep the chunks for the next builds
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .static-archive
+          key: pages-static-${{ github.run_id }}
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
           path: _site
