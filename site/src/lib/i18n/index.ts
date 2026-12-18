@@ -12,16 +12,23 @@ export {
   type Locale,
   type LocaleMeta,
 } from './config';
-export { I18nProvider, useI18n, useLocale, useMessages, type I18nContextValue } from './context';
+export {
+  I18nProvider,
+  useI18n,
+  useLocale,
+  useLocalizePath,
+  useMessages,
+  usePagePath,
+  type I18nContextValue,
+} from './context';
 export { formatMessage, getNestedValue } from './format';
 export { RichText, type RichTextProps } from './rich-text';
 export {
-  applyDocumentLocale,
-  detectClientLocale,
-  getLocaleServerSnapshot,
-  getLocaleSnapshot,
-  readStoredLocale,
-  setAppLocale,
-  subscribeLocale,
-} from './store';
+  LOCALE_SEGMENT,
+  PREFIXED_LOCALES,
+  localeFromSegment,
+  localizePath,
+  splitLocalePath,
+} from './routing';
+export { readStoredLocale, setAppLocale } from './store';
 export type { Messages, TranslateFn } from './types';

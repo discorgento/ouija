@@ -16,12 +16,26 @@ const distDir = join(siteDir, 'dist');
 // the app cannot hold a route named [slug].md beside the page [slug]: move each
 // one to /docs/<slug>.md, beside its page. The other pages have a route of
 // their own name (src/app/features.md) and need nothing here.
+//
+// A language other than English has its pages under its prefix (/pt-br), and
+// so its copies: /pt-br/docs-md/<slug> goes to /pt-br/docs/<slug>.md, and the
+// copy of its home, built at /pt-br/index.md, to /pt-br.md, the address of the
+// home with .md at the end.
 function placeDocsMarkdown() {
-  const built = join(distDir, 'docs-md');
-  for (const slug of readdirSync(built)) {
-    renameSync(join(built, slug), join(distDir, 'docs', `${slug}.md`));
+  const place = (root) => {
+    const built = join(root, 'docs-md');
+    for (const slug of readdirSync(built)) {
+      renameSync(join(built, slug), join(root, 'docs', `${slug}.md`));
+    }
+    rmSync(built, { recursive: true });
+  };
+  place(distDir);
+  for (const entry of readdirSync(distDir, { withFileTypes: true })) {
+    const root = join(distDir, entry.name);
+    if (!entry.isDirectory() || !existsSync(join(root, 'docs-md'))) continue;
+    place(root);
+    renameSync(join(root, 'index.md'), join(distDir, `${entry.name}.md`));
   }
-  rmSync(built, { recursive: true });
 }
 
 function syncFonts() {

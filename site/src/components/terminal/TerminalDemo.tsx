@@ -27,7 +27,7 @@ import type { AgentStatus, DemoMode, DemoTab, NotificationItem, NotifyKind, Scen
 import { useNotifier } from './useNotifier';
 import { Welcome } from './Welcome';
 import { TOUR_EVENT } from '@/lib/constants';
-import { useMessages } from '@/lib/i18n';
+import { formatMessage, useMessages } from '@/lib/i18n';
 
 const PRIO: Record<AgentStatus, number> = { waiting: 4, working: 3, done: 2, idle: 1, error: 1 };
 
@@ -1276,7 +1276,7 @@ export function TerminalDemo() {
                       <button
                         type="button"
                         className={pins.includes('ouija') ? 'pinned' : undefined}
-                        aria-label="Pin the project"
+                        aria-label={demo.controls.pinProject}
                         onClick={(e) => {
                           e.stopPropagation();
                           setPins((v) => flip(v, 'ouija'));
@@ -1286,7 +1286,7 @@ export function TerminalDemo() {
                       </button>
                       <button
                         type="button"
-                        aria-label="Close the project"
+                        aria-label={demo.controls.closeProject}
                         onClick={(e) => {
                           e.stopPropagation();
                           removeProject('ouija');
@@ -1326,7 +1326,7 @@ export function TerminalDemo() {
                       <button
                         type="button"
                         className={pins.includes(p.key) ? 'pinned' : undefined}
-                        aria-label="Pin the project"
+                        aria-label={demo.controls.pinProject}
                         onClick={(e) => {
                           e.stopPropagation();
                           setPins((v) => flip(v, p.key));
@@ -1336,7 +1336,7 @@ export function TerminalDemo() {
                       </button>
                       <button
                         type="button"
-                        aria-label="Close the project"
+                        aria-label={demo.controls.closeProject}
                         onClick={(e) => {
                           e.stopPropagation();
                           removeProject(p.key);
@@ -1378,7 +1378,7 @@ export function TerminalDemo() {
                           <button
                             type="button"
                             className={pins.includes(key) ? 'pinned' : undefined}
-                            aria-label="Pin the project"
+                            aria-label={demo.controls.pinProject}
                             onClick={(e) => {
                               e.stopPropagation();
                               setPins((v) => flip(v, key));
@@ -1388,7 +1388,7 @@ export function TerminalDemo() {
                           </button>
                           <button
                             type="button"
-                            aria-label="Close the project"
+                            aria-label={demo.controls.closeProject}
                             onClick={(e) => {
                               e.stopPropagation();
                               removeProject(key);
@@ -1465,7 +1465,7 @@ export function TerminalDemo() {
             <SideFoot onFold={() => setFolded(true)} />
           </aside>
           {folded ? (
-            <aside className="rail" aria-label="Projects and agents">
+            <aside className="rail" aria-label={demo.controls.projectsAndAgents}>
               <button type="button" className="newp" onClick={empty ? startTour : newProject}>
                 <Icon name="plus" /> new
                 {waitingCount && !empty ? <b className="c-warn"> !{waitingCount}</b> : null}
@@ -1489,7 +1489,7 @@ export function TerminalDemo() {
               )}
               <div className="rfoot">
                 <Feedback />
-                <button type="button" className="unrail" aria-label="Show the sidebar" onClick={() => setFolded(false)}>
+                <button type="button" className="unrail" aria-label={demo.controls.showSidebar} onClick={() => setFolded(false)}>
                   <Icon name="hide" />
                 </button>
               </div>
@@ -1597,14 +1597,14 @@ export function TerminalDemo() {
                     })}
               {empty ? null : (
                 <>
-                    <button type="button" className="plus" aria-label="New tab" onClick={() => openTab('zsh')}>
+                    <button type="button" className="plus" aria-label={demo.controls.newTab} onClick={() => openTab('zsh')}>
                       <span className="hint">
                         New tab <i>· ctrl+q t</i>
                       </span>
                       <Icon name="plus" />
                     </button>
                     {hasClosed && !mine ? (
-                      <button type="button" className="undo" aria-label="Bring the tab back" onClick={reopen}>
+                      <button type="button" className="undo" aria-label={demo.controls.bringTabBack} onClick={reopen}>
                         <Icon name="reopen" />
                       </button>
                     ) : null}
@@ -1655,7 +1655,7 @@ export function TerminalDemo() {
               <button
                 className={`bell${notifier.list.length && !empty ? ' has' : ''}${notifier.ringing ? ' ring' : ''}`}
                 type="button"
-                aria-label="Notifications"
+                aria-label={demo.controls.notifications}
                 aria-expanded={notifier.inboxOpen}
                 onClick={() => notifier.setOpen(!notifier.inboxOpen)}
               >
@@ -1690,7 +1690,7 @@ export function TerminalDemo() {
                         <button
                           type="button"
                           className="x"
-                          aria-label="Close the terminal"
+                          aria-label={demo.controls.closeTerminal}
                           onClick={(e) => {
                             e.stopPropagation();
                             closeFreshTab(mine, mine.act);
@@ -1710,7 +1710,7 @@ export function TerminalDemo() {
                           <button
                             type="button"
                             className="x"
-                            aria-label="Close the split"
+                            aria-label={demo.controls.closeSplit}
                             onClick={() => changeFresh(mine.id, (f) => ({ ...f, split: false }))}
                           >
                             <Icon name="close" />
@@ -1739,7 +1739,7 @@ export function TerminalDemo() {
                         <button
                           type="button"
                           className="x"
-                          aria-label="Close the terminal"
+                          aria-label={demo.controls.closeTerminal}
                           onClick={() => setRemoved((r) => [...r, `${other.key}:${pane.name}`])}
                         >
                           <Icon name="close" />
@@ -1766,7 +1766,7 @@ export function TerminalDemo() {
                         <button
                           type="button"
                           className="x"
-                          aria-label="Close the terminal"
+                          aria-label={demo.controls.closeTerminal}
                           onClick={(e) => {
                             e.stopPropagation();
                             closeAt(sim.act);
@@ -1783,7 +1783,7 @@ export function TerminalDemo() {
                           <span className="c-lav">●</span>
                           <b>zsh</b>
                           <span className="cwd">~/projects/ouija</span>
-                          <button type="button" className="x" aria-label="Close the split" onClick={() => setSplit(false)}>
+                          <button type="button" className="x" aria-label={demo.controls.closeSplit} onClick={() => setSplit(false)}>
                             <Icon name="close" />
                           </button>
                         </header>
@@ -1828,7 +1828,7 @@ export function TerminalDemo() {
               <div className="limbobox">
                 <div className="lh">
                   <Icon name="moon" /> <b>Limbo</b> <em>{resting.length}</em>
-                  <button type="button" aria-label="Close Limbo" onClick={() => setLimboOpen(false)}>
+                  <button type="button" aria-label={demo.controls.closeLimbo} onClick={() => setLimboOpen(false)}>
                     <Icon name="close" />
                   </button>
                 </div>
@@ -1854,7 +1854,7 @@ export function TerminalDemo() {
                       <button
                         type="button"
                         className="muted forget"
-                        aria-label={`Forget ${r.name}`}
+                        aria-label={formatMessage(demo.controls.forget, { name: r.name })}
                         onClick={(e) => {
                           e.stopPropagation();
                           setGone((g) => [...g, r.name]);
@@ -1868,7 +1868,7 @@ export function TerminalDemo() {
                 {resting.length ? null : <div className="muted">nothing at rest</div>}
                 <div className="lf">
                   <span className="muted">auto-rest:</span> {REST[restAfter]}{' '}
-                  <button type="button" className="c-lav" aria-label="Change auto-rest" onClick={() => setRestAfter((v) => (v + 1) % REST.length)}>
+                  <button type="button" className="c-lav" aria-label={demo.controls.changeAutoRest} onClick={() => setRestAfter((v) => (v + 1) % REST.length)}>
                     ‹›
                   </button>
                   <div className="muted">enter invoke · x forget</div>

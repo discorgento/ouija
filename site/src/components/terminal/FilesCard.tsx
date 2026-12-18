@@ -6,6 +6,7 @@
 // The card of ouija that looks at files, as the demo and the screen further
 // down draw it: a list, the file beside it, and what Enter types into the agent.
 
+import { useMessages } from '@/lib/i18n';
 import { Code, Keys } from './Code';
 import { Icon } from './Icons';
 
@@ -83,6 +84,7 @@ interface Props {
 }
 
 export function FilesCard({ card, onChange, onSend, onClose }: Props) {
+  const ctl = useMessages().demo.controls;
   const file = FILES[card.sel];
   const what = file.dir ? 'folder' : card.mark ? `line ${card.mark}` : 'file';
   const folder = file.path.slice(0, file.path.length - file.name.length - (file.dir ? 1 : 0));
@@ -97,7 +99,7 @@ export function FilesCard({ card, onChange, onSend, onClose }: Props) {
           <span className="caret" />
           <span className="c-mut">file name, or folder/ to browse</span>
         </span>
-        <button type="button" className="pclose" aria-label="Close the files" onClick={onClose}>
+        <button type="button" className="pclose" aria-label={ctl.closeFiles} onClick={onClose}>
           <Icon name="close" />
         </button>
       </div>

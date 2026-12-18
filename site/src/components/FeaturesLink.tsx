@@ -3,16 +3,16 @@
 
 'use client';
 
-import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { Link } from '@/components/Link';
 import type { AnchorHTMLAttributes, ReactNode } from 'react';
+import { usePagePath } from '@/lib/i18n';
 
 type Props = Omit<AnchorHTMLAttributes<HTMLAnchorElement>, 'href'> & {
   children: ReactNode;
 };
 
 export function FeaturesLink({ children, onClick, ...props }: Props) {
-  const pathname = usePathname();
+  const pathname = usePagePath();
   const current = pathname === '/features';
 
   return (

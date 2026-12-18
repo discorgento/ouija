@@ -214,6 +214,9 @@ func TestFeaturesPageStatsMatchTheCode(t *testing.T) {
 	}
 }
 
+// A route group of app/, such as (en): a folder that is not part of the address.
+var routeGroup = regexp.MustCompile(`\([^/)]*\)/`)
+
 // Every page of the site has a Markdown copy at its address with .md at the
 // end, for the agents that read the site, and names it in its head. A page at
 // app/<path>/page.tsx is copied by app/<path>.md/route.ts (the home by
@@ -233,33 +236,40 @@ func TestEveryPageHasAMarkdownCopy(t *testing.T) {
 			return err
 		}
 		dir = filepath.ToSlash(dir)
+		// A route group, (en), is not part of the address. A page in another
+		// language, [lang]/..., has its own copy under [lang] too.
+		page := p
+		dir = routeGroup.ReplaceAllString(dir+"/", "")
+		lang := ""
+		if strings.HasPrefix(dir, "[lang]/") {
+			lang, dir = "[lang]/", strings.TrimPrefix(dir, "[lang]/")
+		}
+		if dir = strings.TrimSuffix(dir, "/"); dir == "" {
+			dir = "."
+		}
 		var route string
 		switch {
 		case dir == ".":
-			route = "index.md/route.ts"
+			route = lang + "index.md/route.ts"
 		case dir == "docs/[slug]":
-			route = "docs-md/[slug]/route.ts"
+			route = lang + "docs-md/[slug]/route.ts"
 		case strings.Contains(dir, "["):
 			t.Errorf("app/%s/page.tsx has a dynamic segment with no Markdown copy: add a route for it and a case here", dir)
 			return nil
 		default:
-			route = dir + ".md/route.ts"
+			route = lang + dir + ".md/route.ts"
 		}
 		if _, err := os.Stat(filepath.Join(app, route)); err != nil {
-			t.Errorf("app/%s/page.tsx has no Markdown copy: add app/%s", dir, route)
+			t.Errorf("app/%s%s/page.tsx has no Markdown copy: add app/%s", lang, dir, route)
 		}
-		page, err := os.ReadFile(p)
+		body, err := os.ReadFile(page)
 		if err != nil {
 			return err
 		}
-		if dir == "." {
-			page, err = os.ReadFile(filepath.Join(app, "layout.tsx"))
-			if err != nil {
-				return err
-			}
-		}
-		if !strings.Contains(string(page), "pageAlternates(") && !strings.Contains(string(page), "'text/markdown'") {
-			t.Errorf("app/%s does not name its Markdown copy in its head: use pageAlternates", dir)
+		// pageMetadata names the copy through pageAlternates.
+		if !strings.Contains(string(body), "pageAlternates(") && !strings.Contains(string(body), "pageMetadata(") {
+			rel, _ := filepath.Rel(app, page)
+			t.Errorf("app/%s does not name its Markdown copy in its head: use pageMetadata or pageAlternates", filepath.ToSlash(rel))
 		}
 		return nil
 	})

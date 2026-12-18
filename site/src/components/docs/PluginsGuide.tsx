@@ -3,7 +3,7 @@
 
 'use client';
 
-import Link from 'next/link';
+import { Link } from '@/components/Link';
 import { memo } from 'react';
 import { useMessages } from '@/lib/i18n';
 import { WORKSPACE_PLUGINS } from '@/lib/workspace-plugins';

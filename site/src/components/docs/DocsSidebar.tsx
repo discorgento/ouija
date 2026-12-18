@@ -3,12 +3,12 @@
 
 'use client';
 
-import Link from 'next/link';
+import { Link } from '@/components/Link';
 import { usePathname } from 'next/navigation';
 import { memo, useEffect, useRef } from 'react';
 import { REPO_URL } from '@/lib/constants';
 import { DOCS_NAV_GROUPS } from '@/lib/docs-manifest';
-import { useMessages } from '@/lib/i18n';
+import { useMessages, usePagePath } from '@/lib/i18n';
 
 function normalizePath(p: string): string {
   if (p.length > 1 && p.endsWith('/')) return p.slice(0, -1);
@@ -16,7 +16,7 @@ function normalizePath(p: string): string {
 }
 
 const SidebarNav = memo(function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
-  const pathname = normalizePath(usePathname() || '/docs');
+  const pathname = normalizePath(usePagePath() || '/docs');
   const { docs } = useMessages();
 
   return (

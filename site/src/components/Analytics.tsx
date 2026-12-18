@@ -4,7 +4,7 @@
 'use client';
 
 import Script from 'next/script';
-import { memo, useSyncExternalStore } from 'react';
+import { memo, useEffect, useSyncExternalStore } from 'react';
 import { useMessages } from '@/lib/i18n';
 
 // The container ID is public: it ships in the page source of any site that uses it.
@@ -12,6 +12,31 @@ const GTM_ID = process.env.NEXT_PUBLIC_GTM_ID ?? 'GTM-W3B93HJ9';
 const KEY = 'ouija-analytics';
 
 type Choice = 'granted' | 'denied';
+
+declare global {
+  interface Window {
+    dataLayer?: unknown[];
+  }
+}
+
+// Left by the pre-hydration script (app/layout.tsx) when a page from an earlier
+// deploy found its chunks gone and reloaded itself: "error" or "status", by
+// how the failure was seen.
+const STALE_RELOAD_KEY = 'ouija-stale-reloaded';
+
+/** Reports, once and only with consent, that this page needed that reload. */
+function reportStaleReload(choice: Choice | 'unset') {
+  let why: string | null = null;
+  try {
+    why = sessionStorage.getItem(STALE_RELOAD_KEY);
+    if (why) sessionStorage.removeItem(STALE_RELOAD_KEY);
+  } catch {
+    return;
+  }
+  if (!why || choice !== 'granted') return;
+  window.dataLayer = window.dataLayer || [];
+  window.dataLayer.push({ event: 'stale_build_reload', stale_reload_cause: why });
+}
 
 /**
  * Google Tag Manager (which carries Google Analytics), only after the visitor says yes. Nothing is loaded or sent
@@ -39,6 +64,10 @@ export const Analytics = memo(function Analytics() {
   const { analytics } = useMessages();
   // The server snapshot is undefined, so nothing renders until the browser has read the choice.
   const choice = useSyncExternalStore(subscribe, read, () => undefined);
+
+  useEffect(() => {
+    if (choice !== undefined) reportStaleReload(choice);
+  }, [choice]);
 
   if (!GTM_ID || choice === undefined) return null;
 

@@ -4,7 +4,7 @@
 'use client';
 
 import { memo, type CSSProperties } from 'react';
-import Link from 'next/link';
+import { Link } from '@/components/Link';
 import { DOCS_URL } from '@/lib/constants';
 import { FEATURE_GROUPS, FEATURES } from '@/lib/features';
 import { RichText, useMessages } from '@/lib/i18n';

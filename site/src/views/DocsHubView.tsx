@@ -1,27 +1,19 @@
 // Copyright (c) 2026 discorgento (https://discorgento.com/)
 // SPDX-License-Identifier: MIT
 
-import type { Metadata } from 'next';
 import { DocsHubContent, type DocsHubGroup } from '@/components/docs/DocsChrome';
-import { DOCS_DESCRIPTION, SITE_URL } from '@/lib/constants';
 import { compileDocBySlug } from '@/lib/docs-engine';
 import { DOCS_ENTRIES, DOCS_NAV_GROUPS } from '@/lib/docs-manifest';
-import { pageAlternates } from '@/lib/markdown';
-import { socialMetadata } from '@/lib/metadata';
+import type { Locale } from '@/lib/i18n';
+import { MESSAGES } from '@/lib/i18n/messages';
 
-export const metadata: Metadata = {
-  title: 'Documentation — ouija',
-  description: DOCS_DESCRIPTION,
-  alternates: pageAlternates('/docs'),
-  ...socialMetadata({
-    title: 'Documentation — ouija',
-    description:
-      'Learn how to run Claude Code, Codex, OpenCode, and other CLI agents side by side with ouija.',
-    url: `${SITE_URL}/docs`,
-  }),
-};
+export function docsHubPage(locale: Locale) {
+  const m = MESSAGES[locale];
+  return { locale, path: '/docs', title: m.pageTitle.docs, description: m.pageDescription.docs };
+}
 
-export default async function DocsHubPage() {
+/** The index of the docs. */
+export async function DocsHubView() {
   const compiledEntries = await Promise.all(
     DOCS_ENTRIES.map(async (entry) => ({
       entry,

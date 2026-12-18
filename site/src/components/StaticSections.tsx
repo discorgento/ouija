@@ -4,7 +4,7 @@
 'use client';
 
 import { Fragment, memo } from 'react';
-import Link from 'next/link';
+import { Link } from '@/components/Link';
 import { DOCS_URL, REPO_URL } from '@/lib/constants';
 import { HOME_FEATURES } from '@/lib/features';
 import { RichText, useMessages } from '@/lib/i18n';

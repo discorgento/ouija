@@ -4,6 +4,7 @@
 'use client';
 
 import { memo, type CSSProperties, type RefObject } from 'react';
+import { useMessages } from '@/lib/i18n';
 import type { NotificationItem, NotifyKind } from './types';
 
 const KINDS: Record<NotifyKind, { g: string; c: string; what: string }> = {
@@ -55,6 +56,7 @@ export const NotifierOverlay = memo(function NotifierOverlay({
   onClearAll,
   onRemoveItem,
 }: NotifierOverlayProps) {
+  const ctl = useMessages().demo.controls;
   const showBalloon = Boolean(shown && !inboxOpen);
   const shownKind = shown ? KINDS[shown.k] : null;
   const more = list.length - 1;
@@ -84,7 +86,7 @@ export const NotifierOverlay = memo(function NotifierOverlay({
           ) : null}
           <span
             className="x bx"
-            title="Hide"
+            title={ctl.hide}
             onClick={(e) => {
               e.stopPropagation();
               onHideBalloon();
@@ -125,7 +127,7 @@ export const NotifierOverlay = memo(function NotifierOverlay({
           <button
             type="button"
             className="ix iclose"
-            aria-label="Close"
+            aria-label={ctl.close}
             onClick={() => onOpenInbox(false)}
           >
             ×
@@ -156,7 +158,7 @@ export const NotifierOverlay = memo(function NotifierOverlay({
                       <button
                         type="button"
                         className="x"
-                        aria-label="Clear"
+                        aria-label={ctl.clear}
                         onClick={(e) => {
                           e.stopPropagation();
                           onRemoveItem(n.id);

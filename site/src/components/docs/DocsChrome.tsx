@@ -3,7 +3,7 @@
 
 'use client';
 
-import Link from 'next/link';
+import { Link } from '@/components/Link';
 import { memo, type ReactNode } from 'react';
 import { REPO_URL } from '@/lib/constants';
 import type { DocAudience, DocEntry, DocGroup, DocQuadrant } from '@/lib/docs-manifest';
@@ -250,6 +250,7 @@ export const DocsArticleHeader = memo(function DocsArticleHeader({
   quadrant,
   audience,
   readingMinutes,
+  translated = false,
 }: {
   entry: DocEntry;
   title: string;
@@ -257,12 +258,15 @@ export const DocsArticleHeader = memo(function DocsArticleHeader({
   quadrant: DocQuadrant;
   audience: DocAudience;
   readingMinutes: number;
+  /** The title and tagline are already in the page's language, from its translation. */
+  translated?: boolean;
 }) {
   const { locale, messages, t } = useI18n();
   const { docs } = messages;
   const entryCopy = docs.entries[entry.slug as keyof typeof docs.entries];
-  const displayTitle = locale === 'EN_US' ? title : entryCopy?.title ?? title;
-  const displayTagline = locale === 'EN_US' ? tagline : entryCopy?.summary ?? tagline;
+  const own = locale === 'EN_US' || translated;
+  const displayTitle = own ? title : entryCopy?.title ?? title;
+  const displayTagline = own ? tagline : entryCopy?.summary ?? tagline;
 
   return (
     <header className="docs-article-header">

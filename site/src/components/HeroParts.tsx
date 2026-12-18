@@ -3,7 +3,7 @@
 
 'use client';
 
-import Link from 'next/link';
+import { Link } from '@/components/Link';
 import { memo, useEffect, useRef, useState } from 'react';
 import { INSTALL_PROMPT, INSTALL_PS1_URL, INSTALL_SH_URL, type OsKey, REPO_URL } from '@/lib/constants';
 import { createPlanchetteController, createWordmarkController } from '@/lib/hero-canvas';

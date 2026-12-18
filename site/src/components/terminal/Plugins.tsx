@@ -8,6 +8,7 @@
 // The card of files has its own file.
 
 import { useState } from 'react';
+import { formatMessage, useMessages } from '@/lib/i18n';
 import { Code, Keys } from './Code';
 import { Icon, type IconName } from './Icons';
 
@@ -193,6 +194,7 @@ interface CardProps<T> {
 }
 
 export function ChangesCard({ git, onChange, onClose }: CardProps<GitState> & { git: GitState }) {
+  const ctl = useMessages().demo.controls;
   const files = CHANGED.filter((f) => !git.done.includes(f.name));
   const shown = files.find((f) => f.name === git.sel);
   const n = git.marked.length;
@@ -229,7 +231,7 @@ export function ChangesCard({ git, onChange, onClose }: CardProps<GitState> & { 
         <button type="button" className="pbtn main" onClick={() => onChange({ ...git, commits: 0 })}>
           ↑ {git.commits ? `push ${git.commits}` : 'publish'}
         </button>
-        <button type="button" className="pclose" aria-label="Close the changes" onClick={onClose}>
+        <button type="button" className="pclose" aria-label={ctl.closeChanges} onClick={onClose}>
           <Icon name="close" />
         </button>
       </div>
@@ -238,7 +240,7 @@ export function ChangesCard({ git, onChange, onClose }: CardProps<GitState> & { 
           <div className="phead rule2">CHANGES&nbsp; {files.length}</div>
           {files.map((f) => (
             <div className={`prowb${f.name === git.sel ? ' on' : ''}`} key={f.name}>
-              <button type="button" aria-label={`Mark ${f.name}`} aria-pressed={git.marked.includes(f.name)} onClick={() => toggle(f.name)}>
+              <button type="button" aria-label={formatMessage(ctl.mark, { name: f.name })} aria-pressed={git.marked.includes(f.name)} onClick={() => toggle(f.name)}>
                 <Box on={git.marked.includes(f.name)} />
               </button>
               <button type="button" className="pfile" onClick={() => onChange({ ...git, sel: f.name })}>
@@ -407,6 +409,7 @@ export const runningCount = (d: DockerState) => CONTAINERS.length - d.down.lengt
 const tone = (line: string) => (line.startsWith('warn') ? 'c-warn' : line.startsWith('error') ? 'c-red' : undefined);
 
 export function DockerCard({ docker, onChange, onClose }: CardProps<DockerState> & { docker: DockerState }) {
+  const ctl = useMessages().demo.controls;
   const one = CONTAINERS.find((c) => c.name === docker.sel) ?? CONTAINERS[0];
   const down = docker.down.includes(one.name);
   const rest = { sel: one.name, open: docker.open };
@@ -419,7 +422,7 @@ export function DockerCard({ docker, onChange, onClose }: CardProps<DockerState>
         </b>
         <span className="c-grn">● {runningCount(docker)} running</span>
         {docker.down.length ? <span className="c-mut">○ {docker.down.length} stopped</span> : null}
-        <button type="button" className="pclose" aria-label="Close docker" onClick={onClose}>
+        <button type="button" className="pclose" aria-label={ctl.closeDocker} onClick={onClose}>
           <Icon name="close" />
         </button>
       </div>
@@ -502,7 +505,7 @@ export function DockerCard({ docker, onChange, onClose }: CardProps<DockerState>
                   <button
                     type="button"
                     className="dip"
-                    title="Copy the address"
+                    title={ctl.copyAddress}
                     onClick={() => {
                       void navigator.clipboard?.writeText(one.ip!).catch(() => {});
                       onChange({ ...docker, said: `Copied ${one.ip}.` });
@@ -584,6 +587,7 @@ function LimitForm({
   onApply: () => void;
   onCancel: () => void;
 }) {
+  const ctl = useMessages().demo.controls;
   return (
     <div className="dlimit">
       <div className="phead rule2">LIMIT</div>
@@ -594,7 +598,7 @@ function LimitForm({
           min={0}
           max={CPU_STEPS - 1}
           value={limit.cpu}
-          aria-label="CPU"
+          aria-label={ctl.cpu}
           onChange={(e) => onChange({ ...limit, cpu: +e.target.value })}
         />
         <b>{cpuLabel(limit.cpu)}</b>
@@ -606,7 +610,7 @@ function LimitForm({
           min={0}
           max={MEM_STEPS - 1}
           value={limit.mem}
-          aria-label="Memory"
+          aria-label={ctl.memory}
           onChange={(e) => onChange({ ...limit, mem: +e.target.value })}
         />
         <b>{memLabel(limit.mem)}</b>
@@ -628,6 +632,7 @@ function LimitForm({
 // ── liber ────────────────────────────────────────────────────────────
 
 export function LiberCard({ tab, note, onChange, onClose }: CardProps<string> & { tab: string; note: string }) {
+  const ctl = useMessages().demo.controls;
   return (
     <div
       className="libercard"
@@ -637,14 +642,14 @@ export function LiberCard({ tab, note, onChange, onClose }: CardProps<string> & 
     >
       <div className="lhead">
         <b className="c-lav">liber · {tab}</b>
-        <button type="button" className="pclose" aria-label="Close liber" onClick={onClose}>
+        <button type="button" className="pclose" aria-label={ctl.closeLiber} onClick={onClose}>
           <Icon name="close" />
         </button>
       </div>
       <textarea
         autoFocus
         value={note}
-        aria-label="Notes of this tab"
+        aria-label={ctl.tabNotes}
         spellCheck={false}
         onChange={(e) => onChange(e.target.value)}
       />
@@ -668,6 +673,7 @@ interface PluginsProps {
 }
 
 export function PluginsCard({ off, onToggle, onClose }: PluginsProps) {
+  const ctl = useMessages().demo.controls;
   const [sel, setSel] = useState<PluginKey>('files');
   const all = PLUGINS.filter((p) => p.key !== 'plugins');
   return (
@@ -679,7 +685,7 @@ export function PluginsCard({ off, onToggle, onClose }: PluginsProps) {
           </span>{' '}
           Plugins
         </b>
-        <button type="button" className="pclose" aria-label="Close plugins" onClick={onClose}>
+        <button type="button" className="pclose" aria-label={ctl.closePlugins} onClick={onClose}>
           <Icon name="close" />
         </button>
       </div>

@@ -10,9 +10,11 @@ import { DocsScrollProgress } from '@/components/docs/DocsScrollProgress';
 import { DocsSearchDialog } from '@/components/docs/DocsSearchDialog';
 import { DocsMobileDrawer, DocsSidebar } from '@/components/docs/DocsSidebar';
 import { buildSearchIndex } from '@/lib/docs-engine';
+import type { Locale } from '@/lib/i18n';
 
-export default async function DocsLayout({ children }: { children: ReactNode }) {
-  const searchIndex = await buildSearchIndex();
+/** The frame of every page of the docs: header, sidebar, search and footer. */
+export async function DocsShell({ locale, children }: { locale: Locale; children: ReactNode }) {
+  const searchIndex = await buildSearchIndex(locale);
 
   return (
     <div className="docs-shell">

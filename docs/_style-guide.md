@@ -91,6 +91,15 @@ the tree renders on GitHub, in an editor preview and on any future docs site.
 Relative links **and** their `#anchors` are checked by `go test ./...`
 (`internal/doccheck`) — a link broken by a rename fails CI.
 
+## Translations
+
+Some pages have a translation for the site, in
+`site/content/docs/<language>/<slug>.md`. Each one keeps the anchors of this
+English page, and remembers which version of it it translates. Changing a page
+that has translations means updating them too: `npm run i18n:check`, in
+`site/`, names each one left out of date. How to do it is in
+[site/I18N.md](../site/I18N.md#translating-a-page-of-the-docs).
+
 ---
 
 🔮 ouija docs — [Index](index.md)
