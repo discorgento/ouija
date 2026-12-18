@@ -4,12 +4,13 @@
 package files
 
 import (
-	"github.com/discorgento/ouija/internal/theme"
-	"github.com/discorgento/ouija/internal/workspace/ui"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/discorgento/ouija/internal/theme"
+	"github.com/discorgento/ouija/internal/workspace/ui"
 )
 
 func TestJSONEmptyFile(t *testing.T) {
@@ -36,11 +37,11 @@ func TestJSONEmptyFile(t *testing.T) {
 	c.setMode(modePreview)
 	check(emptyFileNote)
 	c.setMode(modeSplit)
-	c.put("x")
+	c.Update(letter('x'))
 	check("Invalid JSON at 1:1")
 	c.Update(ctrlKey('z'))
 	check("Invalid JSON at 1:1")
-	c.put("1")
+	c.Update(letter('1'))
 	check("1")
 }
 
@@ -58,6 +59,28 @@ func TestJSONEmptyFileReload(t *testing.T) {
 		if !rendered(c) || c.previewPlain(0) != tc.want {
 			t.Fatal("preview did not follow the file on disk")
 		}
+	}
+}
+
+func TestJSONDraftOverEmptyFile(t *testing.T) {
+	c, dir, _ := fileCard(t, 160, map[string]string{"a.json": ""})
+	path := filepath.Join(dir, "a.json")
+	kept := t.TempDir()
+	c.plugin.KeepIn(kept)
+	takeIn(t, c, path)
+	c.setMode(modeSplit)
+	c.Update(letter('1'))
+	c.Closed()
+
+	plugin := New()
+	plugin.KeepIn(kept)
+	card, _ := plugin.Open(sized{room{dir}, 160, nil})
+	again := card.(*Card)
+	again.listFolder(dir)
+	takeIn(t, again, path)
+	again.setMode(modeSplit)
+	if !rendered(again) || again.pv.doc.warn || again.previewPlain(0) != "1" {
+		t.Fatal("empty file note hid the restored draft")
 	}
 }
 
