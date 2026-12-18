@@ -245,17 +245,56 @@ func TestReminderOfAGoneTabLeavesTheInbox(t *testing.T) {
 	}
 }
 
-func TestRestingATabTakesItsFiredReminderAway(t *testing.T) {
+func TestRestingATabKeepsItsFiredReminder(t *testing.T) {
 	w, _, p := agentTabs(t, "claude", "codex")
 	w.volume = 0
-	p.tabs[1].remind = due("x")
+	p.tabs[1].remind = due("back to codex")
 	w.fireReminders(time.Now())
 	if len(w.inbox) != 1 {
 		t.Fatalf("%d notes", len(w.inbox))
 	}
 	press(w, keyCtrlQ, keyO)
-	if len(w.limbo) != 1 || len(w.inbox) != 0 {
-		t.Errorf("%d resting, %d notes", len(w.limbo), len(w.inbox))
+	if len(w.limbo) != 1 || len(w.inbox) != 1 {
+		t.Fatalf("%d resting, %d notes", len(w.limbo), len(w.inbox))
+	}
+	reveal(w)
+	if got := balloon(w); !strings.Contains(got, "back to codex") {
+		t.Errorf("the note was lost:\n%s", got)
+	}
+	w.openNote(w.inbox[0])
+	if len(w.limbo) != 0 || len(w.inbox) != 0 {
+		t.Errorf("opening it left %d resting, %d notes", len(w.limbo), len(w.inbox))
+	}
+}
+
+func TestRestedReminderWithoutATimeOfRestIsStillAReminder(t *testing.T) {
+	w, _, p := agentTabs(t, "claude", "codex")
+	w.volume = 0
+	p.tabs[1].remind = due("x")
+	press(w, keyCtrlQ, keyO)
+	w.limbo[0].since = time.Time{} // as a hand-edited file would have it
+	w.fireReminders(time.Now())
+	if len(w.inbox) != 1 {
+		t.Fatalf("%d notes", len(w.inbox))
+	}
+	reveal(w)
+	if got := balloon(w); !strings.Contains(got, "codex") {
+		t.Errorf("the balloon does not name the tab:\n%s", got)
+	}
+}
+
+func TestSavedLimboReminderWithoutATimeIsDropped(t *testing.T) {
+	w, _, p := agentTabs(t, "claude", "codex")
+	p.tabs[1].remind = &reminder{due: time.Now().Add(time.Hour), text: "later"}
+	press(w, keyCtrlQ, keyO)
+	w.limbo[0].tab.Remind = &savedRemind{Note: "no time"}
+	path, claude := w.statePath, w.claude
+	w.View()
+	w.close()
+	w, _ = savedWorkspace(path, claude)
+	w.restore()
+	if len(w.limbo) != 1 || w.limbo[0].tab.Remind != nil {
+		t.Fatalf("limbo %+v", w.limbo)
 	}
 }
 

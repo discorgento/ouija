@@ -46,16 +46,17 @@ type note struct {
 	// The tab a suggestion is about, and its project; nil on news.
 	idle  *tab
 	place *project
-	// A reminder is about a tab on the bar (remind), or one at rest in Limbo, which
-	// rested at rested; place is its project and memo what the user wrote for it.
+	// A reminder is about a tab on the bar (remind), or one at rest in Limbo (atRest),
+	// which rested at rested; place is its project and memo what the user wrote for it.
 	remind *tab
+	atRest bool
 	rested time.Time
 	memo   string
 }
 
 // isReminder reports whether n is a reminder the user asked for, which is not
 // news from an agent nor a suggestion.
-func (n *note) isReminder() bool { return n.remind != nil || !n.rested.IsZero() }
+func (n *note) isReminder() bool { return n.remind != nil || n.atRest }
 
 // noteMsg is a turn of the clock of the balloon.
 type noteMsg struct{}
@@ -132,7 +133,7 @@ func (w *workspace) dropStaleNotes() {
 		switch {
 		case o.remind != nil:
 			return !slices.Contains(w.projects, o.place) || !slices.Contains(o.place.tabs, o.remind)
-		case !o.rested.IsZero():
+		case o.atRest:
 			return w.restingBy(o.rested) < 0
 		}
 		return false
@@ -215,7 +216,7 @@ func (w *workspace) openNote(n *note) {
 	switch {
 	case n.remind != nil:
 		w.goToTab(n.place, n.remind)
-	case !n.rested.IsZero():
+	case n.atRest:
 		if i := w.restingBy(n.rested); i >= 0 {
 			w.invoke(i)
 		}

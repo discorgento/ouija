@@ -124,8 +124,12 @@ func (w *workspace) rest(p *project, i int) {
 	r := resting{project: p, at: i, since: time.Now(), tab: savedTabOf(t)}
 	w.limbo = append(w.limbo, r)
 	// What its agents told is no longer there to go to, nor is a question about it.
+	// A reminder that came is kept, now about the tab at rest, for the user to read.
 	for _, n := range slices.Clone(w.inbox) {
-		if n.idle == t || n.remind == t || slices.Contains(t.terms, n.from) {
+		switch {
+		case n.remind == t:
+			n.remind, n.atRest, n.rested, n.place = nil, true, r.since, p
+		case n.idle == t || slices.Contains(t.terms, n.from):
 			w.remove(n)
 		}
 	}

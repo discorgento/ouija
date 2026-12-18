@@ -125,7 +125,7 @@ func (w *workspace) fireReminders(now time.Time) tea.Cmd {
 	for i := range w.limbo {
 		if r := w.limbo[i].tab.Remind; r != nil && !r.Due.After(now) {
 			w.limbo[i].tab.Remind = nil
-			tell(&note{rested: w.limbo[i].since, place: w.limbo[i].project, memo: cleanTitle(r.Note), at: now})
+			tell(&note{atRest: true, rested: w.limbo[i].since, place: w.limbo[i].project, memo: cleanTitle(r.Note), at: now})
 		}
 	}
 	return tea.Batch(cmds...)

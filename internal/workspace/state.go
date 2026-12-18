@@ -344,6 +344,9 @@ func (w *workspace) restoreLimbo(saved []savedRest, places []*project) {
 			}
 		}
 		sr.Tab.Pinned = false // a pinned tab does not rest, whatever the file says
+		if sr.Tab.Remind != nil && sr.Tab.Remind.Due.IsZero() {
+			sr.Tab.Remind = nil // a reminder with no time is none
+		}
 		w.limbo = append(w.limbo, resting{project: p, at: sr.At, since: sr.Since, tab: sr.Tab})
 	}
 }
