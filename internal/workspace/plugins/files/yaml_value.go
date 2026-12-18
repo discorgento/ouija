@@ -141,7 +141,7 @@ var (
 	yamlSimpleEscapes = map[byte]string{
 		'0': "\x00", 'a': "\a", 'b': "\b", 't': "\t", '\t': "\t", 'n': "\n", 'v': "\v", 'f': "\f",
 		'r': "\r", 'e': "\x1b", ' ': " ", '"': `"`, '/': "/", '\\': `\`, 'N': "\u0085",
-		'_': "\u00a0", 'L': "\u2028", 'P': "\u2029",
+		'_': "\u00a0", 'L': string(rune(0x2028)), 'P': string(rune(0x2029)),
 	}
 	yamlHexEscapes = map[byte]int{'x': 2, 'u': 4, 'U': 8}
 )
