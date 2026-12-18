@@ -143,6 +143,10 @@ until you fix it or undo the change. The preview accepts up to 1 MiB and 64
 nested objects or arrays. Beyond either limit it shows a notice. You can
 still read the source up to the usual 1 MiB limit.
 
+<p align="center">
+  <img src="../../assets/screens/workspace-files-json.png" alt="A JSON file of one line in split: the source on the left, and on the right its objects and arrays indented, with keys, strings and numbers in their own colors" width="800">
+</p>
+
 ## Search, replace and jump
 
 | To | Do |
