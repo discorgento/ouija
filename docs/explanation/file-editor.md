@@ -153,6 +153,10 @@ The preview key includes the format, width and source version. A mouse move
 reuses the result. A syntax error replaces the entire preview until a new
 version renders. The size and depth limits bound each pass.
 
+An empty file keeps its reader note in the preview until the first edit.
+In split mode the preview key takes the note from the current document so
+that a draft or a reload cannot inherit a stale note from the reader.
+
 Each source line starting a key or value at any depth gets one span. The map
 uses the first row of that span when following the source. All rows of a
 compact document point back to line one. The split tracks source lines

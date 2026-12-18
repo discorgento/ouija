@@ -137,7 +137,8 @@ in order, including duplicates, and numbers keep their spelling. Long strings
 wrap in the preview. The editor scrolls sideways. Scroll the preview to read
 a long value. Saving writes only the source, with your edits.
 
-The preview expects one JSON value. A syntax error shows its line and column
+An empty file shows “An empty file.” until your first edit. The preview then
+expects one JSON value. A syntax error shows its line and column
 until you fix it or undo the change. The preview accepts up to 1 MiB and 64
 nested objects or arrays. Beyond either limit it shows a notice. You can
 still read the source up to the usual 1 MiB limit.
