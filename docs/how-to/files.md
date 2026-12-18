@@ -187,9 +187,10 @@ flow collections over several lines, plain scalars over several lines and flow
 nested deeper than two levels. An alias or a merge is never expanded: the
 preview shows the note, not the value it points to. Open the source to read it.
 
-A document that is not valid shows `Invalid YAML at 2:1`, with the line and
-column, for a duplicate key, inconsistent indentation, a tab in the
-indentation, a missing `:` or a quote left open. In a file of one document the
+Each syntax error gives its line, column and a short reason, for example
+`Invalid YAML at 2:1: duplicate key`. Other reasons include
+`tab in indentation`, `inconsistent indentation`, `unclosed quote` and
+`missing ":"`. In a file of one document the
 preview is only that message. With several, only the document with the error
 becomes the message and the next `---` at the start of a line picks up the
 reading. A quoted scalar that goes over several lines is reported this way too,

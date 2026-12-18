@@ -100,6 +100,7 @@ func unsupported(feature string, line int) string {
 // yamlError is where a document stops being valid, or the limit it passed.
 type yamlError struct {
 	line, col int
+	reason    string
 	limit     bool
 }
 
@@ -107,7 +108,7 @@ func (e *yamlError) message() string {
 	if e.limit {
 		return fmt.Sprintf("YAML preview limited to %d levels.", maxYAMLDepth)
 	}
-	return fmt.Sprintf("Invalid YAML at %d:%d", e.line, e.col)
+	return fmt.Sprintf("Invalid YAML at %d:%d: %s", e.line, e.col, e.reason)
 }
 
 // yamlParser reads the lines of one document. The first error stops it: every
@@ -119,10 +120,10 @@ type yamlParser struct {
 	err   *yamlError
 }
 
-func (p *yamlParser) failAt(l *yamlLine, off int) {
+func (p *yamlParser) failAt(l *yamlLine, off int, reason string) {
 	if p.err == nil {
 		off = max(min(off, len(l.raw)), 0)
-		p.err = &yamlError{line: l.n + 1, col: utf8.RuneCountInString(l.raw[:off]) + 1}
+		p.err = &yamlError{reason: reason, line: l.n + 1, col: utf8.RuneCountInString(l.raw[:off]) + 1}
 	}
 }
 
@@ -145,7 +146,7 @@ func (p *yamlParser) peek() *yamlLine {
 		case l.blank || l.comment:
 			p.i++
 		case l.tab:
-			p.failAt(l, l.off)
+			p.failAt(l, l.off, "tab in indentation")
 		default:
 			return l
 		}
@@ -205,7 +206,7 @@ func (p *yamlParser) document() yamlNode {
 	}
 	n := p.block(-1)
 	if l := p.peek(); l != nil {
-		p.failAt(l, l.off)
+		p.failAt(l, l.off, "inconsistent indentation")
 	}
 	return n
 }
@@ -224,7 +225,7 @@ func (p *yamlParser) block(parent int) yamlNode {
 	}
 	if _, _, _, bad, ok := splitKey(l.text); ok {
 		if bad >= 0 {
-			p.failAt(l, l.off+bad)
+			p.failAt(l, l.off+bad, "invalid escape")
 			return yamlNode{}
 		}
 		return p.mapping(l.indent)
@@ -244,7 +245,7 @@ func (p *yamlParser) sequence(ind int) yamlNode {
 			break
 		}
 		if l.indent > ind {
-			p.failAt(l, l.off)
+			p.failAt(l, l.off, "inconsistent indentation")
 			break
 		}
 		skip := 1
@@ -280,7 +281,7 @@ func (p *yamlParser) mapping(ind int) yamlNode {
 			break
 		}
 		if l.indent > ind || isDash(l.text) {
-			p.failAt(l, l.off)
+			p.failAt(l, l.off, "inconsistent indentation")
 			break
 		}
 		if isComplexKey(l.text) {
@@ -290,9 +291,9 @@ func (p *yamlParser) mapping(ind int) yamlNode {
 		name, shown, rest, bad, ok := splitKey(l.text)
 		switch {
 		case bad >= 0:
-			p.failAt(l, l.off+bad)
+			p.failAt(l, l.off+bad, "invalid escape")
 		case !ok:
-			p.failAt(l, l.off+len(strings.TrimRight(l.text, " \t")))
+			p.failAt(l, l.off+len(strings.TrimRight(l.text, " \t")), "missing \":\"")
 		}
 		if p.err != nil {
 			break
@@ -302,7 +303,7 @@ func (p *yamlParser) mapping(ind int) yamlNode {
 			continue
 		}
 		if _, dup := seen[name]; dup {
-			p.failAt(l, l.off)
+			p.failAt(l, l.off, "duplicate key")
 			break
 		}
 		seen[name] = struct{}{}
@@ -366,7 +367,7 @@ func (p *yamlParser) value(l *yamlLine, off, parent int, compact bool) yamlNode 
 			end = len(l.raw) - off
 		}
 		if end == 1 && feature == "anchor" {
-			p.failAt(l, off)
+			p.failAt(l, off, "missing anchor name")
 			return yamlNode{}
 		}
 		notes = append(notes, yamlNote{unsupported(feature, l.n), l.n})
@@ -422,12 +423,12 @@ func (p *yamlParser) nested(l *yamlLine, parent int, compact bool) yamlNode {
 // deeper follows it.
 func (p *yamlParser) trailing(l *yamlLine, from, parent int) {
 	if rest := strings.TrimLeft(l.raw[from:], " \t"); rest != "" && rest[0] != '#' {
-		p.failAt(l, len(l.raw)-len(rest))
+		p.failAt(l, len(l.raw)-len(rest), "unexpected trailing text")
 		return
 	}
 	p.i++
 	if next := p.peek(); next != nil && next.indent > parent {
-		p.failAt(next, next.off)
+		p.failAt(next, next.off, "inconsistent indentation")
 	}
 }
 
@@ -435,9 +436,9 @@ func (p *yamlParser) quoted(l *yamlLine, off, parent int) yamlNode {
 	text, end, bad := yamlQuoted(l.raw, off)
 	switch {
 	case bad >= 0:
-		p.failAt(l, bad)
+		p.failAt(l, bad, "invalid escape")
 	case end < 0:
-		p.failAt(l, off)
+		p.failAt(l, off, "unclosed quote")
 	default:
 		p.trailing(l, end, parent)
 	}
@@ -449,14 +450,14 @@ func (p *yamlParser) flow(l *yamlLine, off, parent int) yamlNode {
 	n := f.node(0)
 	switch {
 	case f.bad >= 0:
-		p.failAt(l, f.bad)
+		p.failAt(l, f.bad, "invalid flow collection")
 	case f.unsup != "":
 		p.i++
 		n = yamlNode{kind: yamlSkipped, notes: []yamlNote{{unsupported(f.unsup, l.n), l.n}}}
 	case f.unclosed:
 		end := p.flowEnd(off)
 		if end < 0 {
-			p.failAt(l, off)
+			p.failAt(l, off, "unclosed flow collection")
 			break
 		}
 		p.i = end + 1
@@ -515,14 +516,14 @@ func (p *yamlParser) plain(l *yamlLine, off, parent int) yamlNode {
 	n := yamlNode{line: l.n, text: cleanText(text), class: classify(text)}
 	switch {
 	case strings.IndexByte("@`,]}%", text[0]) >= 0:
-		p.failAt(l, off)
+		p.failAt(l, off, "invalid plain scalar")
 	case len(text) == 1 && strings.IndexByte("-?:", text[0]) >= 0,
 		len(text) > 1 && strings.IndexByte("-?:", text[0]) >= 0 && (text[1] == ' ' || text[1] == '\t'):
-		p.failAt(l, off)
+		p.failAt(l, off, "invalid plain scalar")
 	}
 	for i := 0; i < len(text) && p.err == nil; i++ {
 		if text[i] == ':' && (i+1 == len(text) || text[i+1] == ' ' || text[i+1] == '\t') {
-			p.failAt(l, off+i)
+			p.failAt(l, off+i, "unexpected colon")
 		}
 	}
 	if p.err != nil {
@@ -534,7 +535,7 @@ func (p *yamlParser) plain(l *yamlLine, off, parent int) yamlNode {
 		return n
 	}
 	if _, _, _, _, entry := splitKey(next.text); entry {
-		p.failAt(next, next.off)
+		p.failAt(next, next.off, "inconsistent indentation")
 		return n
 	}
 	n.notes = []yamlNote{{unsupported("multi-line plain scalar", next.n), next.n}}
@@ -560,7 +561,7 @@ func (p *yamlParser) blockScalar(l *yamlLine, off, parent int) yamlNode {
 		case c >= '1' && c <= '9' && explicit == 0:
 			explicit = int(c - '0')
 		default:
-			p.failAt(l, off)
+			p.failAt(l, off, "invalid block header")
 			return yamlNode{}
 		}
 	}
