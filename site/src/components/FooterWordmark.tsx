@@ -172,6 +172,9 @@ export function FooterWordmark() {
       settle = setTimeout(rest, 120);
     });
     const theme = new MutationObserver(rest);
+    // the browser may drop the pixels of a canvas (GPU memory pressure, a tab left long in the
+    // background): the word at rest draws nothing more on its own, so draw it again when it is back
+    canvas.addEventListener('contextrestored', rest);
     const scheme = window.matchMedia('(prefers-color-scheme: light)');
     let gone = false;
     void document.fonts.ready.then(() => {
@@ -187,6 +190,7 @@ export function FooterWordmark() {
       resize.disconnect();
       if (settle) clearTimeout(settle);
       theme.disconnect();
+      canvas.removeEventListener('contextrestored', rest);
       scheme.removeEventListener('change', rest);
       host.removeEventListener('pointerenter', point);
       host.removeEventListener('pointermove', point);

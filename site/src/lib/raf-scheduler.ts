@@ -300,9 +300,17 @@ class RafScheduler {
 
     const workStart = performance.now();
     for (const task of this.tasks.values()) {
-      if (task.isActive()) {
-        task.step(stepDtSec, this.tier);
-        task.render();
+      // A task that throws leaves the loop alone: otherwise the frame would end
+      // without asking for the next one while running stays true, and every
+      // animation of the page would freeze until a reload.
+      try {
+        if (task.isActive()) {
+          task.step(stepDtSec, this.tier);
+          task.render();
+        }
+      } catch (err) {
+        this.tasks.delete(task.id);
+        console.error(`raf task ${task.id} failed and was stopped`, err);
       }
     }
     const workMs = performance.now() - workStart;

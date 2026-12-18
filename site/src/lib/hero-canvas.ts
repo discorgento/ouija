@@ -593,6 +593,20 @@ export function createPlanchetteController(
     io.observe(host);
   }
 
+  // The browser may drop the pixels of a canvas (GPU memory pressure, a tab left
+  // long in the background): paint the planchette again when the canvas is back.
+  const onContextRestored = () => {
+    if (destroyed) return;
+    if (mode !== 'sprite') {
+      pendingCloudRebuild = true;
+      return;
+    }
+    needsRebuild = true;
+    render();
+    if (!reducedMotion && inView) rafScheduler.wake();
+  };
+  canvas.addEventListener('contextrestored', onContextRestored);
+
   const onReducedMotionChange = () => {
     if (destroyed) return;
     reducedMotion = reducedMotionMq.matches;
@@ -653,6 +667,7 @@ export function createPlanchetteController(
       if (resizeTimer) clearTimeout(resizeTimer);
       ro?.disconnect();
       io?.disconnect();
+      canvas.removeEventListener('contextrestored', onContextRestored);
       reducedMotionMq.removeEventListener('change', onReducedMotionChange);
       host.removeEventListener('pointerenter', onEnter);
       host.removeEventListener('pointermove', onMove);
@@ -1211,6 +1226,10 @@ export function createWordmarkController(
     needsRebuild = true;
     render();
   };
+  // The browser may drop the pixels of a canvas (GPU memory pressure, a tab left
+  // long in the background); the idle wordmark draws nothing more on its own,
+  // so it would stay blank until hovered. Draw it again when the canvas is back.
+  canvas.addEventListener('contextrestored', refreshTheme);
   const mo = new MutationObserver(refreshTheme);
   mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
   const colorSchemeMq = window.matchMedia('(prefers-color-scheme: light)');
@@ -1292,6 +1311,7 @@ export function createWordmarkController(
       ro?.disconnect();
       io?.disconnect();
       mo.disconnect();
+      canvas.removeEventListener('contextrestored', refreshTheme);
       colorSchemeMq.removeEventListener('change', refreshTheme);
       reducedMotionMq.removeEventListener('change', onReducedMotionChange);
       host.removeEventListener('pointerenter', onEnter);
