@@ -67,8 +67,8 @@ to the next one:
 
 - **split** needs room: about 81 columns for the file, beside the list. In a
   narrower card the button is not shown, and **view** and **src** remain.
-- The choice is kept for each file while ouija runs. Files that are not Markdown
-  have no buttons.
+- The choice is kept for each file while ouija runs. Only Markdown and JSON
+  have these buttons.
 - In **view**, scroll with the wheel, `↑` `↓`, `j` `k`, `PgUp` `PgDn`, `Space`,
   `Home` and `End`. Select with the mouse and copy with `Ctrl+C`: you get the
   text as it looks, without color. With nothing selected, `Ctrl+C` copies the
@@ -120,6 +120,23 @@ to the next one:
 <p align="center">
   <img src="../../assets/screens/workspace-files-mermaid.png" alt="A Markdown file in split: its text on the left, and on the right a flowchart and a sequence diagram drawn with box characters" width="800">
 </p>
+
+## Read and edit JSON
+
+A `.json` file opens in **src**. Press `Alt+M` once for **view** and again
+for **split**, or click **split** to edit the source beside the read-only
+preview. The card remembers your choice for that file. If the two columns
+no longer fit, it shows the source until there is room again.
+
+Even on a single line, objects and arrays expand in the preview. Keys stay
+in order, including duplicates, and numbers keep their spelling. Long strings
+wrap in the preview. The editor scrolls sideways. Scroll the preview to read
+a long value. Saving writes only the source, with your edits.
+
+The preview expects one JSON value. A syntax error shows its line and column
+until you fix it or undo the change. The preview accepts up to 1 MiB and 64
+nested objects or arrays. Beyond either limit it shows a notice. You can
+still read the source up to the usual 1 MiB limit.
 
 ## Search, replace and jump
 
@@ -176,7 +193,7 @@ and those over 1 MB. Use **open with…** for them.
 There are no multiple cursors, completion or language server. Outside Markdown,
 long lines scroll sideways while editing and wrap while reading. The rendered
 file cannot be edited or searched: press `Ctrl+E` or `Ctrl+F` to bring the
-text, and only `.md` and `.markdown` files have one.
+text, and only `.md`, `.markdown` and `.json` files have one.
 
 ---
 
