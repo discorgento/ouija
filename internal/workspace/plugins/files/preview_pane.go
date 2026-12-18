@@ -148,6 +148,7 @@ func (pv *previewPane) remember() {
 	}
 }
 
+// previewNote omits the reader note when the JSON preview supplies its own message.
 func (p *Card) previewNote() string {
 	if p.note != "" && kindOf(p.path) == jsonFormat {
 		return ""

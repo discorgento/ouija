@@ -471,6 +471,7 @@ func (p *Card) edDrag(m tea.Mouse) {
 	p.doc.move(p.spotted(a, m.X, m.Y), true)
 }
 
+// settleUnwrapped keeps the top source line in bounds before drawing or aligning.
 func (p *Card) settleUnwrapped(height int) {
 	if p.follow {
 		line := p.doc.cur.line
@@ -492,7 +493,6 @@ func (p *Card) drawEditor(at ui.Rect) (lines []string) {
 		p.left = max(min(p.left, x), x-width+1)
 		p.follow = false
 	}
-
 	from, to, selected := d.span()
 	for i := range at.H {
 		n, s := p.at+i, ""

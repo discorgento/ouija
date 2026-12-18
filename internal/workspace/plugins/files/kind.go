@@ -16,6 +16,7 @@ const (
 	jsonFormat
 )
 
+// kindOf selects the preview format by file extension.
 func kindOf(path string) previewKind {
 	switch strings.ToLower(filepath.Ext(path)) {
 	case ".md", ".markdown":
@@ -26,8 +27,10 @@ func kindOf(path string) previewKind {
 	return noPreview
 }
 
+// hasPreview reports whether the file offers preview modes.
 func hasPreview(path string) bool { return kindOf(path) != noPreview }
 
+// render draws the selected format, using the block cache only for Markdown.
 func (k previewKind) render(src string, width int, blocks *blockCache) previewDoc {
 	if k == jsonFormat {
 		return renderJSON(src, width)
