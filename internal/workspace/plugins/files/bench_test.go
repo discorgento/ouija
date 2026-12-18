@@ -107,7 +107,11 @@ func BenchmarkTypingInTheSplit(b *testing.B) {
 	}
 }
 
-func BenchmarkTypingJSON(b *testing.B) {
+func BenchmarkTypingJSON(b *testing.B) { benchmarkJSON(b, false) }
+
+func BenchmarkSelectingJSON(b *testing.B) { benchmarkJSON(b, true) }
+
+func benchmarkJSON(b *testing.B, selecting bool) {
 	for _, tc := range []struct {
 		name, src string
 		valid     bool
@@ -129,8 +133,24 @@ func BenchmarkTypingJSON(b *testing.B) {
 			if !c.editing || !rendered(c) || (len(c.pv.doc.spans) > 0) != tc.valid {
 				b.Fatal("unexpected initial preview")
 			}
-			b.SetBytes(int64(len(tc.src)))
 			b.ReportAllocs()
+			if selecting {
+				c.Draw()
+				at := c.areas().code
+				x, y := at.X+c.gutter(), at.Y
+				c.Update(tea.MouseClickMsg{X: x, Y: y, Button: tea.MouseLeft})
+				i := 0
+				for b.Loop() {
+					i++
+					c.Update(tea.MouseMotionMsg{X: x + 1 + i%2, Y: y, Button: tea.MouseLeft})
+					if c.previewAsk() != nil {
+						b.Fatal("selection requested another render")
+					}
+					c.Draw()
+				}
+				return
+			}
+			b.SetBytes(int64(len(tc.src)))
 			digit := '2'
 			for b.Loop() {
 				c.doc.move(pos{0, 1}, false)
