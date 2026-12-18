@@ -22,6 +22,8 @@ import {
   type DocEntry,
   type DocQuadrant,
 } from './docs-manifest';
+import { DEFAULT_LOCALE, type Locale } from './i18n/config';
+import { LOCALE_SEGMENT } from './i18n/routing';
 
 export interface TocHeading {
   id: string;
@@ -38,6 +40,8 @@ export interface CompiledDoc {
   readingMinutes: number;
   headings: TocHeading[];
   html: string;
+  /** Whether the body is in the language asked for, or the English one. */
+  translated: boolean;
 }
 
 export interface CliShortcutRow {
@@ -88,6 +92,46 @@ function repoRoot(): string {
 
 export function readSourceMarkdown(sourcePath: string): string {
   return fs.readFileSync(path.resolve(repoRoot(), sourcePath), 'utf8');
+}
+
+/**
+ * Where the translation of a page of the docs lives: site/content/docs/<prefix
+ * of the language>/<slug>.md. A page with no file there is shown in English.
+ * See "Translating a page of the docs" in site/I18N.md.
+ */
+export function translationPath(slug: string, locale: Locale): string | null {
+  const segment = LOCALE_SEGMENT[locale];
+  return segment ? `site/content/docs/${segment}/${slug}.md` : null;
+}
+
+// The first line of a translation names what it was translated from:
+// <!-- translated from docs/how-to/install.md sha256:0123456789ab -->
+const TRANSLATION_HEADER = /^<!--\s*translated from (\S+) sha256:([0-9a-f]{12})\s*-->\s*\n/;
+
+export function readTranslation(slug: string, locale: Locale): string | null {
+  const rel = translationPath(slug, locale);
+  if (!rel) return null;
+  const file = path.resolve(repoRoot(), rel);
+  if (!fs.existsSync(file)) return null;
+  const raw = fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n');
+  const header = TRANSLATION_HEADER.exec(raw);
+  if (!header) throw new Error(`${rel}: the first line must be <!-- translated from <source> sha256:<12 hex> -->`);
+  return raw.slice(header[0].length);
+}
+
+// A heading of a translation keeps the anchor of the English one, written at
+// its end: "## Instalar o binário {#install-the-binary}". So a link to a
+// section works in every language.
+const EXPLICIT_ID = /\s*\{#([a-z0-9-]+)\}\s*$/;
+
+/** Takes the {#id} off the end of a heading, if it has one, and gives it. */
+function takeExplicitId(node: Element): string | null {
+  const last = node.children[node.children.length - 1];
+  if (!last || last.type !== 'text') return null;
+  const m = EXPLICIT_ID.exec(last.value);
+  if (!m) return null;
+  last.value = last.value.slice(0, m.index);
+  return m[1];
 }
 
 export function normalizeDocSource(raw: string, slug?: string): {
@@ -235,8 +279,10 @@ function rehypeDocsTransform(options: {
   sourcePath: string;
   highlighter: Highlighter;
   headings: TocHeading[];
+  /** Every h2, h3 and h4 id, in order, to compare a translation with its source. */
+  anchors?: string[];
 }) {
-  const { sourcePath, highlighter, headings } = options;
+  const { sourcePath, highlighter, headings, anchors } = options;
   const slugger = new GithubSlugger();
 
   return (tree: Root) => {
@@ -244,12 +290,17 @@ function rehypeDocsTransform(options: {
     visit(tree, 'element', (node: Element) => {
       if (node.tagName === 'h4') {
         // Too deep for the list of the page, but a link can go to it.
-        node.properties = { ...node.properties, id: slugger.slug(hastToString(node).trim()) };
+        const explicit = takeExplicitId(node);
+        const id = explicit ?? slugger.slug(hastToString(node).trim());
+        node.properties = { ...node.properties, id };
+        anchors?.push(id);
         return;
       }
       if (node.tagName === 'h2' || node.tagName === 'h3') {
+        const explicit = takeExplicitId(node);
         const text = hastToString(node).trim();
-        const id = slugger.slug(text);
+        const id = explicit ?? slugger.slug(text);
+        anchors?.push(id);
         node.properties = { ...node.properties, id };
         headings.push({
           id,
@@ -480,31 +531,65 @@ function estimateReadingMinutes(markdown: string): number {
 
 const compiledCache = new Map<string, Promise<CompiledDoc>>();
 
-export async function compileDocBySlug(slug: string): Promise<CompiledDoc | null> {
+async function compileBody(sourcePath: string, body: string) {
+  const highlighter = await getHighlighter();
+  const headings: TocHeading[] = [];
+  const anchors: string[] = [];
+  const file = await unified()
+    .use(remarkParse)
+    .use(remarkGfm)
+    .use(remarkRehype, { allowDangerousHtml: true })
+    .use(rehypeRaw)
+    // The links of a translation are written as in its English source, so they
+    // resolve from where that source is.
+    .use(rehypeDocsTransform, { sourcePath, highlighter, headings, anchors })
+    .use(rehypeStringify)
+    .process(body);
+  return { headings, anchors, html: String(file) };
+}
+
+/**
+ * A page of the docs in a language: its translation when there is one,
+ * otherwise the English page. A translation must have the sections of its
+ * source, with the same anchors and in the same order, or the build stops.
+ */
+export async function compileDocBySlug(
+  slug: string,
+  locale: Locale = DEFAULT_LOCALE,
+): Promise<CompiledDoc | null> {
   const entry = getDocBySlug(slug);
   if (!entry) return null;
 
-  const existing = compiledCache.get(slug);
+  const key = `${locale}:${slug}`;
+  const existing = compiledCache.get(key);
   if (existing) return existing;
 
-  const task = (async () => {
-    const raw = readSourceMarkdown(entry.sourcePath);
-    const { title, tagline, audience, body } = normalizeDocSource(raw, slug);
-    const highlighter = await getHighlighter();
-    const headings: TocHeading[] = [];
+  const task = (async (): Promise<CompiledDoc> => {
+    const translation = locale === DEFAULT_LOCALE ? null : readTranslation(slug, locale);
+    if (!translation && locale !== DEFAULT_LOCALE) {
+      const english = await compileDocBySlug(slug);
+      return { ...english!, translated: false };
+    }
 
-    const file = await unified()
-      .use(remarkParse)
-      .use(remarkGfm)
-      .use(remarkRehype, { allowDangerousHtml: true })
-      .use(rehypeRaw)
-      .use(rehypeDocsTransform, {
-        sourcePath: entry.sourcePath,
-        highlighter,
-        headings,
-      })
-      .use(rehypeStringify)
-      .process(body);
+    const raw = translation ?? readSourceMarkdown(entry.sourcePath);
+    const { title, tagline, audience, body } = normalizeDocSource(raw, slug);
+    const { headings, anchors, html } = await compileBody(entry.sourcePath, body);
+
+    if (translation) {
+      const english = await compileBody(entry.sourcePath, normalizeDocSource(readSourceMarkdown(entry.sourcePath), slug).body);
+      const want = english.anchors.join('\n');
+      if (anchors.join('\n') !== want) {
+        const missing = english.anchors.filter((id) => !anchors.includes(id));
+        const extra = anchors.filter((id) => !english.anchors.includes(id));
+        throw new Error(
+          `${translationPath(slug, locale)}: its sections must be those of ${entry.sourcePath}, in order, ` +
+            `each heading ending in {#<the English anchor>}` +
+            (missing.length ? `; missing: ${missing.join(', ')}` : '') +
+            (extra.length ? `; not in the source: ${extra.join(', ')}` : '') +
+            (!missing.length && !extra.length ? '; the order differs' : ''),
+        );
+      }
+    }
 
     return {
       entry,
@@ -514,11 +599,12 @@ export async function compileDocBySlug(slug: string): Promise<CompiledDoc | null
       quadrant: entry.quadrant,
       readingMinutes: estimateReadingMinutes(body),
       headings,
-      html: String(file),
+      html,
+      translated: translation !== null,
     };
   })();
 
-  compiledCache.set(slug, task);
+  compiledCache.set(key, task);
   return task;
 }
 
@@ -571,7 +657,7 @@ function stripMarkdownForSearch(md: string): string {
     .trim();
 }
 
-export async function buildSearchIndex(): Promise<DocsSearchItem[]> {
+export async function buildSearchIndex(locale: Locale = DEFAULT_LOCALE): Promise<DocsSearchItem[]> {
   const items: DocsSearchItem[] = [
     {
       id: 'overview',
@@ -584,7 +670,7 @@ export async function buildSearchIndex(): Promise<DocsSearchItem[]> {
   ];
 
   for (const entry of DOCS_ENTRIES) {
-    const raw = readSourceMarkdown(entry.sourcePath);
+    const raw = readTranslation(entry.slug, locale) ?? readSourceMarkdown(entry.sourcePath);
     const { body, tagline } = normalizeDocSource(raw, entry.slug);
     const href = `/docs/${entry.slug}`;
     items.push({
@@ -598,7 +684,7 @@ export async function buildSearchIndex(): Promise<DocsSearchItem[]> {
 
     // The ids are those the page itself has, in the same order, so a result always
     // lands on its section.
-    const ids = (await compileDocBySlug(entry.slug))?.headings ?? [];
+    const ids = (await compileDocBySlug(entry.slug, locale))?.headings ?? [];
     let at = 0;
     // Parse sections outside code fences
     const lines = body.split('\n');

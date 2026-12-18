@@ -6,7 +6,7 @@
 import { useRouter } from 'next/navigation';
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { DocsSearchItem } from '@/lib/docs-engine';
-import { useI18n } from '@/lib/i18n';
+import { useI18n, useLocalizePath } from '@/lib/i18n';
 
 interface DocsSearchDialogProps {
   items: readonly DocsSearchItem[];
@@ -25,7 +25,10 @@ function scoreItem(item: DocsSearchItem, tokens: string[]): number {
 
   let score = 0;
   for (const t of tokens) {
-    if (section.includes(t)) score += 12;
+    // A page whose own title has the word comes before a section of another
+    // page that has it ("icons": the Icons page, then "Sharper icons").
+    if (!item.section && title.includes(t)) score += 13;
+    else if (section.includes(t)) score += 12;
     else if (title.includes(t)) score += 10;
     else if (keywords.includes(t)) score += 5;
     else if (snippet.includes(t)) score += 3;
@@ -39,6 +42,7 @@ export const DocsSearchDialog = memo(function DocsSearchDialog({ items }: DocsSe
   const { messages, t } = useI18n();
   const { docs } = messages;
   const router = useRouter();
+  const localize = useLocalizePath();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState('');
@@ -144,7 +148,7 @@ export const DocsSearchDialog = memo(function DocsSearchDialog({ items }: DocsSe
 
   const navigateTo = (href: string) => {
     dialogRef.current?.close();
-    router.push(href);
+    router.push(localize(href));
   };
 
   const onInputKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
