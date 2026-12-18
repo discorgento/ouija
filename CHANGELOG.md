@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.32.1](https://github.com/discorgento/ouija/compare/v0.32.0...v0.32.1) (2026-12-18)
+
+
+### Bug Fixes
+
+* **workspace:** square the button ends where the font does not fit them to the cell ([#193](https://github.com/discorgento/ouija/issues/193)) ([625f557](https://github.com/discorgento/ouija/commit/625f5575c1ba21ac6ffae1cc35efd4e8ec0f61a3))
+
 ## [0.32.0](https://github.com/discorgento/ouija/compare/v0.31.1...v0.32.0) (2026-12-17)
 
 
