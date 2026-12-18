@@ -31,7 +31,11 @@ func (p *Card) align(a peekAreas) {
 		p.sy = syncState{}
 		return
 	}
-	p.settleTop(p.layout(), a.code.H)
+	if p.wrapping() {
+		p.settleTop(p.layout(), a.code.H)
+	} else {
+		p.settleUnwrapped(a.code.H)
+	}
 	p.pv.top = p.previewClamped(a.view.H) // the wheel and End go past it, and the text must not follow
 	switch {
 	case !p.sy.set: // the first look: each stays where it was put
@@ -45,6 +49,9 @@ func (p *Card) align(a peekAreas) {
 // sourceAnchor is the line of the text at the top, and how far through its rows
 // the top is: the place of the text that does not depend on how it breaks.
 func (p *Card) sourceAnchor() float64 {
+	if !p.wrapping() {
+		return float64(p.at)
+	}
 	w := p.layout()
 	line := max(min(p.at, len(w.rows)-1), 0)
 	return float64(line) + float64(max(min(p.skip, len(w.rows[line])-1), 0))/float64(len(w.rows[line]))
@@ -59,8 +66,12 @@ func (p *Card) followSource() {
 
 // followPreview puts the text at the place of the preview.
 func (p *Card) followPreview() {
-	w := p.layout()
 	where := max(p.pv.doc.lineOf(float64(p.pv.top)), 0)
+	if !p.wrapping() {
+		p.at = min(int(where), len(p.doc.lines)-1)
+		return
+	}
+	w := p.layout()
 	line := min(int(where), len(w.rows)-1)
 	rows := len(w.of(line))
 	p.at, p.skip = line, min(int(math.Round((where-float64(line))*float64(rows))), rows-1)
