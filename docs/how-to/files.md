@@ -123,7 +123,11 @@ to the next one:
 
 ## Read and edit JSON
 
-A `.json` file opens in **src**. Press `Alt+M` once for **view** and again
+A `.json` file opens in **src**. Press `Tab` or `→` on the file to give it
+keyboard focus. The list stays visible when there is room. Press `Esc` to
+return to the list. `Enter` keeps its usual **send** action.
+
+Press `Alt+M` once for **view** and again
 for **split**, or click **split** to edit the source beside the read-only
 preview. The card remembers your choice for that file. If the two columns
 no longer fit, it shows the source until there is room again.
