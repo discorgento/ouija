@@ -201,6 +201,10 @@ only comments shows “No YAML content.” The preview accepts up to 1 MiB and 6
 levels of maps and sequences. Beyond either limit it shows a notice. You can
 still read the source up to the usual 1 MiB limit.
 
+<p align="center">
+  <img src="../../assets/screens/workspace-files-yaml.png" alt="A YAML file in split: the source on the left, and on the right its keys, numbers, booleans and a block colored, with an amber note where an anchor is not supported" width="800">
+</p>
+
 ## Search, replace and jump
 
 | To | Do |
