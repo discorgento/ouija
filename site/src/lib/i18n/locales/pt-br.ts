@@ -19,20 +19,54 @@ export const PT_BR: Messages = {
   },
   pageTitle: {
     home: 'ouija: o tabuleiro de invocação de agentes',
-    features: 'Recursos — ouija',
+    features: 'Features — ouija',
     docs: 'Documentação — ouija',
     doc: '{title} — docs do ouija',
   },
+  pageDescription: {
+    home: 'O tabuleiro de invocação de agentes para o seu terminal: rode Claude Code, Codex ou qualquer agente de código lado a lado em projetos, abas e splits, e veja qual precisa de você. Um binário pequeno, sem conta e sem configuração.',
+    features:
+      'Todas as features do ouija: projetos, abas, splits, estados dos agentes, alertas, Limbo, notas, arquivos, mudanças, atualizações e o harness de chat opcional com totems e MCP.',
+    docs: 'A documentação completa do ouija: guias do workspace, harness próprio de agentes, referência de CLI e configuração, arquitetura e como contribuir.',
+  },
+  appSchema: {
+    subCategory: 'Workspace de terminal para agentes de código com IA',
+    featureList: {
+      anyAgent: 'Rode Claude Code, Codex, OpenCode, Antigravity, aider ou qualquer agente de terminal lado a lado',
+      projects: 'Projetos com abas e até quatro splits por aba',
+      sidebar: 'Barra lateral com todos os agentes em execução e o estado de cada um: idle, working, done, error, waiting',
+      alerts: 'Notificações: um som suave, um balão e uma caixa de entrada quando um agente termina, falha ou precisa de você',
+      tabs: 'Abas e projetos fixados, abas fechadas que voltam, abas que descansam no Limbo e voltam com seus agentes, ir para uma aba pelo nome',
+      plugins:
+        'Plugins para o trabalho em volta dos agentes: encontrar e ler arquivos, revisar e commitar mudanças do git, ver containers Docker e seus logs, guardar notas para cada aba',
+      restore: 'Restaura o workspace ao reabrir',
+      updates: 'Atualiza a si mesmo a partir da última release',
+      binary: 'Um único binário Go para Linux, macOS e Windows, sem conta e sem chave de API',
+    },
+  },
+  markdownCopy: {
+    features: 'Features',
+    everyFeature: 'Todas as features',
+    install: 'Instalar',
+    linuxMac: 'Linux e macOS',
+    windows: 'Windows (PowerShell)',
+    installMore: 'Tudo o mais sobre a instalação',
+    faq: 'Perguntas frequentes',
+    more: 'Mais',
+    documentation: 'Documentação',
+    sourceCode: 'Código-fonte',
+    forAssistants: 'Resumo para assistentes de IA',
+  },
   analytics: {
     dialogAria: 'Analytics',
-    prompt: 'Podemos contar visitas com o Google Analytics? Ele define cookies. Se você disser não, nada é carregado.',
+    prompt: 'Podemos contar visitas com o Google Analytics? Ele usa cookies. Se você disser não, nada é carregado.',
     no: 'Não',
     yes: 'Sim',
   },
   nav: {
     sectionsAria: 'Seções',
     home: 'Início',
-    features: 'Recursos',
+    features: 'Features',
     files: 'Arquivos',
     alerts: 'Alertas',
     install: 'Instalar',
@@ -52,13 +86,13 @@ export const PT_BR: Messages = {
     taglinePrefix: 'O tabuleiro de ',
     taglineEmphasis: 'invocação de agentes.',
     pun: 'oui + ja = sim, sim. Invoque seus agentes.',
-    lede: 'Rode Claude Code, Codex ou qualquer agente lado a lado em projetos, abas e painéis divididos, e veja qual deles precisa de você.',
+    lede: 'Rode Claude Code, Codex ou qualquer agente lado a lado em projetos, abas e splits, e veja qual deles precisa de você.',
     note: 'Testado no Linux, macOS e Windows com agentes reais.',
     systemTablistAria: 'Seu sistema',
     yourSystem: 'seu sistema',
     askYourAgent: 'Peça ao seu agente',
     agentPasteHint: 'Cole isto no Claude Code, Codex ou qualquer agente e ele instala o ouija para você.',
-    latestRelease: 'Último lançamento',
+    latestRelease: 'Última versão',
     starSingular: 'estrela',
     starPlural: 'estrelas',
     noAccountNoKey: 'Sem conta, sem chave de API',
@@ -75,7 +109,7 @@ export const PT_BR: Messages = {
   },
   demo: {
     ariaLabel:
-      'Demonstração interativa do workspace ouija no Ghostty: três projetos com suas abas, os agentes de cada um e o que estão fazendo, Limbo, divisões, os plugins para arquivos, alterações, contêineres e notas, e a tela inicial com seu fogo. Os botões abaixo executam exemplos rápidos.',
+      'Demonstração interativa do workspace ouija no Ghostty: três projetos com suas abas, os agentes de cada um e o que estão fazendo, Limbo, splits, os plugins para arquivos, alterações, containers e notas, e a tela inicial com seu fogo. Os botões abaixo executam exemplos rápidos.',
     triesLabel: 'Veja funcionar:',
     tries: {
       need: 'o agente que precisa de você',
@@ -86,7 +120,7 @@ export const PT_BR: Messages = {
       sound: 'ouvir os alertas',
       files: 'enviar uma linha ao agente',
       changes: 'revisar e commitar',
-      docker: 'ver os contêineres',
+      docker: 'ver os containers',
       replay: '↺ recomeçar',
     },
     shotsAria: {
@@ -95,8 +129,39 @@ export const PT_BR: Messages = {
       closing:
         'A confirmação exibida antes de remover um projeto: quantos terminais serão encerrados e que os arquivos não são tocados. Depois uma aba fechada é restaurada com T',
       files:
-        'Um cartão sobre os terminais lista os arquivos e exibe um deles colorido. Uma linha é marcada e sua referência é digitada no claude, pronta para a pergunta',
+        'Um painel sobre os terminais lista os arquivos e exibe um deles colorido. Uma linha é marcada e sua referência é digitada no claude, pronta para a pergunta',
       chat: 'Uma resposta do chat do ouija com suas ferramentas, a saída de um teste que falhou e o diff aplicado',
+    },
+    controls: {
+      foldSidebar: 'Recolher a barra lateral',
+      showSidebar: 'Mostrar a barra lateral',
+      projectsAndAgents: 'Projetos e agentes',
+      pinProject: 'Fixar o projeto',
+      closeProject: 'Fechar o projeto',
+      newTab: 'Nova aba',
+      bringTabBack: 'Trazer a aba de volta',
+      closeTerminal: 'Fechar o terminal',
+      closeSplit: 'Fechar o split',
+      notifications: 'Notificações',
+      closeLimbo: 'Fechar o Limbo',
+      forget: 'Esquecer {name}',
+      changeAutoRest: 'Mudar o descanso automático',
+      lowerVolume: 'Diminuir o volume',
+      raiseVolume: 'Aumentar o volume',
+      volumeLevel: 'Volume {level}',
+      closeFiles: 'Fechar o files',
+      closeChanges: 'Fechar o changes',
+      mark: 'Marcar {name}',
+      closeDocker: 'Fechar o docker',
+      copyAddress: 'Copiar o endereço',
+      cpu: 'CPU',
+      memory: 'Memória',
+      closeLiber: 'Fechar o liber',
+      tabNotes: 'Notas desta aba',
+      closePlugins: 'Fechar os plugins',
+      close: 'Fechar',
+      clear: 'Limpar',
+      hide: 'Esconder',
     },
   },
   agents: {
@@ -126,8 +191,8 @@ export const PT_BR: Messages = {
   homeFeatures: {
     eyebrow: 'Workspace',
     title: 'Um lar para agentes inquietos.',
-    sub: 'Projetos, divisões, alertas e restauração: o tabuleiro mantém cada agente ao seu alcance.',
-    cta: 'Ver todos os recursos',
+    sub: 'Projetos, splits, alertas e restauração: o tabuleiro mantém cada agente ao seu alcance.',
+    cta: 'Ver todas as features',
   },
   files: {
     eyebrow: 'Arquivos',
@@ -169,7 +234,7 @@ export const PT_BR: Messages = {
   },
   install: {
     eyebrow: 'Instalação',
-    title: 'Invoque em um comando.',
+    title: 'Invoque com um comando.',
     tabsAria: 'Seu sistema',
     tabs: {
       askAgent: 'Peça ao seu agente',
@@ -208,7 +273,7 @@ export const PT_BR: Messages = {
   },
   keys: {
     eyebrow: 'Atalhos',
-    title: 'Soletre tudo.',
+    title: 'Tudo tem atalho.',
     sub: '[[Ctrl+Q]] sai de um terminal para o tabuleiro. [[?]] lá lista todas as teclas.',
     referencePrefix: 'Todas as teclas e ações de mouse:',
     referenceLink: 'Referência da CLI',
@@ -216,7 +281,7 @@ export const PT_BR: Messages = {
       switchTab: 'Aba anterior ou próxima',
       switchProject: 'Projeto anterior ou próximo',
       needAgent: 'Ir para o agente que precisa de você',
-      newItem: 'Novo projeto, aba ou divisão',
+      newItem: 'Novo projeto, aba ou split',
       pin: 'Fixar a aba ou o projeto',
       reopen: 'Trazer de volta uma aba fechada ou escolher uma',
       limbo: 'Descansar uma aba no Limbo e invocá-la de volta',
@@ -224,11 +289,11 @@ export const PT_BR: Messages = {
       find: 'Buscar texto na saída do terminal',
       files: 'Ver um arquivo e enviá-lo ao agente',
       changes: 'Ver o que mudou e commitar',
-      docker: 'Ver seus contêineres e logs',
+      docker: 'Ver seus containers e logs',
       liber: 'Escrever notas para a aba',
       plugins: 'Ativar ou desativar plugins',
       inbox: 'Abrir o que os agentes enviaram',
-      zoom: 'Dar zoom em um terminal da divisão',
+      zoom: 'Dar zoom em um terminal do split',
     },
   },
   roadmap: {
@@ -303,7 +368,7 @@ export const PT_BR: Messages = {
       'what-is-ouija': {
         q: 'O que é o ouija?',
         aText:
-          'O workspace de agentes para o seu terminal. Rode Claude Code, Codex, OpenCode, Antigravity, aider ou qualquer outro agente de código lado a lado em projetos, abas e painéis divididos, e veja qual deles precisa de você. Também traz um agente próprio opcional (ouija chat).',
+          'O workspace de agentes para o seu terminal. Rode Claude Code, Codex, OpenCode, Antigravity, aider ou qualquer outro agente de código lado a lado em projetos, abas e splits, e veja qual deles precisa de você. Também traz um agente próprio opcional (ouija chat).',
       },
       'replaces-agents': {
         q: 'Ele substitui o Claude Code ou o Codex?',
@@ -318,12 +383,12 @@ export const PT_BR: Messages = {
       plugins: {
         q: 'Posso revisar as alterações dos meus agentes nele?',
         aText:
-          'Sim. A última linha do workspace tem plugins: changes revisa o diff e faz commits, files busca e lê seu código, docker exibe seus contêineres e logs, e liber guarda notas para cada aba. Pressione w no tabuleiro para desativar os que você não usa.',
+          'Sim. A barra de baixo do workspace tem plugins: changes revisa o diff e faz commits, files busca e lê seu código, docker exibe seus containers e logs, e liber guarda notas para cada aba. Pressione w no tabuleiro para desativar os que você não usa.',
       },
       'account-key': {
         q: 'Preciso de conta ou chave de API?',
         aText:
-          'O workspace não precisa de nenhum dos dois. Seus agentes continuam usando o login que já possuem. Apenas o recurso opcional ouija chat/totems precisa de uma chave de provedor ou de um Ollama local (sem chave).',
+          'O workspace não precisa de nenhum dos dois. Seus agentes continuam usando o login que já possuem. Apenas o ouija chat/totems, que é opcional, precisa de uma chave de provedor ou de um Ollama local (sem chave).',
       },
       'needs-me': {
         q: 'Como sei quando um agente precisa de mim?',
@@ -392,7 +457,7 @@ export const PT_BR: Messages = {
     loveLabel: 'amor',
     legalTail: 'ouija · oui + ja = sim, sim · ',
     nav: {
-      features: 'Recursos',
+      features: 'Features',
       github: 'GitHub',
       docs: 'Docs',
       changelog: 'Changelog',
@@ -401,19 +466,19 @@ export const PT_BR: Messages = {
     },
   },
   featuresPage: {
-    eyebrow: 'Recursos',
+    eyebrow: 'Features',
     title: 'O que o ouija faz.',
     intro: 'Rode agentes lado a lado, veja quem precisa de você, preserve seu trabalho e leia arquivos sem sair do terminal.',
     statsAria: 'Em resumo',
     stats: {
       agentStates: 'estados de agente',
-      splitsPerTab: 'divisões por aba',
+      splitsPerTab: 'splits por aba',
       plugins: 'plugins',
       smallBinary: 'binário pequeno',
     },
     installCta: 'Instalar o ouija',
     docsCta: 'Ler a documentação',
-    chaptersNavAria: 'Capítulos de recursos',
+    chaptersNavAria: 'Capítulos de features',
     demoTabsAria: 'Telas do ouija',
     demoTabs: {
       agents: 'Agentes',
@@ -426,7 +491,7 @@ export const PT_BR: Messages = {
         navLabel: 'Workspace',
         hint: 'Qualquer CLI, mouse e busca',
         eyebrow: 'O tabuleiro',
-        title: 'Projetos, abas e divisões',
+        title: 'Projetos, abas e splits',
         description:
           'Coloque cada agente no próprio projeto, aba ou painel. O terminal se comporta como um terminal: mouse, busca, redimensionamento e as teclas que você já usa.',
       },
@@ -436,12 +501,12 @@ export const PT_BR: Messages = {
         eyebrow: 'A barra lateral',
         title: 'Veja quem precisa de você',
         description:
-          'A barra lateral mostra o que cada agente está fazendo. Pule para o que está esperando, silencie o ruído e mantenha apenas os chamados que deseja.',
+          'A barra lateral mostra o que cada agente está fazendo. Pule para o que está esperando, silencie o ruído e mantenha só os avisos que quiser.',
       },
       safety: {
         navLabel: 'Segurança',
         hint: 'Fixar, restaurar e Limbo',
-        eyebrow: 'Nada perdido',
+        eyebrow: 'Nada se perde',
         title: 'Feche, descanse e volte depois',
         description:
           'Fixe o que importa, peça confirmação antes de fechar trabalho ativo, descanse abas ociosas e restaure todo o tabuleiro ao reabrir o ouija.',
@@ -452,7 +517,7 @@ export const PT_BR: Messages = {
         eyebrow: 'A barra de ferramentas',
         title: 'Plugins para o trabalho ao redor dos agentes',
         description:
-          'Leia arquivos e envie a linha exata, revise e commite alterações, acompanhe seus contêineres e mantenha notas por aba. Ative ou desative cada plugin por projeto.',
+          'Leia arquivos e envie a linha exata, revise e commite alterações, acompanhe seus containers e mantenha notas por aba. Ative ou desative cada plugin por projeto.',
       },
       setup: {
         navLabel: 'Instalar',
@@ -502,7 +567,7 @@ export const PT_BR: Messages = {
       },
       'make-it-fit': {
         title: 'Ajuste o tamanho',
-        text: 'Dê zoom em um terminal com [[z]], redimensione uma divisão com [[<]] [[>]] [[-]] [[+]] e iguale tudo com [[=]].',
+        text: 'Dê zoom em um terminal com [[z]], redimensione um split com [[<]] [[>]] [[-]] [[+]] e iguale tudo com [[=]].',
       },
       'rename-reorder': {
         title: 'Renomear e reordenar',
@@ -521,11 +586,11 @@ export const PT_BR: Messages = {
         text: 'Um som suave, um balão e uma caixa de entrada avisam quando um agente termina, falha ou precisa de você. Nada cobre o terminal ativo.',
       },
       inbox: {
-        title: 'Caixa de entrada clara',
+        title: 'Uma caixa de entrada, sem mistério',
         text: 'O envelope conta o que você não abriu. Pressione [[Alt+Shift+I]] em qualquer lugar para listar, mais recentes primeiro.',
       },
       mute: {
-        title: 'Mudo e volume',
+        title: 'Silenciar e volume',
         text: '[[m]] silencia o sino e o som; [[[]] e [[]]] ajustam o volume dos toques.',
       },
       pins: {
@@ -550,11 +615,11 @@ export const PT_BR: Messages = {
       },
       'idle-rest': {
         title: 'Descanse o que pode esperar',
-        text: 'Quando os agentes de uma aba ficam quietos e fora de vista por um tempo (duas horas por padrão), o ouija pergunta se deve colocá-la para descansar.',
+        text: 'Quando os agentes de uma aba ficam quietos e fora de vista por um tempo (duas horas por padrão), o ouija pergunta se deve colocá-la para descansar, para a memória não acumular.',
       },
       files: {
         title: 'Olhe o código',
-        text: '`files` ([[e]] ou [[Alt+Shift+E]]) abre um cartão para buscar, navegar e ler os arquivos do projeto sobre seus terminais intactos.',
+        text: '`files` ([[e]] ou [[Alt+Shift+E]]) abre um painel para buscar, navegar e ler os arquivos do projeto sobre seus terminais intactos.',
       },
       'send-line': {
         title: 'Envie a linha exata',
@@ -566,11 +631,11 @@ export const PT_BR: Messages = {
       },
       plugins: {
         title: 'Plugins',
-        text: '[[w]] ativa ou desativa os plugins da última linha: files, changes, docker e liber. A escolha é mantida entre execuções.',
+        text: '[[w]] ativa ou desativa os plugins da barra de baixo: files, changes, docker e liber. A escolha é mantida entre execuções.',
       },
       docker: {
         title: 'Docker',
-        text: 'O plugin `docker` lista os contêineres da máquina, acompanha logs, abre um shell dentro deles e inicia, para ou reinicia contêineres.',
+        text: 'O plugin `docker` lista os containers da máquina, acompanha logs, abre um shell dentro deles e inicia, para ou reinicia containers.',
       },
       liber: {
         title: 'Notas para cada aba',
@@ -663,7 +728,7 @@ export const PT_BR: Messages = {
       Workspace: 'Workspace',
       'Own agent (Harness)': 'Agente próprio (Harness)',
       'Reference & Trust': 'Referência & Segurança',
-      'Extending & Contributing': 'Extensão & Contribuição',
+      'Extending & Contributing': 'Estender e contribuir',
     },
     quadrants: {
       Tutorial: 'Tutorial',
@@ -697,7 +762,7 @@ export const PT_BR: Messages = {
         title: 'Usar o workspace',
         navLabel: 'Usar o workspace',
         summary:
-          'Projetos, abas, divisões, fixação, Limbo, estados de agentes, notificações, restauração e plugins: files, changes, docker e liber.',
+          'Projetos, abas, splits, fixação, Limbo, estados de agentes, notificações, restauração e plugins: files, changes, docker e liber.',
       },
       files: {
         title: 'Ver e editar arquivos',
@@ -722,7 +787,7 @@ export const PT_BR: Messages = {
       'run-totems': {
         title: 'Executar um totem',
         navLabel: 'Executar um totem',
-        summary: 'Totems Go integrados (task, review, doc, sticker) e métricas por execução.',
+        summary: 'Totems em Go integrados (task, review, doc, sticker) e métricas por execução.',
       },
       'integrate-mcp': {
         title: 'Integração MCP',
@@ -740,9 +805,9 @@ export const PT_BR: Messages = {
         summary: 'Todos os comandos, flags, atalhos de teclado, ações de mouse e códigos de saída.',
       },
       'config-schema': {
-        title: 'Esquema de configuração',
-        navLabel: 'Esquema de config',
-        summary: 'Esquema JSON global, de projeto e do engine, além da prioridade de mesclagem.',
+        title: 'Schema de configuração',
+        navLabel: 'Schema de config',
+        summary: 'JSON Schema global, de projeto e do engine, além da ordem de precedência.',
       },
       environment: {
         title: 'Variáveis de ambiente',
@@ -750,8 +815,8 @@ export const PT_BR: Messages = {
         summary: 'Cada variável de ambiente lida pelo ouija, com exemplos práticos.',
       },
       'trace-schema': {
-        title: 'Esquema de trace',
-        navLabel: 'Esquema de trace',
+        title: 'Schema de trace',
+        navLabel: 'Schema de trace',
         summary: 'Formato JSON Perfetto para --trace-file.',
       },
       security: {
@@ -767,7 +832,7 @@ export const PT_BR: Messages = {
       'file-editor': {
         title: 'O editor de arquivos',
         navLabel: 'Editor de arquivos',
-        summary: 'Como o cartão files lê, edita e salva arquivos, e por que foi projetado assim.',
+        summary: 'Como o painel files lê, edita e salva arquivos, e por que foi projetado assim.',
       },
       engine: {
         title: 'Engine',
@@ -823,17 +888,17 @@ export const PT_BR: Messages = {
       pagerAria: 'Navegação da página',
       previous: 'Anterior',
       next: 'Próxima',
-      englishNoticeTitle: 'Documentação técnica em inglês',
+      englishNoticeTitle: 'Esta página ainda não foi traduzida',
       englishNoticeBody:
-        'A navegação, os rótulos e os guias interativos estão localizados, enquanto o corpo Markdown desta página permanece em inglês como fonte única em `docs/`.',
+        'O menu, os títulos e os guias interativos estão em português, mas o texto desta página ainda está em inglês. As páginas que já foram traduzidas aparecem em português.',
     },
     hub: {
       home: 'Início',
       docs: 'Docs',
       title: 'documentação do ouija',
-      lead: 'Rode Claude Code, Codex, OpenCode ou qualquer agente de terminal lado a lado em projetos, abas e painéis divididos — com barra lateral ao vivo, notificações e um harness opcional em sandbox.',
+      lead: 'Rode Claude Code, Codex, OpenCode ou qualquer agente de terminal lado a lado em projetos, abas e splits — com barra lateral ao vivo, notificações e um harness opcional em sandbox.',
       startCta: 'Começar em 2 minutos',
-      firstStepsTitle: 'Primeiros 3 passos',
+      firstStepsTitle: 'Os 3 primeiros passos',
       firstSteps: {
         install: {
           title: 'Instale o binário',
@@ -856,7 +921,7 @@ export const PT_BR: Messages = {
       optionalHarnessBody:
         'Uma TUI de chat interativa, fluxos em Go (`task`, `review`, `doc`, `sticker`) e servidor MCP — protegidos por cinco camadas de segurança e uma chave de provedor (ou Ollama local).',
       pluginsTitle: 'Trabalhe sem sair do workspace',
-      pluginsNote: 'Cada botão na última linha abre um cartão sobre os seus terminais, que continuam rodando por baixo.',
+      pluginsNote: 'Cada botão da barra de baixo abre um painel sobre os seus terminais, que continuam rodando por baixo.',
       guidesTitle: 'Guias e referência',
       minSuffix: 'min',
       collabTitle: 'Colabore com o ouija e sua documentação',
@@ -868,7 +933,7 @@ export const PT_BR: Messages = {
         contributeTitle: 'Contribua com o ouija',
         contributeDesc: 'Fluxo de trabalho, convenções Go, Conventional Commits e verificações de CI.',
         issuesTitle: 'Abrir uma issue no GitHub',
-        issuesDesc: 'Reporte um bug, doc confusa ou proponha um recurso ou totem.',
+        issuesDesc: 'Reporte um bug, doc confusa ou proponha uma feature ou um totem.',
         pullsTitle: 'Pull requests e revisões',
         pullsDesc: 'Envie melhorias na documentação ou alterações de código para revisão.',
         guideBadge: 'Guia',
@@ -878,8 +943,8 @@ export const PT_BR: Messages = {
       onBoardPrefix: 'no tabuleiro, ou',
       items: {
         files: 'Encontre e leia um arquivo, e envie-o, uma linha ou uma pasta ao seu agente.',
-        changes: 'Revise o diff, faça commit, pull e push, troque ou mescle branches.',
-        docker: 'Veja seus contêineres, logs e recursos; inicie, pare, limite ou abra um shell neles.',
+        changes: 'Revise o diff, faça commit, pull e push, troque de branch ou faça merge.',
+        docker: 'Veja seus containers, logs e consumo; inicie, pare, limite ou abra um shell neles.',
         liber: 'Mantenha uma página de notas para cada aba. Os agentes nunca veem.',
         plugins: 'Ative ou desative os outros plugins. Um plugin desligado não executa nada.',
       },
@@ -905,7 +970,7 @@ export const PT_BR: Messages = {
         waiting: 'Aguardando aprovação/entrada (toque duplo)',
       },
       jumpPills: {
-        splits: 'Divisões e ajuste',
+        splits: 'Splits e ajuste',
         pins: 'Fixados',
         limbo: 'Limbo',
         hooks: 'Hooks de agente',
@@ -915,7 +980,7 @@ export const PT_BR: Messages = {
         troubleshooting: 'Resolver problemas',
       },
       pluginsWidgetAria: 'Plugins do workspace',
-      pluginsWidgetHead: 'Plugins na última linha',
+      pluginsWidgetHead: 'Plugins na barra de baixo',
       pluginsWidgetSub: 'Clique em um ou use sua tecla',
       shortcutsAria: 'Filtro interativo de atalhos',
       shortcutsTitle: 'Guia rápido de teclas e mouse do workspace',
@@ -937,8 +1002,8 @@ export const PT_BR: Messages = {
         Terminal: 'Terminal',
         'Limbo list': 'Lista do Limbo',
       },
-      precedenceAria: 'Ordem de mesclagem de configuração',
-      precedenceHead: 'Prioridade de mesclagem (maior para menor)',
+      precedenceAria: 'Ordem de precedência da configuração',
+      precedenceHead: 'Precedência (maior para menor)',
       precedenceLink: 'Ver regras ↓',
       precedenceLayers: {
         project: {
@@ -950,7 +1015,7 @@ export const PT_BR: Messages = {
           detail: '~/.config/ouija/config.json, gravado por ouija setup',
         },
         defaults: {
-          label: 'Padrões integrados',
+          label: 'Valores padrão',
           detail: 'o que vale quando nenhum dos dois define',
         },
       },
@@ -970,7 +1035,7 @@ export const PT_BR: Messages = {
           text: 'Cada página deste site é compilada diretamente de `docs/` no build. Adicione ou atualize Markdown lá e registre novas páginas em `site/src/lib/docs-manifest.ts`.',
         },
         preview: {
-          title: 'Visualize localmente na web',
+          title: 'Veja o preview local',
           text: 'Rode `cd site && npm run dev` para conferir tipografia, callouts, tabelas, destaque de código e temas claro/escuro.',
         },
         verify: {
