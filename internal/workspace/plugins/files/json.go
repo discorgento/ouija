@@ -55,11 +55,7 @@ func renderJSON(src string, width int) previewDoc {
 		return previewDoc{width: width, lines: []string{p.invalid()}}
 	}
 	p.flush()
-	if len(p.doc.spans) == 0 {
-		p.doc.spans = []span{{0, 0, 0, len(p.doc.lines)}}
-	} else {
-		p.doc.spans[len(p.doc.spans)-1].rowTo = len(p.doc.lines)
-	}
+	p.doc.spans[len(p.doc.spans)-1].rowTo = len(p.doc.lines)
 	// Quoted strings contain no literal tabs. Filter all rows with one SGR parser.
 	p.doc.lines = strings.Split(onlySGR(strings.Join(p.doc.lines, "\t")), "\t")
 	return p.doc
@@ -78,6 +74,7 @@ func (p *jsonPreview) invalid() string {
 }
 
 func (p *jsonPreview) value(depth int) string {
+	p.member()
 	token, err := p.dec.Token()
 	if err != nil {
 		return p.invalid()
@@ -96,17 +93,15 @@ func (p *jsonPreview) value(depth int) string {
 			first = false
 			p.flush()
 			p.indent = min(2*(depth+1), max(p.doc.width-4, 0))
-			if depth == 0 {
-				p.member()
-			}
 			if v == '{' {
+				p.member()
 				token, err := p.dec.Token()
 				key, ok := token.(string)
 				if err != nil || !ok {
 					return p.invalid()
 				}
 				p.write(strconv.Quote(termsafe.Clean(key)), p.key)
-				p.write(": ", "")
+				p.write(":", "")
 			}
 			if note := p.value(depth + 1); note != "" {
 				return note
@@ -134,23 +129,29 @@ func (p *jsonPreview) value(depth int) string {
 	return ""
 }
 
+// member records the first key or value starting on each source line.
+// The decoder has yet to consume the comma or colon preceding the token.
 func (p *jsonPreview) member() {
 	start := int(p.dec.InputOffset())
-	for start < len(p.src) && strings.ContainsRune(", \t\r\n", rune(p.src[start])) {
+	for start < len(p.src) && strings.ContainsRune(",: \t\r\n", rune(p.src[start])) {
 		start++
 	}
 	p.line += strings.Count(p.src[p.offset:start], "\n")
 	p.offset = start
-	row := len(p.doc.lines)
 	if n := len(p.doc.spans); n > 0 {
 		last := &p.doc.spans[n-1]
 		if last.srcFrom == p.line {
+			if p.cells > 0 { // the value follows its key
+				p.write(" ", "")
+			}
 			return
 		}
-		last.rowTo = row
-	} else if p.line == 0 {
-		row = 0
+		if p.cells > 0 {
+			p.flush()
+		}
+		last.rowTo = len(p.doc.lines)
 	}
+	row := len(p.doc.lines)
 	p.doc.spans = append(p.doc.spans, span{srcFrom: p.line, srcTo: p.line, rowFrom: row})
 }
 
