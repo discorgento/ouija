@@ -172,8 +172,10 @@ type yamlFlow struct {
 	unsup    string
 }
 
+// ok reports whether parsing the flow collection can continue.
 func (f *yamlFlow) ok() bool { return f.bad < 0 && !f.unclosed && f.unsup == "" }
 
+// space advances past horizontal whitespace.
 func (f *yamlFlow) space() {
 	for f.pos < len(f.s) && (f.s[f.pos] == ' ' || f.s[f.pos] == '\t') {
 		f.pos++
@@ -185,6 +187,7 @@ func (f *yamlFlow) separator(i int) bool {
 	return i < len(f.s) && f.s[i] == ':' && (i+1 == len(f.s) || strings.IndexByte(" \t,]}", f.s[i+1]) >= 0)
 }
 
+// node reads the next flow value at the given nesting depth.
 func (f *yamlFlow) node(depth int) yamlNode {
 	f.space()
 	if f.pos >= len(f.s) {
@@ -214,6 +217,7 @@ func (f *yamlFlow) node(depth int) yamlNode {
 	return yamlNode{}
 }
 
+// quoted decodes a quoted flow scalar and advances past its closing quote.
 func (f *yamlFlow) quoted() yamlNode {
 	text, end, bad := yamlQuoted(f.s, f.pos)
 	switch {
@@ -229,6 +233,7 @@ func (f *yamlFlow) quoted() yamlNode {
 	return yamlNode{}
 }
 
+// plain reads and classifies a scalar up to the next flow delimiter.
 func (f *yamlFlow) plain() yamlNode {
 	start := f.pos
 	for f.pos < len(f.s) && strings.IndexByte(",]}[{", f.s[f.pos]) < 0 && !f.separator(f.pos) &&
@@ -243,6 +248,7 @@ func (f *yamlFlow) plain() yamlNode {
 	return yamlNode{text: cleanText(text), class: classify(text)}
 }
 
+// collection reads comma-separated items or entries through the matching delimiter.
 func (f *yamlFlow) collection(open byte, depth int) yamlNode {
 	closing, kind := byte(']'), yamlFlowSeq
 	if open == '{' {

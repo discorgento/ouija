@@ -24,6 +24,7 @@ type yamlLine struct {
 	blank, comment, tab bool
 }
 
+// newYAMLLine records the indentation and content offset of a source line.
 func newYAMLLine(raw string, n int) yamlLine {
 	indent := len(raw) - len(strings.TrimLeft(raw, " "))
 	l := yamlLine{raw: raw, n: n, indent: indent, off: indent, text: raw[indent:]}
@@ -93,6 +94,7 @@ func splitYAML(src string) []yamlDocument {
 	return all
 }
 
+// unsupported formats a feature warning with its one-based line number.
 func unsupported(feature string, line int) string {
 	return fmt.Sprintf("! %s not supported (line %d)", feature, line+1)
 }
@@ -104,6 +106,7 @@ type yamlError struct {
 	limit     bool
 }
 
+// message formats the first syntax error or depth limit for display.
 func (e *yamlError) message() string {
 	if e.limit {
 		return fmt.Sprintf("YAML preview limited to %d levels.", maxYAMLDepth)
@@ -120,6 +123,7 @@ type yamlParser struct {
 	err   *yamlError
 }
 
+// failAt records the first error and converts its byte offset to a rune column.
 func (p *yamlParser) failAt(l *yamlLine, off int, reason string) {
 	if p.err == nil {
 		off = max(min(off, len(l.raw)), 0)
@@ -127,6 +131,7 @@ func (p *yamlParser) failAt(l *yamlLine, off int, reason string) {
 	}
 }
 
+// enter reserves one nesting level or records the depth limit.
 func (p *yamlParser) enter() bool {
 	if p.depth >= maxYAMLDepth {
 		if p.err == nil {
@@ -154,10 +159,12 @@ func (p *yamlParser) peek() *yamlLine {
 	return nil
 }
 
+// isDash reports whether a line begins with a sequence indicator.
 func isDash(text string) bool {
 	return text[0] == '-' && (len(text) == 1 || text[1] == ' ' || text[1] == '\t')
 }
 
+// isComplexKey reports whether a line begins with an explicit key indicator.
 func isComplexKey(text string) bool {
 	return text[0] == '?' && (len(text) == 1 || text[1] == ' ' || text[1] == '\t')
 }
@@ -233,6 +240,7 @@ func (p *yamlParser) block(parent int) yamlNode {
 	return p.value(l, l.off, parent, false)
 }
 
+// sequence reads consecutive block items at the given indentation.
 func (p *yamlParser) sequence(ind int) yamlNode {
 	n := yamlNode{kind: yamlSeq, line: p.lines[p.i].n}
 	if !p.enter() {
@@ -268,6 +276,7 @@ func (p *yamlParser) sequence(ind int) yamlNode {
 	return n
 }
 
+// mapping reads block entries at one indentation and checks for repeated keys.
 func (p *yamlParser) mapping(ind int) yamlNode {
 	n := yamlNode{kind: yamlMap, line: p.lines[p.i].n}
 	if !p.enter() {
@@ -432,6 +441,7 @@ func (p *yamlParser) trailing(l *yamlLine, from, parent int) {
 	}
 }
 
+// quoted reads a quoted value and checks the text that follows it.
 func (p *yamlParser) quoted(l *yamlLine, off, parent int) yamlNode {
 	text, end, bad := yamlQuoted(l.raw, off)
 	switch {
@@ -445,6 +455,7 @@ func (p *yamlParser) quoted(l *yamlLine, off, parent int) yamlNode {
 	return yamlNode{line: l.n, text: quotedText(text, l.raw[off])}
 }
 
+// flow reads an inline collection or locates the end of an unsupported multiline collection.
 func (p *yamlParser) flow(l *yamlLine, off, parent int) yamlNode {
 	f := yamlFlow{s: l.raw, pos: off, bad: -1}
 	n := f.node(0)

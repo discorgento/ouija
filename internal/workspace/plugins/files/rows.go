@@ -19,17 +19,20 @@ type rowWriter struct {
 	cells, indent int
 }
 
+// sgrColor encodes a foreground color as a true-color SGR sequence.
 func sgrColor(c color.Color) string {
 	r, g, b, _ := c.RGBA()
 	return fmt.Sprintf("\x1b[38;2;%d;%d;%dm", r>>8, g>>8, b>>8)
 }
 
+// flush appends the current row and resets its cell count.
 func (w *rowWriter) flush() {
 	w.doc.lines = append(w.doc.lines, w.row.String())
 	w.row.Reset()
 	w.cells = 0
 }
 
+// write wraps styled text to the available width using terminal cells.
 func (w *rowWriter) write(s, ink string) {
 	for len(s) > 0 {
 		if w.cells == 0 {
@@ -63,6 +66,7 @@ func (w *rowWriter) write(s, ink string) {
 	}
 }
 
+// runeCells estimates the number of terminal cells occupied by a rune.
 func runeCells(r rune) int {
 	switch {
 	case r < 128:

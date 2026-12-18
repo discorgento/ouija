@@ -73,6 +73,7 @@ func renderYAML(src string, width int) previewDoc {
 	return r.doc
 }
 
+// clamp limits indentation to leave room for content.
 func (r *yamlRender) clamp(indent int) int { return min(indent, max(r.doc.width-4, 0)) }
 
 // row starts a new row at indent, unless the one in course is empty.
@@ -111,12 +112,14 @@ func (r *yamlRender) note(n yamlNote, indent int) {
 	}
 }
 
+// notes draws each warning at the supplied indentation.
 func (r *yamlRender) notes(all []yamlNote, indent int) {
 	for _, n := range all {
 		r.note(n, indent)
 	}
 }
 
+// ink selects the text color for a scalar class.
 func (r *yamlRender) ink(class yamlClass) string {
 	switch class {
 	case yamlNumber:
@@ -149,6 +152,7 @@ func (r *yamlRender) root(n yamlNode) {
 	}
 }
 
+// container draws a block mapping or sequence.
 func (r *yamlRender) container(n yamlNode, indent int, inline bool) {
 	if n.kind == yamlMap {
 		r.mapping(n, indent, inline)
@@ -157,6 +161,7 @@ func (r *yamlRender) container(n yamlNode, indent int, inline bool) {
 	r.sequence(n, indent, inline)
 }
 
+// mapping draws each key and its value in source order.
 func (r *yamlRender) mapping(n yamlNode, indent int, inline bool) {
 	for i, value := range n.items {
 		key := n.keys[i]
@@ -174,6 +179,7 @@ func (r *yamlRender) mapping(n yamlNode, indent int, inline bool) {
 	}
 }
 
+// sequence draws each item after its dash and records the source line.
 func (r *yamlRender) sequence(n yamlNode, indent int, inline bool) {
 	for i, item := range n.items {
 		if !inline || i > 0 {
