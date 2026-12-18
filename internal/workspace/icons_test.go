@@ -208,9 +208,12 @@ func machineFonts(t *testing.T, files ...string) {
 	for _, v := range []string{"OUIJA_ICONS", "KITTY_WINDOW_ID", "GHOSTTY_RESOURCES_DIR", "GHOSTTY_BIN_DIR", "WEZTERM_PANE", "WEZTERM_EXECUTABLE"} {
 		t.Setenv(v, "")
 	}
-	oldFiles, oldFallback, oldWhole := fontFiles, fallbackTerminal, wholeFont
-	t.Cleanup(func() { fontFiles, fallbackTerminal, wholeFont = oldFiles, oldFallback, oldWhole })
-	wholeFont = func() bool { return false } // a Linux machine, on whichever this runs
+	oldFiles, oldFallback, oldWhole, oldFits := fontFiles, fallbackTerminal, wholeFont, terminatorFontFits
+	t.Cleanup(func() {
+		fontFiles, fallbackTerminal, wholeFont, terminatorFontFits = oldFiles, oldFallback, oldWhole, oldFits
+	})
+	terminatorFontFits = func() bool { return true } // whichever terminal this runs in
+	wholeFont = func() bool { return false }         // a Linux machine, on whichever this runs
 	fontFiles = func(string) []string { return append([]string{}, files...) }
 	fallbackTerminal = func() bool { return true }
 }
@@ -562,5 +565,39 @@ func TestRoundEndsNeedAWholeNerdFont(t *testing.T) {
 	}
 	if !roundEnds() {
 		t.Error("a whole Nerd Font is there and the ends are square")
+	}
+}
+
+// Terminator draws the ends from a fallback font, apart from the button, when its profile has a
+// font of its own that is not a Nerd Font: its config tells which one. With the font of the
+// system nothing says no, as the screen test of Terminator without a config needs.
+func TestTerminatorProfileFont(t *testing.T) {
+	for name, c := range map[string]struct {
+		config string
+		want   bool
+	}{
+		"nerd font of its own":        {"[profiles]\n  [[default]]\n    use_system_font = False\n    font = Hack Nerd Font Mono 11\n", true},
+		"font of the system":          {"[profiles]\n  [[default]]\n    use_system_font = True\n    font = Hack Nerd Font Mono 11\n", true},
+		"no word on it":               {"[profiles]\n  [[default]]\n    font = Hack Nerd Font Mono 11\n", true},
+		"plain font":                  {"[profiles]\n  [[default]]\n    use_system_font = False\n    font = DejaVu Sans Mono 11\n", false},
+		"default is not the one used": {"[profiles]\n  [[default]]\n    use_system_font = True\n  [[work]]\n    use_system_font = False\n    font = Hack Nerd Font Mono 11\n", true},
+		"layout names the profile":    {"[layouts]\n  [[default]]\n    [[[t1]]]\n      type = Terminal\n      profile = work\n[profiles]\n  [[default]]\n    use_system_font = True\n  [[work]]\n    use_system_font = False\n    font = Hack Nerd Font Mono 11\n", true},
+		"only one, not named default": {"[profiles]\n  [[mine]]\n    use_system_font = False\n    font = Hack Nerd Font Mono 11\n", true},
+		"empty":                       {"", true},
+	} {
+		if got := terminatorProfileFont(c.config); got != c.want {
+			t.Errorf("%s: %v, want %v", name, got, c.want)
+		}
+	}
+}
+
+// The round ends only count from a monospace font: a proportional one has them too, and they
+// spill over the cell, apart from the button.
+func TestFontPatternOfTheRoundEnds(t *testing.T) {
+	if got := fcPattern("e0b4 e0b6 mono"); got != ":spacing=100:charset=e0b4 e0b6" {
+		t.Errorf("the monospace fonts are asked as %q", got)
+	}
+	if got := fcPattern(nerdChars); got != ":charset="+nerdChars {
+		t.Errorf("the icons are asked as %q", got)
 	}
 }
