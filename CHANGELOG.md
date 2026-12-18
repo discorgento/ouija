@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.33.0](https://github.com/discorgento/ouija/compare/v0.32.1...v0.33.0) (2026-12-18)
+
+
+### Features
+
+* **files:** preview JSON beside its source ([#196](https://github.com/discorgento/ouija/issues/196)) ([8b65105](https://github.com/discorgento/ouija/commit/8b65105846a6ba8804306490703f8e4b5f2cf6a3))
+
 ## [0.32.1](https://github.com/discorgento/ouija/compare/v0.32.0...v0.32.1) (2026-12-18)
 
 
