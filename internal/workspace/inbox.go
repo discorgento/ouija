@@ -4,6 +4,7 @@
 package workspace
 
 import (
+	"cmp"
 	"fmt"
 	"image/color"
 	"slices"
@@ -45,7 +46,16 @@ type note struct {
 	// The tab a suggestion is about, and its project; nil on news.
 	idle  *tab
 	place *project
+	// A reminder is about a tab on the bar (remind), or one at rest in Limbo, which
+	// rested at rested; place is its project and memo what the user wrote for it.
+	remind *tab
+	rested time.Time
+	memo   string
 }
+
+// isReminder reports whether n is a reminder the user asked for, which is not
+// news from an agent nor a suggestion.
+func (n *note) isReminder() bool { return n.remind != nil || !n.rested.IsZero() }
 
 // noteMsg is a turn of the clock of the balloon.
 type noteMsg struct{}
@@ -111,11 +121,21 @@ func (w *workspace) dropStaleNotes() {
 		live[a.project.tabs[a.tab].terms[a.term]] = true
 	}
 	w.inbox = slices.DeleteFunc(w.inbox, func(o *note) bool {
-		return o.idle == nil && (!live[o.from] || !isAgent(o.from) || o.from.shown() != o.news || w.watching(o.from))
+		return !o.isReminder() && o.idle == nil && (!live[o.from] || !isAgent(o.from) || o.from.shown() != o.news || w.watching(o.from))
 	})
 	idle := w.idleTabs(time.Now())
 	w.inbox = slices.DeleteFunc(w.inbox, func(o *note) bool {
 		return o.idle != nil && !slices.Contains(idle, restCandidate{project: o.place, tab: o.idle})
+	})
+	// A reminder goes with its tab: closed, or forgotten from Limbo.
+	w.inbox = slices.DeleteFunc(w.inbox, func(o *note) bool {
+		switch {
+		case o.remind != nil:
+			return !slices.Contains(w.projects, o.place) || !slices.Contains(o.place.tabs, o.remind)
+		case !o.rested.IsZero():
+			return w.restingBy(o.rested) < 0
+		}
+		return false
 	})
 	if w.banner != nil && !slices.Contains(w.inbox, w.banner) {
 		w.banner = nil
@@ -192,9 +212,16 @@ func (w *workspace) clearInbox() {
 // openNote goes to the agent of a note, or into the tab of a suggestion, which
 // clears it.
 func (w *workspace) openNote(n *note) {
-	if n.idle != nil {
+	switch {
+	case n.remind != nil:
+		w.goToTab(n.place, n.remind)
+	case !n.rested.IsZero():
+		if i := w.restingBy(n.rested); i >= 0 {
+			w.invoke(i)
+		}
+	case n.idle != nil:
 		w.goToTab(n.place, n.idle)
-	} else {
+	default:
 		w.goTo(n.from)
 	}
 	w.remove(n)
@@ -230,6 +257,14 @@ func ago(d time.Duration) string {
 // was asked about, as "idle for 2h, rest it?", or "idle 2h, rest it?" where
 // that does not fit in wide columns.
 func (w *workspace) noteText(n *note, style lipgloss.Style, room, wide int) (headline, detail string) {
+	if n.isReminder() {
+		// "auth-fix · api", and what the user wrote, or "Reminder".
+		name, project := w.remindAbout(n)
+		where := " · " + project
+		name = ansi.Truncate(name, max(room-ansi.StringWidth(where), 1), "…")
+		headline = ansi.Truncate(style.Render(name)+paint(theme.Text).Render(where), room, "…")
+		return headline, cmp.Or(n.memo, "Reminder")
+	}
 	if n.idle != nil {
 		name, project := w.aboutTab(n.place, n.idle)
 		where := " · " + project
@@ -255,6 +290,8 @@ func (w *workspace) noteText(n *note, style lipgloss.Style, room, wide int) (hea
 // Limbo on a suggestion.
 func (w *workspace) glyph(n *note) string {
 	switch {
+	case n.isReminder():
+		return paint(theme.Lavender).Bold(true).Render(w.icons.remind)
 	case n.idle != nil:
 		return paint(theme.Lavender).Bold(true).Render(w.icons.limbo)
 	case n.news == stateDone:
@@ -268,6 +305,8 @@ func (w *workspace) glyph(n *note) string {
 // accent is the color that says what a note wants.
 func accent(n *note) color.Color {
 	switch {
+	case n.isReminder():
+		return theme.Lavender
 	case n.idle != nil:
 		return theme.Lavender
 	case n.news == stateDone:

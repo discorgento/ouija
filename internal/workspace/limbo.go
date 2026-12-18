@@ -125,7 +125,7 @@ func (w *workspace) rest(p *project, i int) {
 	w.limbo = append(w.limbo, r)
 	// What its agents told is no longer there to go to, nor is a question about it.
 	for _, n := range slices.Clone(w.inbox) {
-		if n.idle == t || slices.Contains(t.terms, n.from) {
+		if n.idle == t || n.remind == t || slices.Contains(t.terms, n.from) {
 			w.remove(n)
 		}
 	}
