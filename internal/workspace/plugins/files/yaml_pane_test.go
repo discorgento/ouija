@@ -101,7 +101,7 @@ func TestDrawPreviewNoteColor(t *testing.T) {
 	c, dir, _ := fileCard(t, 160, map[string]string{"a.yaml": "a: 1\n"})
 	takeIn(t, c, filepath.Join(dir, "a.yaml"))
 	c.setMode(modePreview)
-	const message = "unsupported: alias (line 2)"
+	const message = "! alias not supported (line 2)"
 	c.pv.doc = &previewDoc{lines: []string{"a:", message, "b: 1"}, notes: []int{1}}
 	rows := c.drawPreview(c.areas().code)
 	amber := ui.Paint(theme.Amber).Render(message)

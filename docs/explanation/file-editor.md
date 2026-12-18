@@ -192,7 +192,7 @@ YAML 1.2 core schema.
 
 What is outside the subset is never read by half. An anchor, alias, merge key,
 tag, complex key, directive, flow over several lines or plain scalar over
-several lines becomes a note: a row of `unsupported: <feature> (line N)` placed
+several lines becomes a note: a row of `! <feature> not supported (line N)` placed
 where the thing was, which `previewDoc.notes` lists so that `drawPreview`
 paints only those rows amber. `warn` still paints a whole preview, for when it
 is only a message. An alias is never followed, so a file cannot make the

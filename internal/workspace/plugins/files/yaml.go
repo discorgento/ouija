@@ -94,7 +94,7 @@ func splitYAML(src string) []yamlDocument {
 }
 
 func unsupported(feature string, line int) string {
-	return fmt.Sprintf("unsupported: %s (line %d)", feature, line+1)
+	return fmt.Sprintf("! %s not supported (line %d)", feature, line+1)
 }
 
 // yamlError is where a document stops being valid, or the limit it passed.

@@ -181,7 +181,7 @@ What it reads:
   A document with nothing in it shows `null`. Comments stay in the source.
 
 What it does not read is flagged where it appears, in amber, and the rest of
-the document goes on: `unsupported: alias (line 2)`. These are anchors `&`,
+the document goes on: `! alias not supported (line 2)`. These are anchors `&`,
 aliases `*`, merge keys `<<`, tags `!`, complex keys `? `, `%` directives,
 flow collections over several lines, plain scalars over several lines and flow
 nested deeper than two levels. An alias or a merge is never expanded: the

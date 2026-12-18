@@ -80,18 +80,18 @@ func TestYAMLUnsupportedNotes(t *testing.T) {
 		notes     []int
 	}{
 		{"anchor and alias", "base: &b {x: 1}\nuse: *b\n",
-			[]string{"base: {x: 1}", "  unsupported: anchor (line 1)", "use:", "  unsupported: alias (line 2)"}, []int{1, 3}},
+			[]string{"base: {x: 1}", "  ! anchor not supported (line 1)", "use:", "  ! alias not supported (line 2)"}, []int{1, 3}},
 		{"merge key and tag", "base:\n  t: 1\nprod:\n  <<: *base\n  host: !!str prod\n",
-			[]string{"base:", "  t: 1", "prod:", "  unsupported: merge key (line 4)", "  host:", "    unsupported: tag (line 5)"}, []int{3, 5}},
+			[]string{"base:", "  t: 1", "prod:", "  ! merge key not supported (line 4)", "  host:", "    ! tag not supported (line 5)"}, []int{3, 5}},
 		{"tag keeps the block under it", "a: !!map\n  b: 1\n",
-			[]string{"a:", "  unsupported: tag (line 1)", "  b: 1"}, []int{1}},
-		{"complex key", "? a\n: b\nz: 1\n", []string{"unsupported: complex key (line 1)", "z: 1"}, []int{0}},
-		{"directive", "%YAML 1.2\n---\na: 1\n", []string{"unsupported: directive (line 1)", "a: 1"}, []int{0}},
-		{"flow over lines", "a: [1,\n  2]\nb: 1\n", []string{"a:", "  unsupported: multi-line flow (line 1)", "b: 1"}, []int{1}},
-		{"plain over lines", "b: foo\n  bar\nc: 1\n", []string{"b: foo", "  unsupported: multi-line plain scalar (line 2)", "c: 1"}, []int{1}},
-		{"deep flow", "a: [[[1]]]\nb: 2\n", []string{"a:", "  unsupported: flow nested deeper than 2 levels (line 1)", "b: 2"}, []int{1}},
+			[]string{"a:", "  ! tag not supported (line 1)", "  b: 1"}, []int{1}},
+		{"complex key", "? a\n: b\nz: 1\n", []string{"! complex key not supported (line 1)", "z: 1"}, []int{0}},
+		{"directive", "%YAML 1.2\n---\na: 1\n", []string{"! directive not supported (line 1)", "a: 1"}, []int{0}},
+		{"flow over lines", "a: [1,\n  2]\nb: 1\n", []string{"a:", "  ! multi-line flow not supported (line 1)", "b: 1"}, []int{1}},
+		{"plain over lines", "b: foo\n  bar\nc: 1\n", []string{"b: foo", "  ! multi-line plain scalar not supported (line 2)", "c: 1"}, []int{1}},
+		{"deep flow", "a: [[[1]]]\nb: 2\n", []string{"a:", "  ! flow nested deeper than 2 levels not supported (line 1)", "b: 2"}, []int{1}},
 		{"sequence items", "- &x [1]\n- !!str 5\n- *x\n",
-			[]string{"- [1]", "  unsupported: anchor (line 1)", "-", "  unsupported: tag (line 2)", "-", "  unsupported: alias (line 3)"}, []int{1, 3, 5}},
+			[]string{"- [1]", "  ! anchor not supported (line 1)", "-", "  ! tag not supported (line 2)", "-", "  ! alias not supported (line 3)"}, []int{1, 3, 5}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
