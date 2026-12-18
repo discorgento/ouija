@@ -154,17 +154,19 @@ func roundEndsFor(nerd bool) bool {
 		return true
 	}
 	// The round ends are Nerd Font symbols too: they need a font
-	// that has them, as the icons do.
-	return nerd && (wholeFont() || roundFont())
+	// that has them, as the icons do. Terminator also says which font its profile uses:
+	// with another one, the ends come from a fallback and do not fit the button.
+	return nerd && (wholeFont() || roundFont()) && terminatorFontFits()
 }
 
-// roundFont reports whether the machine has a whole Nerd Font with the round ends.
+// roundFont reports whether the machine has a whole monospace font with the round ends (a
+// proportional one, as Adwaita Sans, has them too, but they spill over the cell).
 // The small Symbols Only font, which ouija installs on Linux, has them too, but a
 // terminal takes it as a fallback and does not fit its glyphs to the cell: the ends
 // come out apart from the button and past its border. With only that font the ends
 // stay square.
 func roundFont() bool {
-	for _, f := range fontFiles("e0b4 e0b6") {
+	for _, f := range fontFiles("e0b4 e0b6 mono") {
 		if !strings.Contains(strings.ToLower(filepath.Base(f)), "symbols") {
 			return true
 		}

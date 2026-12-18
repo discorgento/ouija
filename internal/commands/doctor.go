@@ -488,6 +488,11 @@ func (r *report) workspace() {
 	yes := map[bool]string{true: "on", false: "off"}
 	r.icons(nerd)
 	r.info("look", fmt.Sprintf("round ends %s · %s background", yes[round], background))
+	why, fix := workspace.RoundWhy()
+	r.detail("ends: " + why)
+	if fix != "" {
+		r.detail(fix)
+	}
 	r.detail("OUIJA_ROUND and OUIJA_BACKGROUND change it")
 	switch in, err := workspace.SignalReady(); {
 	case !in:

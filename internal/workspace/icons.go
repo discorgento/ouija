@@ -191,6 +191,112 @@ var fallbackTerminals = []string{"gnome-terminal", "kgx", "ptyxis", "terminator"
 // vteTerminal stands for a terminal of any other name that draws with VTE.
 const vteTerminal = "vte"
 
+// terminatorFontFits reports whether the ends of the buttons may be round for the font of
+// the terminal. Only Terminator says it, in its config: a profile with a font of its own that
+// is not a Nerd Font takes the ends from a fallback font, which does not fit the cell, so they
+// come out apart from the button. With the font of the system, in another terminal, or where
+// the config cannot be read, nothing says no. Tests replace it.
+var terminatorFontFits = func() bool {
+	if _, comm, ok := terminalProc(); !ok || !namedAs(comm, []string{"terminator"}) {
+		return true
+	}
+	home, err := os.UserHomeDir()
+	if err != nil {
+		return true
+	}
+	dir := os.Getenv("XDG_CONFIG_HOME")
+	if dir == "" {
+		dir = filepath.Join(home, ".config")
+	}
+	for _, file := range []string{filepath.Join(dir, "terminator", "config"), filepath.Join(home, ".terminator", "config")} {
+		if data, err := os.ReadFile(file); err == nil {
+			return terminatorProfileFont(string(data))
+		}
+	}
+	return true // no config: the font of the system, which says nothing against them
+}
+
+// terminatorProfileFont reports whether the ends may be round for the profile that Terminator
+// opens, in its config: it is yes with the font of the system, and with a Nerd Font of its own. That is the profile
+// its layout gives to the terminals, or else "default", or else the only one there is.
+func terminatorProfileFont(config string) bool {
+	type profile struct {
+		own  bool // not the font of the system
+		font string
+	}
+	profiles := map[string]*profile{}
+	var section, current, used string
+	for _, line := range strings.Split(config, "\n") {
+		line = strings.TrimSpace(line)
+		if strings.HasPrefix(line, "[") {
+			depth := len(line) - len(strings.TrimLeft(line, "["))
+			name := strings.Trim(line, "[]")
+			switch depth {
+			case 1:
+				section, current = name, ""
+			case 2:
+				if section == "profiles" {
+					current = name
+					profiles[name] = &profile{}
+				}
+			}
+			continue
+		}
+		key, value, ok := strings.Cut(line, "=")
+		if !ok {
+			continue
+		}
+		key, value = strings.TrimSpace(key), strings.TrimSpace(value)
+		switch {
+		case section == "layouts" && key == "profile" && used == "":
+			used = value
+		case section == "profiles" && current != "" && key == "use_system_font":
+			profiles[current].own = !strings.EqualFold(value, "True")
+		case section == "profiles" && current != "" && key == "font":
+			profiles[current].font = value
+		}
+	}
+	p := profiles[used]
+	if p == nil {
+		p = profiles["default"]
+	}
+	if p == nil && len(profiles) == 1 {
+		for _, only := range profiles {
+			p = only
+		}
+	}
+	if p == nil || !p.own {
+		return true // the font of the system: nothing says the ends do not fit
+	}
+	// The size goes at the end of the name: "Hack Nerd Font Mono 11".
+	font := p.font
+	if i := strings.LastIndex(font, " "); i > 0 {
+		font = font[:i]
+	}
+	return iconfont.IsNerdName(font)
+}
+
+// RoundWhy says why the ends of the buttons are round or square here, for ouija doctor; and
+// where the font of the terminal is what makes them square, what to change.
+func RoundWhy() (why, fix string) {
+	switch os.Getenv("OUIJA_ROUND") {
+	case "1":
+		return "OUIJA_ROUND=1 asks for them", ""
+	case "0":
+		return "OUIJA_ROUND=0 asks for them square", ""
+	}
+	switch {
+	case roundEnds():
+		return "this terminal draws them with the font it uses", ""
+	case !nerdTerminal():
+		return "they follow the icons, and the icons are plain symbols here", ""
+	case !terminatorFontFits():
+		return "the font of the Terminator profile is not a Nerd Font, so the ends would come out apart from the button",
+			"Terminator: Preferences > Profiles > General > untick \"Use the system fixed width font\" and choose a Nerd Font (a \"Nerd Font Mono\" one)"
+	}
+	return "no Nerd Font with the round ends is known to be the font of this terminal", ""
+}
+
 // otherTerminals are, with those, the ones that can be started from a terminal that
 // brings the icons, and get its variables without its icons.
 var otherTerminals = []string{"yakuake", "qterminal", "xterm", "uxterm", "urxvt", "rxvt", "st", "foot", "code", "codium",
@@ -360,11 +466,21 @@ var fontFiles = func(chars string) []string {
 func fontList(chars string) string {
 	ctx, cancel := context.WithTimeout(context.Background(), time.Second)
 	defer cancel()
-	out, err := exec.CommandContext(ctx, "fc-list", "-f", "%{file}\t%{family}\n", ":charset="+chars).Output()
+	out, err := exec.CommandContext(ctx, "fc-list", "-f", "%{file}\t%{family}\n", fcPattern(chars)).Output()
 	if err != nil {
 		return ""
 	}
 	return string(out)
+}
+
+// fcPattern is what fc-list is asked for: the fonts that have chars. A trailing "mono" asks
+// only for the monospace ones, whose symbols are of the size of the cell: those of a
+// proportional font spill over it, whatever its name.
+func fcPattern(chars string) string {
+	if rest, ok := strings.CutSuffix(chars, " mono"); ok {
+		return ":spacing=100:charset=" + rest
+	}
+	return ":charset=" + chars
 }
 
 // HaveFont reports whether the machine has a font with the icons already, so that
