@@ -3,7 +3,7 @@
 
 'use client';
 
-import Link from 'next/link';
+import { Link } from '@/components/Link';
 import { memo, useMemo, useState } from 'react';
 import type { CliShortcutRow, TocHeading } from '@/lib/docs-engine';
 import { RichText, useI18n, useMessages } from '@/lib/i18n';

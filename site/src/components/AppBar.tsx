@@ -3,18 +3,17 @@
 
 'use client';
 
-import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { Link } from '@/components/Link';
 import { memo, useEffect, useRef } from 'react';
 import { DOCS_URL, REPO_URL } from '@/lib/constants';
-import { useMessages } from '@/lib/i18n';
+import { useMessages, usePagePath } from '@/lib/i18n';
 import { FeaturesLink } from './FeaturesLink';
 import { LanguageSwitcher } from './LanguageSwitcher';
 import { ThemeToggle } from './ThemeToggle';
 
 export const AppBar = memo(function AppBar() {
   const barRef = useRef<HTMLElement>(null);
-  const home = usePathname() === '/';
+  const home = usePagePath() === '/';
   const { nav } = useMessages();
 
   useEffect(() => {

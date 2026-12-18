@@ -3,8 +3,8 @@
 
 'use client';
 
-import { memo, useEffect, useRef, useState } from 'react';
-import { useMessages } from '@/lib/i18n';
+import { memo, useEffect, useMemo, useRef, useState } from 'react';
+import { useLocalizePath, useMessages } from '@/lib/i18n';
 
 interface DocsProseProps {
   html: string;
@@ -12,6 +12,13 @@ interface DocsProseProps {
 
 export const DocsProse = memo(function DocsProse({ html }: DocsProseProps) {
   const { common, docs } = useMessages();
+  const localize = useLocalizePath();
+  // The Markdown links to the other pages of the docs in English; on a page in
+  // another language they lead to that language.
+  const localHtml = useMemo(
+    () => html.replace(/href="(\/[^"]*)"/g, (_, href: string) => `href="${localize(href)}"`),
+    [html, localize],
+  );
   const containerRef = useRef<HTMLDivElement>(null);
   const lightboxRef = useRef<HTMLDialogElement>(null);
   const [zoomed, setZoomed] = useState<{ src: string; alt: string } | null>(null);
@@ -101,7 +108,7 @@ export const DocsProse = memo(function DocsProse({ html }: DocsProseProps) {
         className="docs-prose"
         data-copy-label={common.copy}
         data-copied-label={common.copied}
-        dangerouslySetInnerHTML={{ __html: html }}
+        dangerouslySetInnerHTML={{ __html: localHtml }}
       />
 
       <dialog

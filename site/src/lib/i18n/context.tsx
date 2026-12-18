@@ -3,25 +3,13 @@
 
 'use client';
 
-import {
-  createContext,
-  memo,
-  useContext,
-  useEffect,
-  useMemo,
-  useSyncExternalStore,
-  type ReactNode,
-} from 'react';
+import { createContext, memo, useCallback, useContext, useMemo, type ReactNode } from 'react';
 import { usePathname } from 'next/navigation';
 import { DEFAULT_LOCALE, LOCALE_META, type Locale, type LocaleMeta } from './config';
 import { formatMessage, getNestedValue } from './format';
 import { MESSAGES } from './messages';
-import {
-  getLocaleServerSnapshot,
-  getLocaleSnapshot,
-  setAppLocale,
-  subscribeLocale,
-} from './store';
+import { localizePath, splitLocalePath } from './routing';
+import { setAppLocale } from './store';
 import type { Messages, TranslateFn } from './types';
 
 export interface I18nContextValue {
@@ -49,9 +37,14 @@ const DEFAULT_CONTEXT: I18nContextValue = {
 
 const I18nContext = createContext<I18nContextValue>(DEFAULT_CONTEXT);
 
-export const I18nProvider = memo(function I18nProvider({ children }: { children: ReactNode }) {
-  const locale = useSyncExternalStore(subscribeLocale, getLocaleSnapshot, getLocaleServerSnapshot);
-
+/** The language of the page, which its address decides (see routing.ts). */
+export const I18nProvider = memo(function I18nProvider({
+  locale,
+  children,
+}: {
+  locale: Locale;
+  children: ReactNode;
+}) {
   const value = useMemo<I18nContextValue>(() => {
     const messages = MESSAGES[locale] ?? MESSAGES[DEFAULT_LOCALE];
     const fallback = MESSAGES[DEFAULT_LOCALE];
@@ -64,40 +57,8 @@ export const I18nProvider = memo(function I18nProvider({ children }: { children:
     };
   }, [locale]);
 
-  // The pre-hydration script hid the page for a visitor whose language is
-  // not English; show it once the render in that language is committed.
-  useEffect(() => {
-    const root = document.documentElement;
-    if (root.dataset.locale === locale) delete root.dataset.i18nPending;
-  }, [locale]);
-
-  const pathname = usePathname();
-  useEffect(() => {
-    const title = pageTitle(pathname, value.t, value.messages);
-    if (!title) return;
-    document.title = title;
-    // Next writes its English <title> once its metadata resolves, which can
-    // land after this render: put the visitor's language back each time.
-    const keep = new MutationObserver(() => {
-      if (document.title !== title) document.title = title;
-    });
-    keep.observe(document.head, { subtree: true, childList: true, characterData: true });
-    return () => keep.disconnect();
-  }, [pathname, value]);
-
   return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>;
 });
-
-/** The tab title of a page in the visitor's language, or null to keep Next's. */
-function pageTitle(pathname: string | null, t: TranslateFn, messages: Messages): string | null {
-  const path = (pathname ?? '/').replace(/\/+$/, '') || '/';
-  if (path === '/') return t('pageTitle.home');
-  if (path === '/features') return t('pageTitle.features');
-  if (path === '/docs') return t('pageTitle.docs');
-  const slug = path.startsWith('/docs/') ? path.slice('/docs/'.length) : null;
-  const entry = slug ? messages.docs.entries[slug as keyof Messages['docs']['entries']] : undefined;
-  return entry ? t('pageTitle.doc', { title: entry.title }) : null;
-}
 
 export function useI18n(): I18nContextValue {
   return useContext(I18nContext);
@@ -110,4 +71,15 @@ export function useMessages(): Messages {
 export function useLocale(): readonly [Locale, (next: Locale) => void] {
   const { locale, setLocale } = useContext(I18nContext);
   return [locale, setLocale] as const;
+}
+
+/** Turns an address of the site into its address in the page's language. */
+export function useLocalizePath(): (href: string) => string {
+  const { locale } = useContext(I18nContext);
+  return useCallback((href: string) => localizePath(href, locale), [locale]);
+}
+
+/** The address of the current page in English, the same in every language. */
+export function usePagePath(): string {
+  return splitLocalePath(usePathname() || '/').path;
 }

@@ -22,8 +22,16 @@ import {
 } from '@/components/StaticSections';
 import { FaqSection } from '@/components/FaqSection';
 import { TerminalDemo } from '@/components/terminal/TerminalDemo';
+import type { Locale } from '@/lib/i18n';
+import { MESSAGES } from '@/lib/i18n/messages';
 
-export default function HomePage() {
+export function homePage(locale: Locale) {
+  const m = MESSAGES[locale];
+  return { locale, path: '/', title: m.pageTitle.home, description: m.pageDescription.home };
+}
+
+/** The home in the language of its address. */
+export function HomeView() {
   return (
     <>
       <BootSplash />

@@ -3,16 +3,15 @@
 
 'use client';
 
-import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { Link } from '@/components/Link';
 import { memo } from 'react';
 import { REPO_URL } from '@/lib/constants';
-import { useMessages } from '@/lib/i18n';
+import { useMessages, usePagePath } from '@/lib/i18n';
 import { LanguageSwitcher } from '../LanguageSwitcher';
 import { ThemeToggle } from '../ThemeToggle';
 
 export const DocsAppBar = memo(function DocsAppBar() {
-  const pathname = usePathname() || '/docs';
+  const pathname = usePagePath() || '/docs';
   const onDocs = pathname === '/docs' || pathname.startsWith('/docs/');
   const { docs } = useMessages();
 

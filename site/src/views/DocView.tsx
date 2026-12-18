@@ -1,7 +1,6 @@
 // Copyright (c) 2026 discorgento (https://discorgento.com/)
 // SPDX-License-Identifier: MIT
 
-import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import {
   DocsArticleHeader,
@@ -20,48 +19,38 @@ import {
 } from '@/components/docs/DocsEnhancements';
 import { DocsProse } from '@/components/docs/DocsProse';
 import { DocsToc } from '@/components/docs/DocsToc';
-import { SITE_URL } from '@/lib/constants';
 import { compileDocBySlug, extractCliShortcuts } from '@/lib/docs-engine';
 import { DOCS_ENTRIES, getAdjacentDocs } from '@/lib/docs-manifest';
-import { pageAlternates } from '@/lib/markdown';
-import { socialMetadata } from '@/lib/metadata';
+import { DEFAULT_LOCALE, formatMessage, type Locale } from '@/lib/i18n';
+import { MESSAGES } from '@/lib/i18n/messages';
 
-export const dynamicParams = false;
-
-export function generateStaticParams(): Array<{ slug: string }> {
+export function docSlugs(): Array<{ slug: string }> {
   return DOCS_ENTRIES.map((entry) => ({ slug: entry.slug }));
 }
 
-export async function generateMetadata({
-  params,
-}: {
-  params: Promise<{ slug: string }>;
-}): Promise<Metadata> {
-  const { slug } = await params;
-  const doc = await compileDocBySlug(slug);
-  if (!doc) return { title: 'Not found — ouija docs' };
-
-  const url = `${SITE_URL}/docs/${slug}`;
+/**
+ * The title and description of a page of the docs in a language: in English
+ * and in a translated page those of its Markdown, in the others those of the
+ * catalog, which translates the title and summary of every page.
+ */
+export async function docPage(locale: Locale, slug: string) {
+  const doc = await compileDocBySlug(slug, locale);
+  if (!doc) return null;
+  const m = MESSAGES[locale];
+  const own =
+    locale === DEFAULT_LOCALE || doc.translated ? undefined : m.docs.entries[slug as keyof typeof m.docs.entries];
   return {
-    title: `${doc.title} — ouija docs`,
-    description: doc.tagline,
-    alternates: pageAlternates(`/docs/${slug}`),
-    ...socialMetadata({
-      title: `${doc.title} — ouija docs`,
-      description: doc.tagline,
-      url,
-      type: 'article',
-    }),
+    locale,
+    path: `/docs/${slug}`,
+    title: formatMessage(m.pageTitle.doc, { title: own?.title ?? doc.title }),
+    description: own?.summary ?? doc.tagline,
+    type: 'article' as const,
   };
 }
 
-export default async function DocDetailPage({
-  params,
-}: {
-  params: Promise<{ slug: string }>;
-}) {
-  const { slug } = await params;
-  const doc = await compileDocBySlug(slug);
+/** A page of the docs. */
+export async function DocView({ slug, locale }: { slug: string; locale: Locale }) {
+  const doc = await compileDocBySlug(slug, locale);
   if (!doc) notFound();
 
   const { prev, next } = getAdjacentDocs(slug);
@@ -78,9 +67,10 @@ export default async function DocDetailPage({
             quadrant={doc.quadrant}
             audience={doc.audience}
             readingMinutes={doc.readingMinutes}
+            translated={doc.translated}
           />
 
-          <DocsEnglishNotice />
+          {doc.translated ? null : <DocsEnglishNotice />}
 
           <DocsToc headings={doc.headings} variant="mobile" />
 

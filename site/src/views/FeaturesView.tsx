@@ -1,7 +1,6 @@
 // Copyright (c) 2026 discorgento (https://discorgento.com/)
 // SPDX-License-Identifier: MIT
 
-import type { Metadata } from 'next';
 import { AppBar } from '@/components/AppBar';
 import { FeatureChaptersNav } from '@/components/FeatureChaptersNav';
 import { FeatureChapters, FeaturesHero } from '@/components/FeaturesSections';
@@ -10,22 +9,16 @@ import { InstallSection } from '@/components/InstallSection';
 import { PageEffects } from '@/components/PageEffects';
 import { SkipLink } from '@/components/SkipLink';
 import { Footer } from '@/components/StaticSections';
-import { SITE_URL } from '@/lib/constants';
-import { pageAlternates } from '@/lib/markdown';
-import { socialMetadata } from '@/lib/metadata';
+import type { Locale } from '@/lib/i18n';
+import { MESSAGES } from '@/lib/i18n/messages';
 
-const TITLE = 'Features — ouija';
-const DESCRIPTION =
-  'Every feature of ouija: projects, tabs, splits, agent states, alerts, Limbo, notes, files, changes, updates, and the optional chat harness with totems and MCP.';
+export function featuresPage(locale: Locale) {
+  const m = MESSAGES[locale];
+  return { locale, path: '/features', title: m.pageTitle.features, description: m.pageDescription.features };
+}
 
-export const metadata: Metadata = {
-  title: TITLE,
-  description: DESCRIPTION,
-  alternates: pageAlternates('/features'),
-  ...socialMetadata({ title: TITLE, description: DESCRIPTION, url: `${SITE_URL}/features` }),
-};
-
-export default function FeaturesPage() {
+/** The features page in the language of its address. */
+export function FeaturesView() {
   return (
     <>
       <div className="progress" id="progress" aria-hidden="true" />

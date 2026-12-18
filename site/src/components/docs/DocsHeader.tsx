@@ -3,7 +3,7 @@
 
 'use client';
 
-import Link from 'next/link';
+import { Link } from '@/components/Link';
 import { memo } from 'react';
 import { ASSET_BASE, REPO_URL } from '@/lib/constants';
 import { useMessages } from '@/lib/i18n';
