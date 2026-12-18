@@ -65,8 +65,8 @@ func (p *Card) previewKeyNow() previewKey {
 	key := previewKey{path: p.path, kind: kindOf(p.path), note: p.note, width: previewWidth(p.previewArea(p.areas()))}
 	if p.editing {
 		key.doc, key.version = p.doc, p.doc.version
-		if key.kind == jsonFormat {
-			key.note = p.doc.jsonNote()
+		if key.kind.data() {
+			key.note = p.doc.emptyNote()
 		}
 		return key
 	}
@@ -106,10 +106,10 @@ func (p *Card) previewAsk() tea.Cmd {
 	pv.running = true
 	text, blocks := p.previewText(), p.plugin.blocks
 	return plugins.Reply(p, func() tea.Msg {
-		if key.kind == jsonFormat && key.note != "" {
+		if key.kind.data() && key.note != "" {
 			note := key.note
 			if note == truncatedNote {
-				note = jsonSizeNote
+				note = key.kind.sizeNote()
 			}
 			return previewMsg{key, previewDoc{width: key.width, warn: true, lines: []string{note}}}
 		}
@@ -151,9 +151,9 @@ func (pv *previewPane) remember() {
 	}
 }
 
-// previewNote omits the reader note when the JSON preview supplies its own message.
+// previewNote omits the reader note when the data preview supplies its own message.
 func (p *Card) previewNote() string {
-	if p.note != "" && kindOf(p.path) == jsonFormat {
+	if p.note != "" && kindOf(p.path).data() {
 		return ""
 	}
 	return p.note

@@ -27,8 +27,8 @@ func (d previewDoc) knots() []knot {
 // rowOf is the row of the preview that a line of the file, with its fraction, is
 // at. Going the other way is lineOf.
 func (d previewDoc) rowOf(line float64) float64 {
-	// JSON spans mark discrete token starts, so gaps cannot be interpolated.
-	if d.json {
+	// Data spans mark discrete token starts, so gaps cannot be interpolated.
+	if d.discrete {
 		i := sort.Search(len(d.spans), func(i int) bool { return float64(d.spans[i].srcFrom) > line })
 		if i == 0 {
 			return 0
@@ -49,8 +49,8 @@ func (d previewDoc) rowOf(line float64) float64 {
 
 // lineOf is the line of the file that a row of the preview is at.
 func (d previewDoc) lineOf(row float64) float64 {
-	// All rows up to the next JSON span share the same source line.
-	if d.json {
+	// All rows up to the next data span share the same source line.
+	if d.discrete {
 		i := sort.Search(len(d.spans), func(i int) bool { return float64(d.spans[i].rowFrom) > row })
 		if i == 0 {
 			return 0

@@ -28,12 +28,12 @@ type span struct {
 
 // previewDoc is a file rendered to a width.
 type previewDoc struct {
-	json  bool     // map token starts instead of interpolating between blocks
-	warn  bool     // show a diagnostic in the same color as a reader note
-	lines []string // rows with only colors in them
-	spans []span   // where each block is, in order
-	texts []string // the text of each block, in the same order
-	width int
+	discrete bool     // map token starts instead of interpolating between blocks
+	warn     bool     // show a diagnostic in the same color as a reader note
+	lines    []string // rows with only colors in them
+	spans    []span   // where each block is, in order
+	texts    []string // the text of each block, in the same order
+	width    int
 }
 
 // blockCache keeps rendered blocks by their text and the width.
