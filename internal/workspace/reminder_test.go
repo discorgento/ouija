@@ -11,6 +11,7 @@ import (
 	"time"
 
 	tea "charm.land/bubbletea/v2"
+	"charm.land/lipgloss/v2"
 )
 
 var keyM = tea.KeyPressMsg{Code: 'm', Text: "m"}
@@ -464,5 +465,46 @@ func TestMenuSaysTheTimeLeftWhereNothingIsOff(t *testing.T) {
 	rightClickTab(t, w, 0)
 	if got := strings.TrimSpace(menuRows(t, w)[5]); got != "2h" {
 		t.Errorf("says %q", got)
+	}
+}
+
+func TestTabShowsAMarkerWhileAReminderIsPending(t *testing.T) {
+	w, p := reminderTabs(t)
+	w.icons = plainIcons
+	icon := w.icons.remind
+	if strings.Contains(labelAt(t, w, 0).text, icon) {
+		t.Fatal("a marker with no reminder")
+	}
+	p.tabs[0].remind = &reminder{due: time.Now().Add(time.Hour)}
+	got := labelAt(t, w, 0).text
+	if at := strings.Index(got, icon); at < 0 || at > strings.Index(got, "auth") {
+		t.Errorf("the label reads %q", got)
+	}
+	if strings.Contains(labelAt(t, w, 1).text, icon) {
+		t.Error("the other tab has the marker too")
+	}
+	w.icons = nerdIcons
+	if got := labelAt(t, w, 0).text; !strings.Contains(got, "\uf017") {
+		t.Errorf("with the Nerd icons it reads %q", got)
+	}
+	p.tabs[0].remind = due("")
+	w.fireReminders(time.Now())
+	if strings.Contains(labelAt(t, w, 0).text, w.icons.remind) {
+		t.Error("the marker stays once it fired")
+	}
+}
+
+func TestLimboListMarksARestedTabWithAReminder(t *testing.T) {
+	w, _ := testWorkspace()
+	w.icons = plainIcons
+	r := resting{tab: savedTab{Name: "codex", Folders: []string{startDir}}}
+	style := lipgloss.NewStyle()
+	if got := w.restLine(r, style, 60); strings.Contains(got, w.icons.remind) {
+		t.Errorf("a marker with no reminder: %q", got)
+	}
+	r.tab.Remind = &savedRemind{Due: time.Now().Add(time.Hour)}
+	got := w.restLine(r, style, 60)
+	if at := strings.Index(got, w.icons.remind); at < 0 || at > strings.Index(got, "codex") {
+		t.Errorf("the line reads %q", got)
 	}
 }
