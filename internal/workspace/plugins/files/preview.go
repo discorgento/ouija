@@ -32,6 +32,7 @@ type previewDoc struct {
 	warn     bool     // show a diagnostic in the same color as a reader note
 	lines    []string // rows with only colors in them
 	spans    []span   // where each block is, in order
+	notes    []int    // rows that are warnings, drawn in amber, in order
 	texts    []string // the text of each block, in the same order
 	width    int
 }

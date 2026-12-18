@@ -1,0 +1,594 @@
+// Copyright (c) 2026 discorgento (https://discorgento.com/)
+// SPDX-License-Identifier: MIT
+
+package files
+
+import (
+	"fmt"
+	"strings"
+	"unicode/utf8"
+)
+
+const (
+	maxYAMLDepth = 64
+	yamlSizeNote = "YAML preview limited to 1 MiB."
+)
+
+// yamlLine is one line of a document. A sequence dash is cut off the line it
+// opens, so the rest reads as a line of its own, indented past the dash.
+type yamlLine struct {
+	raw                 string
+	n                   int // line of the file, from 0
+	indent, off         int
+	text                string
+	blank, comment, tab bool
+}
+
+func newYAMLLine(raw string, n int) yamlLine {
+	indent := len(raw) - len(strings.TrimLeft(raw, " "))
+	l := yamlLine{raw: raw, n: n, indent: indent, off: indent, text: raw[indent:]}
+	rest := strings.TrimLeft(l.text, " \t")
+	l.blank = rest == ""
+	l.comment = rest != "" && rest[0] == '#'
+	l.tab = !l.blank && !l.comment && l.text[0] == '\t'
+	return l
+}
+
+// yamlDocument is the lines between two document markers.
+type yamlDocument struct {
+	lines    []yamlLine
+	notes    []yamlNote
+	start    int // line the document shows at: its marker, or its first line
+	explicit bool
+	content  bool
+}
+
+// splitYAML cuts src in documents at `---` and `...` on the start of a line.
+// A document with nothing in it that no marker opened is left out.
+func splitYAML(src string) []yamlDocument {
+	var all []yamlDocument
+	cur := yamlDocument{start: -1}
+	push := func() {
+		if cur.content || cur.explicit {
+			all = append(all, cur)
+		}
+		cur = yamlDocument{start: -1}
+	}
+	for n, raw := range strings.Split(strings.TrimPrefix(src, bom), "\n") {
+		raw = strings.TrimSuffix(raw, "\r")
+		switch {
+		case raw == "---" || strings.HasPrefix(raw, "--- ") || strings.HasPrefix(raw, "---\t"):
+			if cur.content || cur.explicit {
+				push()
+			}
+			cur.explicit = true
+			if cur.start < 0 {
+				cur.start = n
+			}
+			if rest := strings.TrimLeft(raw[3:], " \t"); rest != "" && rest[0] != '#' {
+				cur.lines = append(cur.lines, newYAMLLine("    "+rest, n))
+				cur.content = true
+			}
+			continue
+		case raw == "..." || strings.HasPrefix(raw, "... ") || strings.HasPrefix(raw, "...\t"):
+			push()
+			continue
+		case strings.HasPrefix(raw, "%") && !cur.content && !cur.explicit:
+			cur.notes = append(cur.notes, yamlNote{unsupported("directive", n), n})
+			if cur.start < 0 {
+				cur.start = n
+			}
+			continue
+		}
+		l := newYAMLLine(raw, n)
+		if !l.blank && !l.comment && !cur.content {
+			cur.content = true
+			if cur.start < 0 {
+				cur.start = n
+			}
+		}
+		cur.lines = append(cur.lines, l)
+	}
+	push()
+	return all
+}
+
+func unsupported(feature string, line int) string {
+	return fmt.Sprintf("unsupported: %s (line %d)", feature, line+1)
+}
+
+// yamlError is where a document stops being valid, or the limit it passed.
+type yamlError struct {
+	line, col int
+	limit     bool
+}
+
+func (e *yamlError) message() string {
+	if e.limit {
+		return fmt.Sprintf("YAML preview limited to %d levels.", maxYAMLDepth)
+	}
+	return fmt.Sprintf("Invalid YAML at %d:%d", e.line, e.col)
+}
+
+// yamlParser reads the lines of one document. The first error stops it: every
+// loop asks peek for the next line, which is nil from then on.
+type yamlParser struct {
+	lines []yamlLine
+	i     int
+	depth int
+	err   *yamlError
+}
+
+func (p *yamlParser) failAt(l *yamlLine, off int) {
+	if p.err == nil {
+		off = max(min(off, len(l.raw)), 0)
+		p.err = &yamlError{line: l.n + 1, col: utf8.RuneCountInString(l.raw[:off]) + 1}
+	}
+}
+
+func (p *yamlParser) enter() bool {
+	if p.depth >= maxYAMLDepth {
+		if p.err == nil {
+			p.err = &yamlError{limit: true}
+		}
+		return false
+	}
+	p.depth++
+	return true
+}
+
+// peek is the next line with something in it, or nil at the end or after an error.
+func (p *yamlParser) peek() *yamlLine {
+	for p.err == nil && p.i < len(p.lines) {
+		l := &p.lines[p.i]
+		switch {
+		case l.blank || l.comment:
+			p.i++
+		case l.tab:
+			p.failAt(l, l.off)
+		default:
+			return l
+		}
+	}
+	return nil
+}
+
+func isDash(text string) bool {
+	return text[0] == '-' && (len(text) == 1 || text[1] == ' ' || text[1] == '\t')
+}
+
+func isComplexKey(text string) bool {
+	return text[0] == '?' && (len(text) == 1 || text[1] == ' ' || text[1] == '\t')
+}
+
+// splitKey reads the key at the start of text. name is what the key says, shown
+// how it is shown, and rest where the value starts. ok is false for a line that
+// is no entry; bad is the offset of an invalid escape in a quoted key.
+func splitKey(text string) (name, shown string, rest, bad int, ok bool) {
+	bad = -1
+	switch text[0] {
+	case '[', '{', '|', '>':
+		return
+	case '"', '\'':
+		decoded, end, escape := yamlQuoted(text, 0)
+		if escape >= 0 {
+			return "", "", 0, escape, true
+		}
+		if end < 0 {
+			return
+		}
+		i := end
+		for i < len(text) && (text[i] == ' ' || text[i] == '\t') {
+			i++
+		}
+		if i < len(text) && text[i] == ':' && (i+1 == len(text) || text[i+1] == ' ' || text[i+1] == '\t') {
+			return decoded, quotedText(decoded, text[0]), i + 1, -1, true
+		}
+		return
+	}
+	for i := 0; i < len(text); i++ {
+		switch {
+		case text[i] == ':' && (i+1 == len(text) || text[i+1] == ' ' || text[i+1] == '\t'):
+			name = strings.TrimRight(text[:i], " \t")
+			return name, cleanText(name), i + 1, -1, true
+		case text[i] == '#' && i > 0 && (text[i-1] == ' ' || text[i-1] == '\t'):
+			return
+		}
+	}
+	return
+}
+
+// document reads the whole document.
+func (p *yamlParser) document() yamlNode {
+	if p.peek() == nil {
+		return yamlNode{class: yamlNull}
+	}
+	n := p.block(-1)
+	if l := p.peek(); l != nil {
+		p.failAt(l, l.off)
+	}
+	return n
+}
+
+// block reads what starts at the next line: a sequence, a map or a scalar.
+// parent is the indent of what owns it.
+func (p *yamlParser) block(parent int) yamlNode {
+	l := p.peek()
+	switch {
+	case l == nil:
+		return yamlNode{class: yamlNull}
+	case isDash(l.text):
+		return p.sequence(l.indent)
+	case isComplexKey(l.text):
+		return p.mapping(l.indent)
+	}
+	if _, _, _, bad, ok := splitKey(l.text); ok {
+		if bad >= 0 {
+			p.failAt(l, l.off+bad)
+			return yamlNode{}
+		}
+		return p.mapping(l.indent)
+	}
+	return p.value(l, l.off, parent, false)
+}
+
+func (p *yamlParser) sequence(ind int) yamlNode {
+	n := yamlNode{kind: yamlSeq, line: p.lines[p.i].n}
+	if !p.enter() {
+		return n
+	}
+	defer func() { p.depth-- }()
+	for {
+		l := p.peek()
+		if l == nil || l.indent < ind || !isDash(l.text) && l.indent == ind {
+			break
+		}
+		if l.indent > ind {
+			p.failAt(l, l.off)
+			break
+		}
+		skip := 1
+		for skip < len(l.text) && (l.text[skip] == ' ' || l.text[skip] == '\t') {
+			skip++
+		}
+		n.keys = append(n.keys, yamlKey{line: l.n})
+		if rest := l.text[skip:]; rest == "" || rest[0] == '#' {
+			p.i++
+			if next := p.peek(); next != nil && next.indent > ind {
+				n.items = append(n.items, p.block(ind))
+			} else {
+				n.items = append(n.items, yamlNode{line: l.n, class: yamlNull})
+			}
+			continue
+		}
+		l.indent, l.off, l.text = l.indent+skip, l.off+skip, l.text[skip:]
+		n.items = append(n.items, p.block(ind))
+	}
+	return n
+}
+
+func (p *yamlParser) mapping(ind int) yamlNode {
+	n := yamlNode{kind: yamlMap, line: p.lines[p.i].n}
+	if !p.enter() {
+		return n
+	}
+	defer func() { p.depth-- }()
+	seen := map[string]struct{}{}
+	for {
+		l := p.peek()
+		if l == nil || l.indent < ind {
+			break
+		}
+		if l.indent > ind || isDash(l.text) {
+			p.failAt(l, l.off)
+			break
+		}
+		if isComplexKey(l.text) {
+			p.skipEntry(&n, l, "complex key", ind)
+			continue
+		}
+		name, shown, rest, bad, ok := splitKey(l.text)
+		switch {
+		case bad >= 0:
+			p.failAt(l, l.off+bad)
+		case !ok:
+			p.failAt(l, l.off+len(strings.TrimRight(l.text, " \t")))
+		}
+		if p.err != nil {
+			break
+		}
+		if feature := keyFeature(name, l.text[0]); feature != "" {
+			p.skipEntry(&n, l, feature, ind)
+			continue
+		}
+		if _, dup := seen[name]; dup {
+			p.failAt(l, l.off)
+			break
+		}
+		seen[name] = struct{}{}
+		n.keys = append(n.keys, yamlKey{text: shown, line: l.n})
+		n.items = append(n.items, p.value(l, l.off+rest, ind, true))
+	}
+	return n
+}
+
+// keyFeature names what a plain key uses that the preview does not read.
+func keyFeature(name string, first byte) string {
+	switch {
+	case name == "<<" && first != '"' && first != '\'':
+		return "merge key"
+	case first == '&':
+		return "anchor"
+	case first == '*':
+		return "alias"
+	case first == '!':
+		return "tag"
+	}
+	return ""
+}
+
+// skipEntry leaves out an entry that uses something outside the subset, with
+// what is under it, and puts a note where it was.
+func (p *yamlParser) skipEntry(n *yamlNode, l *yamlLine, feature string, ind int) {
+	note := yamlNote{unsupported(feature, l.n), l.n}
+	n.keys = append(n.keys, yamlKey{line: l.n})
+	n.items = append(n.items, yamlNode{kind: yamlSkipped, line: l.n, notes: []yamlNote{note}})
+	for p.i++; p.i < len(p.lines); p.i++ {
+		m := &p.lines[p.i]
+		if m.blank || m.comment || m.indent > ind {
+			continue
+		}
+		if m.indent == ind && (isDash(m.text) || m.text[0] == ':' && (len(m.text) == 1 || m.text[1] == ' ')) {
+			continue
+		}
+		break
+	}
+}
+
+// value reads the value that starts at off in line l, which is the current one.
+// parent is the indent of its owner; compact lets a sequence stand at that indent.
+func (p *yamlParser) value(l *yamlLine, off, parent int, compact bool) yamlNode {
+	var notes []yamlNote
+	tagged := false
+	for {
+		for off < len(l.raw) && (l.raw[off] == ' ' || l.raw[off] == '\t') {
+			off++
+		}
+		if off >= len(l.raw) || l.raw[off] != '&' && l.raw[off] != '!' {
+			break
+		}
+		feature := "anchor"
+		if l.raw[off] == '!' {
+			feature, tagged = "tag", true
+		}
+		end := strings.IndexAny(l.raw[off:], " \t")
+		if end < 0 {
+			end = len(l.raw) - off
+		}
+		if end == 1 && feature == "anchor" {
+			p.failAt(l, off)
+			return yamlNode{}
+		}
+		notes = append(notes, yamlNote{unsupported(feature, l.n), l.n})
+		off += end
+	}
+	var n yamlNode
+	switch rest := l.raw[min(off, len(l.raw)):]; {
+	case rest == "" || rest[0] == '#':
+		// Properties on a line of their own recurse without gaining indent.
+		if len(notes) > 0 && !p.enter() {
+			return yamlNode{}
+		}
+		n = p.nested(l, parent, compact)
+		if len(notes) > 0 {
+			p.depth--
+		}
+	case rest[0] == '*':
+		p.i++
+		notes = append(notes, yamlNote{unsupported("alias", l.n), l.n})
+		n = yamlNode{kind: yamlSkipped, line: l.n}
+	case rest[0] == '|' || rest[0] == '>':
+		n = p.blockScalar(l, off, parent)
+	case rest[0] == '[' || rest[0] == '{':
+		n = p.flow(l, off, parent)
+	case rest[0] == '"' || rest[0] == '\'':
+		n = p.quoted(l, off, parent)
+	default:
+		n = p.plain(l, off, parent)
+	}
+	// A tag over a block under it keeps the block: only an inline value is left out.
+	if tagged && n.kind != yamlMap && n.kind != yamlSeq {
+		n = yamlNode{kind: yamlSkipped, line: l.n, notes: n.notes}
+	}
+	n.notes = append(notes, n.notes...)
+	return n
+}
+
+// nested reads what is under a line that holds no value on it.
+func (p *yamlParser) nested(l *yamlLine, parent int, compact bool) yamlNode {
+	p.i++
+	next := p.peek()
+	switch {
+	case next == nil:
+	case next.indent > parent:
+		return p.block(parent)
+	case compact && next.indent == parent && isDash(next.text):
+		return p.sequence(parent)
+	}
+	return yamlNode{line: l.n, class: yamlNull}
+}
+
+// trailing checks that only a comment follows what a line held, and that nothing
+// deeper follows it.
+func (p *yamlParser) trailing(l *yamlLine, from, parent int) {
+	if rest := strings.TrimLeft(l.raw[from:], " \t"); rest != "" && rest[0] != '#' {
+		p.failAt(l, len(l.raw)-len(rest))
+		return
+	}
+	p.i++
+	if next := p.peek(); next != nil && next.indent > parent {
+		p.failAt(next, next.off)
+	}
+}
+
+func (p *yamlParser) quoted(l *yamlLine, off, parent int) yamlNode {
+	text, end, bad := yamlQuoted(l.raw, off)
+	switch {
+	case bad >= 0:
+		p.failAt(l, bad)
+	case end < 0:
+		p.failAt(l, off)
+	default:
+		p.trailing(l, end, parent)
+	}
+	return yamlNode{line: l.n, text: quotedText(text, l.raw[off])}
+}
+
+func (p *yamlParser) flow(l *yamlLine, off, parent int) yamlNode {
+	f := yamlFlow{s: l.raw, pos: off, bad: -1}
+	n := f.node(0)
+	switch {
+	case f.bad >= 0:
+		p.failAt(l, f.bad)
+	case f.unsup != "":
+		p.i++
+		n = yamlNode{kind: yamlSkipped, notes: []yamlNote{{unsupported(f.unsup, l.n), l.n}}}
+	case f.unclosed:
+		end := p.flowEnd(off)
+		if end < 0 {
+			p.failAt(l, off)
+			break
+		}
+		p.i = end + 1
+		n = yamlNode{kind: yamlSkipped, notes: []yamlNote{{unsupported("multi-line flow", l.n), l.n}}}
+	default:
+		p.trailing(l, f.pos, parent)
+	}
+	n.line = l.n
+	return n
+}
+
+// flowEnd is the line where the flow collection that starts at off in the
+// current line closes, or -1 when the document ends first.
+func (p *yamlParser) flowEnd(off int) int {
+	level, quote := 0, byte(0)
+	for i := p.i; i < len(p.lines); i++ {
+		s := p.lines[i].raw
+		if i == p.i {
+			s = s[off:]
+		}
+		for j := 0; j < len(s); j++ {
+			switch c := s[j]; {
+			case quote == '"' && c == '\\':
+				j++
+			case quote != 0 && c == quote:
+				quote = 0
+			case quote != 0:
+			case c == '"' || c == '\'':
+				quote = c
+			case c == '#' && (j == 0 || s[j-1] == ' ' || s[j-1] == '\t'):
+				j = len(s)
+			case c == '[' || c == '{':
+				level++
+			case c == ']' || c == '}':
+				if level--; level == 0 {
+					return i
+				}
+			}
+		}
+	}
+	return -1
+}
+
+// plain reads a plain scalar. Lines more indented than its owner that go on
+// with it are a multi-line scalar, which is noted and left out.
+func (p *yamlParser) plain(l *yamlLine, off, parent int) yamlNode {
+	rest := l.raw[off:]
+	text := rest
+	for i := 1; i < len(rest); i++ {
+		if rest[i] == '#' && (rest[i-1] == ' ' || rest[i-1] == '\t') {
+			text = rest[:i]
+			break
+		}
+	}
+	text = strings.TrimRight(text, " \t")
+	n := yamlNode{line: l.n, text: cleanText(text), class: classify(text)}
+	switch {
+	case strings.IndexByte("@`,]}%", text[0]) >= 0:
+		p.failAt(l, off)
+	case len(text) == 1 && strings.IndexByte("-?:", text[0]) >= 0,
+		len(text) > 1 && strings.IndexByte("-?:", text[0]) >= 0 && (text[1] == ' ' || text[1] == '\t'):
+		p.failAt(l, off)
+	}
+	for i := 0; i < len(text) && p.err == nil; i++ {
+		if text[i] == ':' && (i+1 == len(text) || text[i+1] == ' ' || text[i+1] == '\t') {
+			p.failAt(l, off+i)
+		}
+	}
+	if p.err != nil {
+		return n
+	}
+	p.i++
+	next := p.peek()
+	if next == nil || next.indent <= parent {
+		return n
+	}
+	if _, _, _, _, entry := splitKey(next.text); entry {
+		p.failAt(next, next.off)
+		return n
+	}
+	n.notes = []yamlNote{{unsupported("multi-line plain scalar", next.n), next.n}}
+	for p.i < len(p.lines) && (p.lines[p.i].blank || p.lines[p.i].indent > parent) {
+		p.i++
+	}
+	return n
+}
+
+// blockScalar reads a | or > scalar: its lines are kept as they are written,
+// each with the line of the file it is on.
+func (p *yamlParser) blockScalar(l *yamlLine, off, parent int) yamlNode {
+	header := strings.TrimRight(l.raw[off:], " \t")
+	if i := strings.Index(header, " #"); i > 0 {
+		header = strings.TrimRight(header[:i], " \t")
+	}
+	keep, explicit := false, 0
+	for _, c := range header[1:] {
+		switch {
+		case c == '+':
+			keep = true
+		case c == '-':
+		case c >= '1' && c <= '9' && explicit == 0:
+			explicit = int(c - '0')
+		default:
+			p.failAt(l, off)
+			return yamlNode{}
+		}
+	}
+	n := yamlNode{kind: yamlBlock, line: l.n, header: header}
+	contentIndent := -1
+	if explicit > 0 {
+		contentIndent = max(parent, 0) + explicit
+	}
+	var pending []yamlRow
+	p.i++
+	for ; p.i < len(p.lines); p.i++ {
+		m := &p.lines[p.i]
+		if m.blank {
+			pending = append(pending, yamlRow{line: m.n})
+			continue
+		}
+		if contentIndent < 0 && m.indent > parent {
+			contentIndent = m.indent
+		}
+		if contentIndent < 0 || m.indent < contentIndent {
+			break
+		}
+		n.rows = append(n.rows, pending...)
+		pending = pending[:0]
+		n.rows = append(n.rows, yamlRow{text: cleanText(m.raw[contentIndent:]), line: m.n})
+	}
+	if keep {
+		n.rows = append(n.rows, pending...)
+	}
+	return n
+}

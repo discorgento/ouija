@@ -205,7 +205,7 @@ func (p *Card) drawPreview(at ui.Rect) (lines []string) {
 				bar = ui.Paint(theme.Amber).Render("▌")
 			}
 			text := ansi.Truncate(doc.lines[n], previewWidth(at), "")
-			if doc.warn {
+			if doc.warn || doc.isNote(n) {
 				text = ui.Paint(theme.Amber).Render(text)
 			}
 			if picked && n >= from.line && n <= to.line {
