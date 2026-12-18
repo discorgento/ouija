@@ -1,4 +1,4 @@
-<!-- translated from docs/how-to/workspace.md sha256:9edc0364c5be -->
+<!-- translated from docs/how-to/workspace.md sha256:46b6010c79f5 -->
 # Usar el workspace
 
 > Ejecutar tus agentes de código lado a lado con `ouija`: proyectos, pestañas,
@@ -85,7 +85,8 @@ mantiene el anterior. El clic derecho no cambia a lo que renombras. Con la barra
 lateral oculta, renombra un proyecto con `R`.
 
 Un clic derecho en una pestaña abre su menú debajo: **Rename** `r`, **Pin** `p`
-(**Unpin** en una pestaña fijada), **Rest in Limbo** `o` y **Close** `x`. Haz clic
+(**Unpin** en una pestaña fijada), **Rest in Limbo** `o`, **Remind me…** `m` y
+**Close** `x`. Haz clic
 en una opción o pulsa su letra, o elige una con `↑` `↓` y pulsa `Enter`. `Esc` o
 un clic fuera cierra el menú.
 
@@ -472,6 +473,36 @@ páginas.
 <p align="center">
   <img src="../../assets/screens/workspace-liber.png" alt="Las notas de una pestaña, en una ventana sobre la mitad derecha del workspace" width="800">
 </p>
+
+## Recordar volver a una pestaña {#remind-yourself-to-come-back}
+
+¿Vas a dejar una pestaña y temes olvidarla? Haz clic derecho en ella, elige
+**Remind me…** (o pulsa `m`) y di cuánto esperar: 15 minutos, 30 minutos, 1 hora,
+2 horas, 4 horas, o **Other…** para un tiempo tuyo. Escríbelo en minutos (`90`) o
+como `45m` o `1h30m`. Siempre es una espera desde ahora, nunca una hora del día.
+Escribir en la lista la filtra, y `↑` `↓` y `Enter` eligen.
+
+Una segunda ventana pide una nota, si quieres una: qué vas a hacer al volver.
+`Enter` con el campo vacío la salta, y `Esc` no crea ningún recordatorio.
+
+Mientras un recordatorio espera, la pestaña muestra `◷` junto al nombre. Su menú
+pasa a decir **Cancel reminder** (`m`), con el tiempo que falta y la nota en la
+última línea: pasa a la opción para verlo cuando otra opción aparece atenuada ahí
+con su motivo.
+
+Cuando llega la hora, ouija avisa como avisa de que un agente te necesita, y nunca
+te mueve: la campana y el sonido (salvo que el sonido esté apagado), y un aviso con
+la pestaña y tu nota, guardado en el inbox hasta que lo abras. Haz clic en él para
+ir a la pestaña.
+
+Un recordatorio va adonde va la pestaña:
+
+| La pestaña | Su recordatorio |
+|---|---|
+| ouija se cierra y se abre de nuevo | Se queda. El que venció entre tanto aparece cuando ouija abre |
+| Descansa en Limbo | Sigue esperando allí, y `◷` lo marca en la lista. El aviso invoca la pestaña de vuelta |
+| Se olvida en Limbo | Desaparece, con su aviso |
+| Se cierra | Espera con la pestaña cerrada: `T` la trae de vuelta, y el recordatorio con ella |
 
 ## Encontrar tus agentes {#find-your-agents}
 

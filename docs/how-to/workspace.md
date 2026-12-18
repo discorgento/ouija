@@ -86,8 +86,8 @@ the old one. Right click does not switch to what you rename. With the sidebar
 hidden, rename a project with `R`.
 
 A right click on a tab opens its menu under it: **Rename** `r`, **Pin** `p`
-(**Unpin** on a pinned tab), **Rest in Limbo** `o` and **Close** `x`. Click an
-item or press its letter, or pick one with `↑` `↓` and press `Enter`. `Esc` or a
+(**Unpin** on a pinned tab), **Rest in Limbo** `o`, **Remind me…** `m` and **Close**
+`x`. Click an item or press its letter, or pick one with `↑` `↓` and press `Enter`. `Esc` or a
 click away closes the menu.
 
 A name you give stays, whatever the folder or the command becomes, and comes
@@ -450,6 +450,35 @@ off hides the button and the `✎`, and keeps every page.
 <p align="center">
   <img src="../../assets/screens/workspace-liber.png" alt="The notes of a tab, in a box over the right half of the workspace" width="800">
 </p>
+
+## Remind yourself to come back
+
+Leaving a tab and afraid to forget it? Right click it, choose **Remind me…** (or
+press `m`) and pick how long to wait: 15 minutes, 30 minutes, 1 hour, 2 hours,
+4 hours, or **Other…** for a time of your own. Type it as minutes (`90`) or as
+`45m` or `1h30m`. It is always a wait from now, never a time of day. Typing in the
+list filters it, and `↑` `↓` and `Enter` pick.
+
+A second box asks for a note, if you want one: what you are coming back to do.
+`Enter` on an empty field skips it, and `Esc` sets no reminder.
+
+While a reminder waits, the tab shows `◷` beside its name. Its menu then says
+**Cancel reminder** (`m`), with the time left and the note on its last line: move
+onto the item to see it when another item is dimmed there with its reason.
+
+When the time comes, ouija tells you the way it tells you that an agent needs you,
+and never moves you: the bell and the tone (unless sound is off), and a balloon
+with the tab and your note, kept in the inbox until you open it. Click it to go to
+the tab.
+
+A reminder goes where the tab goes:
+
+| The tab | Its reminder |
+|---|---|
+| ouija quits and opens again | Stays. One that came due meanwhile shows when ouija opens |
+| Rests in Limbo | Keeps waiting there, and `◷` marks it in the list. Its balloon invokes the tab back |
+| Is forgotten in Limbo | Is gone, with its balloon |
+| Is closed | Waits with the closed tab: `T` brings it back, and the reminder with it |
 
 ## Find your agents
 

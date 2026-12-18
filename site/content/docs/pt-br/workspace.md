@@ -1,4 +1,4 @@
-<!-- translated from docs/how-to/workspace.md sha256:9edc0364c5be -->
+<!-- translated from docs/how-to/workspace.md sha256:46b6010c79f5 -->
 # Usar o workspace
 
 > Rodando seus agentes de código lado a lado com o `ouija`: projetos, abas,
@@ -85,8 +85,8 @@ o antigo. O clique com o botão direito não troca para o que você está
 renomeando. Com a barra lateral escondida, renomeie um projeto com `R`.
 
 Um clique com o botão direito numa aba abre o menu dela embaixo: **Rename** `r`,
-**Pin** `p` (**Unpin** numa aba fixada), **Rest in Limbo** `o` e **Close** `x`.
-Clique num item ou aperte a letra dele, ou escolha um com `↑` `↓` e aperte
+**Pin** `p` (**Unpin** numa aba fixada), **Rest in Limbo** `o`, **Remind me…** `m`
+e **Close** `x`. Clique num item ou aperte a letra dele, ou escolha um com `↑` `↓` e aperte
 `Enter`. `Esc` ou um clique fora fecha o menu.
 
 Um nome que você dá fica, seja qual for a pasta ou o comando depois, e volta na
@@ -466,6 +466,35 @@ Desligar o **liber** esconde o botão e o `✎`, e mantém todas as páginas.
 <p align="center">
   <img src="../../assets/screens/workspace-liber.png" alt="As notas de uma aba, numa janela sobre a metade direita do workspace" width="800">
 </p>
+
+## Lembrar de voltar a uma aba {#remind-yourself-to-come-back}
+
+Vai sair de uma aba e tem medo de esquecer dela? Clique nela com o botão direito,
+escolha **Remind me…** (ou aperte `m`) e diga quanto tempo esperar: 15 minutos,
+30 minutos, 1 hora, 2 horas, 4 horas, ou **Other…** para um tempo seu. Digite em
+minutos (`90`) ou como `45m` ou `1h30m`. É sempre uma espera a partir de agora,
+nunca um horário do dia. Digitar na lista filtra, e `↑` `↓` e `Enter` escolhem.
+
+Uma segunda janela pede uma nota, se você quiser uma: o que você vai fazer ao
+voltar. `Enter` com o campo vazio pula, e `Esc` não cria lembrete.
+
+Enquanto um lembrete espera, a aba mostra `◷` ao lado do nome. O menu dela passa
+a dizer **Cancel reminder** (`m`), com o tempo que falta e a nota na última linha:
+passe para o item para ver quando outro item aparece apagado ali com o motivo.
+
+Quando chega a hora, o ouija avisa do jeito que avisa que um agente precisa de
+você, sem nunca te mover: o sino e o som (a não ser que o som esteja desligado), e
+um aviso com a aba e a sua nota, guardado no inbox até você abrir. Clique nele
+para ir à aba.
+
+Um lembrete vai aonde a aba vai:
+
+| A aba | O lembrete dela |
+|---|---|
+| O ouija fecha e abre de novo | Fica. O que venceu nesse meio-tempo aparece quando o ouija abre |
+| Descansa no Limbo | Continua esperando lá, e `◷` o marca na lista. O aviso invoca a aba de volta |
+| É esquecida no Limbo | Some, com o aviso |
+| É fechada | Espera com a aba fechada: `T` a traz de volta, e o lembrete junto |
 
 ## Encontrar seus agentes {#find-your-agents}
 
