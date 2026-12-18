@@ -65,6 +65,9 @@ func (p *Card) previewKeyNow() previewKey {
 	key := previewKey{path: p.path, kind: kindOf(p.path), note: p.note, width: previewWidth(p.previewArea(p.areas()))}
 	if p.editing {
 		key.doc, key.version = p.doc, p.doc.version
+		if key.kind == jsonFormat {
+			key.note = p.doc.jsonNote()
+		}
 		return key
 	}
 	key.lines = len(p.raw)
@@ -103,7 +106,7 @@ func (p *Card) previewAsk() tea.Cmd {
 	pv.running = true
 	text, blocks := p.previewText(), p.plugin.blocks
 	return plugins.Reply(p, func() tea.Msg {
-		if key.kind == jsonFormat && key.note != "" && key.note != emptyFileNote {
+		if key.kind == jsonFormat && key.note != "" {
 			note := key.note
 			if note == truncatedNote {
 				note = jsonSizeNote
