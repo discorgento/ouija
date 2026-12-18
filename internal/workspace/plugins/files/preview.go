@@ -28,6 +28,7 @@ type span struct {
 
 // previewDoc is a Markdown file rendered to a width.
 type previewDoc struct {
+	json  bool
 	lines []string // rows with only colors in them
 	spans []span   // where each block is, in order
 	texts []string // the text of each block, in the same order

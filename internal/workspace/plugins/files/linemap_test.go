@@ -106,3 +106,30 @@ func TestBlockAt(t *testing.T) {
 		}
 	}
 }
+
+func TestJSONLineMap(t *testing.T) {
+	d := renderJSON(`{"a":[1,2,3],"b":true}`, 40)
+	if len(d.spans) != 1 || d.rowOf(0) != 0 {
+		t.Fatal(d.spans)
+	}
+	for row := range d.lines {
+		if d.lineOf(float64(row)) != 0 {
+			t.Fatalf("row %d left source line", row)
+		}
+	}
+	d = renderJSON(`{
+ "a": [
+  1,2
+ ],
+ "b": 3, "c": 4,
+ "d": {}
+}`, 40)
+	if len(d.spans) != 3 || d.rowOf(1) != 1 || d.rowOf(4) != 5 || d.rowOf(5) != 7 {
+		t.Fatal(d.spans)
+	}
+	for i := 1; i < len(d.lines); i++ {
+		if d.lineOf(float64(i)) < d.lineOf(float64(i-1)) || d.rowOf(float64(i)) < d.rowOf(float64(i-1)) {
+			t.Fatal("map went backwards")
+		}
+	}
+}
