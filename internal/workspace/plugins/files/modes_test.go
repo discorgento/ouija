@@ -248,3 +248,103 @@ func TestEditingKeysInANarrowCardBringTheText(t *testing.T) {
 		t.Fatalf("view %d editing %v", c.view(), c.editing)
 	}
 }
+
+func TestJSONModes(t *testing.T) {
+	c, dir, _ := fileCard(t, 160, map[string]string{"a.JSON": `{"unique":1}`, "b.markdown": "```mermaid\nflowchart TD\nA --> B\n```\n", "c.txt": "plain"})
+	a, b, txt := filepath.Join(dir, "a.JSON"), filepath.Join(dir, "b.markdown"), filepath.Join(dir, "c.txt")
+	takeIn(t, c, a)
+	if c.view() != modeSource || len(c.modeButtons()) != 3 || rendered(c) || hasPreview("x.jsonc") {
+		t.Fatal("unexpected source mode")
+	}
+	c.Update(alt('m'))
+	if !c.previewing() || !rendered(c) || !strings.Contains(c.previewPlain(1), "unique") {
+		t.Fatal("missing JSON")
+	}
+	c.read = false
+	takeIn(t, c, b)
+	if !c.previewing() || !rendered(c) {
+		t.Fatal("missing Markdown")
+	}
+	screen := strings.Join(strip(c.Draw()), "\n")
+	if strings.Contains(screen, "unique") || strings.Contains(screen, "flowchart TD") || !strings.Contains(screen, "A") {
+		t.Fatal(screen)
+	}
+	c.read = false
+	takeIn(t, c, txt)
+	if c.showsPreview() || rendered(c) || len(c.modeButtons()) != 0 {
+		t.Fatal("text preview")
+	}
+	takeIn(t, c, a)
+	if !rendered(c) || !strings.Contains(c.previewPlain(1), "unique") {
+		t.Fatal("wrong preview on return")
+	}
+	c.Update(alt('m'))
+	if c.view() != modeSplit || !c.editing || c.wrapping() {
+		t.Fatal("JSON split")
+	}
+	c.host = sized{room{dir}, 70, nil}
+	if c.view() != modeSource || c.stored() != modeSplit {
+		t.Fatal("narrow mode")
+	}
+	c.host = sized{room{dir}, 160, nil}
+	if c.view() != modeSplit {
+		t.Fatal("split lost")
+	}
+}
+
+func TestJSONEditUndoSave(t *testing.T) {
+	const src = `{"z":1,"a":2,"z":1e+03}`
+	c, dir, _ := fileCard(t, 160, map[string]string{"a.json": src})
+	path := filepath.Join(dir, "a.json")
+	takeIn(t, c, path)
+	c.setMode(modeSplit)
+	old := c.previewAsk()
+	cursor := pos{0, 6}
+	c.doc.move(cursor, false)
+	c.Update(tea.KeyPressMsg{Code: tea.KeyDelete})
+	deliver(c, old())
+	if c.pv.doc != nil {
+		t.Fatal("accepted stale version")
+	}
+	if !rendered(c) || len(c.pv.doc.lines) != 1 || c.previewPlain(0) != "Invalid JSON at 1:7" || c.view() != modeSplit || c.doc.cur != cursor {
+		t.Fatal("error changed editor state")
+	}
+	c.Update(ctrlKey('z'))
+	if !rendered(c) || len(c.pv.doc.lines) != 5 || c.doc.cur != cursor || c.view() != modeSplit {
+		t.Fatal("undo failed")
+	}
+	c.doc.move(pos{0, 5}, true)
+	c.Update(tea.KeyPressMsg{Code: '9', Text: "9"})
+	if !rendered(c) || c.previewPlain(1) != `  "z": 9,` {
+		t.Fatal("preview did not follow edit")
+	}
+	c.Update(ctrlKey('s'))
+	got, err := os.ReadFile(path)
+	if err != nil || string(got) != strings.Replace(src, "1", "9", 1) {
+		t.Fatal("save changed unrelated bytes", err)
+	}
+}
+
+func TestJSONManualScroll(t *testing.T) {
+	c, dir, _ := fileCard(t, 160, map[string]string{"a.json": "[" + strings.Repeat("1,", 200) + "2]"})
+	takeIn(t, c, filepath.Join(dir, "a.json"))
+	c.setMode(modeSplit)
+	rendered(c)
+	c.Draw()
+	c.pv.top = 30
+	c.Draw()
+	c.Update(tea.MouseMotionMsg{X: 10, Y: 10})
+	c.Draw()
+	if c.at != 0 || c.pv.top != 30 || rendered(c) {
+		t.Fatal("manual scroll lost or reparsed")
+	}
+}
+
+func TestJSONTruncatedReader(t *testing.T) {
+	c, dir, _ := fileCard(t, 160, map[string]string{"a.json": "0" + strings.Repeat(" ", maxRead)})
+	takeIn(t, c, filepath.Join(dir, "a.json"))
+	c.setMode(modePreview)
+	if !rendered(c) || !c.pv.doc.warn || c.previewPlain(0) != jsonSizeNote || len(c.raw) == 0 {
+		t.Fatal("rendered partial document")
+	}
+}

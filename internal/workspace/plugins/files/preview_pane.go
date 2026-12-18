@@ -18,6 +18,8 @@ import (
 // previewKey tells one text rendered to a width from another: a file, the change
 // of the text being edited, or the lines read of one not edited.
 type previewKey struct {
+	kind    previewKind
+	note    string
 	path    string
 	doc     *doc
 	version int
@@ -60,9 +62,12 @@ func previewWidth(at ui.Rect) int { return max(at.W-1, 1) }
 
 // previewKeyNow is what the file shown is rendered from now.
 func (p *Card) previewKeyNow() previewKey {
-	key := previewKey{path: p.path, width: previewWidth(p.previewArea(p.areas()))}
+	key := previewKey{path: p.path, kind: kindOf(p.path), note: p.note, width: previewWidth(p.previewArea(p.areas()))}
 	if p.editing {
 		key.doc, key.version = p.doc, p.doc.version
+		if key.kind == jsonFormat {
+			key.note = p.doc.jsonNote()
+		}
 		return key
 	}
 	key.lines = len(p.raw)
@@ -101,7 +106,14 @@ func (p *Card) previewAsk() tea.Cmd {
 	pv.running = true
 	text, blocks := p.previewText(), p.plugin.blocks
 	return plugins.Reply(p, func() tea.Msg {
-		return previewMsg{key, renderPreview(text, key.width, blocks)}
+		if key.kind == jsonFormat && key.note != "" {
+			note := key.note
+			if note == truncatedNote {
+				note = jsonSizeNote
+			}
+			return previewMsg{key, previewDoc{width: key.width, warn: true, lines: []string{note}}}
+		}
+		return previewMsg{key, key.kind.render(text, key.width, blocks)}
 	})
 }
 
@@ -139,13 +151,21 @@ func (pv *previewPane) remember() {
 	}
 }
 
+// previewNote omits the reader note when the JSON preview supplies its own message.
+func (p *Card) previewNote() string {
+	if p.note != "" && kindOf(p.path) == jsonFormat {
+		return ""
+	}
+	return p.note
+}
+
 // previewBar is the bar of the rendered file.
 func (p *Card) previewBar(at ui.Rect) scrolled {
 	rows := 0
 	if p.pv.doc != nil {
 		rows = len(p.pv.doc.lines)
 	}
-	if p.note != "" {
+	if p.previewNote() != "" {
 		rows++
 	}
 	return scrolled{rows: rows, top: &p.pv.top, at: at}
@@ -185,6 +205,9 @@ func (p *Card) drawPreview(at ui.Rect) (lines []string) {
 				bar = ui.Paint(theme.Amber).Render("▌")
 			}
 			text := ansi.Truncate(doc.lines[n], previewWidth(at), "")
+			if doc.warn {
+				text = ui.Paint(theme.Amber).Render(text)
+			}
 			if picked && n >= from.line && n <= to.line {
 				a, b := 0, ansi.StringWidth(text)
 				if n == from.line {
@@ -201,8 +224,8 @@ func (p *Card) drawPreview(at ui.Rect) (lines []string) {
 			}
 			s = bar + text + ansi.ResetStyle
 		}
-		if n == len(doc.lines) && p.note != "" {
-			s = ui.Paint(theme.Amber).Render("  " + p.note)
+		if n == len(doc.lines) && p.previewNote() != "" {
+			s = ui.Paint(theme.Amber).Render("  " + p.previewNote())
 		}
 		lines = append(lines, ui.Line(s, at.W, nil))
 	}
@@ -213,7 +236,7 @@ func (p *Card) drawPreview(at ui.Rect) (lines []string) {
 // past the row that puts its last one at the bottom.
 func (p *Card) previewClamped(height int) int {
 	total := len(p.pv.doc.lines)
-	if p.note != "" { // why there is nothing to render, or not all of it
+	if p.previewNote() != "" { // why there is nothing to render, or not all of it
 		total++
 	}
 	return max(min(p.pv.top, total-height), 0)

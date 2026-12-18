@@ -15,6 +15,29 @@ import (
 	"github.com/charmbracelet/x/ansi"
 )
 
+func TestCompareSharedLines(t *testing.T) {
+	t.Parallel()
+	line := []rune("abc")
+	for _, tc := range []struct {
+		name string
+		now  []rune
+		want change
+	}{
+		{"same slice", line, same},
+		{"same start, shorter", line[:2], edited},
+		{"equal copy", slices.Clone(line), same},
+		{"different copy", []rune("abd"), edited},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			was := [][]rune{nil, line, line, {}}
+			now := [][]rune{{}, tc.now, line, nil}
+			if got := compare(was, now); !slices.Equal(got, []change{same, tc.want, same, same}) {
+				t.Fatal(got)
+			}
+		})
+	}
+}
+
 func TestCompareMarksTheLines(t *testing.T) {
 	split := func(s string) [][]rune { return newBuffer(strings.ReplaceAll(s, " ", "\n")).lines }
 	for _, tc := range []struct {

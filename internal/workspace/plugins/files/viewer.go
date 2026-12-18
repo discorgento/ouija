@@ -112,6 +112,11 @@ func (v *viewer) wrap(width int) {
 	}
 }
 
+const (
+	emptyFileNote = "An empty file."
+	truncatedNote = "Only the first 1 MB is shown."
+)
+
 // readLines is the start of a text file as lines to print, and why there are
 // none or not all.
 func readLines(path string) (lines []string, note string) {
@@ -136,10 +141,10 @@ func readLines(path string) (lines []string, note string) {
 		return nil, "A binary file: nothing to show."
 	}
 	if len(data) > maxRead {
-		data, note = data[:maxRead], "Only the first 1 MB is shown."
+		data, note = data[:maxRead], truncatedNote
 	}
 	if len(data) == 0 {
-		return nil, "An empty file."
+		return nil, emptyFileNote
 	}
 	text := strings.ToValidUTF8(string(data), "�")
 	text = strings.ReplaceAll(text, "\r\n", "\n")

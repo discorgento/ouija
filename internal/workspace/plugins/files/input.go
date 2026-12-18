@@ -39,8 +39,8 @@ func (p *Card) enter() {
 		p.toggle()
 	case r.dir:
 		p.listFolder(r.path)
-	case p.areas().code.W == 0, isMarkdown(r.path):
-		p.read = true // a Markdown file takes the card, in the way it was last seen
+	case p.areas().code.W == 0, hasPreview(r.path):
+		p.read = true // a file with a preview takes the card, in the way it was last seen
 	}
 }
 

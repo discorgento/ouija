@@ -4,7 +4,6 @@
 package files
 
 import (
-	"path/filepath"
 	"sort"
 	"strings"
 
@@ -25,11 +24,7 @@ type mdBlock struct {
 
 // isMarkdown tells the files that get the preview and the wrapped editor.
 func isMarkdown(path string) bool {
-	switch strings.ToLower(filepath.Ext(path)) {
-	case ".md", ".markdown":
-		return true
-	}
-	return false
+	return kindOf(path) == markdownPreview
 }
 
 // mdParser reads Markdown the way the renderer does: with GitHub's tables, task

@@ -29,12 +29,14 @@ workspace only through `plugins.Host`.
 | `lines.go` | Comment, move, duplicate and replace |
 | `persist.go` | Drafts written to disk |
 | `reload.go` | Reading again what changed on disk |
+| `kind.go` | Choosing a preview by file extension |
+| `json.go` | Reading JSON tokens, coloring and wrapping them, and tracking source lines |
 | `markdown.go` | Cutting a `.md` into blocks |
 | `preview.go` | Rendering the blocks with the style of the chat, the cache of what each renders to, and the rows each takes |
 | `diagram.go` | Reading Mermaid fences, calling `internal/mermaid` and retrying wide flowcharts top-down |
 | `linemap.go` | Which row of the rendered file a line of the text is at, and back |
 | `preview_pane.go` | The rendered file as a column: asking for it, drawing, selecting, copying |
-| `modes.go` | The three ways of showing a `.md` and the buttons for them |
+| `modes.go` | The three ways of showing Markdown or JSON and the buttons for them |
 | `softwrap.go`, `softwrap_edit.go` | Wrapping the lines of a `.md` while editing |
 | `sync.go` | Keeping the two columns of the split at the same place |
 
@@ -138,6 +140,36 @@ sideways. The index of rows is rebuilt only for the lines that changed.
 read, and the rows glamour makes from it are filtered again to keep only the
 codes that set color and weight, so nothing else can reach the terminal.
 
+## JSON
+
+A comma or a closing bracket can change the meaning of everything that
+follows. JSON therefore goes through one decoder for the whole document
+instead of the Markdown block cache. Reading tokens with `UseNumber` keeps
+key order, repeated keys and number spellings. The next token after the
+root must be EOF. Decoded strings pass through `termsafe.Clean` and the
+finished rows through `onlySGR`. The renderer only receives a string.
+
+The preview key includes the format, width and source version. A mouse move
+reuses the result. A syntax error replaces the entire preview until a new
+version renders. The size and depth limits bound each pass.
+
+An empty file keeps its reader note in the preview until the first edit.
+In split mode the preview key takes the note from the current document so
+that a draft or a reload cannot inherit a stale note from the reader.
+
+Each source line starting a key or value at any depth gets one span. The map
+uses the first row of that span when following the source. All rows of a
+compact document point back to line one. The split tracks source lines
+directly because the JSON editor scrolls horizontally.
+
+Each edit that reaches the preview worker triggers a full parse. In
+`BenchmarkTypingJSON` on a Ryzen 5 5600 with Go 1.27.5 on Linux, changing
+one digit, rendering and drawing took about 32 ms and allocated 29 MB for
+30,000 lines. A single line of 1 MiB with one long string took 50 ms and
+allocated 27 MB. A malformed document of 30,000 lines with a trailing comma
+took 20 ms and allocated 16 MB. These figures include temporary allocations
+and vary with the number and shape of the values.
+
 ## Keeping it quick
 
 The screen is redrawn at every mouse move, and `Settle` runs after every
@@ -149,7 +181,8 @@ message, so neither may do work proportional to the file when nothing changed:
 - of a Markdown file, only the block that changed is rendered again.
 
 `bench_test.go` measures typing and selecting in a file of 30,000 lines, typing in
-a Markdown one and typing in the split; `preview_test.go` measures rendering,
+a Markdown one, typing in the split and editing JSON (30,000 lines, a compact
+1 MiB document and a malformed document); `preview_test.go` measures rendering,
 with and without the cache of blocks:
 
 ```sh

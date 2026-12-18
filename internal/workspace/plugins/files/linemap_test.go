@@ -5,6 +5,7 @@ package files
 
 import (
 	"math"
+	"strings"
 	"testing"
 )
 
@@ -103,6 +104,74 @@ func TestBlockAt(t *testing.T) {
 	for _, line := range []int{2, 4, 10, -1} {
 		if _, ok := d.blockAt(line); ok {
 			t.Fatalf("a block at %d", line)
+		}
+	}
+}
+
+func TestJSONLineMap(t *testing.T) {
+	d := renderJSON(`{"a":[1,2,3],"b":true}`, 40)
+	if len(d.spans) != 1 || d.rowOf(0) != 0 {
+		t.Fatal(d.spans)
+	}
+	for row := range d.lines {
+		if d.lineOf(float64(row)) != 0 {
+			t.Fatalf("row %d left source line", row)
+		}
+	}
+	d = renderJSON(`{
+ "a": [
+  1,2
+ ],
+ "b": 3, "c": 4,
+ "d": {}
+}`, 40)
+	if len(d.spans) != 5 || d.rowOf(1) != 1 || d.rowOf(2) != 2 || d.rowOf(4) != 5 || d.rowOf(5) != 7 {
+		t.Fatal(d.spans)
+	}
+	for i := 1; i < len(d.lines); i++ {
+		if d.lineOf(float64(i)) < d.lineOf(float64(i-1)) || d.rowOf(float64(i)) < d.rowOf(float64(i-1)) {
+			t.Fatal("map went backwards")
+		}
+	}
+}
+
+func TestJSONNestedLineMap(t *testing.T) {
+	t.Parallel()
+	d := renderJSON(`{
+  "a": {
+    "x": 1,
+    "y": [
+      1,
+      2
+    ]
+  },
+  "b": 2
+}`, 40)
+	for _, line := range []int{0, 1, 2, 3, 4, 5, 8} {
+		x := float64(line)
+		if d.lineOf(x) != x || d.rowOf(x) != x {
+			t.Fatalf("line %d maps to row %v, row maps to line %v", line, d.rowOf(x), d.lineOf(x))
+		}
+	}
+	d = renderJSON("{\n \"key\":\n [1,2]\n}", 40)
+	if len(d.spans) != 3 || d.rowOf(2) != 2 || d.lineOf(2) != 2 || d.lineOf(3) != 2 {
+		t.Fatal(d.spans)
+	}
+}
+
+func TestJSONLargeArrayLineMap(t *testing.T) {
+	t.Parallel()
+	const count = 5000
+	const item = "{\n  \"x\": 1, \"y\": [1,2]\n}"
+	src := "[\n" + strings.Repeat(item+",\n", count-1) + item + "\n]"
+	d := renderJSON(src, 40)
+	if len(d.spans) != 1+2*count {
+		t.Fatalf("got %d spans", len(d.spans))
+	}
+	for i := range count {
+		line, row := float64(1+3*i), float64(1+7*i)
+		if d.rowOf(line) != row || d.lineOf(row) != line || d.rowOf(line+1) != row+1 || d.lineOf(row+4) != line+1 {
+			t.Fatalf("incorrect mapping at object %d", i)
 		}
 	}
 }

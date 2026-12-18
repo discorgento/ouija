@@ -26,8 +26,10 @@ type span struct {
 	rowFrom, rowTo int // rows of the preview, from the first to the one after the last
 }
 
-// previewDoc is a Markdown file rendered to a width.
+// previewDoc is a file rendered to a width.
 type previewDoc struct {
+	json  bool     // map token starts instead of interpolating between blocks
+	warn  bool     // show a diagnostic in the same color as a reader note
 	lines []string // rows with only colors in them
 	spans []span   // where each block is, in order
 	texts []string // the text of each block, in the same order

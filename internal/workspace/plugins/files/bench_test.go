@@ -106,3 +106,62 @@ func BenchmarkTypingInTheSplit(b *testing.B) {
 		c.Draw()
 	}
 }
+
+func BenchmarkTypingJSON(b *testing.B) { benchmarkJSON(b, false) }
+
+func BenchmarkSelectingJSON(b *testing.B) { benchmarkJSON(b, true) }
+
+func benchmarkJSON(b *testing.B, selecting bool) {
+	for _, tc := range []struct {
+		name, src string
+		valid     bool
+	}{
+		{"30000_lines", "[1,\n" + strings.Repeat("{\"key\":true},\n", 29998) + "0]", true},
+		{"compact_1MiB", `[1,"` + strings.Repeat("x", maxRead-6) + `"]`, true},
+		{"malformed", "[1,\n" + strings.Repeat("{\"key\":true},\n", 29998) + "]", false},
+	} {
+		b.Run(tc.name, func(b *testing.B) {
+			dir := b.TempDir()
+			path := filepath.Join(dir, "bench.json")
+			if err := os.WriteFile(path, []byte(tc.src), 0o600); err != nil {
+				b.Fatal(err)
+			}
+			card, _ := New().Open(sized{room{dir}, 160, nil})
+			c := card.(*Card)
+			c.show(path, 0)
+			c.setMode(modeSplit)
+			if !c.editing || !rendered(c) || (len(c.pv.doc.spans) > 0) != tc.valid {
+				b.Fatal("unexpected initial preview")
+			}
+			b.ReportAllocs()
+			if selecting {
+				c.Draw()
+				at := c.areas().code
+				x, y := at.X+c.gutter(), at.Y
+				c.Update(tea.MouseClickMsg{X: x, Y: y, Button: tea.MouseLeft})
+				i := 0
+				for b.Loop() {
+					i++
+					c.Update(tea.MouseMotionMsg{X: x + 1 + i%2, Y: y, Button: tea.MouseLeft})
+					if c.previewAsk() != nil {
+						b.Fatal("selection requested another render")
+					}
+					c.Draw()
+				}
+				return
+			}
+			b.SetBytes(int64(len(tc.src)))
+			digit := '2'
+			for b.Loop() {
+				c.doc.move(pos{0, 1}, false)
+				c.doc.move(pos{0, 2}, true)
+				c.Update(tea.KeyPressMsg{Code: digit, Text: string(digit)})
+				digit = '1' + '2' - digit
+				if !rendered(c) {
+					b.Fatal("missing render")
+				}
+				c.Draw()
+			}
+		})
+	}
+}

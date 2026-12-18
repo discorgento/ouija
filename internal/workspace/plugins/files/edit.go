@@ -82,6 +82,9 @@ func (p *Card) show(path string, mark int) {
 func (p *Card) fill(d *doc) {
 	p.raw = strings.Split(d.String(), "\n")
 	p.lines, p.note = nil, ""
+	if kindOf(p.path) == jsonFormat {
+		p.note = d.jsonNote()
+	}
 	for _, line := range p.raw {
 		p.lines = append(p.lines, spread(line))
 	}
@@ -471,6 +474,15 @@ func (p *Card) edDrag(m tea.Mouse) {
 	p.doc.move(p.spotted(a, m.X, m.Y), true)
 }
 
+// settleUnwrapped keeps the top source line in bounds before drawing or aligning.
+func (p *Card) settleUnwrapped(height int) {
+	if p.follow {
+		line := p.doc.cur.line
+		p.at = max(min(p.at, line), line-height+1)
+	}
+	p.at = max(min(p.at, len(p.doc.lines)-1), 0)
+}
+
 // drawEditor draws the text being edited, scrolled to keep the cursor in sight.
 func (p *Card) drawEditor(at ui.Rect) (lines []string) {
 	if p.wrapping() {
@@ -478,13 +490,12 @@ func (p *Card) drawEditor(at ui.Rect) (lines []string) {
 	}
 	d, gutter := p.doc, p.gutter()
 	width, digits := max(at.W-gutter-1, 1), gutter-4
+	p.settleUnwrapped(at.H)
 	x := cells(d.lines[d.cur.line][:d.cur.col])
 	if p.follow {
-		p.at = max(min(p.at, d.cur.line), d.cur.line-at.H+1)
 		p.left = max(min(p.left, x), x-width+1)
 		p.follow = false
 	}
-	p.at = max(min(p.at, len(d.lines)-1), 0)
 	from, to, selected := d.span()
 	for i := range at.H {
 		n, s := p.at+i, ""
