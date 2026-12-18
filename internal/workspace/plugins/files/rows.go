@@ -39,13 +39,15 @@ func (w *rowWriter) write(s, ink string) {
 			w.cells = w.indent
 		}
 		end := 0
-		for i, r := range s {
+		for end < len(s) {
+			// An invalid byte is one rune of one byte, which RuneLen does not say.
+			r, size := utf8.DecodeRuneInString(s[end:])
 			cells := runeCells(r)
 			if w.cells+cells > w.doc.width && w.cells > w.indent {
 				break
 			}
 			w.cells += cells
-			end = i + utf8.RuneLen(r)
+			end += size
 		}
 		if end > 0 {
 			w.row.WriteString(ink)

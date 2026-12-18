@@ -87,7 +87,8 @@ func (r *yamlRender) row(indent int) {
 func (r *yamlRender) mark(line int) {
 	if n := len(r.doc.spans); n > 0 {
 		last := &r.doc.spans[n-1]
-		if last.srcFrom == line {
+		// A note can name a line above the value it came with; it stays on the span of the last.
+		if line <= last.srcFrom {
 			return
 		}
 		if r.cells > 0 {
