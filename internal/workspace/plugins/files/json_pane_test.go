@@ -4,6 +4,8 @@
 package files
 
 import (
+	"github.com/discorgento/ouija/internal/theme"
+	"github.com/discorgento/ouija/internal/workspace/ui"
 	"os"
 	"path/filepath"
 	"strings"
@@ -55,6 +57,21 @@ func TestJSONEmptyFileReload(t *testing.T) {
 		c.followDisk()
 		if !rendered(c) || c.previewPlain(0) != tc.want {
 			t.Fatal("preview did not follow the file on disk")
+		}
+	}
+}
+
+func TestDrawPreviewWarningColor(t *testing.T) {
+	c, dir, _ := fileCard(t, 160, map[string]string{"a.json": "1"})
+	takeIn(t, c, filepath.Join(dir, "a.json"))
+	c.setMode(modePreview)
+	const message = "Invalid JSON at 1:4"
+	amber := ui.Paint(theme.Amber).Render(message)
+	for _, warn := range []bool{true, false} {
+		c.pv.doc = &previewDoc{warn: warn, lines: []string{message}}
+		row := c.drawPreview(c.areas().code)[0]
+		if !strings.Contains(row, message) || strings.Contains(row, amber) != warn {
+			t.Errorf("unexpected warning color for warn=%v", warn)
 		}
 	}
 }
