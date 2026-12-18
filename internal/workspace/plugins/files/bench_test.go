@@ -111,18 +111,36 @@ func BenchmarkTypingJSON(b *testing.B) { benchmarkJSON(b, false) }
 
 func BenchmarkSelectingJSON(b *testing.B) { benchmarkJSON(b, true) }
 
+func BenchmarkTypingYAML(b *testing.B) { benchmarkData(b, "bench.yaml", yamlCases, false) }
+
+func BenchmarkSelectingYAML(b *testing.B) { benchmarkData(b, "bench.yaml", yamlCases, true) }
+
+type dataCase struct {
+	name, src string
+	valid     bool
+}
+
+// Each case starts with a digit at the second column of its first line, which
+// typing toggles.
+var yamlCases = []dataCase{
+	{"30000_lines", "n1: 1\nlist:\n" + strings.Repeat("  - key: true\n", 29998), true},
+	{"long_value_1MiB", "n1: " + strings.Repeat("x", maxRead-8) + "\n", true},
+	{"malformed", "n1: 1\nlist:\n" + strings.Repeat("  - key: true\n", 29997) + "bad\n", false},
+}
+
 func benchmarkJSON(b *testing.B, selecting bool) {
-	for _, tc := range []struct {
-		name, src string
-		valid     bool
-	}{
+	benchmarkData(b, "bench.json", []dataCase{
 		{"30000_lines", "[1,\n" + strings.Repeat("{\"key\":true},\n", 29998) + "0]", true},
 		{"compact_1MiB", `[1,"` + strings.Repeat("x", maxRead-6) + `"]`, true},
 		{"malformed", "[1,\n" + strings.Repeat("{\"key\":true},\n", 29998) + "]", false},
-	} {
+	}, selecting)
+}
+
+func benchmarkData(b *testing.B, name string, cases []dataCase, selecting bool) {
+	for _, tc := range cases {
 		b.Run(tc.name, func(b *testing.B) {
 			dir := b.TempDir()
-			path := filepath.Join(dir, "bench.json")
+			path := filepath.Join(dir, name)
 			if err := os.WriteFile(path, []byte(tc.src), 0o600); err != nil {
 				b.Fatal(err)
 			}
