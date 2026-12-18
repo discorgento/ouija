@@ -22,6 +22,7 @@ const (
 	jsonSizeNote = "JSON preview limited to 1 MiB."
 )
 
+// jsonPreview collects rows and source positions during one pass over JSON tokens.
 type jsonPreview struct {
 	doc                             previewDoc
 	src                             string
@@ -37,6 +38,7 @@ func jsonColor(c color.Color) string {
 	return fmt.Sprintf("\x1b[38;2;%d;%d;%dm", r>>8, g>>8, b>>8)
 }
 
+// renderJSON draws a single JSON value or returns a one-line warning.
 func renderJSON(src string, width int) previewDoc {
 	width = max(width, 1)
 	if len(src) > maxRead {
@@ -47,6 +49,10 @@ func renderJSON(src string, width int) previewDoc {
 		key: jsonColor(theme.Lavender), str: jsonColor(theme.Green), number: jsonColor(theme.Amber),
 		boolean: jsonColor(theme.Pink), null: jsonColor(theme.Gray),
 	}
+	// Bound the initial allocation even for files made mostly of blank lines.
+	lines := min(strings.Count(src, "\n")+1, 32<<10)
+	p.doc.spans = make([]span, 0, lines)
+	p.doc.lines = make([]string, 0, lines)
 	p.dec.UseNumber()
 	if note := p.value(0); note != "" {
 		return previewDoc{width: width, warn: true, lines: []string{note}}
@@ -56,7 +62,8 @@ func renderJSON(src string, width int) previewDoc {
 	}
 	p.flush()
 	p.doc.spans[len(p.doc.spans)-1].rowTo = len(p.doc.lines)
-	// Quoted strings contain no literal tabs. Filter all rows with one SGR parser.
+	// strconv.Quote escapes tabs in both keys and string values, so literal
+	// tabs can separate rows for a single pass through onlySGR.
 	p.doc.lines = strings.Split(onlySGR(strings.Join(p.doc.lines, "\t")), "\t")
 	return p.doc
 }
@@ -164,6 +171,8 @@ func (p *jsonPreview) flush() {
 func (p *jsonPreview) write(s, ink string) {
 	for len(s) > 0 {
 		if p.cells == 0 {
+			// Leave room for the color reset and a trailing comma.
+			p.row.Grow(p.indent + min(len(s), p.doc.width) + len(ink) + len("\x1b[0m,"))
 			p.row.WriteString(strings.Repeat(" ", p.indent))
 			p.cells = p.indent
 		}
