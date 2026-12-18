@@ -9,7 +9,11 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	tea "charm.land/bubbletea/v2"
 )
+
+var keyM = tea.KeyPressMsg{Code: 'm', Text: "m"}
 
 func TestParseWait(t *testing.T) {
 	for _, tt := range []struct {
@@ -318,5 +322,147 @@ func TestRestedReminderSurvivesARestart(t *testing.T) {
 	w.restore()
 	if len(w.limbo) != 1 || w.limbo[0].tab.Remind == nil || w.limbo[0].tab.Remind.Note != "later" {
 		t.Fatalf("limbo %+v", w.limbo)
+	}
+}
+
+// remindMenu opens the menu of tab a of two shells, with no sound but the bell.
+func remindMenu(t *testing.T) (*workspace, *project) {
+	t.Helper()
+	w, opened := testWorkspace()
+	p := withTabs(w, opened, "a", "b")
+	w.volume = 0
+	rightClickTab(t, w, 0)
+	return w, p
+}
+
+func TestRemindMeItemSetsAPresetReminder(t *testing.T) {
+	w, p := remindMenu(t)
+	rows := menuRows(t, w)
+	if got := strings.Fields(rows[3]); !slices.Equal(got, []string{"Remind", "me…", "m"}) {
+		t.Fatalf("item 3 reads %q", rows[3])
+	}
+	press(w, keyM)
+	shows(t, w, "Remind me in", "15 minutes", "30 minutes", "1 hour", "2 hours", "4 hours", "Other…")
+	press(w, keyDown, keyEnter) // 30 minutes
+	shows(t, w, "Note (optional)")
+	seq := w.remindSeq
+	before := time.Now()
+	_, cmd := w.Update(keyEnter)
+	r := p.tabs[0].remind
+	if r == nil {
+		t.Fatal("no reminder was set")
+	}
+	if d := r.due.Sub(before.Add(30 * time.Minute)); d < 0 || d > 5*time.Second || r.text != "" {
+		t.Errorf("due %v from the start, text %q", r.due.Sub(before), r.text)
+	}
+	if w.dialog != nil || w.note != "Reminder set for 30m." {
+		t.Errorf("dialog %v, note %q", w.dialog, w.note)
+	}
+	if w.remindSeq != seq+1 || cmd == nil {
+		t.Errorf("the clock was not set again: seq %d from %d, cmd %v", w.remindSeq, seq, cmd != nil)
+	}
+	if p.tabs[1].remind != nil {
+		t.Error("the other tab got one too")
+	}
+}
+
+func TestEveryPresetIsItsWait(t *testing.T) {
+	for k, want := range []time.Duration{15 * time.Minute, 30 * time.Minute, time.Hour, 2 * time.Hour, 4 * time.Hour} {
+		w, p := remindMenu(t)
+		press(w, keyM)
+		for range k {
+			press(w, keyDown)
+		}
+		press(w, keyEnter)
+		w.Update(keyEnter) // not press: its command waits for the time
+		r := p.tabs[0].remind
+		if r == nil || r.due.Sub(time.Now()) > want || r.due.Sub(time.Now()) < want-5*time.Second {
+			t.Errorf("preset %d: %v, want about %v", k, r, want)
+		}
+	}
+}
+
+func TestReminderNoteIsKept(t *testing.T) {
+	w, p := remindMenu(t)
+	press(w, keyM, keyEnter)
+	typed(w, "check the deploy")
+	w.Update(keyEnter) // not press: its command waits for the time
+	if r := p.tabs[0].remind; r == nil || r.text != "check the deploy" {
+		t.Errorf("reminder %v", r)
+	}
+}
+
+func TestSetReminderCleansTheNote(t *testing.T) {
+	w, p := reminderTabs(t)
+	w.setReminder(p.tabs[0], time.Minute, "\x1b[31mred\nline  "+strings.Repeat("x", 200))
+	text := p.tabs[0].remind.text
+	if strings.ContainsAny(text, "\x1b\n") || len([]rune(text)) > maxTitle {
+		t.Errorf("note %q", text)
+	}
+	w.setReminder(p.tabs[1], time.Minute, "")
+	if p.tabs[1].remind == nil || p.tabs[1].remind.text != "" {
+		t.Errorf("reminder %v", p.tabs[1].remind)
+	}
+}
+
+func TestOtherTakesAWaitAndRejectsABadOne(t *testing.T) {
+	w, p := remindMenu(t)
+	press(w, keyM, keyUp, keyEnter) // up from the first goes round to Other…
+	shows(t, w, "Remind me in", "Minutes, or 1h30m.")
+	typed(w, "abc")
+	press(w, keyEnter)
+	if p.tabs[0].remind != nil || !strings.HasPrefix(w.note, "Not a time") {
+		t.Errorf("remind %v, note %q", p.tabs[0].remind, w.note)
+	}
+	shows(t, w, "Minutes, or 1h30m.", "abc")
+	erase(w, 3)
+	typed(w, "45m")
+	press(w, keyEnter)
+	shows(t, w, "Note (optional)")
+	w.Update(keyEnter) // not press: its command waits for the time
+	r := p.tabs[0].remind
+	if r == nil || r.due.Sub(time.Now()) > 45*time.Minute || r.due.Sub(time.Now()) < 45*time.Minute-5*time.Second {
+		t.Errorf("reminder %v", r)
+	}
+}
+
+func TestEscapeAtTheNoteBoxSetsNothing(t *testing.T) {
+	w, p := remindMenu(t)
+	press(w, keyM, keyEnter, keyEsc)
+	if p.tabs[0].remind != nil || w.dialog != nil {
+		t.Errorf("remind %v, dialog %v", p.tabs[0].remind, w.dialog)
+	}
+}
+
+func TestMenuOfATabWithAReminderOffersToCancelIt(t *testing.T) {
+	w, p := remindMenu(t)
+	press(w, keyEsc)
+	p.tabs[0].remind = &reminder{due: time.Now().Add(12 * time.Minute), text: "check"}
+	rightClickTab(t, w, 0)
+	rows := menuRows(t, w)
+	if got := strings.Fields(rows[3]); !slices.Equal(got, []string{"Cancel", "reminder", "m"}) {
+		t.Fatalf("item 3 reads %q", rows[3])
+	}
+	// a is not an agent, which cannot rest, and the line says why; the time left
+	// shows when the item is the one the keys are on.
+	if why := strings.TrimSpace(rows[5]); why != "#1 runs a" {
+		t.Errorf("says %q", why)
+	}
+	press(w, keyDown, keyDown)
+	if got := strings.TrimSpace(menuRows(t, w)[5]); got != "12m · check" {
+		t.Errorf("says %q", got)
+	}
+	press(w, keyEnter)
+	if p.tabs[0].remind != nil || w.tabMenu != nil || w.note != "Reminder cancelled." {
+		t.Errorf("remind %v, menu %v, note %q", p.tabs[0].remind, w.tabMenu, w.note)
+	}
+}
+
+func TestMenuSaysTheTimeLeftWhereNothingIsOff(t *testing.T) {
+	w, _, p := agentTabs(t, "claude", "codex")
+	p.tabs[0].remind = &reminder{due: time.Now().Add(2 * time.Hour), text: ""}
+	rightClickTab(t, w, 0)
+	if got := strings.TrimSpace(menuRows(t, w)[5]); got != "2h" {
+		t.Errorf("says %q", got)
 	}
 }

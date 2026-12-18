@@ -142,13 +142,13 @@ func (w *workspace) askRenameProject(p *project) tea.Cmd {
 	return w.askName("Rename project", w.folderName(p), &p.title)
 }
 
-// askName opens a box with a field for title; automatic is the name shown while
-// there is none. It returns the command that makes the cursor blink.
-func (w *workspace) askName(heading, automatic string, title *string) tea.Cmd {
+// newField is a field of a box, as short as a name, with placeholder shown while
+// it is empty.
+func newField(placeholder string) textinput.Model {
 	input := textinput.New()
 	input.CharLimit = maxTitle
-	if ansi.StringWidth(automatic) > 0 { // textinput panics on one with no width
-		input.Placeholder = automatic
+	if ansi.StringWidth(placeholder) > 0 { // textinput panics on one with no width
+		input.Placeholder = placeholder
 	}
 	styles := input.Styles()
 	styles.Focused.Prompt = paint(theme.Lavender)
@@ -156,6 +156,13 @@ func (w *workspace) askName(heading, automatic string, title *string) tea.Cmd {
 	styles.Focused.Placeholder = paint(theme.Muted)
 	styles.Cursor.Color = theme.Lavender
 	input.SetStyles(styles)
+	return input
+}
+
+// askName opens a box with a field for title; automatic is the name shown while
+// there is none. It returns the command that makes the cursor blink.
+func (w *workspace) askName(heading, automatic string, title *string) tea.Cmd {
+	input := newField(automatic)
 	w.dialog = &dialog{
 		title:    heading,
 		input:    &input,

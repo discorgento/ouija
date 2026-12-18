@@ -148,3 +148,92 @@ func (w *workspace) remindAbout(n *note) (name, project string) {
 	}
 	return "", ""
 }
+
+// remindPresets are the waits the box of a reminder offers before "Other…".
+var remindPresets = []struct {
+	name string
+	wait time.Duration
+}{
+	{"15 minutes", 15 * time.Minute}, {"30 minutes", 30 * time.Minute}, {"1 hour", time.Hour},
+	{"2 hours", 2 * time.Hour}, {"4 hours", 4 * time.Hour},
+}
+
+// askRemind opens the box that asks how long to wait before reminding of t: the
+// presets, and Other… for a wait of the user's own. It goes on to ask for a note.
+func (w *workspace) askRemind(t *tab) tea.Cmd {
+	var all []choice
+	for _, pre := range remindPresets {
+		all = append(all, choice{name: pre.name, plain: true, run: func() tea.Cmd { return w.askRemindNote(t, pre.wait) }})
+	}
+	all = append(all, choice{name: "Other…", plain: true, run: func() tea.Cmd { return w.askWait(t, "") }})
+	return w.choose("Remind me in", "Next", "Clear the field and pick Other….", all)
+}
+
+// askWait opens the box that takes a wait as the user types it, with typed in the
+// field. One that is not a wait is said, and the box opens again.
+func (w *workspace) askWait(t *tab, typed string) tea.Cmd {
+	input := newField("45m")
+	w.dialog = &dialog{
+		title:    "Remind me in",
+		input:    &input,
+		body:     []string{"Minutes, or 1h30m."},
+		action:   "Next",
+		onAction: true,
+		act: func() tea.Cmd {
+			d, ok := parseWait(input.Value())
+			if !ok {
+				w.note = fmt.Sprintf("Not a time: %q, try 45m or 1h30m.", cleanTitle(input.Value()))
+				return w.askWait(t, input.Value())
+			}
+			return w.askRemindNote(t, d)
+		},
+	}
+	w.fitField()
+	input.SetValue(typed)
+	input.CursorEnd()
+	return input.Focus()
+}
+
+// askRemindNote opens the box that takes what to say when the time comes. Enter on
+// an empty field says nothing; Esc sets no reminder at all.
+func (w *workspace) askRemindNote(t *tab, d time.Duration) tea.Cmd {
+	input := newField("")
+	w.dialog = &dialog{
+		title:    "Note (optional)",
+		input:    &input,
+		body:     []string{"Enter to skip."},
+		action:   "Remind",
+		onAction: true,
+		act:      func() tea.Cmd { return w.setReminder(t, d, input.Value()) },
+	}
+	w.fitField()
+	return input.Focus()
+}
+
+// setReminder asks to be told about t in d, with text, and starts the wait for it.
+func (w *workspace) setReminder(t *tab, d time.Duration, text string) tea.Cmd {
+	t.remind = &reminder{due: time.Now().Round(0).Add(d), text: cleanTitle(text)}
+	w.note = "Reminder set for " + leftText(d) + "."
+	return w.awaitReminder()
+}
+
+// cancelReminder takes back the reminder of t.
+func (w *workspace) cancelReminder(t *tab) {
+	t.remind = nil
+	w.note = "Reminder cancelled."
+}
+
+// remindLine is what the menu says of the reminder of its tab: the time left, and
+// the note after it; "" with none.
+func (w *workspace) remindLine() string {
+	p, i, ok := w.menuTab()
+	if !ok || w.tabMenu.items != nil || p.tabs[i].remind == nil {
+		return ""
+	}
+	r := p.tabs[i].remind
+	line := leftText(time.Until(r.due))
+	if r.text != "" {
+		line += " · " + r.text
+	}
+	return line
+}

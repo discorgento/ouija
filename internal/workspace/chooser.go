@@ -25,6 +25,9 @@ type choice struct {
 	// line; plain says that the line is only name.
 	hay   string
 	plain bool
+	// run, when set, is what choosing it does in place of do, and it may start
+	// the command of what it opens: a box with a field to blink its cursor.
+	run func() tea.Cmd
 }
 
 func (c choice) label() string {
@@ -102,6 +105,9 @@ func (w *workspace) choose(title, action, none string, all []choice) tea.Cmd {
 	d.onMove = pick.move
 	d.act = func() tea.Cmd {
 		if pick.at < len(pick.shown) {
+			if c := pick.shown[pick.at]; c.run != nil {
+				return c.run()
+			}
 			pick.shown[pick.at].do()
 		}
 		return nil
