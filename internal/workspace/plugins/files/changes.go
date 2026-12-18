@@ -30,15 +30,23 @@ const (
 // time and memory of comparing grow with how many differ, not with the file.
 const maxDistance = 2000
 
+// sameLine avoids scanning unchanged lines shared by the buffer and its snapshot.
+func sameLine(a, b []rune) bool {
+	if len(a) != len(b) {
+		return false
+	}
+	return len(a) == 0 || &a[0] == &b[0] || slices.Equal(a, b)
+}
+
 // compare says, for each line of now, how it differs from was.
 func compare(was, now [][]rune) []change {
 	marks := make([]change, len(now))
 	head := 0
-	for head < len(was) && head < len(now) && slices.Equal(was[head], now[head]) {
+	for head < len(was) && head < len(now) && sameLine(was[head], now[head]) {
 		head++
 	}
 	tail := 0
-	for tail < len(was)-head && tail < len(now)-head && slices.Equal(was[len(was)-1-tail], now[len(now)-1-tail]) {
+	for tail < len(was)-head && tail < len(now)-head && sameLine(was[len(was)-1-tail], now[len(now)-1-tail]) {
 		tail++
 	}
 	old, new := was[head:len(was)-tail], now[head:len(now)-tail]
