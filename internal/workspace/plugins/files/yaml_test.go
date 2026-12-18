@@ -46,6 +46,8 @@ func TestRenderYAML(t *testing.T) {
 		{"missing colon", "a: 1\nb\n", "Invalid YAML at 2:2: missing \":\""},
 		{"value with colon", "a: b: c\n", "Invalid YAML at 1:5: unexpected colon"},
 		{"unclosed quote", "a: \"unclosed\n", "Invalid YAML at 1:4: unclosed quote"},
+		{"unclosed mapping key", "a: 1\n'unclosed", "Invalid YAML at 2:1: unclosed quote"},
+		{"unclosed flow quote", "a: ['unclosed", "Invalid YAML at 1:5: unclosed quote"},
 		{"text after quote", "a: 'x'y\n", "Invalid YAML at 1:7: unexpected trailing text"},
 		{"bad escape", "a: \"\\q\"\n", "Invalid YAML at 1:5: invalid escape"},
 		{"bad block header", "a: |x\n  t\n", "Invalid YAML at 1:4: invalid block header"},

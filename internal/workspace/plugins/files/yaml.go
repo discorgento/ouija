@@ -302,6 +302,12 @@ func (p *yamlParser) mapping(ind int) yamlNode {
 		case bad >= 0:
 			p.failAt(l, l.off+bad, "invalid escape")
 		case !ok:
+			if l.text[0] == '"' || l.text[0] == '\'' {
+				if _, end, _ := yamlQuoted(l.text, 0); end < 0 {
+					p.failAt(l, l.off, "unclosed quote")
+					break
+				}
+			}
 			p.failAt(l, l.off+len(strings.TrimRight(l.text, " \t")), "missing \":\"")
 		}
 		if p.err != nil {
@@ -457,18 +463,22 @@ func (p *yamlParser) quoted(l *yamlLine, off, parent int) yamlNode {
 
 // flow reads an inline collection or locates the end of an unsupported multiline collection.
 func (p *yamlParser) flow(l *yamlLine, off, parent int) yamlNode {
-	f := yamlFlow{s: l.raw, pos: off, bad: -1}
+	f := yamlFlow{s: l.raw, pos: off, bad: -1, reason: "invalid flow collection"}
 	n := f.node(0)
 	switch {
 	case f.bad >= 0:
-		p.failAt(l, f.bad, "invalid flow collection")
+		p.failAt(l, f.bad, f.reason)
 	case f.unsup != "":
 		p.i++
 		n = yamlNode{kind: yamlSkipped, notes: []yamlNote{{unsupported(f.unsup, l.n), l.n}}}
 	case f.unclosed:
 		end := p.flowEnd(off)
 		if end < 0 {
-			p.failAt(l, off, "unclosed flow collection")
+			if f.reason == "unclosed quote" {
+				p.failAt(l, f.pos, f.reason)
+			} else {
+				p.failAt(l, off, "unclosed flow collection")
+			}
 			break
 		}
 		p.i = end + 1

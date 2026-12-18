@@ -168,6 +168,7 @@ type yamlFlow struct {
 	s        string
 	pos      int
 	bad      int // offset of a syntax error, or -1
+	reason   string
 	unclosed bool
 	unsup    string
 }
@@ -222,9 +223,9 @@ func (f *yamlFlow) quoted() yamlNode {
 	text, end, bad := yamlQuoted(f.s, f.pos)
 	switch {
 	case bad >= 0:
-		f.bad = bad
+		f.bad, f.reason = bad, "invalid escape"
 	case end < 0:
-		f.unclosed = true
+		f.unclosed, f.reason = true, "unclosed quote"
 	default:
 		quote := f.s[f.pos]
 		f.pos = end
