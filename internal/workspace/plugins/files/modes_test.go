@@ -344,7 +344,7 @@ func TestJSONTruncatedReader(t *testing.T) {
 	c, dir, _ := fileCard(t, 160, map[string]string{"a.json": "0" + strings.Repeat(" ", maxRead)})
 	takeIn(t, c, filepath.Join(dir, "a.json"))
 	c.setMode(modePreview)
-	if !rendered(c) || c.previewPlain(0) != jsonSizeNote || len(c.raw) == 0 {
+	if !rendered(c) || !c.pv.doc.warn || c.previewPlain(0) != jsonSizeNote || len(c.raw) == 0 {
 		t.Fatal("rendered partial document")
 	}
 }

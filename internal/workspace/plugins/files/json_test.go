@@ -77,3 +77,24 @@ func TestJSONAtLimits(t *testing.T) {
 		}
 	}
 }
+
+func TestJSONWarnings(t *testing.T) {
+	t.Parallel()
+	for _, tc := range []struct {
+		name, src string
+		warn      bool
+	}{
+		{"syntax", "[1,]", true},
+		{"depth", strings.Repeat("[", 65) + strings.Repeat("]", 65), true},
+		{"size", strings.Repeat(" ", maxRead) + "1", true},
+		{"message as content", `"Invalid JSON at 1:4"`, false},
+		{"limit as content", `"JSON preview limited to 1 MiB."`, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			d := renderJSON(tc.src, 80)
+			if d.warn != tc.warn || len(d.lines) != 1 {
+				t.Fatalf("warn %v, rows %d", d.warn, len(d.lines))
+			}
+		})
+	}
+}

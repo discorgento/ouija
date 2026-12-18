@@ -108,7 +108,7 @@ func (p *Card) previewAsk() tea.Cmd {
 			if note == truncatedNote {
 				note = jsonSizeNote
 			}
-			return previewMsg{key, previewDoc{width: key.width, lines: []string{note}}}
+			return previewMsg{key, previewDoc{width: key.width, warn: true, lines: []string{note}}}
 		}
 		return previewMsg{key, key.kind.render(text, key.width, blocks)}
 	})
@@ -201,6 +201,9 @@ func (p *Card) drawPreview(at ui.Rect) (lines []string) {
 				bar = ui.Paint(theme.Amber).Render("▌")
 			}
 			text := ansi.Truncate(doc.lines[n], previewWidth(at), "")
+			if doc.warn {
+				text = ui.Paint(theme.Amber).Render(text)
+			}
 			if picked && n >= from.line && n <= to.line {
 				a, b := 0, ansi.StringWidth(text)
 				if n == from.line {

@@ -40,7 +40,7 @@ func jsonColor(c color.Color) string {
 func renderJSON(src string, width int) previewDoc {
 	width = max(width, 1)
 	if len(src) > maxRead {
-		return previewDoc{width: width, lines: []string{jsonSizeNote}}
+		return previewDoc{width: width, warn: true, lines: []string{jsonSizeNote}}
 	}
 	p := jsonPreview{
 		doc: previewDoc{width: width, json: true}, src: src, dec: json.NewDecoder(strings.NewReader(src)),
@@ -49,10 +49,10 @@ func renderJSON(src string, width int) previewDoc {
 	}
 	p.dec.UseNumber()
 	if note := p.value(0); note != "" {
-		return previewDoc{width: width, lines: []string{note}}
+		return previewDoc{width: width, warn: true, lines: []string{note}}
 	}
 	if _, err := p.dec.Token(); err != io.EOF {
-		return previewDoc{width: width, lines: []string{p.invalid()}}
+		return previewDoc{width: width, warn: true, lines: []string{p.invalid()}}
 	}
 	p.flush()
 	p.doc.spans[len(p.doc.spans)-1].rowTo = len(p.doc.lines)
