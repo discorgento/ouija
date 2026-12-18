@@ -118,6 +118,7 @@ type tab struct {
 	seen   time.Time // when it was last in sight; zero until the clock starts
 	kept   bool      // the user chose to keep it out of Limbo, until the next visit
 	note   string    // its page of liber: the user's own notes, never the agent's
+	remind *reminder // when to tell the user to come back to it; nil when not asked
 }
 
 func (t *tab) current() *terminal { return t.terms[t.focus] }
