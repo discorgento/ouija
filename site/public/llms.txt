@@ -19,6 +19,8 @@ Key facts:
 Full documentation in one file: https://ouija.discorgento.com/llms-full.txt
 Every page of the site has a Markdown copy at its address with .md at the end (https://ouija.discorgento.com/docs/install.md; the home is https://ouija.discorgento.com/index.md). The links below point at those copies.
 
+The site is also in Brazilian Portuguese and in Spanish, under a prefix: https://ouija.discorgento.com/pt-br/docs/install and https://ouija.discorgento.com/es/docs/install, with their Markdown copies at the same addresses with .md at the end (the homes are https://ouija.discorgento.com/pt-br.md and https://ouija.discorgento.com/es.md). Getting started, Install, Use the workspace and Fix common problems are translated; the other pages of the docs are in English there too. To point a reader to a page in their language, use those addresses.
+
 ## Install
 - Linux and macOS: `curl -fsSL https://raw.githubusercontent.com/discorgento/ouija/main/scripts/install.sh | sh` (installs to ~/.local/bin, verified against SHA256SUMS)
 - Windows (PowerShell): `irm https://raw.githubusercontent.com/discorgento/ouija/main/scripts/install.ps1 | iex`
