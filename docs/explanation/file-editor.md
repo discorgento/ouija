@@ -30,13 +30,16 @@ workspace only through `plugins.Host`.
 | `persist.go` | Drafts written to disk |
 | `reload.go` | Reading again what changed on disk |
 | `kind.go` | Choosing a preview by file extension |
-| `json.go` | Reading JSON tokens, coloring and wrapping them, and tracking source lines |
+| `json.go` | Reading JSON tokens and tracking source lines |
+| `yaml.go`, `yaml_value.go` | Reading a subset of YAML: documents, blocks, scalars, flow on one line |
+| `yaml_render.go` | Drawing the YAML nodes as rows, with a span per source line and the warning rows |
+| `rows.go` | What JSON and YAML share: the writer that colors, indents and wraps rows |
 | `markdown.go` | Cutting a `.md` into blocks |
 | `preview.go` | Rendering the blocks with the style of the chat, the cache of what each renders to, and the rows each takes |
 | `diagram.go` | Reading Mermaid fences, calling `internal/mermaid` and retrying wide flowcharts top-down |
 | `linemap.go` | Which row of the rendered file a line of the text is at, and back |
 | `preview_pane.go` | The rendered file as a column: asking for it, drawing, selecting, copying |
-| `modes.go` | The three ways of showing Markdown or JSON and the buttons for them |
+| `modes.go` | The three ways of showing Markdown, JSON or YAML and the buttons for them |
 | `softwrap.go`, `softwrap_edit.go` | Wrapping the lines of a `.md` while editing |
 | `sync.go` | Keeping the two columns of the split at the same place |
 
@@ -170,6 +173,47 @@ allocated 27 MB. A malformed document of 30,000 lines with a trailing comma
 took 20 ms and allocated 16 MB. These figures include temporary allocations
 and vary with the number and shape of the values.
 
+## YAML
+
+YAML is the second data format, so what JSON and YAML both use was moved out
+of the JSON code and nothing else. `previewKind.data()` and `sizeNote()` stand
+where the code asked `kind == jsonFormat`; `previewDoc.discrete` (once `json`)
+selects the token-start map in `linemap.go`; `doc.emptyNote()` (once
+`jsonNote`) keeps the empty file note; and `rows.go` holds the writer that
+colors, indents and wraps rows. The JSON tests pass as they were.
+
+The standard library has no YAML, so `yaml.go` reads a documented subset by
+hand. The text is cut in documents at `---` and `...` on the start of a line,
+which is also where reading resumes after a document with an error. Each
+document is read by indentation into nodes that keep their source line. The
+first error stops that document and carries its line and column. Nothing is
+converted: a scalar is shown as written and only its color depends on the
+YAML 1.2 core schema.
+
+What is outside the subset is never read by half. An anchor, alias, merge key,
+tag, complex key, directive, flow over several lines or plain scalar over
+several lines becomes a note: a row of `! <feature> not supported (line N)` placed
+where the thing was, which `previewDoc.notes` lists so that `drawPreview`
+paints only those rows amber. `warn` still paints a whole preview, for when it
+is only a message. An alias is never followed, so a file cannot make the
+preview grow by pointing at itself. A tag over a block keeps the block and
+notes the tag; over an inline value it leaves the value out.
+
+Text is cleaned after its escapes are decoded: double-quoted scalars are shown
+with `strconv.Quote` over `termsafe.Clean`, so an escape stays visible and
+cannot reach the terminal, and the finished rows go through `onlySGR`. The
+limits are the ones of JSON, 1 MiB and 64 levels, counted over maps and
+sequences. A line that holds only properties recurses without gaining indent,
+so it is counted too. `FuzzParseYAML` checks that no input panics, takes more
+than two seconds, or leaves spans out of order. It found an invalid byte that
+the row writer measured as three, and a note whose line came before its value.
+
+In `BenchmarkTypingYAML` on the machine above, changing one digit, rendering and
+drawing took about 36 ms and allocated 64 MB for 30,000 lines of a sequence of
+maps. A 1 MiB single value took 42 ms and 21 MB. A document of 30,000 lines
+with an error on the last took 21 ms and 46 MB. Selecting with the mouse asks
+for no new render: `BenchmarkSelectingYAML` takes 0.65 ms on 30,000 lines.
+
 ## Keeping it quick
 
 The screen is redrawn at every mouse move, and `Settle` runs after every
@@ -181,7 +225,7 @@ message, so neither may do work proportional to the file when nothing changed:
 - of a Markdown file, only the block that changed is rendered again.
 
 `bench_test.go` measures typing and selecting in a file of 30,000 lines, typing in
-a Markdown one, typing in the split and editing JSON (30,000 lines, a compact
+a Markdown one, typing in the split and editing JSON or YAML (30,000 lines, a
 1 MiB document and a malformed document); `preview_test.go` measures rendering,
 with and without the cache of blocks:
 

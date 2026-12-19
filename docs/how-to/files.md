@@ -67,8 +67,8 @@ to the next one:
 
 - **split** needs room: about 81 columns for the file, beside the list. In a
   narrower card the button is not shown, and **view** and **src** remain.
-- The choice is kept for each file while ouija runs. Only Markdown and JSON
-  have these buttons.
+- The choice is kept for each file while ouija runs. Only Markdown, JSON and
+  YAML have these buttons.
 - In **view**, scroll with the wheel, `↑` `↓`, `j` `k`, `PgUp` `PgDn`, `Space`,
   `Home` and `End`. Select with the mouse and copy with `Ctrl+C`: you get the
   text as it looks, without color. With nothing selected, `Ctrl+C` copies the
@@ -147,6 +147,64 @@ still read the source up to the usual 1 MiB limit.
   <img src="../../assets/screens/workspace-files-json.png" alt="A JSON file of one line in split: the source on the left, and on the right its objects and arrays indented, with keys, strings and numbers in their own colors" width="800">
 </p>
 
+## Read and edit YAML
+
+A `.yaml` or `.yml` file opens in **src**, like JSON, with the same **view**,
+**split** and **src** buttons and the same keys. The preview is read-only:
+saving writes only the source, so comments, order and spacing stay as they
+were. Edit one value and the diff is that value.
+
+The preview reads a subset of YAML 1.2 and shows the text as it was written.
+Nothing is converted: `yes`, `no`, `on`, `off`, `1_000` and dates are plain
+text, as in the core schema. Only the color changes:
+
+| Color | Values |
+|---|---|
+| Number | decimal, `0o` and `0x` integers, floats with exponent, `.inf`, `-.inf`, `.nan` |
+| Boolean | `true` and `false`, in lower, Title or UPPER case |
+| Null | `null`, `Null`, `NULL`, `~` |
+| Text | everything else, including every quoted scalar |
+
+What it reads:
+
+- maps with plain or quoted keys, indented with spaces, nested to any depth up
+  to the limit below;
+- block sequences with `- `, including sequences of maps and of sequences, and
+  a `- ` in the same column as its key;
+- plain, single-quoted and double-quoted scalars. Double-quoted escapes are
+  shown as escapes, so a `\u001b` in a string cannot reach your terminal;
+- `|` and `>` blocks, with `-`, `+` and an indentation digit. Each line of the
+  block is shown as written, not folded;
+- flow collections on one line, `[a, b]` and `{a: 1, b: 2}`, nested up to two
+  levels;
+- several documents. With more than one, each gets a `── document N ──` line.
+  A document with nothing in it shows `null`. Comments stay in the source.
+
+What it does not read is flagged where it appears, in amber, and the rest of
+the document goes on: `! alias not supported (line 2)`. These are anchors `&`,
+aliases `*`, merge keys `<<`, tags `!`, complex keys `? `, `%` directives,
+flow collections over several lines, plain scalars over several lines and flow
+nested deeper than two levels. An alias or a merge is never expanded: the
+preview shows the note, not the value it points to. Open the source to read it.
+
+Each syntax error gives its line, column and a short reason, for example
+`Invalid YAML at 2:1: duplicate key`. Other reasons include
+`tab in indentation`, `inconsistent indentation`, `unclosed quote` and
+`missing ":"`. In a file of one document the
+preview is only that message. With several, only the document with the error
+becomes the message and the next `---` at the start of a line picks up the
+reading. A quoted scalar that goes over several lines is reported this way too,
+although YAML allows it.
+
+An empty file shows “An empty file.” until your first edit, and a file with
+only comments shows “No YAML content.” The preview accepts up to 1 MiB and 64
+levels of maps and sequences. Beyond either limit it shows a notice. You can
+still read the source up to the usual 1 MiB limit.
+
+<p align="center">
+  <img src="../../assets/screens/workspace-files-yaml.png" alt="A YAML file in split: the source on the left, and on the right its keys, numbers, booleans and a block colored, with an amber note where an anchor is not supported" width="800">
+</p>
+
 ## Search, replace and jump
 
 | To | Do |
@@ -202,7 +260,7 @@ and those over 1 MB. Use **open with…** for them.
 There are no multiple cursors, completion or language server. Outside Markdown,
 long lines scroll sideways while editing and wrap while reading. The rendered
 file cannot be edited or searched: press `Ctrl+E` or `Ctrl+F` to bring the
-text, and only `.md`, `.markdown` and `.json` files have one.
+text, and only `.md`, `.markdown`, `.json`, `.yaml` and `.yml` files have one.
 
 ---
 

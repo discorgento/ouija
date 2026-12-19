@@ -6,11 +6,9 @@ package files
 import (
 	"encoding/json"
 	"fmt"
-	"image/color"
 	"io"
 	"strconv"
 	"strings"
-	"unicode"
 	"unicode/utf8"
 
 	"github.com/discorgento/ouija/internal/termsafe"
@@ -24,18 +22,11 @@ const (
 
 // jsonPreview collects rows and source positions during one pass over JSON tokens.
 type jsonPreview struct {
-	doc                             previewDoc
+	rowWriter
 	src                             string
 	dec                             *json.Decoder
-	row                             strings.Builder
-	cells, indent                   int
 	offset, line                    int
 	key, str, number, boolean, null string
-}
-
-func jsonColor(c color.Color) string {
-	r, g, b, _ := c.RGBA()
-	return fmt.Sprintf("\x1b[38;2;%d;%d;%dm", r>>8, g>>8, b>>8)
 }
 
 // renderJSON draws a single JSON value or returns a one-line warning.
@@ -45,9 +36,9 @@ func renderJSON(src string, width int) previewDoc {
 		return previewDoc{width: width, warn: true, lines: []string{jsonSizeNote}}
 	}
 	p := jsonPreview{
-		doc: previewDoc{width: width, json: true}, src: src, dec: json.NewDecoder(strings.NewReader(src)),
-		key: jsonColor(theme.Lavender), str: jsonColor(theme.Green), number: jsonColor(theme.Amber),
-		boolean: jsonColor(theme.Pink), null: jsonColor(theme.Gray),
+		rowWriter: rowWriter{doc: previewDoc{width: width, discrete: true}}, src: src, dec: json.NewDecoder(strings.NewReader(src)),
+		key: sgrColor(theme.Lavender), str: sgrColor(theme.Green), number: sgrColor(theme.Amber),
+		boolean: sgrColor(theme.Pink), null: sgrColor(theme.Gray),
 	}
 	// Bound the initial allocation even for files made mostly of blank lines.
 	lines := min(strings.Count(src, "\n")+1, 32<<10)
@@ -160,55 +151,4 @@ func (p *jsonPreview) member() {
 	}
 	row := len(p.doc.lines)
 	p.doc.spans = append(p.doc.spans, span{srcFrom: p.line, srcTo: p.line, rowFrom: row})
-}
-
-func (p *jsonPreview) flush() {
-	p.doc.lines = append(p.doc.lines, p.row.String())
-	p.row.Reset()
-	p.cells = 0
-}
-
-func (p *jsonPreview) write(s, ink string) {
-	for len(s) > 0 {
-		if p.cells == 0 {
-			// Leave room for the color reset and a trailing comma.
-			p.row.Grow(p.indent + min(len(s), p.doc.width) + len(ink) + len("\x1b[0m,"))
-			p.row.WriteString(strings.Repeat(" ", p.indent))
-			p.cells = p.indent
-		}
-		end := 0
-		for i, r := range s {
-			w := jsonCells(r)
-			if p.cells+w > p.doc.width && p.cells > p.indent {
-				break
-			}
-			p.cells += w
-			end = i + utf8.RuneLen(r)
-		}
-		if end > 0 {
-			p.row.WriteString(ink)
-			p.row.WriteString(s[:end])
-			if ink != "" {
-				p.row.WriteString("\x1b[0m")
-			}
-			s = s[end:]
-		}
-		if len(s) > 0 {
-			p.flush()
-		}
-	}
-}
-
-func jsonCells(r rune) int {
-	switch {
-	case r < 128:
-		return 1
-	case unicode.Is(unicode.Mn, r), unicode.Is(unicode.Me, r), r == 0x200d:
-		return 0
-	case r >= 0x1100 && r <= 0x115f, r >= 0x2e80 && r <= 0xa4cf, r >= 0xac00 && r <= 0xd7a3,
-		r >= 0xf900 && r <= 0xfaff, r >= 0xfe10 && r <= 0xfe6f, r >= 0xff01 && r <= 0xff60,
-		r >= 0xffe0 && r <= 0xffe6, r >= 0x1f300 && r <= 0x1faff, r >= 0x20000 && r <= 0x3fffd:
-		return 2
-	}
-	return 1
 }

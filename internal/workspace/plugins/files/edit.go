@@ -82,8 +82,8 @@ func (p *Card) show(path string, mark int) {
 func (p *Card) fill(d *doc) {
 	p.raw = strings.Split(d.String(), "\n")
 	p.lines, p.note = nil, ""
-	if kindOf(p.path) == jsonFormat {
-		p.note = d.jsonNote()
+	if kindOf(p.path).data() {
+		p.note = d.emptyNote()
 	}
 	for _, line := range p.raw {
 		p.lines = append(p.lines, spread(line))

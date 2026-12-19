@@ -31,7 +31,7 @@ func (p *Card) stored() viewMode {
 	if mode, ok := p.plugin.modes[p.path]; ok {
 		return mode
 	}
-	if kindOf(p.path) == jsonFormat {
+	if kindOf(p.path).data() {
 		return modeSource
 	}
 	return modePreview

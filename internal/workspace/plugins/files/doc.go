@@ -77,8 +77,8 @@ func parseDoc(data []byte) (d *doc, why string) {
 	return d, ""
 }
 
-// jsonNote distinguishes an untouched empty file from an empty edit or a restored draft.
-func (d *doc) jsonNote() string {
+// emptyNote distinguishes an untouched empty file from an empty edit or a restored draft.
+func (d *doc) emptyNote() string {
 	if d.disk == "" && d.version == 0 && !d.dirty {
 		return emptyFileNote
 	}
