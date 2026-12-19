@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.34.0](https://github.com/discorgento/ouija/compare/v0.33.0...v0.34.0) (2026-12-19)
+
+
+### Features
+
+* **files:** preview YAML beside its source ([#199](https://github.com/discorgento/ouija/issues/199)) ([3de5049](https://github.com/discorgento/ouija/commit/3de50491931f6b127032086bfdb28ca46121a932))
+
 ## [0.33.0](https://github.com/discorgento/ouija/compare/v0.32.1...v0.33.0) (2026-12-18)
 
 
