@@ -1,4 +1,4 @@
-<!-- translated from docs/how-to/workspace.md sha256:738d6cdb4014 -->
+<!-- translated from docs/how-to/workspace.md sha256:a13d5df8f6c2 -->
 # Usar o workspace
 
 > Rodando seus agentes de código lado a lado com o `ouija`: projetos, abas,
@@ -470,10 +470,10 @@ Desligar o **liber** esconde o botão e o `✎`, e mantém todas as páginas.
 ## Lembrar de voltar a uma aba {#remind-yourself-to-come-back}
 
 Vai sair de uma aba e tem medo de esquecer dela? Clique nela com o botão direito,
-escolha **Remind me…** (ou aperte `m`) e diga quanto tempo esperar: 15 minutos,
-30 minutos, 1 hora, 2 horas, 4 horas, ou **Other…** para um tempo seu. Digite em
-minutos (`90`) ou como `45m` ou `1h30m`. É sempre uma espera a partir de agora,
-nunca um horário do dia. Também dá para digitar o tempo direto na lista: `1` e `Enter` é um minuto. `↑` `↓` escolhem.
+escolha **Remind me…** (ou aperte `m`) e digite quanto tempo esperar: minutos (`90`), ou `45m`, `1h30`.
+O que você digita é o que vale, e a janela mostra **In 1h30m** antes do `Enter`.
+Sem nada digitado, ela sugere 15 minutos, 30 minutos, 1 hora, 2 horas e 4 horas:
+`↑` `↓` escolhem. É sempre uma espera a partir de agora, nunca um horário do dia.
 
 Uma segunda janela pede uma nota, se você quiser uma: o que você vai fazer ao
 voltar. `Enter` com o campo vazio pula, e `Esc` não cria lembrete.

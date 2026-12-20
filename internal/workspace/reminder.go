@@ -30,8 +30,9 @@ type reminder struct {
 const maxRemind = 30 * 24 * time.Hour
 
 // parseWait reads how long the user wants to wait: a bare number is minutes,
-// anything else is a duration as Go writes them, "45m" or "1h30m". It is not ok for
-// no time, a wait that is not a positive one, or one past maxRemind.
+// anything else is a duration as Go writes them, "45m" or "1h30m", or "1h30" with
+// the last m left out. It is not ok for no time, a wait that is not a positive
+// one, or one past maxRemind.
 func parseWait(s string) (time.Duration, bool) {
 	s = strings.TrimSpace(s)
 	var d time.Duration
@@ -40,8 +41,13 @@ func parseWait(s string) (time.Duration, bool) {
 			return 0, false
 		}
 		d = time.Duration(n) * time.Minute
-	} else if d, err = time.ParseDuration(s); err != nil {
-		return 0, false
+	} else {
+		if _, after, ok := strings.Cut(s, "h"); ok && after != "" && strings.Trim(after, "0123456789") == "" {
+			s += "m"
+		}
+		if d, err = time.ParseDuration(s); err != nil {
+			return 0, false
+		}
 	}
 	return d, d > 0 && d <= maxRemind
 }
@@ -149,7 +155,7 @@ func (w *workspace) remindAbout(n *note) (name, project string) {
 	return "", ""
 }
 
-// remindPresets are the waits the box of a reminder offers before "Other…".
+// remindPresets are the waits the box of a reminder suggests while nothing is typed.
 var remindPresets = []struct {
 	name string
 	wait time.Duration
@@ -158,52 +164,40 @@ var remindPresets = []struct {
 	{"2 hours", 2 * time.Hour}, {"4 hours", 4 * time.Hour},
 }
 
-// askRemind opens the box that asks how long to wait before reminding of t: the
-// presets, and Other… for a wait of the user's own. It goes on to ask for a note.
+// askRemind opens the box that asks how long until the reminder of t: a field for
+// the wait, with the presets under it while it is empty, and what was typed once
+// it is not. It goes on to ask for a note.
 func (w *workspace) askRemind(t *tab) tea.Cmd {
-	var all []choice
-	for _, pre := range remindPresets {
-		all = append(all, choice{name: pre.name, plain: true, run: func() tea.Cmd { return w.askRemindNote(t, pre.wait) }})
+	option := func(name string, wait time.Duration) choice {
+		return choice{name: name, plain: true, run: func() tea.Cmd { return w.askRemindNote(t, wait) }}
 	}
-	all = append(all, choice{name: "Other…", plain: true, run: func() tea.Cmd { return w.askWait(t, "") }})
-	cmd := w.choose("Remind me in", "Next", "Clear the field and pick Other….", all)
-	// A wait typed in the field is that wait, ahead of the presets it matches:
-	// "1" is a minute, not the first preset with a 1 in it.
+	var presets []choice
+	for _, pre := range remindPresets {
+		presets = append(presets, option(pre.name, pre.wait))
+	}
+	cmd := w.choose("Remind me in", "Next", "Not a time, try 45m or 1h30.", presets)
 	d := w.dialog
-	filter := d.onEdit
+	d.input.Prompt, d.input.Placeholder = w.icons.remind+" ", "45m, 1h30…"
+	w.fitField()
+	// What is typed is what counts, and it is all the list shows.
 	d.onEdit = func() {
-		filter()
-		if wait, ok := parseWait(strings.TrimSpace(d.input.Value())); ok {
-			d.pick.shown = slices.Insert(d.pick.shown, 0, choice{name: "In " + leftText(wait), plain: true,
-				run: func() tea.Cmd { return w.askRemindNote(t, wait) }})
+		d.pick.shown, d.pick.at, d.pick.first = d.pick.shown[:0], 0, 0
+		typed := strings.TrimSpace(d.input.Value())
+		if typed == "" {
+			d.pick.shown = append(d.pick.shown, presets...)
+		} else if wait, ok := parseWait(typed); ok {
+			d.pick.shown = append(d.pick.shown, option("In "+leftText(wait), wait))
 		}
 	}
-	return cmd
-}
-
-// askWait opens the box that takes a wait as the user types it, with typed in the
-// field. One that is not a wait is said, and the box opens again.
-func (w *workspace) askWait(t *tab, typed string) tea.Cmd {
-	input := newField("45m")
-	w.dialog = &dialog{
-		title:    "Remind me in",
-		input:    &input,
-		body:     []string{"Minutes, or 1h30m."},
-		action:   "Next",
-		onAction: true,
-		act: func() tea.Cmd {
-			d, ok := parseWait(input.Value())
-			if !ok {
-				w.note = fmt.Sprintf("Not a time: %q, try 45m or 1h30m.", cleanTitle(input.Value()))
-				return w.askWait(t, input.Value())
-			}
-			return w.askRemindNote(t, d)
-		},
+	chosen := d.act
+	d.act = func() tea.Cmd {
+		if len(d.pick.shown) == 0 {
+			w.dialog = d // not a time: the box stays for it to be mended
+			return nil
+		}
+		return chosen()
 	}
-	w.fitField()
-	input.SetValue(typed)
-	input.CursorEnd()
-	return input.Focus()
+	return cmd
 }
 
 // askRemindNote opens the box that takes what to say when the time comes. Enter on

@@ -1,4 +1,4 @@
-<!-- translated from docs/how-to/workspace.md sha256:738d6cdb4014 -->
+<!-- translated from docs/how-to/workspace.md sha256:a13d5df8f6c2 -->
 # Usar el workspace
 
 > Ejecutar tus agentes de código lado a lado con `ouija`: proyectos, pestañas,
@@ -477,10 +477,10 @@ páginas.
 ## Recordar volver a una pestaña {#remind-yourself-to-come-back}
 
 ¿Vas a dejar una pestaña y temes olvidarla? Haz clic derecho en ella, elige
-**Remind me…** (o pulsa `m`) y di cuánto esperar: 15 minutos, 30 minutos, 1 hora,
-2 horas, 4 horas, o **Other…** para un tiempo tuyo. Escríbelo en minutos (`90`) o
-como `45m` o `1h30m`. Siempre es una espera desde ahora, nunca una hora del día.
-También puedes escribir el tiempo directamente en la lista: `1` y `Enter` es un minuto. `↑` `↓` eligen.
+**Remind me…** (o pulsa `m`) y escribe cuánto esperar: minutos (`90`), o `45m`, `1h30`. Lo que
+escribes es lo que vale, y la ventana muestra **In 1h30m** antes del `Enter`. Sin
+nada escrito, sugiere 15 minutos, 30 minutos, 1 hora, 2 horas y 4 horas: `↑` `↓`
+eligen. Siempre es una espera a partir de ahora, nunca una hora del día.
 
 Una segunda ventana pide una nota, si quieres una: qué vas a hacer al volver.
 `Enter` con el campo vacío la salta, y `Esc` no crea ningún recordatorio.

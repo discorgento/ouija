@@ -454,10 +454,10 @@ off hides the button and the `✎`, and keeps every page.
 ## Remind yourself to come back
 
 Leaving a tab and afraid to forget it? Right click it, choose **Remind me…** (or
-press `m`) and pick how long to wait: 15 minutes, 30 minutes, 1 hour, 2 hours,
-4 hours, or **Other…** for a time of your own. Type it as minutes (`90`) or as
-`45m` or `1h30m`. It is always a wait from now, never a time of day. You can also type
-it right in the list: `1` then `Enter` is one minute. `↑` `↓` pick.
+press `m`) and type how long to wait: minutes (`90`), or `45m`, `1h30`. What you
+type is what counts, and the box shows it as **In 1h30m** before you press
+`Enter`. With nothing typed it suggests 15 minutes, 30 minutes, 1 hour, 2 hours
+and 4 hours: `↑` `↓` pick one. It is always a wait from now, never a time of day.
 
 A second box asks for a note, if you want one: what you are coming back to do.
 `Enter` on an empty field skips it, and `Esc` sets no reminder.

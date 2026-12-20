@@ -26,12 +26,14 @@ func TestParseWait(t *testing.T) {
 		{"90", 90 * time.Minute},
 		{" 2h ", 2 * time.Hour},
 		{"1", time.Minute},
+		{"1h30", 90 * time.Minute},
+		{"2h05", 125 * time.Minute},
 	} {
 		if got, ok := parseWait(tt.in); !ok || got != tt.want {
 			t.Errorf("parseWait(%q) = %v, %v; want %v", tt.in, got, ok, tt.want)
 		}
 	}
-	for _, in := range []string{"", "0", "-5m", "abc", "1h30", "14:30", "99999h"} {
+	for _, in := range []string{"", "0", "-5m", "abc", "h30", "1h-30", "14:30", "99999h"} {
 		if got, ok := parseWait(in); ok {
 			t.Errorf("parseWait(%q) = %v, true; want it refused", in, got)
 		}
@@ -382,7 +384,10 @@ func TestRemindMeItemSetsAPresetReminder(t *testing.T) {
 		t.Fatalf("item 3 reads %q", rows[3])
 	}
 	press(w, keyM)
-	shows(t, w, "Remind me in", "15 minutes", "30 minutes", "1 hour", "2 hours", "4 hours", "Other…")
+	shows(t, w, "Remind me in", "15 minutes", "30 minutes", "1 hour", "2 hours", "4 hours")
+	if strings.Contains(text(w), "Other…") {
+		t.Error("Other… is still offered")
+	}
 	press(w, keyDown, keyEnter) // 30 minutes
 	shows(t, w, "Note (optional)")
 	seq := w.remindSeq
@@ -445,30 +450,33 @@ func TestSetReminderCleansTheNote(t *testing.T) {
 	}
 }
 
-func TestOtherTakesAWaitAndRejectsABadOne(t *testing.T) {
+func TestTypingShowsOnlyWhatWillBeSet(t *testing.T) {
 	w, p := remindMenu(t)
-	press(w, keyM, keyUp, keyEnter) // up from the first goes round to Other…
-	shows(t, w, "Remind me in", "Minutes, or 1h30m.")
-	typed(w, "abc")
-	press(w, keyEnter)
-	if p.tabs[0].remind != nil || !strings.HasPrefix(w.note, "Not a time") {
-		t.Errorf("remind %v, note %q", p.tabs[0].remind, w.note)
+	press(w, keyM)
+	typed(w, "1h30")
+	shows(t, w, "In 1h30m")
+	if got := text(w); strings.Contains(got, "hour") || strings.Contains(got, "minutes") {
+		t.Errorf("suggestions beside what was typed:\n%s", got)
 	}
-	shows(t, w, "Minutes, or 1h30m.", "abc")
+	erase(w, 4)
+	shows(t, w, "15 minutes", "4 hours")
+	typed(w, "abc")
+	shows(t, w, "Not a time, try 45m or 1h30.")
+	press(w, keyEnter)
+	if p.tabs[0].remind != nil || w.dialog == nil {
+		t.Fatalf("remind %v, dialog %v", p.tabs[0].remind, w.dialog)
+	}
+	shows(t, w, "Remind me in", "abc")
 	erase(w, 3)
-	typed(w, "45m")
+	typed(w, "45")
 	press(w, keyEnter)
 	shows(t, w, "Note (optional)")
-	w.Update(keyEnter) // not press: its command waits for the time
-	r := p.tabs[0].remind
-	if r == nil || r.due.Sub(time.Now()) > 45*time.Minute || r.due.Sub(time.Now()) < 45*time.Minute-5*time.Second {
-		t.Errorf("reminder %v", r)
-	}
 }
 
 func TestAWaitTypedInTheListIsThatWait(t *testing.T) {
 	for typedIn, want := range map[string]time.Duration{
 		"1": time.Minute, "45m": 45 * time.Minute, "1h30m": 90 * time.Minute,
+		"1h30": 90 * time.Minute, "90": 90 * time.Minute,
 	} {
 		w, p := remindMenu(t)
 		press(w, keyM)
