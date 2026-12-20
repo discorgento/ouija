@@ -421,7 +421,7 @@ func TestEveryPresetIsItsWait(t *testing.T) {
 		press(w, keyEnter)
 		w.Update(keyEnter) // not press: its command waits for the time
 		r := p.tabs[0].remind
-		if r == nil || r.due.Sub(time.Now()) > want || r.due.Sub(time.Now()) < want-5*time.Second {
+		if r == nil || time.Until(r.due) > want || time.Until(r.due) < want-5*time.Second {
 			t.Errorf("preset %d: %v, want about %v", k, r, want)
 		}
 	}
