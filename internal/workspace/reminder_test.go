@@ -466,6 +466,25 @@ func TestOtherTakesAWaitAndRejectsABadOne(t *testing.T) {
 	}
 }
 
+func TestAWaitTypedInTheListIsThatWait(t *testing.T) {
+	for typedIn, want := range map[string]time.Duration{
+		"1": time.Minute, "45m": 45 * time.Minute, "1h30m": 90 * time.Minute,
+	} {
+		w, p := remindMenu(t)
+		press(w, keyM)
+		typed(w, typedIn)
+		press(w, keyEnter)
+		shows(t, w, "Note (optional)")
+		w.Update(keyEnter) // not press: its command waits for the time
+		r := p.tabs[0].remind
+		if r == nil {
+			t.Errorf("%q set no reminder", typedIn)
+		} else if left := time.Until(r.due); left > want || left < want-5*time.Second {
+			t.Errorf("%q waits %v, want %v", typedIn, left, want)
+		}
+	}
+}
+
 func TestEscapeAtTheNoteBoxSetsNothing(t *testing.T) {
 	w, p := remindMenu(t)
 	press(w, keyM, keyEnter, keyEsc)

@@ -1,4 +1,4 @@
-<!-- translated from docs/how-to/workspace.md sha256:46b6010c79f5 -->
+<!-- translated from docs/how-to/workspace.md sha256:738d6cdb4014 -->
 # Usar o workspace
 
 > Rodando seus agentes de código lado a lado com o `ouija`: projetos, abas,
@@ -473,7 +473,7 @@ Vai sair de uma aba e tem medo de esquecer dela? Clique nela com o botão direit
 escolha **Remind me…** (ou aperte `m`) e diga quanto tempo esperar: 15 minutos,
 30 minutos, 1 hora, 2 horas, 4 horas, ou **Other…** para um tempo seu. Digite em
 minutos (`90`) ou como `45m` ou `1h30m`. É sempre uma espera a partir de agora,
-nunca um horário do dia. Digitar na lista filtra, e `↑` `↓` e `Enter` escolhem.
+nunca um horário do dia. Também dá para digitar o tempo direto na lista: `1` e `Enter` é um minuto. `↑` `↓` escolhem.
 
 Uma segunda janela pede uma nota, se você quiser uma: o que você vai fazer ao
 voltar. `Enter` com o campo vazio pula, e `Esc` não cria lembrete.

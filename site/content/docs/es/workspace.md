@@ -1,4 +1,4 @@
-<!-- translated from docs/how-to/workspace.md sha256:46b6010c79f5 -->
+<!-- translated from docs/how-to/workspace.md sha256:738d6cdb4014 -->
 # Usar el workspace
 
 > Ejecutar tus agentes de código lado a lado con `ouija`: proyectos, pestañas,
@@ -480,7 +480,7 @@ páginas.
 **Remind me…** (o pulsa `m`) y di cuánto esperar: 15 minutos, 30 minutos, 1 hora,
 2 horas, 4 horas, o **Other…** para un tiempo tuyo. Escríbelo en minutos (`90`) o
 como `45m` o `1h30m`. Siempre es una espera desde ahora, nunca una hora del día.
-Escribir en la lista la filtra, y `↑` `↓` y `Enter` eligen.
+También puedes escribir el tiempo directamente en la lista: `1` y `Enter` es un minuto. `↑` `↓` eligen.
 
 Una segunda ventana pide una nota, si quieres una: qué vas a hacer al volver.
 `Enter` con el campo vacío la salta, y `Esc` no crea ningún recordatorio.

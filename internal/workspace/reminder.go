@@ -166,7 +166,19 @@ func (w *workspace) askRemind(t *tab) tea.Cmd {
 		all = append(all, choice{name: pre.name, plain: true, run: func() tea.Cmd { return w.askRemindNote(t, pre.wait) }})
 	}
 	all = append(all, choice{name: "Other…", plain: true, run: func() tea.Cmd { return w.askWait(t, "") }})
-	return w.choose("Remind me in", "Next", "Clear the field and pick Other….", all)
+	cmd := w.choose("Remind me in", "Next", "Clear the field and pick Other….", all)
+	// A wait typed in the field is that wait, ahead of the presets it matches:
+	// "1" is a minute, not the first preset with a 1 in it.
+	d := w.dialog
+	filter := d.onEdit
+	d.onEdit = func() {
+		filter()
+		if wait, ok := parseWait(strings.TrimSpace(d.input.Value())); ok {
+			d.pick.shown = slices.Insert(d.pick.shown, 0, choice{name: "In " + leftText(wait), plain: true,
+				run: func() tea.Cmd { return w.askRemindNote(t, wait) }})
+		}
+	}
+	return cmd
 }
 
 // askWait opens the box that takes a wait as the user types it, with typed in the
