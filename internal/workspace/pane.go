@@ -760,6 +760,8 @@ func (f *stringFilter) filter(b []byte) []byte {
 // returns how many copies of it c asks for, or zero to leave c to the emulator.
 // The emulator only remembers ASCII, so after any other character it would
 // repeat an older one: a line drawn as "─" and REP comes out as letters.
+// The emulator is to fix this (charmbracelet/cvt#61): once the version used has it,
+// delete this.
 func (f *stringFilter) repeat(was filterState, c byte) int {
 	switch {
 	case c == 0x1b || c == 0x18 || c == 0x1a:
