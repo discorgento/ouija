@@ -120,7 +120,7 @@ followed and no agent is listed.
 | Board | `u` | click the update card | Restart into a new version, once [installed](../how-to/install.md#updates) (not on Windows), or see why it was not |
 | Both | | drag over a terminal | Copy its text |
 | Board | `?` | | Show the keys |
-| Board | `q`, `Ctrl+Q` or `Ctrl+C` | | Quit |
+| Board | `q`, `Ctrl+Q` or `Ctrl+C` | | Quit. `Ctrl+Q` and `Ctrl+C` always ask first; `q` asks while a terminal runs |
 | Both | `Alt+Shift+←` / `→` | click a tab | Previous or next tab |
 | Both | `Alt+Shift+↑` / `↓` | click a project | Previous or next project |
 | Both | `Alt+Shift+A` | click an agent | Same as `a` |

@@ -109,16 +109,20 @@ func (w *workspace) askDelete(p *project) {
 	w.ask(p.terms(), title, "Remove project", notes, func() { w.deleteProject(p) })
 }
 
-// askQuit quits, asking first while any terminal runs.
-func (w *workspace) askQuit() tea.Cmd {
+// askQuit quits, asking first while any terminal runs, or always if told to.
+func (w *workspace) askQuit(always bool) tea.Cmd {
 	quit := func() tea.Cmd { w.close(); return tea.Quit }
 	n := running(w.terms())
-	if n == 0 {
+	if n == 0 && !always {
 		return quit()
+	}
+	body := "Nothing is running."
+	if n > 0 {
+		body = fmt.Sprintf("Ends %s and what runs there.", count(n))
 	}
 	w.dialog = &dialog{
 		title:  "Quit ouija?",
-		body:   []string{fmt.Sprintf("Ends %s and what runs there.", count(n))},
+		body:   []string{body},
 		action: "Quit",
 		act:    quit,
 	}

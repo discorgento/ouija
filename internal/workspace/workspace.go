@@ -1332,8 +1332,12 @@ func (w *workspace) menuKey(key string) tea.Cmd {
 		return w.askFeedback()
 	case "u":
 		return w.actOnUpdate()
-	case "q", "ctrl+q", "ctrl+c":
-		return w.askQuit()
+	case "q":
+		return w.askQuit(false)
+	// Ctrl+Q is also the way back from a terminal: pressed once too often, it
+	// must not end ouija.
+	case "ctrl+q", "ctrl+c":
+		return w.askQuit(true)
 	case "enter":
 		if p == nil {
 			w.newProject()
