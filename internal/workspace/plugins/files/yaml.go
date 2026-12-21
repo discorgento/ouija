@@ -67,7 +67,7 @@ func splitYAML(src string) []yamlDocument {
 				cur.start = n
 			}
 			if rest := strings.TrimLeft(raw[3:], " \t"); rest != "" && rest[0] != '#' {
-				cur.lines = append(cur.lines, newYAMLLine("    "+rest, n))
+				cur.lines = append(cur.lines, newYAMLLine(strings.Repeat(" ", len(raw)-len(rest))+rest, n))
 				cur.content = true
 			}
 			continue
@@ -313,7 +313,11 @@ func (p *yamlParser) mapping(ind int) yamlNode {
 		if p.err != nil {
 			break
 		}
-		if feature := keyFeature(name, l.text[0]); feature != "" {
+		feature := keyFeature(name, l.text[0])
+		if feature == "" && shown == "" {
+			feature = "empty key" // drawn with no key, the value would be left out unsaid
+		}
+		if feature != "" {
 			p.skipEntry(&n, l, feature, ind)
 			continue
 		}
@@ -354,7 +358,8 @@ func (p *yamlParser) skipEntry(n *yamlNode, l *yamlLine, feature string, ind int
 		if m.blank || m.comment || m.indent > ind {
 			continue
 		}
-		if m.indent == ind && (isDash(m.text) || m.text[0] == ':' && (len(m.text) == 1 || m.text[1] == ' ')) {
+		if m.indent == ind && (isDash(m.text) ||
+			feature == "complex key" && m.text[0] == ':' && (len(m.text) == 1 || m.text[1] == ' ')) {
 			continue
 		}
 		break
@@ -469,7 +474,12 @@ func (p *yamlParser) flow(l *yamlLine, off, parent int) yamlNode {
 	case f.bad >= 0:
 		p.failAt(l, f.bad, f.reason)
 	case f.unsup != "":
-		p.i++
+		// What it is may be met before the collection closes, lines below.
+		if end := p.flowEnd(off); end >= 0 {
+			p.i = end + 1
+		} else {
+			p.i++
+		}
 		n = yamlNode{kind: yamlSkipped, notes: []yamlNote{{unsupported(f.unsup, l.n), l.n}}}
 	case f.unclosed:
 		end := p.flowEnd(off)
@@ -506,7 +516,8 @@ func (p *yamlParser) flowEnd(off int) int {
 			case quote != 0 && c == quote:
 				quote = 0
 			case quote != 0:
-			case c == '"' || c == '\'':
+			// Inside a word, as in don't, a quote opens nothing.
+			case (c == '"' || c == '\'') && (j == 0 || strings.IndexByte(" \t[{,:", s[j-1]) >= 0):
 				quote = c
 			case c == '#' && (j == 0 || s[j-1] == ' ' || s[j-1] == '\t'):
 				j = len(s)
