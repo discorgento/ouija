@@ -16,6 +16,7 @@ on:
       - "scripts/install.sh"
       - "scripts/install.ps1"
       - "scripts/ci/test-install.*"
+      - "scripts/ci/test-update.sh"
       - ".github/workflows/installers.yml"
   push:
     branches: [main]
@@ -23,6 +24,7 @@ on:
       - "scripts/install.sh"
       - "scripts/install.ps1"
       - "scripts/ci/test-install.*"
+      - "scripts/ci/test-update.sh"
       - ".github/workflows/installers.yml"
   schedule:
     - cron: "0 9 * * 1" # Mondays 09:00 UTC
@@ -39,7 +41,8 @@ permissions:
 jobs:
   # One job per system, each testing its own installer end to end, against
   # the latest release: install.sh on Linux (x86-64 and ARM) and macOS (Apple
-  # silicon), install.ps1 on Windows. The tests are scripts in scripts/ci, which run by
+  # silicon and Intel), install.ps1 on Windows. Then the release before it
+  # updates itself to it and goes back. The tests are scripts in scripts/ci, which run by
   # hand the same way.
   install:
     name: install (${{ matrix.os }})
@@ -52,6 +55,8 @@ jobs:
           - os: ubuntu-24.04-arm
             installer: install.sh
           - os: macos-latest
+            installer: install.sh
+          - os: macos-15-intel
             installer: install.sh
           - os: windows-latest
             installer: install.ps1
@@ -72,3 +77,10 @@ jobs:
             install.sh) sh scripts/ci/test-install.sh ;;
             install.ps1) pwsh -NoProfile -File scripts/ci/test-install.ps1 ;;
           esac
+
+      - name: the release before it updates to it
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName --jq .tagName)" sh scripts/ci/test-update.sh
