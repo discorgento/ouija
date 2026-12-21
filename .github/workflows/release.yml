@@ -539,9 +539,10 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: gh release edit "$TAG" --draft=false --prerelease --repo "$GITHUB_REPOSITORY"
 
-  # The pre-release installed with the scripts, as a user will, on each system.
+  # The pre-release as users will get it, on each system: installed with the
+  # scripts, and by the ouija they have now updating to it.
   try:
-    name: install the pre-release (${{ matrix.os }})
+    name: try the pre-release (${{ matrix.os }})
     needs: [release-please, artifacts]
     if: needs.release-please.outputs.created == 'true'
     strategy:
@@ -580,6 +581,17 @@ jobs:
             $got = & (Join-Path $dir 'ouija.exe') version
             if ($got -ne "ouija $($env:TAG.TrimStart('v'))") { throw "$ps installed '$got'" }
           }
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false
+
+      - name: the published ouija installs it
+        shell: bash
+        env:
+          TRUST_SYSTEM: "1" # this machine is thrown away after the job
+        run: sh scripts/ci/test-upgrade.sh
 
   # Only now do users get it.
   promote:

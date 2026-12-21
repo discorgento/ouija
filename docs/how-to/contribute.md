@@ -381,8 +381,10 @@ A release happens in five steps:
    opens ouija (`internal/shipped`); only then does `publish` attest their
    provenance, attach them to the draft, check that the attestations verify and
    publish it as a **pre-release**, which no installer or updater takes. The
-   install scripts install that pre-release on each system, and only if all do
-   is it marked the latest release. The run's graph reads as
+   install scripts install that pre-release on each system, and the published
+   ouija installs it there, by `ouija update` and on its own while open
+   (`internal/shipped/upgrade`, through a proxy that lists it as out). Only if
+   all of that passes is it marked the latest release. The run's graph reads as
    CI's: the quick checks, then the tests on the three systems, with CI's own
    job names, then `publish` and `installers`; the first job's summary says
    what each does. If any job fails, no user gets the release and the run says

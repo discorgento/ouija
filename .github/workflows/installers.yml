@@ -18,6 +18,7 @@ on:
       - "scripts/ci/test-install.*"
       - "scripts/ci/test-update.sh"
       - "scripts/ci/test-archive.sh"
+      - "scripts/ci/test-upgrade.sh"
       - "internal/shipped/**"
       - ".github/workflows/installers.yml"
   push:
@@ -28,6 +29,7 @@ on:
       - "scripts/ci/test-install.*"
       - "scripts/ci/test-update.sh"
       - "scripts/ci/test-archive.sh"
+      - "scripts/ci/test-upgrade.sh"
       - "internal/shipped/**"
       - ".github/workflows/installers.yml"
   schedule:
@@ -96,6 +98,14 @@ jobs:
           TAG="$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName --jq .tagName)"
           gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --dir "$RUNNER_TEMP/dist" --pattern 'ouija_*'
           TAG="$TAG" sh scripts/ci/test-archive.sh "$RUNNER_TEMP/dist"
+
+      # release.yml's test before users get a release, tried before one needs it.
+      - name: the release before it installs the latest, through a stand-in GitHub
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TRUST_SYSTEM: "1" # this machine is thrown away after the job
+        run: TAG="$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName --jq .tagName)" sh scripts/ci/test-upgrade.sh
 
       - name: the release before it updates to it
         shell: bash
