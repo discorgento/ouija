@@ -1,4 +1,4 @@
-<!-- translated from docs/how-to/workspace.md sha256:e32acf8ee1b3 -->
+<!-- translated from docs/how-to/workspace.md sha256:13f43c260fe8 -->
 # Usar el workspace
 
 > Ejecutar tus agentes de código lado a lado con `ouija`: proyectos, pestañas,
@@ -506,6 +506,10 @@ Un recordatorio va adonde va la pestaña:
 
 Un recordatorio que aún no has leído sigue en el inbox aunque invoques la pestaña
 desde la lista de Limbo, y cuando el inbox se llena los demás avisos salen antes.
+
+Un recordatorio que aún no has leído también vuelve a avisar cuando ouija se
+abre de nuevo. Si la pestaña se cierra mientras lo creas, la ventana se cierra y
+no se crea nada.
 
 ## Encontrar tus agentes {#find-your-agents}
 

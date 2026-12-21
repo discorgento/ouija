@@ -1,4 +1,4 @@
-<!-- translated from docs/how-to/workspace.md sha256:e32acf8ee1b3 -->
+<!-- translated from docs/how-to/workspace.md sha256:13f43c260fe8 -->
 # Usar o workspace
 
 > Rodando seus agentes de código lado a lado com o `ouija`: projetos, abas,
@@ -498,6 +498,9 @@ Um lembrete vai aonde a aba vai:
 
 Um lembrete que você ainda não leu continua no inbox mesmo que você invoque a aba
 pela lista do Limbo, e quando o inbox enche os outros avisos saem antes dele.
+
+Um lembrete que você ainda não leu também volta a avisar quando o ouija reabre.
+Se a aba fechar enquanto você ainda cria um, a janela fecha e nada é criado.
 
 ## Encontrar seus agentes {#find-your-agents}
 

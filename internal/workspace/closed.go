@@ -61,6 +61,8 @@ func (w *workspace) bringBack(p *project, at int, st savedTab) *tab {
 	}
 	at = max(min(at, len(p.tabs)), pinned(p.tabs, tabPinned))
 	p.tabs = slices.Insert(p.tabs, at, t)
+	// The wait in force may be minutes long, and its reminder due now.
+	w.rearm = w.rearm || t.remind != nil || t.unread != nil
 	p.active = at
 	w.cursor, w.typing = slices.Index(w.projects, p)+1, true
 	w.resizeTab(t)

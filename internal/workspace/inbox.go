@@ -190,6 +190,7 @@ func (w *workspace) remove(n *note) {
 // gone, the tab would be asked about on the next read. It is not kept, so a tab
 // the user does not go back to is still asked about later.
 func (w *workspace) dismiss(n *note) {
+	w.readReminder(n)
 	switch {
 	case n.idle != nil:
 		n.idle.kept = true
@@ -216,6 +217,7 @@ func (w *workspace) clearInbox() {
 // openNote goes to the agent of a note, or into the tab of a suggestion, which
 // clears it.
 func (w *workspace) openNote(n *note) {
+	w.readReminder(n)
 	switch {
 	case n.remind != nil:
 		w.goToTab(n.place, n.remind)

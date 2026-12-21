@@ -483,6 +483,9 @@ A reminder goes where the tab goes:
 A reminder you have not read stays in the inbox even if you invoke its tab from
 the list of Limbo, and when the inbox is full other notes leave before it.
 
+A reminder you have not read also comes again when ouija reopens. If the tab
+closes while you are still setting one, the box closes and nothing is set.
+
 ## Find your agents
 
 The lower half of the sidebar lists every terminal running a known agent, under

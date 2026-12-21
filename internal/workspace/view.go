@@ -195,6 +195,7 @@ func ownBackground() color.Color {
 // dialog is a question over the screen: a yes or no one, or one answered in a
 // field.
 type dialog struct {
+	tab      *tab // the tab the box is about, if the box goes when the tab does
 	title    string
 	input    *textinput.Model // the field, if any
 	body     []string

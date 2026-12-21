@@ -11,6 +11,7 @@ import (
 	"time"
 
 	tea "charm.land/bubbletea/v2"
+	"github.com/charmbracelet/x/ansi"
 
 	"github.com/discorgento/ouija/internal/termsafe"
 )
@@ -68,6 +69,9 @@ func leftText(d time.Duration) string {
 	return fmt.Sprintf("%dh%dm", m/60, m%60)
 }
 
+// tabClosedNote is said when the tab of a reminder closed before it was set.
+const tabClosedNote = "The tab closed, no reminder set."
+
 // remindMsg says that it may be time for a reminder. Each wait starts one, and seq
 // tells the one in force.
 type remindMsg struct{ seq int }
@@ -85,11 +89,17 @@ func (w *workspace) pendingDue() (earliest time.Time, ok bool) {
 			if t.remind != nil {
 				see(t.remind.due)
 			}
+			if t.unread != nil && !w.inboxHas(t) {
+				see(time.Time{}) // to be told again at once
+			}
 		}
 	}
 	for _, r := range w.limbo {
 		if r.tab.Remind != nil {
 			see(r.tab.Remind.Due)
+		}
+		if r.tab.Unread != nil && !w.inboxHasRested(r.since) {
+			see(time.Time{})
 		}
 	}
 	return earliest, ok
@@ -123,18 +133,53 @@ func (w *workspace) fireReminders(now time.Time) tea.Cmd {
 	for _, p := range w.projects {
 		for _, t := range p.tabs {
 			if r := t.remind; r != nil && !r.due.After(now) {
-				t.remind = nil
+				t.remind, t.unread = nil, r
+				tell(&note{remind: t, place: p, memo: r.text, at: now})
+			} else if r := t.unread; r != nil && !w.inboxHas(t) {
 				tell(&note{remind: t, place: p, memo: r.text, at: now})
 			}
 		}
 	}
 	for i := range w.limbo {
-		if r := w.limbo[i].tab.Remind; r != nil && !r.Due.After(now) {
-			w.limbo[i].tab.Remind = nil
-			tell(&note{atRest: true, rested: w.limbo[i].since, place: w.limbo[i].project, memo: cleanTitle(r.Note), at: now})
+		rest := &w.limbo[i]
+		r := rest.tab.Remind
+		switch {
+		case r != nil && !r.Due.After(now):
+			rest.tab.Remind, rest.tab.Unread = nil, r
+		case rest.tab.Unread != nil && !w.inboxHasRested(rest.since):
+			r = rest.tab.Unread
+		default:
+			continue
 		}
+		tell(&note{atRest: true, rested: rest.since, place: rest.project, memo: cleanTitle(r.Note), at: now})
 	}
 	return tea.Batch(cmds...)
+}
+
+// inboxHas reports whether the inbox holds a reminder about t.
+func (w *workspace) inboxHas(t *tab) bool {
+	return slices.ContainsFunc(w.inbox, func(n *note) bool { return n.remind == t })
+}
+
+// inboxHasRested is inboxHas for the tab at rest since since.
+func (w *workspace) inboxHasRested(since time.Time) bool {
+	return slices.ContainsFunc(w.inbox, func(n *note) bool { return n.atRest && n.rested.Equal(since) })
+}
+
+// readReminder forgets the reminder of n, which the user has seen or let go of.
+func (w *workspace) readReminder(n *note) {
+	if n.remind != nil {
+		n.remind.unread = nil
+	} else if n.atRest {
+		if i := w.restingBy(n.rested); i >= 0 {
+			w.limbo[i].tab.Unread = nil
+		}
+	}
+}
+
+// hasTab reports whether t is on the bar.
+func (w *workspace) hasTab(t *tab) bool {
+	return slices.ContainsFunc(w.projects, func(p *project) bool { return slices.Contains(p.tabs, t) })
 }
 
 // restingBy is the place in Limbo of the tab that rested at since, or -1.
@@ -177,6 +222,7 @@ func (w *workspace) askRemind(t *tab) tea.Cmd {
 	}
 	cmd := w.choose("Remind me in", "Next", "Not a time, try 45m or 1h30.", presets)
 	d := w.dialog
+	d.tab = t
 	d.input.Prompt, d.input.Placeholder = w.icons.remind+" ", "45m, 1h30…"
 	w.fitField()
 	// What is typed is what counts, and it is all the list shows.
@@ -205,6 +251,7 @@ func (w *workspace) askRemind(t *tab) tea.Cmd {
 func (w *workspace) askRemindNote(t *tab, d time.Duration) tea.Cmd {
 	input := newField("")
 	w.dialog = &dialog{
+		tab:      t,
 		title:    "Note (optional)",
 		input:    &input,
 		body:     []string{"Enter to skip."},
@@ -219,11 +266,11 @@ func (w *workspace) askRemindNote(t *tab, d time.Duration) tea.Cmd {
 // setReminder asks to be told about t in d, with text, and starts the wait for it.
 func (w *workspace) setReminder(t *tab, d time.Duration, text string) tea.Cmd {
 	// Its program may have ended while the boxes were open.
-	if !slices.ContainsFunc(w.projects, func(p *project) bool { return slices.Contains(p.tabs, t) }) {
-		w.note = "The tab closed, no reminder set."
+	if !w.hasTab(t) {
+		w.note = tabClosedNote
 		return nil
 	}
-	t.remind = &reminder{due: time.Now().Round(0).Add(d), text: cleanTitle(text)}
+	t.remind, t.unread = &reminder{due: time.Now().Round(0).Add(d), text: cleanTitle(text)}, nil
 	w.note = "Reminder set for " + leftText(d) + "."
 	return w.awaitReminder()
 }
@@ -247,4 +294,14 @@ func (w *workspace) remindLine() string {
 		line += " · " + r.text
 	}
 	return line
+}
+
+// remindRows is remindLine broken to fit room columns: one row, or two when the
+// note is long.
+func (w *workspace) remindRows(room int) []string {
+	rows := strings.Split(ansi.Wrap(w.remindLine(), max(room, 1), ""), "\n")
+	if len(rows) > 2 {
+		rows = []string{rows[0], strings.Join(rows[1:], " ")}
+	}
+	return rows
 }

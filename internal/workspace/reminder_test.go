@@ -609,3 +609,57 @@ func TestFullInboxKeepsReminders(t *testing.T) {
 		t.Errorf("%d notes, the first says %q", len(w.inbox), w.inbox[0].memo)
 	}
 }
+
+func TestUnreadReminderIsToldAgainAfterARestart(t *testing.T) {
+	w, p := reminderTabs(t)
+	p.tabs[0].remind = due("deploy")
+	w.fireReminders(time.Now())
+	back, _ := restoredTab(savedTabOf(p.tabs[0]))
+	p.tabs[0], w.inbox, w.banner = back, nil, nil // as ouija opens: the tab, and an empty inbox
+	if d, ok := w.pendingDue(); !ok || d.After(time.Now()) {
+		t.Fatalf("it is not due at once: %v %v", d, ok)
+	}
+	w.fireReminders(time.Now())
+	w.fireReminders(time.Now())
+	if len(w.inbox) != 1 || w.inbox[0].memo != "deploy" {
+		t.Fatalf("inbox %v", w.inbox)
+	}
+	w.dismiss(w.inbox[0])
+	if back.unread != nil || savedTabOf(back).Unread != nil {
+		t.Error("a reminder let go of is still kept")
+	}
+}
+
+func TestReopenedTabWaitsForItsReminderAnew(t *testing.T) {
+	w, p := reminderTabs(t)
+	p.tabs[0].remind = due("x")
+	w.closeTab(p, 0)
+	seq := w.remindSeq
+	w.reopenClosed()
+	w.Update(statusMsg{})
+	if w.remindSeq == seq {
+		t.Error("the wait in force goes on")
+	}
+}
+
+func TestReminderBoxClosesWithItsTab(t *testing.T) {
+	w, p := reminderTabs(t)
+	w.askRemind(p.tabs[0])
+	w.dropTab(p, 0)
+	w.Update(statusMsg{})
+	if w.dialog != nil || w.note != tabClosedNote {
+		t.Errorf("dialog %v, status %q", w.dialog, w.note)
+	}
+}
+
+func TestMenuShowsALongNoteWhole(t *testing.T) {
+	w, _, p := agentTabs(t, "claude", "codex")
+	note := "check the deploy of the api, then tell"
+	p.tabs[0].remind = &reminder{due: time.Now().Add(90 * time.Minute), text: note}
+	rightClickTab(t, w, 0)
+	rows := menuRows(t, w)
+	got := strings.Join(strings.Fields(rows[5]+" "+rows[6]), " ")
+	if want := "1h30m · " + note; got != want {
+		t.Errorf("says %q, want %q", got, want)
+	}
+}
