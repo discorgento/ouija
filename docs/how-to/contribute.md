@@ -370,6 +370,9 @@ A release happens in five steps:
    Because a bot pushed that PR, GitHub holds its CI runs for approval, and
    `main` merges only after CI's checks pass. The release workflow approves
    the runs; if one still waits, its page has an **Approve and run** button.
+   A push to `main` that changes no version (a test or CI fix) leaves that PR with
+   the checks it ran before, so the workflow merges `main` into the PR branch as
+   ouija-spirit, which makes the checks run again. Nobody has to press **Update branch**.
 3. Merging that PR creates the tag `vX.Y.Z` and the GitHub Release, as a
    draft that no installer or updater sees.
 4. The same workflow runs the gate again on the tag (gofmt, vet and

@@ -211,6 +211,49 @@ jobs:
           done
           echo "no run held for approval on $head (CI may have started on its own)"
 
+  # The release PR is a branch of its own, and release-please rewrites it only when a
+  # commit that counts (feat, fix...) reaches main. After a push of tests or CI alone it
+  # keeps the checks it ran on the old main: a fix on main leaves it red, and GitHub does
+  # not run them again. So the branch takes main in, with ouija-spirit's token: a push of
+  # github-actions starts no checks. Its own job, so that no failure here reaches a release.
+  fresh:
+    name: release PR on top of main
+    needs: release-please
+    if: github.event_name == 'push' && needs.release-please.outputs.created != 'true'
+    runs-on: ubuntu-latest
+    environment: release # holds ouija-spirit's key; only main may use it
+    timeout-minutes: 5
+    permissions: {} # the token is the app's
+    steps:
+      - name: Wake ouija-spirit
+        if: vars.OUIJA_BOT_CLIENT_ID != ''
+        id: bot
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.OUIJA_BOT_CLIENT_ID }}
+          private-key: ${{ secrets.OUIJA_BOT_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+
+      - name: Take main into the release PR
+        if: steps.bot.outputs.token != ''
+        env:
+          GH_TOKEN: ${{ steps.bot.outputs.token }}
+          BRANCH: release-please--branches--main--components--ouija
+        run: |
+          pr="$(gh pr list --repo "$GITHUB_REPOSITORY" --head "$BRANCH" --state open --json number --jq '.[0].number // empty')"
+          if [ -z "$pr" ]; then
+            echo "no release PR open"
+            exit 0
+          fi
+          behind="$(gh api "repos/$GITHUB_REPOSITORY/compare/$BRANCH...main" --jq .ahead_by)"
+          if [ "$behind" -eq 0 ]; then
+            echo "release PR #$pr is on top of main"
+            exit 0
+          fi
+          gh api -X PUT "repos/$GITHUB_REPOSITORY/pulls/$pr/update-branch" --silent
+          echo "release PR #$pr was $behind commits behind main: main is in, and its checks run again"
+
   # The tests run code from the whole tree: they get a read-only token, not
   # the signing identity and release write access the next job holds.
   gate:
