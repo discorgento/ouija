@@ -417,7 +417,10 @@ A boundary scoped to the project does **not** cover the following, by design:
   `info/attributes`, the hooks and config of every submodule under
   `.git/modules/` and of every linked worktree under `.git/worktrees/`, and
   `.git` itself: a git directory swapped for a `gitdir:` pointer or a link
-  loses the pointer.
+  loses the pointer. This restore runs outside the sandbox, so it never looks
+  through a link the command left in place of a folder on the way to those
+  files (`.git/info`, `.husky`): it removes the link first. A link you already
+  had stays.
 
   A `core.hooksPath` the repository already set (husky's `.husky/_`, for
   example) is watched too, for the hook names git runs from it (and, for
