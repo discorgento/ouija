@@ -118,6 +118,7 @@ type tab struct {
 	seen   time.Time // when it was last in sight; zero until the clock starts
 	kept   bool      // the user chose to keep it out of Limbo, until the next visit
 	note   string    // its page of liber: the user's own notes, never the agent's
+	remind *reminder // when to tell the user to come back to it; nil when not asked
 }
 
 func (t *tab) current() *terminal { return t.terms[t.focus] }
@@ -418,6 +419,7 @@ type workspace struct {
 	newer       update.Status // what it found
 	checkAt     time.Time     // when to look again
 	checkSeq    int           // which wait for it is in force
+	remindSeq   int           // which wait for the next reminder is in force
 	restartable bool          // ouija can start itself again here
 	restarting  bool          // it is quitting to do that
 
@@ -492,7 +494,7 @@ func (w *workspace) startAgent(name string) {
 // Init starts waiting for the terminals, the welcome's animation and the first
 // look for a new release, and asks the terminal for its background.
 func (w *workspace) Init() tea.Cmd {
-	return tea.Batch(w.waitForChange(), w.animate(), w.checkUpdate(), blinkTick(w.blinkSince), tea.RequestBackgroundColor)
+	return tea.Batch(w.waitForChange(), w.animate(), w.checkUpdate(), w.awaitReminder(), blinkTick(w.blinkSince), tea.RequestBackgroundColor)
 }
 
 func (w *workspace) waitForChange() tea.Cmd {
@@ -1032,6 +1034,11 @@ func (w *workspace) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return w, w.roll(msg.s)
 	case noteMsg:
 		return w, w.stepNote()
+	case remindMsg:
+		if msg.seq != w.remindSeq {
+			return w, nil
+		}
+		return w, tea.Batch(w.fireReminders(time.Now()), w.awaitReminder())
 	case moonMsg:
 		return w, w.stepMoon()
 	case summonMsg:

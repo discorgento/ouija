@@ -266,7 +266,11 @@ func (w *workspace) restLine(r resting, style lipgloss.Style, room int) string {
 		}
 	}
 	name := ansi.Truncate(restName(r), max(room-4-ansi.StringWidth(strings.Join(names, " ")), room/2), "…")
-	line := paint(theme.Lavender).Render(w.icons.limbo+" ") + style.Render(name) + "  " + strings.Join(agents, " ")
+	mark := ""
+	if r.tab.Remind != nil {
+		mark = w.icons.remind + " " // a reminder goes on while it rests
+	}
+	line := paint(theme.Lavender).Render(w.icons.limbo+" "+mark) + style.Render(name) + "  " + strings.Join(agents, " ")
 	// The note has the room left, and gives way first.
 	if note := firstLine(r.tab.Note); note != "" && w.liberOn() {
 		if left := room - ansi.StringWidth(line) - 2; left > 3 {

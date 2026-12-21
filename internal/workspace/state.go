@@ -70,6 +70,14 @@ type savedTab struct {
 	Agents []savedAgent `json:"agents,omitempty"`
 	// Note is the tab's page of liber.
 	Note string `json:"note,omitempty"`
+	// Remind is when to tell the user to come back to the tab.
+	Remind *savedRemind `json:"remind,omitempty"`
+}
+
+// savedRemind is the reminder of a tab, as it is saved.
+type savedRemind struct {
+	Due  time.Time `json:"due"`
+	Note string    `json:"note,omitempty"`
 }
 
 // savedRest is a tab at rest in Limbo, and the project it goes back to.
@@ -150,6 +158,9 @@ func (w *workspace) wake() {
 // savedTabOf is t as it is saved: its folders and the agents to start again.
 func savedTabOf(t *tab) savedTab {
 	tab := savedTab{Name: t.title, Pinned: t.pinned, Focus: t.focus, Col: t.split.Col, Row: t.split.Row, Low: t.split.Low, Note: t.note}
+	if r := t.remind; r != nil {
+		tab.Remind = &savedRemind{Due: r.due, Note: r.text}
+	}
 	var agents []savedAgent
 	var named bool
 	for _, term := range t.terms {
@@ -171,6 +182,9 @@ func savedTabOf(t *tab) savedTab {
 // it. first is its first terminal, if it has one at the first folder.
 func restoredTab(st savedTab) (t *tab, first *terminal) {
 	t = &tab{title: cleanTitle(st.Name), pinned: st.Pinned, split: sane(Split{st.Col, st.Row, st.Low}), note: cleanNote(st.Note)}
+	if r := st.Remind; r != nil && !r.Due.IsZero() {
+		t.remind = &reminder{due: r.Due, text: cleanTitle(r.Note)}
+	}
 	for i, dir := range st.Folders {
 		if !filepath.IsAbs(dir) || len(t.terms) >= maxPanes {
 			continue
@@ -330,6 +344,9 @@ func (w *workspace) restoreLimbo(saved []savedRest, places []*project) {
 			}
 		}
 		sr.Tab.Pinned = false // a pinned tab does not rest, whatever the file says
+		if sr.Tab.Remind != nil && sr.Tab.Remind.Due.IsZero() {
+			sr.Tab.Remind = nil // a reminder with no time is none
+		}
 		w.limbo = append(w.limbo, resting{project: p, at: sr.At, since: sr.Since, tab: sr.Tab})
 	}
 }

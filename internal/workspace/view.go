@@ -1236,6 +1236,9 @@ func (w *workspace) tabLabels(p *project) []tabLabel {
 		if t.note != "" && w.liberOn() {
 			heads[i] += w.icons.liber + " "
 		}
+		if t.remind != nil {
+			heads[i] += w.icons.remind + " "
+		}
 	}
 	// texts are the labels of the tabs, each cut to fit in room.
 	texts := make([]string, len(p.tabs))

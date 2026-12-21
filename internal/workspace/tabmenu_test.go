@@ -53,7 +53,7 @@ func TestRightClickOnATabOpensItsMenu(t *testing.T) {
 	p := withTabs(w, opened, "a", "b")
 	rightClickTab(t, w, 0)
 	rows := menuRows(t, w)
-	for k, want := range [][]string{{"Rename", "r"}, {"Pin", "p"}, {"Rest", "in", "Limbo", "o"}, {"Close", "x"}} {
+	for k, want := range [][]string{{"Rename", "r"}, {"Pin", "p"}, {"Rest", "in", "Limbo", "o"}, {"Remind", "me…", "m"}, {"Close", "x"}} {
 		if got := strings.Fields(rows[k]); !slices.Equal(got, want) {
 			t.Errorf("item %d reads %q", k, rows[k])
 		}
@@ -62,7 +62,7 @@ func TestRightClickOnATabOpensItsMenu(t *testing.T) {
 		t.Errorf("active %d, typing %v", p.active, w.typing)
 	}
 	// Under the label of the tab, from the rule under the bar.
-	if r, l := w.tabMenuRect(), labelAt(t, w, 0); r.X != l.x || r.Y != w.layout().tabs.Y+1 || r.H != 7 {
+	if r, l := w.tabMenuRect(), labelAt(t, w, 0); r.X != l.x || r.Y != w.layout().tabs.Y+1 || r.H != 8 {
 		t.Errorf("menu at %+v, the label at %d", r, l.x)
 	}
 	// A hint would go where the menu is, and nothing but its items is clicked on.
@@ -73,7 +73,7 @@ func TestRightClickOnATabOpensItsMenu(t *testing.T) {
 		t.Errorf("hint %q", text)
 	}
 	// a runs a program, which cannot rest.
-	for k, hand := range []bool{true, true, false, true, false} {
+	for k, hand := range []bool{true, true, false, true, true, false} {
 		if got := w.onIcon(r.X+2, r.Y+1+k); got != hand {
 			t.Errorf("hand over row %d: %v", k, got)
 		}
@@ -129,7 +129,7 @@ func TestTabMenuActsOnItsTab(t *testing.T) {
 		if got := strings.Fields(menuRows(t, w)[1]); !slices.Equal(got, []string{"Unpin", "p"}) {
 			t.Errorf("item 1 reads %q", got)
 		}
-		menuClick(w, 3)
+		menuClick(w, 4)
 		shows(t, w, "Tab 1 (a) is pinned")
 		press(w, keyEsc)
 		rightClickTab(t, w, 0)
@@ -146,7 +146,7 @@ func TestTabMenuActsOnItsTab(t *testing.T) {
 		}
 		// a runs a program: Rest in Limbo is passed over.
 		rightClickTab(t, w, 0)
-		press(w, keyDown, keyDown, keyEnter)
+		press(w, keyDown, keyDown, keyDown, keyEnter)
 		shows(t, w, "Tab 1 (a) is pinned")
 		press(w, keyEsc)
 		rightClickTab(t, w, 0)
@@ -159,7 +159,7 @@ func TestTabMenuRestsAnAgentTab(t *testing.T) {
 	w, _, p := agentTabs(t, "claude", "codex")
 	codex := p.tabs[1]
 	rightClickTab(t, w, 0)
-	if why := strings.TrimSpace(menuRows(t, w)[4]); why != "" {
+	if why := strings.TrimSpace(menuRows(t, w)[5]); why != "" {
 		t.Errorf("says %q", why)
 	}
 	press(w, keyO)
@@ -181,7 +181,7 @@ func TestTabMenuSaysWhyATabCannotRest(t *testing.T) {
 		if got := strings.Fields(rows[2]); !slices.Equal(got, []string{"Rest", "in", "Limbo", "o"}) {
 			t.Errorf("item 2 reads %q", rows[2])
 		}
-		if why := strings.TrimSpace(rows[4]); why != "#1 runs a shell" {
+		if why := strings.TrimSpace(rows[5]); why != "#1 runs a shell" {
 			t.Errorf("says %q", why)
 		}
 		if off := w.tabMenuItems()[2].off; off != "#1 runs a shell" {
@@ -203,7 +203,7 @@ func TestTabMenuSaysWhyATabCannotRest(t *testing.T) {
 		if got := strings.Fields(rows[1]); !slices.Equal(got, []string{"Unpin", "p"}) {
 			t.Errorf("item 1 reads %q", rows[1])
 		}
-		if why := strings.TrimSpace(rows[4]); why != "pinned: unpin it first" {
+		if why := strings.TrimSpace(rows[5]); why != "pinned: unpin it first" {
 			t.Errorf("says %q", why)
 		}
 		press(w, keyO)

@@ -19,7 +19,7 @@ import (
 // too. Esc, a click away or a key of ouija closes it. While it is open, it has
 // the keys and the mouse: nothing reaches a terminal.
 const (
-	tabMenuRows = 7  // the frame, the four items and the line that says why one cannot be done
+	tabMenuRows = 8  // the frame, the five items and the line that says why one cannot be done
 	tabMenuMin  = 21 // the narrowest it is, with room for its items
 	tabMenuMax  = 40 // the widest, for a long reason
 )
@@ -82,11 +82,16 @@ func (w *workspace) tabMenuItems() []menuItem {
 	if t.pinned {
 		pin = "Unpin"
 	}
+	remind := menuItem{"Remind me…", "m", "", func() tea.Cmd { return w.askRemind(t) }}
+	if t.remind != nil {
+		remind = menuItem{"Cancel reminder", "m", "", func() tea.Cmd { w.cancelReminder(t); return nil }}
+	}
 	return []menuItem{
 		{"Rename", "r", "", func() tea.Cmd { return w.askRenameTab(p, i) }},
 		{pin, "p", "", func() tea.Cmd { w.pinTab(p, t); return nil }},
 		// One that cannot rest stays, and the status line says why.
 		{"Rest in Limbo", "o", w.restBlock(p, i), func() tea.Cmd { w.askRest(p, i); return nil }},
+		remind,
 		// The whole tab, as its × closes it.
 		{"Close", "x", "", func() tea.Cmd { w.askCloseTab(p, i); return nil }},
 	}
@@ -236,7 +241,7 @@ func (w *workspace) overlayTabMenu(rows []string) {
 	}
 	room := r.W - 4 // inside the frame, with a space at each side
 	var content []string
-	why := ""
+	why, onRemind := "", false
 	for k, it := range w.tabMenuItems() {
 		label, key := paint(theme.Silver), paint(theme.Lavender).Bold(true)
 		switch {
@@ -244,9 +249,15 @@ func (w *workspace) overlayTabMenu(rows []string) {
 			label, key, why = paint(theme.Muted), paint(theme.Muted), it.off
 		case k == hover || w.tabMenu.keyed && k == w.tabMenu.sel:
 			label, key = paint(theme.Pink).Bold(true), paint(theme.Pink).Bold(true)
+			onRemind = onRemind || it.key == "m" && w.tabMenu.items == nil
 		}
 		gap := max(room-ansi.StringWidth(it.label)-ansi.StringWidth(it.key), 1)
 		content = append(content, " "+label.Render(it.label)+strings.Repeat(" ", gap)+key.Render(it.key))
+	}
+	// What is left of a reminder takes the line where nothing is off, or when its
+	// item is the one under the mouse or the keys.
+	if info := w.remindLine(); info != "" && (why == "" || onRemind) {
+		why = info
 	}
 	if why == "" {
 		why = w.tabMenu.preview
