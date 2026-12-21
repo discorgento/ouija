@@ -343,6 +343,12 @@ the `pr-title` check fails until it does. Keep a PR to one kind of change: a
 PR that mixes a feature with a CI change can only reach the changelog as one
 of them.
 
+A PR also needs one approval from a code owner, listed in
+`.github/CODEOWNERS`, and a commit pushed after the approval dismisses it. The
+rule lives in the repository's `main` ruleset (**Settings › Rules**): require
+one approval, require review from Code Owners, and dismiss stale approvals. The
+release PR needs that approval too.
+
 ## Releases
 
 There is **no version to edit anywhere**: the git tag is the version.

@@ -1,0 +1,3 @@
+# Who can approve a pull request into main. The "main" ruleset asks for one
+# approval from somebody listed here, this file's own changes included.
+* @jonatanaxe @maria-axe

@@ -32,6 +32,12 @@ go test ./engine -run TestBashDenylist -v
 make test-race          # before touching concurrency (chat, engine)
 ```
 
+## Who approves
+
+A PR into `main` needs one approval from a code owner, listed in
+[`.github/CODEOWNERS`](.github/CODEOWNERS); other approvals do not count. A
+commit pushed after the approval dismisses it. Nobody approves their own PR.
+
 ## Before you open a PR
 
 - Read the right page first: [where to make changes](docs/how-to/contribute.md#where-to-make-changes).
