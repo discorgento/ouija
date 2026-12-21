@@ -102,7 +102,7 @@ So a test does not call `t.Skip`:
 | `docs-links.yml` | pull requests that touch Markdown, weekly | the external links in the docs: only those a pull request adds or changes, all of them weekly |
 | `vuln-weekly.yml` | weekly | govulncheck between pushes |
 | `pages.yml` | pushes to `main` that touch `site/`, `docs/` or `assets/` | builds and publishes the landing page and the docs |
-| `rerun.yml` | after `ci`, `screen`, `installers` or `release` fails | runs the failed jobs again when GitHub never gave them a machine, up to twice; a test that failed is left red |
+| `rerun.yml` | after `ci`, `screen`, `installers` or `release` fails | runs the failed jobs again when GitHub never gave them a machine, up to five times over about two hours; a test that failed is left red |
 | `release.yml` | pushes to `main`, and by hand to resume a release left as a draft | see [Releases](#releases) |
 
 Actions are pinned to a commit SHA with the tag in a comment. Dependabot

@@ -18,9 +18,9 @@ permissions: {}
 jobs:
   rerun:
     name: run again what had no machine
-    if: github.event.workflow_run.conclusion != 'success' && github.event.workflow_run.run_attempt < 3
+    if: github.event.workflow_run.conclusion != 'success' && github.event.workflow_run.run_attempt < 6
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 50 # most of it is the wait between tries
     permissions:
       actions: write # run the failed jobs again
       checks: read   # why each one failed
