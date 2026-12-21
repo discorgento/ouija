@@ -343,6 +343,17 @@ the `pr-title` check fails until it does. Keep a PR to one kind of change: a
 PR that mixes a feature with a CI change can only reach the changelog as one
 of them.
 
+A change that breaks compatibility (`type!:` or a `BREAKING CHANGE:` footer)
+also needs the `breaking-change` label, or the same check fails: once ouija is
+1.0, such a change makes the next version a new major one, and a Go module needs
+a new import path from 2.0.
+
+A PR also needs one approval from a code owner, listed in
+`.github/CODEOWNERS`, and a commit pushed after the approval dismisses it. The
+rule lives in the repository's `main` ruleset (**Settings › Rules**): require
+one approval, require review from Code Owners, and dismiss stale approvals. The
+release PR needs that approval too.
+
 ## Releases
 
 There is **no version to edit anywhere**: the git tag is the version.
@@ -357,25 +368,41 @@ A release happens in five steps:
    the runs; if one still waits, its page has an **Approve and run** button.
 3. Merging that PR creates the tag `vX.Y.Z` and the GitHub Release, as a
    draft that no installer or updater sees.
-4. The same workflow runs the gate again on the tag (gofmt and vet, then the
-   tests on Linux, macOS and Windows), in jobs of their own with a read-only
-   token and no cache, and only once all pass cross-compiles with `make dist`.
+4. The same workflow runs the gate again on the tag (gofmt, vet and
+   govulncheck, then the tests on Linux, macOS and Windows), in jobs of their own
+   with a read-only token and no cache, and only once all pass cross-compiles
+   with `make dist`.
    The Linux tests run as in CI, with the same action
    (`.github/actions/linux-vm-tests`), on a kernel of their own in a VM; with
    no cache, the release builds that kernel, about ten minutes.
-   It then smoke-tests the archives (their checksums, and the binary's
-   `version` against the tag), attests their provenance, attaches them to the
-   draft and publishes it as the latest release. The run's graph reads as
+   Before building, the published ouija must still update to this code. It then
+   smoke-tests the archives (their checksums and contents) and, on Linux (x86-64
+   and ARM), macOS (Apple silicon and Intel) and Windows, runs both programs and
+   opens ouija (`internal/shipped`); only then does `publish` attest their
+   provenance, attach them to the draft, check that the attestations verify and
+   publish it as a **pre-release**, which no installer or updater takes. The
+   install scripts install that pre-release on each system, and the published
+   ouija installs it there, by `ouija update` and on its own while open
+   (`internal/shipped/upgrade`, through a proxy that lists it as out). Only if
+   all of that passes is it marked the latest release. The run's graph reads as
    CI's: the quick checks, then the tests on the three systems, with CI's own
    job names, then `publish` and `installers`; the first job's summary says
-   what each does. If any job fails, the release stays a draft and the run
-   says so.
+   what each does. If any job fails, no user gets the release and the run says
+   so.
    For a flaky test, re-run the failed jobs. For a cause fixed in the workflow
    since, re-running would run the workflow as it was at the tag: run it by
    hand instead, **Actions → release → Run workflow** with the tag, which runs
-   the gate again on it and publishes it.
-5. Once it is public, the installers install it on every system, as a user
-   would (`installers.yml`, called by the release workflow).
+   the gate again on it and publishes it. Run by hand, the workflow refuses a
+   tag whose commit is not on `main` or is not that version's release commit.
+5. Once users get it, the installers install it on every system, as a user
+   would, and the release before it updates to it and rolls back
+   (`installers.yml`, called by the release workflow). A failure here is after
+   the fact: users go back with `ouija update --rollback`, and the fix is a new
+   release.
+
+A release left as a pre-release (a failed install, or a failed promotion) is
+immutable and cannot be rebuilt: re-run the failed jobs if the cause was
+passing, or publish a new version.
 
 Installed ouijas [update themselves](install.md#updates) from the latest stable
 release, so a published one reaches users within minutes. `internal/update` depends
@@ -395,9 +422,11 @@ and the release works the same:
 2. Upload `assets/ouija-spirit.png` as its logo, with `#1a1030` as the background.
 3. **Install App**, only on this repository.
 4. In the repository, **Settings › Secrets and variables › Actions**: the client id of the
-   app as the variable `OUIJA_BOT_CLIENT_ID`, and a private key generated on its page as
+   app as the variable `OUIJA_BOT_CLIENT_ID`.
+5. **Settings › Environments**: an environment named `release`, with **Deployment
+   branches** limited to `main`, and in it a private key generated on the app's page as
    the secret `OUIJA_BOT_PRIVATE_KEY`. The key can write to the repository: keep it
-   nowhere else.
+   nowhere else. As a repository secret, a workflow on any branch could read it.
 
 The manifest started at `0.0.0`, which release-please treats as *no release
 yet*; a first release would have taken its default, `1.0.0`. A one-off

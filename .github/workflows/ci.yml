@@ -200,6 +200,11 @@ jobs:
         shell: bash
         run: go test -json ./... | go run ./internal/tools/testreport
 
+      - name: the built ouija opens
+        run: |
+          go build -o "$RUNNER_TEMP/ouija" ./cmd/ouija
+          SHIPPED_OUIJA="$RUNNER_TEMP/ouija" go test -count=1 -tags shipped ./internal/shipped
+
   # Runs on every PR, as a required check, once the static checks passed.
   # When build-tests fails this job still runs, and fails, so the failure shows
   # on this check too.
@@ -247,6 +252,15 @@ jobs:
         shell: pwsh
         run: ./scripts/ci/run-windows-tests.ps1 -Bin "$env:RUNNER_TEMP\tests"
 
+      - name: the built ouija opens
+        shell: pwsh
+        run: |
+          go build -o "$env:RUNNER_TEMP\ouija.exe" ./cmd/ouija
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $env:SHIPPED_OUIJA = "$env:RUNNER_TEMP\ouija.exe"
+          go test -count=1 -tags shipped ./internal/shipped
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
   # The updater of an installed ouija cannot be fixed by an update: the latest
   # published binaries must be able to update to this code, and this code to a
   # later one. It comes after the tests, on its own in the graph, and runs when
@@ -271,6 +285,11 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: make test-published
+
+      - name: the built ouija opens
+        run: |
+          go build -o "$RUNNER_TEMP/ouija" ./cmd/ouija
+          SHIPPED_OUIJA="$RUNNER_TEMP/ouija" go test -count=1 -tags shipped ./internal/shipped
 
   # The end of the graph: the tests lead here, and this passes only when
   # all of them did, with a table of their results on the run's summary page.

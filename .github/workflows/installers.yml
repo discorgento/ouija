@@ -16,6 +16,10 @@ on:
       - "scripts/install.sh"
       - "scripts/install.ps1"
       - "scripts/ci/test-install.*"
+      - "scripts/ci/test-update.sh"
+      - "scripts/ci/test-archive.sh"
+      - "scripts/ci/test-upgrade.sh"
+      - "internal/shipped/**"
       - ".github/workflows/installers.yml"
   push:
     branches: [main]
@@ -23,6 +27,10 @@ on:
       - "scripts/install.sh"
       - "scripts/install.ps1"
       - "scripts/ci/test-install.*"
+      - "scripts/ci/test-update.sh"
+      - "scripts/ci/test-archive.sh"
+      - "scripts/ci/test-upgrade.sh"
+      - "internal/shipped/**"
       - ".github/workflows/installers.yml"
   schedule:
     - cron: "0 9 * * 1" # Mondays 09:00 UTC
@@ -39,7 +47,8 @@ permissions:
 jobs:
   # One job per system, each testing its own installer end to end, against
   # the latest release: install.sh on Linux (x86-64 and ARM) and macOS (Apple
-  # silicon), install.ps1 on Windows. The tests are scripts in scripts/ci, which run by
+  # silicon and Intel), install.ps1 on Windows. Then the release before it
+  # updates itself to it and goes back. The tests are scripts in scripts/ci, which run by
   # hand the same way.
   install:
     name: install (${{ matrix.os }})
@@ -53,10 +62,12 @@ jobs:
             installer: install.sh
           - os: macos-latest
             installer: install.sh
+          - os: macos-15-intel
+            installer: install.sh
           - os: windows-latest
             installer: install.ps1
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -72,3 +83,33 @@ jobs:
             install.sh) sh scripts/ci/test-install.sh ;;
             install.ps1) pwsh -NoProfile -File scripts/ci/test-install.ps1 ;;
           esac
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false
+
+      # release.yml's own check of the archives, tried before a release needs it.
+      - name: the latest archive answers and opens
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName --jq .tagName)"
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --dir "$RUNNER_TEMP/dist" --pattern 'ouija_*'
+          TAG="$TAG" sh scripts/ci/test-archive.sh "$RUNNER_TEMP/dist"
+
+      # release.yml's test before users get a release, tried before one needs it.
+      - name: the release before it installs the latest, through a stand-in GitHub
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TRUST_SYSTEM: "1" # this machine is thrown away after the job
+        run: TAG="$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName --jq .tagName)" sh scripts/ci/test-upgrade.sh
+
+      - name: the release before it updates to it
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName --jq .tagName)" sh scripts/ci/test-update.sh

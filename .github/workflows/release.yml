@@ -19,8 +19,9 @@
 #      on, once public its files and tag can no longer change.
 #
 # The run's graph reads as CI's, left to right: the tag and the draft, the
-# quick checks (gofmt + vet, and the Windows test build), the tests on the three
-# systems side by side, then publish and the installers. The tests and their
+# quick checks (gofmt + vet + govulncheck, and the Windows test build), the tests
+# on the three systems side by side, then the archives, built once and run on each
+# system, then publish and the installers. The tests and their
 # jobs' names are CI's own, so a failure here reads as one on a pull request.
 # The first job's summary says the same, with the tag.
 #
@@ -66,6 +67,7 @@ jobs:
   release-please:
     name: tag + draft release
     runs-on: ubuntu-latest
+    environment: release # holds ouija-spirit's key; only main may use it
     timeout-minutes: 10
     permissions:
       contents: write      # the tag, the GitHub Release and the release PR's branch
@@ -77,6 +79,7 @@ jobs:
       created: ${{ steps.release.outputs.release_created || steps.draft.outputs.created }}
       tag: ${{ steps.release.outputs.tag_name || steps.draft.outputs.tag }}
       version: ${{ steps.release.outputs.version || steps.draft.outputs.version }}
+      sha: ${{ steps.release.outputs.sha || steps.draft.outputs.sha }}
     steps:
       - name: Wake ouija-spirit
         if: vars.OUIJA_BOT_CLIENT_ID != ''
@@ -100,7 +103,9 @@ jobs:
 
       # Run by hand: the tag must be a release still left as a draft. A
       # published one is out already, and immutable: it is fixed with a new
-      # release.
+      # release. Anyone who can write can push a tag and create a draft, so the
+      # tag's commit must also be on main, where it was reviewed, and be the one
+      # release-please made for that version.
       - name: Find the draft to resume
         if: github.event_name == 'workflow_dispatch'
         id: draft
@@ -120,7 +125,20 @@ jobs:
             echo "::error::$TAG is published already: a published release cannot change, fix it with a new one"
             exit 1
           fi
+          sha="$(gh api "repos/$GITHUB_REPOSITORY/commits/refs/tags/$TAG" --jq .sha)"
+          status="$(gh api "repos/$GITHUB_REPOSITORY/compare/main...$sha" --jq .status)"
+          if [ "$status" != behind ] && [ "$status" != identical ]; then
+            echo "::error::$TAG is not on main ($status): only a commit of main is published"
+            exit 1
+          fi
+          version="$(gh api "repos/$GITHUB_REPOSITORY/contents/.release-please-manifest.json?ref=$sha" \
+            -H 'Accept: application/vnd.github.raw+json' | jq -r '."."')"
+          if [ "$version" != "${TAG#v}" ]; then
+            echo "::error::$TAG points to a commit of version $version, not of its own release"
+            exit 1
+          fi
           {
+            echo "sha=$sha"
             echo "created=true"
             echo "tag=$TAG"
             echo "version=${TAG#v}"
@@ -150,12 +168,14 @@ jobs:
           | Job | What happens |
           |---|---|
           | tag + draft release | The tag $TAG and its release, as a draft that no installer or updater sees. |
-          | gofmt + vet, build test binaries (windows) | The quick checks on the tag's code, and the Windows tests built on Linux, as in CI. |
+          | gofmt + vet, build test binaries (windows) | The quick checks and govulncheck on the tag's code, and the Windows tests built on Linux, as in CI. |
           | test (linux 7.3, race), test (macos-latest), test (windows-latest) | The tests on each system, as in CI: Linux on its own kernel in a VM, built here with no cache. |
-          | publish | Only once every test passed: the 5 archives, their checksums and provenance, attached to the draft, which becomes the latest release. Installed ouijas update to it within hours. |
-          | installers | The installers install the published release on each system, as a user would. |
+          | build the archives, run the binary | The 5 archives, built once; their binary runs on Linux (x86-64 and ARM), macOS and Windows before anything is public. |
+          | publish | Only once every binary ran and ouija opened: those 5 archives, their checksums and provenance, attached to the draft, which is published as a pre-release that users do not get. |
+          | install the pre-release, release to users | The install scripts install it on each system; only then it becomes the latest release, and installed ouijas update to it within hours. |
+          | installers | On each system, the installers install it, and the release before it updates to it. |
 
-          If a job fails, the release stays a draft and the job "left as a draft" says so. A flaky test: re-run the failed jobs. A cause fixed in this workflow since: Actions → release → Run workflow, with $TAG.
+          If a job fails, no user gets the release and the job "held back from users" says so. A flaky test: re-run the failed jobs. A cause fixed in this workflow since: Actions → release → Run workflow, with $TAG.
           EOF
 
       # The release PR needs CI's checks to merge, but GitHub holds the runs
@@ -204,7 +224,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ needs.release-please.outputs.tag }}
+          ref: ${{ needs.release-please.outputs.sha }}
           persist-credentials: false
 
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
@@ -215,6 +235,16 @@ jobs:
 
       - name: gofmt + vet on the tagged commit
         run: make fmt-check vet
+
+      # CI scanned the PR; a vulnerability published since would ship.
+      - name: govulncheck on the tagged commit
+        run: make vuln
+
+      # An updater that stops working cannot be fixed by an update.
+      - name: the published ouija updates to this one
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: make test-published
 
   # The Linux tests as CI runs them, with the same action: on a kernel of our
   # own in a VM, since the runner's is too old for the bash sandbox. Built
@@ -230,7 +260,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ needs.release-please.outputs.tag }}
+          ref: ${{ needs.release-please.outputs.sha }}
           persist-credentials: false
 
       # The action as this workflow knows it, not as the tag had it: a draft
@@ -270,7 +300,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ needs.release-please.outputs.tag }}
+          ref: ${{ needs.release-please.outputs.sha }}
           persist-credentials: false
 
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
@@ -296,7 +326,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ needs.release-please.outputs.tag }}
+          ref: ${{ needs.release-please.outputs.sha }}
           persist-credentials: false
 
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
@@ -326,7 +356,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ needs.release-please.outputs.tag }}
+          ref: ${{ needs.release-please.outputs.sha }}
           persist-credentials: false
 
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
@@ -348,22 +378,20 @@ jobs:
         shell: pwsh
         run: ./scripts/ci/run-windows-tests.ps1 -Bin "$env:RUNNER_TEMP\tests"
 
-  artifacts:
-    name: publish
+  build:
+    name: build the archives
     needs: [release-please, gate, gate-linux, gate-macos, gate-windows]
     if: needs.release-please.outputs.created == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
-      contents: write     # upload release assets
-      id-token: write     # sign the provenance attestation (Sigstore)
-      attestations: write # store the attestation
+      contents: read
     env:
       TAG: ${{ needs.release-please.outputs.tag }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ needs.release-please.outputs.tag }}
+          ref: ${{ needs.release-please.outputs.sha }}
           persist-credentials: false
 
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
@@ -403,6 +431,70 @@ jobs:
             unzip -l "dist/ouija_${v}_windows_amd64.zip" | grep "ouija_${v}_windows_amd64/${f}\$" >/dev/null || { echo "::error::the windows zip has no $f"; exit 1; }
           done
 
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dist
+          path: dist
+          if-no-files-found: error
+          retention-days: 1
+
+  # The archives that will be published, run on the systems they are for,
+  # while nobody can download them yet: both programs answer, and ouija opens.
+  verify:
+    name: run the binary (${{ matrix.os }})
+    needs: [release-please, build]
+    if: needs.release-please.outputs.created == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, ubuntu-24.04-arm, macos-latest, macos-15-intel, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.release-please.outputs.sha }}
+          persist-credentials: false
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dist
+          path: dist
+
+      - name: ouija and ouija-mcp answer, and ouija opens
+        shell: bash
+        env:
+          TAG: ${{ needs.release-please.outputs.tag }}
+        run: sh scripts/ci/test-archive.sh dist
+
+  artifacts:
+    name: publish
+    needs: [release-please, build, verify]
+    if: needs.release-please.outputs.created == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write     # upload release assets
+      id-token: write     # sign the provenance attestation (Sigstore)
+      attestations: write # store the attestation
+    env:
+      TAG: ${{ needs.release-please.outputs.tag }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dist
+          path: dist
+
+      - name: The archives are the ones that were built
+        run: cd dist && sha256sum -c SHA256SUMS
+
       # Artifact attestations need a public repository (or GitHub Enterprise
       # Cloud): on a private one the step would fail and block the upload below.
       # It is skipped there, loudly: such a release ships with checksums only,
@@ -426,14 +518,98 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: gh release upload "$TAG" dist/*.tar.gz dist/*.zip dist/SHA256SUMS --clobber --repo "$GITHUB_REPOSITORY"
 
-      # Last, once every file is on it: the draft becomes the latest release.
-      # With immutable releases on, its files and tag are fixed from here.
-      - name: Publish the release
+      # What `ouija update` and the installers will ask of each archive: without
+      # this, a release would be out that nobody can update to.
+      - name: The attestations verify
+        if: github.event.repository.visibility == 'public'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh release edit "$TAG" --draft=false --latest --repo "$GITHUB_REPOSITORY"
-          echo "Published [$TAG]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/tag/$TAG) with $(find dist -maxdepth 1 -type f \( -name '*.tar.gz' -o -name '*.zip' -o -name SHA256SUMS \) | wc -l) files." >> "$GITHUB_STEP_SUMMARY"
+          for f in dist/*.tar.gz dist/*.zip; do
+            gh attestation verify "$f" --repo "$GITHUB_REPOSITORY" \
+              --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/release.yml" \
+              --source-ref refs/heads/main
+          done
+
+      # Out, but not to users: `ouija update` and the installers skip a
+      # pre-release. With immutable releases on, its files and tag are fixed
+      # from here.
+      - name: Publish as a pre-release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release edit "$TAG" --draft=false --prerelease --repo "$GITHUB_REPOSITORY"
+
+  # The pre-release as users will get it, on each system: installed with the
+  # scripts, and by the ouija they have now updating to it.
+  try:
+    name: try the pre-release (${{ matrix.os }})
+    needs: [release-please, artifacts]
+    if: needs.release-please.outputs.created == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, ubuntu-24.04-arm, macos-latest, macos-15-intel, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    env:
+      TAG: ${{ needs.release-please.outputs.tag }}
+      GH_TOKEN: ${{ github.token }}
+      GITHUB_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.release-please.outputs.sha }}
+          persist-credentials: false
+
+      - name: install.sh
+        if: runner.os != 'Windows'
+        run: |
+          sh scripts/install.sh --version "${TAG#v}" --require-provenance --dir "$RUNNER_TEMP/try"
+          got="$("$RUNNER_TEMP/try/ouija" version)"
+          [ "$got" = "ouija ${TAG#v}" ] || { echo "::error::install.sh installed '$got'"; exit 1; }
+
+      - name: install.ps1
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          foreach ($ps in 'pwsh', 'powershell') {
+            $dir = Join-Path $env:RUNNER_TEMP "try-$ps"
+            & $ps -NoProfile -ExecutionPolicy Bypass -File scripts\install.ps1 -Version $env:TAG.TrimStart('v') -InstallDir $dir -NoPath -NoPrompt -RequireProvenance
+            if ($LASTEXITCODE -ne 0) { throw "$ps could not install $env:TAG" }
+            $got = & (Join-Path $dir 'ouija.exe') version
+            if ($got -ne "ouija $($env:TAG.TrimStart('v'))") { throw "$ps installed '$got'" }
+          }
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false
+
+      - name: the published ouija installs it
+        shell: bash
+        env:
+          TRUST_SYSTEM: "1" # this machine is thrown away after the job
+        run: sh scripts/ci/test-upgrade.sh
+
+  # Only now do users get it.
+  promote:
+    name: release to users
+    needs: [release-please, artifacts, try]
+    if: needs.release-please.outputs.created == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write # mark the release as the latest
+    steps:
+      - name: Mark it the latest release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ needs.release-please.outputs.tag }}
+        run: |
+          gh release edit "$TAG" --prerelease=false --latest --repo "$GITHUB_REPOSITORY"
+          echo "Published [$TAG]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/tag/$TAG)." >> "$GITHUB_STEP_SUMMARY"
 
   # Once the release is public: the installers on every system install it, as
   # a user would, and check its version and the pin. A failure here means the
@@ -441,7 +617,7 @@ jobs:
   # new release.
   installers:
     name: installers
-    needs: [release-please, artifacts]
+    needs: [release-please, promote]
     if: needs.release-please.outputs.created == 'true'
     permissions:
       contents: read
@@ -454,9 +630,10 @@ jobs:
   # known: the release is out, or it is stuck. A failure here changes nothing of it.
   spirit:
     name: tell the release PR
-    needs: [release-please, artifacts]
+    needs: [release-please, promote]
     if: ${{ !cancelled() && needs.release-please.outputs.created == 'true' }}
     runs-on: ubuntu-latest
+    environment: release # holds ouija-spirit's key; only main may use it
     timeout-minutes: 5
     permissions:
       issues: write # comments of a PR are those of an issue
@@ -479,7 +656,7 @@ jobs:
           GH_TOKEN: ${{ steps.bot.outputs.token || github.token }}
           TAG: ${{ needs.release-please.outputs.tag }}
           VERSION: ${{ needs.release-please.outputs.version }}
-          PUBLISHED: ${{ needs.artifacts.result }}
+          PUBLISHED: ${{ needs.promote.result }}
           BRANCH: release-please--branches--main--components--ouija
         run: |
           repo="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY"
@@ -490,7 +667,7 @@ jobs:
           else
             body="👻 **The spirit of $TAG is stuck between two worlds.**
 
-          It is still a draft, and nobody gets it yet. [See what holds it]($repo/actions/runs/$GITHUB_RUN_ID). 🕯️"
+          It is a draft or a pre-release, and nobody gets it yet. [See what holds it]($repo/actions/runs/$GITHUB_RUN_ID). 🕯️"
           fi
           body="<!-- ouija-spirit -->
           $body"
@@ -508,11 +685,10 @@ jobs:
           echo "told #$pr" >> "$GITHUB_STEP_SUMMARY"
 
   # Shows up only when something above failed after the release was cut: says
-  # in the run's summary that the release is still a draft, nobody can install
-  # it, and what to do.
+  # in the run's summary that no user gets the release, and what to do.
   left-as-draft:
-    name: left as a draft
-    needs: [release-please, gate, gate-linux, gate-macos, build-tests-windows, gate-windows, artifacts]
+    name: held back from users
+    needs: [release-please, gate, gate-linux, gate-macos, build-tests-windows, gate-windows, build, verify, artifacts, try, promote]
     if: failure() && needs.release-please.outputs.created == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -522,8 +698,8 @@ jobs:
         env:
           TAG: ${{ needs.release-please.outputs.tag }}
         run: |
-          msg="$TAG was not published: a job above failed, so the release is still a draft and no installer or updater sees it. For a flaky test, re-run the failed jobs. For a cause fixed in this workflow since, run it by hand (Actions → release → Run workflow) with $TAG: re-running would run the workflow as it was. Publishing happens at the end of a successful run."
-          echo "::error title=Release left as a draft::$msg"
+          msg="$TAG did not reach users: a job above failed, so it is still a draft, or a pre-release that no installer or updater takes. For a flaky test, re-run the failed jobs. A draft with a cause fixed in this workflow since: Actions → release → Run workflow with $TAG. A pre-release cannot be rebuilt: fix it with a new release."
+          echo "::error title=Release held back::$msg"
           {
             echo "> [!WARNING]"
             echo "> $msg"
