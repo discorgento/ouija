@@ -66,6 +66,7 @@ jobs:
   release-please:
     name: tag + draft release
     runs-on: ubuntu-latest
+    environment: release # holds ouija-spirit's key; only main may use it
     timeout-minutes: 10
     permissions:
       contents: write      # the tag, the GitHub Release and the release PR's branch
@@ -77,6 +78,7 @@ jobs:
       created: ${{ steps.release.outputs.release_created || steps.draft.outputs.created }}
       tag: ${{ steps.release.outputs.tag_name || steps.draft.outputs.tag }}
       version: ${{ steps.release.outputs.version || steps.draft.outputs.version }}
+      sha: ${{ steps.release.outputs.sha || steps.draft.outputs.sha }}
     steps:
       - name: Wake ouija-spirit
         if: vars.OUIJA_BOT_CLIENT_ID != ''
@@ -100,7 +102,9 @@ jobs:
 
       # Run by hand: the tag must be a release still left as a draft. A
       # published one is out already, and immutable: it is fixed with a new
-      # release.
+      # release. Anyone who can write can push a tag and create a draft, so the
+      # tag's commit must also be on main, where it was reviewed, and be the one
+      # release-please made for that version.
       - name: Find the draft to resume
         if: github.event_name == 'workflow_dispatch'
         id: draft
@@ -120,7 +124,20 @@ jobs:
             echo "::error::$TAG is published already: a published release cannot change, fix it with a new one"
             exit 1
           fi
+          sha="$(gh api "repos/$GITHUB_REPOSITORY/commits/refs/tags/$TAG" --jq .sha)"
+          status="$(gh api "repos/$GITHUB_REPOSITORY/compare/main...$sha" --jq .status)"
+          if [ "$status" != behind ] && [ "$status" != identical ]; then
+            echo "::error::$TAG is not on main ($status): only a commit of main is published"
+            exit 1
+          fi
+          version="$(gh api "repos/$GITHUB_REPOSITORY/contents/.release-please-manifest.json?ref=$sha" \
+            -H 'Accept: application/vnd.github.raw+json' | jq -r '."."')"
+          if [ "$version" != "${TAG#v}" ]; then
+            echo "::error::$TAG points to a commit of version $version, not of its own release"
+            exit 1
+          fi
           {
+            echo "sha=$sha"
             echo "created=true"
             echo "tag=$TAG"
             echo "version=${TAG#v}"
@@ -204,7 +221,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ needs.release-please.outputs.tag }}
+          ref: ${{ needs.release-please.outputs.sha }}
           persist-credentials: false
 
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
@@ -230,7 +247,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ needs.release-please.outputs.tag }}
+          ref: ${{ needs.release-please.outputs.sha }}
           persist-credentials: false
 
       # The action as this workflow knows it, not as the tag had it: a draft
@@ -270,7 +287,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ needs.release-please.outputs.tag }}
+          ref: ${{ needs.release-please.outputs.sha }}
           persist-credentials: false
 
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
@@ -296,7 +313,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ needs.release-please.outputs.tag }}
+          ref: ${{ needs.release-please.outputs.sha }}
           persist-credentials: false
 
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
@@ -326,7 +343,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ needs.release-please.outputs.tag }}
+          ref: ${{ needs.release-please.outputs.sha }}
           persist-credentials: false
 
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
@@ -363,7 +380,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ needs.release-please.outputs.tag }}
+          ref: ${{ needs.release-please.outputs.sha }}
           persist-credentials: false
 
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
@@ -457,6 +474,7 @@ jobs:
     needs: [release-please, artifacts]
     if: ${{ !cancelled() && needs.release-please.outputs.created == 'true' }}
     runs-on: ubuntu-latest
+    environment: release # holds ouija-spirit's key; only main may use it
     timeout-minutes: 5
     permissions:
       issues: write # comments of a PR are those of an issue

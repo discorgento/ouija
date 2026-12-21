@@ -379,7 +379,8 @@ A release happens in five steps:
    For a flaky test, re-run the failed jobs. For a cause fixed in the workflow
    since, re-running would run the workflow as it was at the tag: run it by
    hand instead, **Actions → release → Run workflow** with the tag, which runs
-   the gate again on it and publishes it.
+   the gate again on it and publishes it. Run by hand, the workflow refuses a
+   tag whose commit is not on `main` or is not that version's release commit.
 5. Once it is public, the installers install it on every system, as a user
    would (`installers.yml`, called by the release workflow).
 
@@ -401,9 +402,11 @@ and the release works the same:
 2. Upload `assets/ouija-spirit.png` as its logo, with `#1a1030` as the background.
 3. **Install App**, only on this repository.
 4. In the repository, **Settings › Secrets and variables › Actions**: the client id of the
-   app as the variable `OUIJA_BOT_CLIENT_ID`, and a private key generated on its page as
+   app as the variable `OUIJA_BOT_CLIENT_ID`.
+5. **Settings › Environments**: an environment named `release`, with **Deployment
+   branches** limited to `main`, and in it a private key generated on the app's page as
    the secret `OUIJA_BOT_PRIVATE_KEY`. The key can write to the repository: keep it
-   nowhere else.
+   nowhere else. As a repository secret, a workflow on any branch could read it.
 
 The manifest started at `0.0.0`, which release-please treats as *no release
 yet*; a first release would have taken its default, `1.0.0`. A one-off
