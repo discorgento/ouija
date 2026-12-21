@@ -911,3 +911,24 @@ func TestExactAllowlistPattern(t *testing.T) {
 		}
 	}
 }
+
+// git reads a file of a revision by `rev:path`, which names it as plainly as
+// the path alone.
+func TestBashProtectedPathAfterARevision(t *testing.T) {
+	for _, c := range []string{
+		"git show HEAD:.env", "git show 'main~1:.env.local'", "git cat-file -p :0:.env",
+		"git show HEAD:id_rsa", "git diff HEAD:.env HEAD~1:.env",
+	} {
+		if _, found := commandRefsProtectedPath(c); !found {
+			t.Errorf("commandRefsProtectedPath(%q) found nothing", c)
+		}
+	}
+	for _, c := range []string{
+		"git show HEAD:main.go", "npm run lint:env", "git push origin main:release",
+		"curl http://localhost:8080/health", "docker run -p 80:80 nginx",
+	} {
+		if ref, found := commandRefsProtectedPath(c); found {
+			t.Errorf("commandRefsProtectedPath(%q) = %q; want nothing", c, ref)
+		}
+	}
+}
