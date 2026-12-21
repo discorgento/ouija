@@ -593,6 +593,11 @@ type stringFilter struct {
 	osc      []byte // the bytes of the OSC string being read, up to maxProgramTitle+2
 	fromOSC  bool   // the ESC just read may end that string (ESC \)
 	overflow bool   // the string is longer than a title can be
+
+	// What REP needs: the last non-ASCII character, and the CSI being read.
+	last       []byte
+	csi, plain bool
+	count      int
 }
 
 // progress takes the text of an OSC 9: "4;state;value" is the progress of the
@@ -624,6 +629,11 @@ func (f *stringFilter) progress(text string) {
 
 // maxProgramTitle is the longest title that is kept, in bytes.
 const maxProgramTitle = 256
+
+// maxRepeat is how many copies REP may add to one read: the largest parameter
+// the emulator reads, and far more than a screen holds. Without one limit for
+// all of them, a few kilobytes of output would ask for gigabytes.
+const maxRepeat = 65535
 
 // conEmuCommand is the start of an OSC 9 that is a ConEmu command, not a
 // notification.
@@ -691,10 +701,13 @@ const (
 	inString             // DCS, SOS, PM or APC
 )
 
-// filter rewrites b in place and returns what is left of it.
+// filter returns b without what the emulator must not see, rewritten in place
+// unless a repeat makes it longer.
 func (f *stringFilter) filter(b []byte) []byte {
 	out := b[:0]
+	grown, left := false, maxRepeat
 	for _, c := range b {
+		was := f.state
 		inside := f.state == inOSC || f.state == inString
 		if f.state == inOSC && c != 0x1b && c != 0x18 && c != 0x1a && c != 0x07 {
 			if len(f.osc) < maxProgramTitle+2 {
@@ -727,9 +740,54 @@ func (f *stringFilter) filter(b []byte) []byte {
 		case f.state == inEscape && c >= 0x20:
 			f.state = inText
 		}
+		if n := f.repeat(was, c); n > 0 {
+			// The expansion can outgrow what was read, so it leaves b. CAN drops
+			// the part of the sequence that is already out.
+			if !grown {
+				out, grown = slices.Clone(out), true
+			}
+			n = min(n, left)
+			left -= n
+			out = append(append(out, 0x18), bytes.Repeat(f.last, n)...)
+			continue
+		}
 		out = append(out, c)
 	}
 	return out
+}
+
+// repeat follows the text for the character that REP (CSI n b) repeats, and
+// returns how many copies of it c asks for, or zero to leave c to the emulator.
+// The emulator only remembers ASCII, so after any other character it would
+// repeat an older one: a line drawn as "─" and REP comes out as letters.
+// The emulator is to fix this (charmbracelet/cvt#61): once the version used has it,
+// delete this.
+func (f *stringFilter) repeat(was filterState, c byte) int {
+	switch {
+	case c == 0x1b || c == 0x18 || c == 0x1a:
+		f.csi = false
+	case was == inEscape && c == '[':
+		f.csi, f.plain, f.count = true, true, 0
+	case was == inEscape && c == 'c': // a full reset forgets it
+		f.last = f.last[:0]
+	case f.csi && c >= '0' && c <= '9':
+		f.count = min(f.count*10+int(c-'0'), maxRepeat)
+	case f.csi && c >= 0x20 && c < 0x40:
+		f.plain = false
+	case f.csi && c >= 0x40 && c < 0x7f:
+		f.csi = false
+		if r, _ := utf8.DecodeRune(f.last); c == 'b' && f.plain && r != utf8.RuneError && ansi.StringWidth(string(f.last)) > 0 {
+			return max(f.count, 1)
+		}
+	case f.csi || was != inText:
+	case c >= 0xc0:
+		f.last = append(f.last[:0], c)
+	case c >= 0x80 && len(f.last) > 0 && len(f.last) < utf8.UTFMax:
+		f.last = append(f.last, c)
+	case c >= 0x20 && c < 0x7f:
+		f.last = f.last[:0]
+	}
+	return 0
 }
 
 // startError is the text a pane shows when its command could not start.
