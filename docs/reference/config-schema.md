@@ -369,7 +369,7 @@ filter UDP).
 ### `tools.bash.allowlist`
 
 Pre-approves bash commands so they run without a prompt. Each entry is a base
-command or an exact command prefix.
+command, a command prefix, or `=` followed by one whole command line.
 
 ```json
 {
@@ -392,11 +392,13 @@ Semantics:
 - A multi-word entry names an exact action, which only bare switches
   (`--prod`, `-v`) may extend: never operands, valued flags (`--out=x`) or
   anything after `--`.
-- A **Session** approval of a command in the TUI adds one pattern per simple
-  command here and saves the file. A command with `$(…)` or a variable adds
+- An entry that starts with `=` allows that command line as written and
+  nothing else: `"=rm build.log"` does not allow `rm build.log -rf`.
+- A **Session** approval of a command in the TUI adds such an `=` entry here and
+  saves the file. A command with `$(…)` or a variable adds
   none, and neither does an approval to run outside the sandbox. ouija
   refuses to rewrite an untrusted config that sets trust-only keys, so the
-  pattern then lasts only for the session. A plain **Yes** runs that one
+  entry then lasts only for the session. A plain **Yes** runs that one
   command and saves nothing.
 
 The full check order is:

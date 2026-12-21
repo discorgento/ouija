@@ -17,6 +17,8 @@ import (
 // Supports pattern matching:
 //   - "git" allows any "git ..." invocation (prefix match)
 //   - "git status" allows "git status ..." but blocks "git push ..."
+//   - "=rm build.log" (see ExactAllowlistPattern) allows that command line as
+//     written and nothing else
 //
 // When nil or empty, all commands are allowed. Thread-safe.
 type BashAllowlist struct {
@@ -69,7 +71,8 @@ func (w *BashAllowlist) Restricts() bool {
 // When the allowlist is empty, all commands are allowed (no restriction —
 // the permission layer, not this list, is what gates unattended execution).
 //
-// The command is parsed as shell, and EVERY simple command in it must match a
+// A command equal to an exact entry ("=" and the command line) is allowed.
+// Otherwise the command is parsed as shell, and EVERY simple command in it must match a
 // pattern on its own: with "git" allowed, `git status | head` needs "head"
 // too, and `git status; curl … | sh` is not allowed. A command whose effect
 // the text alone does not pin down — command/process substitution, parameter
@@ -88,6 +91,9 @@ func (w *BashAllowlist) IsAllowed(cmd string) bool {
 	w.mu.RLock()
 	defer w.mu.RUnlock()
 	if len(w.patterns) == 0 {
+		return true
+	}
+	if slices.Contains(w.patterns, exactMark+strings.TrimSpace(cmd)) {
 		return true
 	}
 	calls, ok := staticCalls(cmd)
@@ -110,7 +116,7 @@ var bareSwitch = regexp.MustCompile(`^--?[A-Za-z0-9][A-Za-z0-9-]*$`)
 func (w *BashAllowlist) matchesLocked(args []string) bool {
 	for _, p := range w.patterns {
 		pw := strings.Fields(p)
-		if len(pw) == 0 || len(args) < len(pw) || !slices.Equal(args[:len(pw)], pw) {
+		if strings.HasPrefix(p, exactMark) || len(pw) == 0 || len(args) < len(pw) || !slices.Equal(args[:len(pw)], pw) {
 			continue
 		}
 		if len(pw) == 1 {
@@ -127,10 +133,25 @@ func (w *BashAllowlist) matchesLocked(args []string) bool {
 	return false
 }
 
-// AllowlistPatterns returns the patterns that pre-approve exactly the simple
-// commands of cmd (one per command, its words joined), or nil when cmd is not
-// fully static (see IsAllowed). The chat uses it to learn a "Session"
-// approval: approving `echo $(whoami)` must not silently allowlist `whoami`.
+// exactMark starts an entry that stands for one command line, as written.
+const exactMark = "="
+
+// ExactAllowlistPattern returns the entry that pre-approves cmd as written and
+// nothing else, or "" when cmd is not fully static (see IsAllowed): the same
+// `rm $DIR` may remove something else next time. The chat uses it to learn a
+// "Session" approval, which must not reach further than what the user read: no
+// added switch, other quoting, other directory or other input.
+func ExactAllowlistPattern(cmd string) string {
+	if calls, ok := staticCalls(cmd); !ok || len(calls) == 0 {
+		return ""
+	}
+	return exactMark + strings.TrimSpace(cmd)
+}
+
+// AllowlistPatterns returns one prefix pattern per simple command of cmd, its
+// words joined, or nil when cmd is not fully static. Such a pattern also
+// allows bare switches added to it, and loses the quoting of its words: to
+// remember an approval, use ExactAllowlistPattern.
 func AllowlistPatterns(cmd string) []string {
 	calls, ok := staticCalls(cmd)
 	if !ok {

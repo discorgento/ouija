@@ -117,10 +117,10 @@ for `edit_file`, and `delete_file` offers only **Delete**, **No** and
 - **No** (`n`) — reject it. ouija tells the model to try a different approach.
 - **Session** (`s`) — approve for the rest of the session, **scoped to this
   exact target** (the file path, or the exact bash command). For bash, ouija
-  also adds one allowlist pattern per simple command and saves it to the
+  also adds the command, exactly as written, to the allowlist and saves it to the
   project config file: the discovered `.ouija/config.json`, `.ouija.json` or
   `ouija.json`, or the `--config` path. A command with `$(…)` or a variable
-  adds no pattern, and neither does an approval to run outside the sandbox.
+  adds nothing, and neither does an approval to run outside the sandbox.
   ouija refuses to rewrite an untrusted config that sets trust-only keys; the
   approval then lasts for this session only.
 - **Edit** (`e`, `edit_file` only) — open the proposed change in `$EDITOR`

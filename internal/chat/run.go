@@ -122,10 +122,10 @@ func Run(eng *engine.Engine, buildProvider ProviderFactory, system, configPath s
 			// confinement of one command, it is no reason to allowlist it.
 			if resp.allowed && resp.forSession && baseTool(tool) == "bash" && input["unsandboxed"] != true {
 				if cmd, ok := input["command"].(string); ok {
-					// Only a fully static command is learned, one pattern per
-					// simple command: approving `echo $(whoami)` must not
-					// silently allowlist `whoami`.
-					for _, pat := range engine.AllowlistPatterns(cmd) {
+					// Only a fully static command is learned, and only as
+					// written: approving `find . -name x` must not allow
+					// `find . -name x -delete`.
+					if pat := engine.ExactAllowlistPattern(cmd); pat != "" {
 						eng.AddAllowedCommand(pat)
 					}
 					if configPath != "" {
