@@ -9,6 +9,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/discorgento/ouija/internal/version"
 )
 
 func TestWriteExternalModule(t *testing.T) {
@@ -38,9 +40,9 @@ func TestWriteExternalModule(t *testing.T) {
 		t.Errorf("go.mod lacks module line:\n%s", gomod)
 	}
 	// A development build pins nothing (tidy takes the latest release); a
-	// release build pins itself — see TestOuijaRequire.
-	if strings.Contains(string(gomod), "v1.0.0") {
-		t.Errorf("go.mod pins a version that does not exist:\n%s", gomod)
+	// release build pins itself and nothing else — see TestOuijaRequire.
+	if want := "module github.com/you/my-agent\n\ngo 1.26\n" + ouijaRequire(version.Version); string(gomod) != want {
+		t.Errorf("go.mod = %q, want %q", gomod, want)
 	}
 
 	totem, _ := os.ReadFile(filepath.Join(dir, "totems", "my-agent", "my-agent.go"))
