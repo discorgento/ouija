@@ -17,6 +17,8 @@ on:
       - "scripts/install.ps1"
       - "scripts/ci/test-install.*"
       - "scripts/ci/test-update.sh"
+      - "scripts/ci/test-archive.sh"
+      - "internal/shipped/**"
       - ".github/workflows/installers.yml"
   push:
     branches: [main]
@@ -25,6 +27,8 @@ on:
       - "scripts/install.ps1"
       - "scripts/ci/test-install.*"
       - "scripts/ci/test-update.sh"
+      - "scripts/ci/test-archive.sh"
+      - "internal/shipped/**"
       - ".github/workflows/installers.yml"
   schedule:
     - cron: "0 9 * * 1" # Mondays 09:00 UTC
@@ -77,6 +81,21 @@ jobs:
             install.sh) sh scripts/ci/test-install.sh ;;
             install.ps1) pwsh -NoProfile -File scripts/ci/test-install.ps1 ;;
           esac
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false
+
+      # release.yml's own check of the archives, tried before a release needs it.
+      - name: the latest archive answers and opens
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName --jq .tagName)"
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --dir "$RUNNER_TEMP/dist" --pattern 'ouija_*'
+          TAG="$TAG" sh scripts/ci/test-archive.sh "$RUNNER_TEMP/dist"
 
       - name: the release before it updates to it
         shell: bash

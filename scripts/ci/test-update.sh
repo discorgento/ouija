@@ -37,7 +37,8 @@ trap 'rm -rf "$tmp"' EXIT
 name="ouija_${previous#v}_${os}_${arch}"
 gh release download "$previous" --repo "$repo" --dir "$tmp" --pattern "$name.$ext"
 if [ "$ext" = zip ]; then
-  unzip -q "$tmp/$name.$ext" -d "$tmp"
+  # Windows' own tar reads a zip; Git's bash may have no unzip.
+  "$SYSTEMROOT/System32/tar.exe" -xf "$tmp/$name.$ext" -C "$tmp"
 else
   tar -xzf "$tmp/$name.$ext" -C "$tmp"
 fi

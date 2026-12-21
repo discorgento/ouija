@@ -447,17 +447,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - os: ubuntu-latest
-            target: linux_amd64
-          - os: ubuntu-24.04-arm
-            target: linux_arm64
-          - os: macos-latest
-            target: darwin_arm64
-          - os: macos-15-intel
-            target: darwin_amd64
-          - os: windows-latest
-            target: windows_amd64
+        os: [ubuntu-latest, ubuntu-24.04-arm, macos-latest, macos-15-intel, windows-latest]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     permissions:
@@ -482,25 +472,7 @@ jobs:
         shell: bash
         env:
           TAG: ${{ needs.release-please.outputs.tag }}
-          TARGET: ${{ matrix.target }}
-        run: |
-          v="${TAG#v}"
-          name="ouija_${v}_${TARGET}"
-          case "$TARGET" in
-            windows_*) unzip -q "dist/$name.zip" -d out; bin="out/$name/ouija.exe"; mcp="out/$name/ouija-mcp.exe" ;;
-            *) mkdir out; tar -xzf "dist/$name.tar.gz" -C out; bin="out/$name/ouija"; mcp="out/$name/ouija-mcp" ;;
-          esac
-          got="$("$bin" version | tr -d '\r')"
-          if [ "$got" != "ouija $v" ]; then
-            echo "::error::the $TARGET binary says '$got', want 'ouija $v'"
-            exit 1
-          fi
-          got="$("$mcp" --version | tr -d '\r')"
-          if [ "$got" != "ouija-mcp $v" ]; then
-            echo "::error::the $TARGET ouija-mcp says '$got', want 'ouija-mcp $v'"
-            exit 1
-          fi
-          SHIPPED_OUIJA="$PWD/$bin" go test -count=1 -tags shipped ./internal/shipped
+        run: sh scripts/ci/test-archive.sh dist
 
   artifacts:
     name: publish
