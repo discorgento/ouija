@@ -1,4 +1,4 @@
-<!-- translated from docs/how-to/workspace.md sha256:13f43c260fe8 -->
+<!-- translated from docs/how-to/workspace.md sha256:bafb69e780ad -->
 # Usar o workspace
 
 > Rodando seus agentes de código lado a lado com o `ouija`: projetos, abas,
@@ -257,8 +257,10 @@ desligar todos quando todos estiverem ligados. Vale na hora.
 Um plugin desligado não tem botão nem tecla, e não faz nada em segundo plano. O
 que você escolheu é mantido entre execuções. O próprio **plugins** está sempre
 lá, para você poder trazer um de volta. Um plugin ligado ainda pode não mostrar
-botão num projeto que não tem nada para ele, como o **changes** fora de um
-repositório git: a janela diz isso.
+botão: num projeto que não tem nada para ele, como o **changes** fora de um
+repositório git, ou sem o programa dele, como o **docker** onde o Docker não está
+instalado. A janela então mostra **unavailable** e diz o que falta. Reinicie o
+ouija depois de instalar o programa.
 
 <p align="center">
   <img src="../../assets/screens/workspace-plugins.png" alt="A janela de plugins: files, changes, docker e liber, cada um com sua tecla e um interruptor" width="800">

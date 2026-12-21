@@ -250,8 +250,10 @@ effect at once.
 A plugin that is off has no button and no key, and does nothing in the
 background. What you chose is kept between runs. **plugins** itself is always
 there, so that you can bring one back. A plugin that is on may still show no
-button in a project that has nothing for it, as **changes** outside a git
-repository: the box says so.
+button: in a project that has nothing for it, as **changes** outside a git
+repository, or without its program, as **docker** where Docker is not installed.
+The box then reads **unavailable** and says what it needs. Restart ouija after
+installing the program.
 
 <p align="center">
   <img src="../../assets/screens/workspace-plugins.png" alt="The box of plugins: files, changes, docker and liber, each with its key and a switch" width="800">

@@ -1,4 +1,4 @@
-<!-- translated from docs/how-to/workspace.md sha256:13f43c260fe8 -->
+<!-- translated from docs/how-to/workspace.md sha256:bafb69e780ad -->
 # Usar el workspace
 
 > Ejecutar tus agentes de código lado a lado con `ouija`: proyectos, pestañas,
@@ -260,8 +260,10 @@ momento.
 Un plugin desactivado no tiene botón ni tecla, y no hace nada en segundo plano. Lo
 que elegiste se conserva entre ejecuciones. **plugins** en sí siempre está, para
 que puedas recuperar uno. Un plugin activo puede seguir sin mostrar botón en un
-proyecto que no tiene nada para él, como **changes** fuera de un repositorio git:
-la ventana lo dice.
+proyecto que no tiene nada para él, como **changes** fuera de un repositorio git,
+o sin su programa, como **docker** donde Docker no está instalado. La ventana
+muestra entonces **unavailable** y dice qué falta. Reinicia ouija después de
+instalar el programa.
 
 <p align="center">
   <img src="../../assets/screens/workspace-plugins.png" alt="La ventana de plugins: files, changes, docker y liber, cada uno con su tecla y un interruptor" width="800">
