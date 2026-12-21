@@ -368,26 +368,39 @@ A release happens in five steps:
    the runs; if one still waits, its page has an **Approve and run** button.
 3. Merging that PR creates the tag `vX.Y.Z` and the GitHub Release, as a
    draft that no installer or updater sees.
-4. The same workflow runs the gate again on the tag (gofmt and vet, then the
-   tests on Linux, macOS and Windows), in jobs of their own with a read-only
-   token and no cache, and only once all pass cross-compiles with `make dist`.
+4. The same workflow runs the gate again on the tag (gofmt, vet and
+   govulncheck, then the tests on Linux, macOS and Windows), in jobs of their own
+   with a read-only token and no cache, and only once all pass cross-compiles
+   with `make dist`.
    The Linux tests run as in CI, with the same action
    (`.github/actions/linux-vm-tests`), on a kernel of their own in a VM; with
    no cache, the release builds that kernel, about ten minutes.
-   It then smoke-tests the archives (their checksums, and the binary's
-   `version` against the tag), attests their provenance, attaches them to the
-   draft and publishes it as the latest release. The run's graph reads as
+   Before building, the published ouija must still update to this code. It then
+   smoke-tests the archives (their checksums and contents) and, on Linux (x86-64
+   and ARM), macOS (Apple silicon and Intel) and Windows, runs both programs and
+   opens ouija (`internal/shipped`); only then does `publish` attest their
+   provenance, attach them to the draft, check that the attestations verify and
+   publish it as a **pre-release**, which no installer or updater takes. The
+   install scripts install that pre-release on each system, and only if all do
+   is it marked the latest release. The run's graph reads as
    CI's: the quick checks, then the tests on the three systems, with CI's own
    job names, then `publish` and `installers`; the first job's summary says
-   what each does. If any job fails, the release stays a draft and the run
-   says so.
+   what each does. If any job fails, no user gets the release and the run says
+   so.
    For a flaky test, re-run the failed jobs. For a cause fixed in the workflow
    since, re-running would run the workflow as it was at the tag: run it by
    hand instead, **Actions → release → Run workflow** with the tag, which runs
    the gate again on it and publishes it. Run by hand, the workflow refuses a
    tag whose commit is not on `main` or is not that version's release commit.
-5. Once it is public, the installers install it on every system, as a user
-   would (`installers.yml`, called by the release workflow).
+5. Once users get it, the installers install it on every system, as a user
+   would, and the release before it updates to it and rolls back
+   (`installers.yml`, called by the release workflow). A failure here is after
+   the fact: users go back with `ouija update --rollback`, and the fix is a new
+   release.
+
+A release left as a pre-release (a failed install, or a failed promotion) is
+immutable and cannot be rebuilt: re-run the failed jobs if the cause was
+passing, or publish a new version.
 
 Installed ouijas [update themselves](install.md#updates) from the latest stable
 release, so a published one reaches users within minutes. `internal/update` depends
