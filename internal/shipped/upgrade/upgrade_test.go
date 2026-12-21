@@ -70,6 +70,7 @@ func TestThePublishedOuijaInstallsTheNewOne(t *testing.T) {
 		if got := o.version(t); got != "ouija "+version {
 			t.Fatalf("after ouija update: %q, want %s", got, version)
 		}
+		t.Log("updated; going back")
 		o.run(t, "update", "--rollback")
 		if got := o.version(t); got != was {
 			t.Fatalf("after a rollback: %q, want %q", got, was)
@@ -79,6 +80,7 @@ func TestThePublishedOuijaInstallsTheNewOne(t *testing.T) {
 	t.Run("on its own, while open", func(t *testing.T) {
 		o := install(t, old, proxy, bundle)
 		o.openUntil(t, "ouija "+version)
+		t.Log("installed by the open ouija")
 	})
 }
 
@@ -165,6 +167,7 @@ func (o *installed) openUntil(t *testing.T, want string) {
 		_ = xpty.WaitProcess(context.Background(), cmd)
 		_ = pty.Close()
 	}()
+	t.Log("ouija is open")
 	got := ""
 	for deadline := time.Now().Add(5 * time.Minute); time.Now().Before(deadline); time.Sleep(2 * time.Second) {
 		out, err := o.command(t.Context(), "version").Output()
@@ -281,7 +284,16 @@ func trust(t *testing.T, ca []byte) (bundle string) {
 	case "darwin":
 		sh("sudo", "security", "add-trusted-cert", "-d", "-r", "trustRoot", "-k", "/Library/Keychains/System.keychain", file)
 		// The machine is thrown away: a certificate that stays is no failure.
-		t.Cleanup(func() { _ = exec.Command("sudo", "security", "remove-trusted-cert", "-d", file).Run() })
+		// Removing it may wait for someone at the screen: give up after a moment.
+		t.Cleanup(func() {
+			ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+			defer cancel()
+			remove := exec.CommandContext(ctx, "sudo", "-n", "security", "remove-trusted-cert", "-d", file)
+			remove.WaitDelay = 5 * time.Second
+			if out, err := remove.CombinedOutput(); err != nil {
+				t.Logf("the certificate stays on this machine: %v\n%s", err, out)
+			}
+		})
 	case "windows":
 		sh("certutil", "-addstore", "-f", "Root", file)
 		t.Cleanup(func() { sh("certutil", "-delstore", "Root", caName) })

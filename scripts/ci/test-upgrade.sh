@@ -48,4 +48,4 @@ gh release download "$TAG" --repo "$repo" --dir "$tmp/new" --pattern "ouija_*_${
 
 echo "→ $previous installs $TAG"
 OLD_OUIJA="$tmp/old/$name" NEW_DIST="$tmp/new" NEW_VERSION="${TAG#v}" \
-  go test -count=1 -v -timeout 15m -tags shipped ./internal/shipped/upgrade
+  go test -count=1 -v -timeout 12m -tags shipped ./internal/shipped/upgrade
