@@ -574,3 +574,38 @@ func TestLimboListMarksARestedTabWithAReminder(t *testing.T) {
 		t.Errorf("the line reads %q", got)
 	}
 }
+
+func TestReminderForATabThatClosedIsNotSet(t *testing.T) {
+	w, p := reminderTabs(t)
+	tb := p.tabs[0]
+	w.askRemindNote(tb, time.Hour)
+	p.tabs = p.tabs[1:]
+	w.dialog.act()
+	if tb.remind != nil || strings.Contains(w.note, "Reminder set") {
+		t.Errorf("remind %v, status %q", tb.remind, w.note)
+	}
+}
+
+func TestUnreadReminderStaysWhenItsTabIsInvoked(t *testing.T) {
+	w, p := reminderTabs(t)
+	p.tabs[0].remind = due("deploy")
+	w.fireReminders(time.Now())
+	w.rest(p, 0)
+	w.invoke(0)
+	w.dropStaleNotes()
+	if len(w.inbox) != 1 || w.inbox[0].atRest || !slices.Contains(p.tabs, w.inbox[0].remind) {
+		t.Fatalf("inbox %v", w.inbox)
+	}
+}
+
+func TestFullInboxKeepsReminders(t *testing.T) {
+	w, p := reminderTabs(t)
+	p.tabs[0].remind = due("first")
+	w.fireReminders(time.Now())
+	for range inboxKept {
+		w.post(&note{idle: p.tabs[1], place: p, at: time.Now()})
+	}
+	if len(w.inbox) != inboxKept || w.inbox[0].memo != "first" {
+		t.Errorf("%d notes, the first says %q", len(w.inbox), w.inbox[0].memo)
+	}
+}

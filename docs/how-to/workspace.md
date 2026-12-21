@@ -480,6 +480,9 @@ A reminder goes where the tab goes:
 | Is forgotten in Limbo | Is gone, with its balloon |
 | Is closed | Waits with the closed tab: `T` brings it back, and the reminder with it |
 
+A reminder you have not read stays in the inbox even if you invoke its tab from
+the list of Limbo, and when the inbox is full other notes leave before it.
+
 ## Find your agents
 
 The lower half of the sidebar lists every terminal running a known agent, under

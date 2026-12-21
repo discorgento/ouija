@@ -97,8 +97,11 @@ func (w *workspace) suggest(now time.Time) tea.Cmd {
 // that starts the clock, or nil when it already runs.
 func (w *workspace) post(n *note) tea.Cmd {
 	w.inbox = append(w.inbox, n)
-	if extra := len(w.inbox) - inboxKept; extra > 0 {
-		w.inbox = w.inbox[extra:]
+	// The oldest goes first, but a reminder was asked for: news goes before it.
+	for len(w.inbox) > inboxKept {
+		i := slices.IndexFunc(w.inbox[:len(w.inbox)-1], func(o *note) bool { return !o.isReminder() })
+		i = max(i, 0)
+		w.inbox = slices.Delete(w.inbox, i, i+1)
 	}
 	news := w.banner != nil && w.banner.idle == nil
 	if !w.inboxOpen && (n.idle == nil || !news) {

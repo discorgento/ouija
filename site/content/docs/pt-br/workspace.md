@@ -1,4 +1,4 @@
-<!-- translated from docs/how-to/workspace.md sha256:a13d5df8f6c2 -->
+<!-- translated from docs/how-to/workspace.md sha256:e32acf8ee1b3 -->
 # Usar o workspace
 
 > Rodando seus agentes de código lado a lado com o `ouija`: projetos, abas,
@@ -495,6 +495,9 @@ Um lembrete vai aonde a aba vai:
 | Descansa no Limbo | Continua esperando lá, e `◷` o marca na lista. O aviso invoca a aba de volta |
 | É esquecida no Limbo | Some, com o aviso |
 | É fechada | Espera com a aba fechada: `T` a traz de volta, e o lembrete junto |
+
+Um lembrete que você ainda não leu continua no inbox mesmo que você invoque a aba
+pela lista do Limbo, e quando o inbox enche os outros avisos saem antes dele.
 
 ## Encontrar seus agentes {#find-your-agents}
 

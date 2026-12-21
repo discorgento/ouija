@@ -218,6 +218,11 @@ func (w *workspace) askRemindNote(t *tab, d time.Duration) tea.Cmd {
 
 // setReminder asks to be told about t in d, with text, and starts the wait for it.
 func (w *workspace) setReminder(t *tab, d time.Duration, text string) tea.Cmd {
+	// Its program may have ended while the boxes were open.
+	if !slices.ContainsFunc(w.projects, func(p *project) bool { return slices.Contains(p.tabs, t) }) {
+		w.note = "The tab closed, no reminder set."
+		return nil
+	}
 	t.remind = &reminder{due: time.Now().Round(0).Add(d), text: cleanTitle(text)}
 	w.note = "Reminder set for " + leftText(d) + "."
 	return w.awaitReminder()
