@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.34.0](https://github.com/discorgento/ouija/compare/v0.33.0...v0.34.0) (2026-12-21)
+
+
+### Features
+
+* **files:** preview YAML beside its source ([#199](https://github.com/discorgento/ouija/issues/199)) ([3de5049](https://github.com/discorgento/ouija/commit/3de50491931f6b127032086bfdb28ca46121a932))
+* **workspace:** remind me about a tab after a while ([#201](https://github.com/discorgento/ouija/issues/201)) ([a229264](https://github.com/discorgento/ouija/commit/a22926433b00c7b1cf8c900ec231e39e40e6f7ad))
+
+
+### Bug Fixes
+
+* harden approvals, git restore, undo memory and 0.34 rough edges ([#202](https://github.com/discorgento/ouija/issues/202)) ([dd3e9f7](https://github.com/discorgento/ouija/commit/dd3e9f7d88e7b3c57feeed05583b3ccde213b726))
+
 ## [0.33.0](https://github.com/discorgento/ouija/compare/v0.32.1...v0.33.0) (2026-12-18)
 
 
