@@ -642,6 +642,10 @@ jobs:
     needs: [release-please, artifacts, try]
     if: needs.release-please.outputs.created == 'true'
     runs-on: ubuntu-latest
+    # A pause that costs nothing while the environment has no reviewer. With one (Settings
+    # → Environments → promote), the release waits here, as a pre-release no user gets,
+    # until the reviewer approves: the time to look at it, as for 1.0.0.
+    environment: promote
     timeout-minutes: 5
     permissions:
       contents: write # mark the release as the latest
