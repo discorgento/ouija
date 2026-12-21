@@ -25,9 +25,10 @@ func (b *buffer) selectedLines() (from, to int) {
 
 // change keeps what there is to undo and has lines be what the text is.
 func (b *buffer) change(lines [][]rune, cur, anchor pos) {
-	b.remember(b.keep())
+	was := b.keep()
 	b.redos, b.typing, b.lines = nil, false, lines
 	b.cur, b.anchor = b.clamp(cur), b.clamp(anchor)
+	b.remember(was)
 }
 
 // moveLines takes the lines selected one up or down.

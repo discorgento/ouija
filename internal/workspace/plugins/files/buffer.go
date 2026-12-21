@@ -30,14 +30,19 @@ type buffer struct {
 type snapshot struct {
 	lines [][]rune
 	cur   pos
+	bytes int // of the lines the change replaced, which only this still holds
 }
 
-// Each change kept to undo holds the list of lines: the bounds are on how many
-// changes, and on how many lines they add up to.
+// Each change kept to undo holds the list of lines, and the lines it replaced:
+// the bounds are on how many changes, on how many lines the lists add up to,
+// and on the size of what was replaced.
 const (
 	maxUndos    = 200
 	minUndos    = 20
 	maxUndoRows = 1 << 20
+	// A minified file is one line of up to maxRead runes, copied by every
+	// change to it.
+	maxUndoBytes = 64 << 20
 )
 
 func newBuffer(text string) buffer {
@@ -102,7 +107,7 @@ func (b *buffer) move(to pos, extend bool) {
 	}
 }
 
-func (b *buffer) keep() snapshot { return snapshot{slices.Clone(b.lines), b.cur} }
+func (b *buffer) keep() snapshot { return snapshot{lines: slices.Clone(b.lines), cur: b.cur} }
 
 // splice puts s where the text from one place to another was, and the cursor
 // after it.
@@ -120,19 +125,46 @@ func (b *buffer) splice(from, to pos, s string) {
 	b.cur, b.anchor = after, after
 }
 
-// remember keeps a change to be undone, within the bounds.
+// replaced is the size of the lines of was that now does not have: those
+// between what the two start and end with alike.
+func replaced(was, now [][]rune) (bytes int) {
+	same := func(a, b []rune) bool { return len(a) == len(b) && (len(a) == 0 || &a[0] == &b[0]) }
+	from, end := 0, 0
+	for from < min(len(was), len(now)) && same(was[from], now[from]) {
+		from++
+	}
+	for end < min(len(was), len(now))-from && same(was[len(was)-1-end], now[len(now)-1-end]) {
+		end++
+	}
+	for _, line := range was[from : len(was)-end] {
+		bytes += 4 * len(line)
+	}
+	return bytes
+}
+
+// remember keeps a change just made to be undone, within the bounds.
 func (b *buffer) remember(s snapshot) {
+	s.bytes = replaced(s.lines, b.lines)
 	b.undos = append(b.undos, s)
 	if most := max(min(maxUndos, maxUndoRows/len(b.lines)), minUndos); len(b.undos) > most {
 		b.undos = slices.Delete(b.undos, 0, len(b.undos)-most)
+	}
+	bytes := 0
+	for _, kept := range b.undos {
+		bytes += kept.bytes
+	}
+	for len(b.undos) > minUndos && bytes > maxUndoBytes {
+		bytes -= b.undos[0].bytes
+		b.undos = slices.Delete(b.undos, 0, 1)
 	}
 }
 
 // edit is a splice that can be undone.
 func (b *buffer) edit(from, to pos, s string) {
-	b.remember(b.keep())
+	was := b.keep()
 	b.redos, b.typing = nil, false
 	b.splice(from, to, s)
+	b.remember(was)
 }
 
 // insert puts s at the cursor, in place of what is selected.
@@ -175,8 +207,10 @@ func (b *buffer) travel(from, to *[]snapshot) {
 	if n < 0 {
 		return
 	}
-	*to = append(*to, b.keep())
 	s := (*from)[n]
+	now := b.keep()
+	now.bytes = replaced(now.lines, s.lines)
+	*to = append(*to, now)
 	*from = (*from)[:n]
 	b.lines, b.typing = s.lines, false
 	b.cur = b.clamp(s.cur)
