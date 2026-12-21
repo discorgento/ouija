@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.0.0](https://github.com/discorgento/ouija/compare/v0.34.0...v1.0.0) (2026-12-21)
+
+
+### Bug Fixes
+
+* **workspace:** repeat the right character in a pane ([#212](https://github.com/discorgento/ouija/issues/212)) ([7dc985e](https://github.com/discorgento/ouija/commit/7dc985ee7d9dfee15a717d03422e8fb4ad75dbd5))
+
+
+### Miscellaneous Chores
+
+* release 1.0.0 ([#204](https://github.com/discorgento/ouija/issues/204)) ([958b2a3](https://github.com/discorgento/ouija/commit/958b2a34ecaeffd21ddc4db737f58e884ac5259e))
+
 ## [0.34.0](https://github.com/discorgento/ouija/compare/v0.33.0...v0.34.0) (2026-12-21)
 
 
