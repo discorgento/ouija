@@ -48,4 +48,16 @@ if [ -n "${DRY_RUN:-}" ]; then
   echo "would run the failed jobs of $RUN_ID again"
   exit 0
 fi
-gh run rerun "$RUN_ID" --failed --repo "$repo"
+if said=$(gh run rerun "$RUN_ID" --failed --repo "$repo" 2>&1); then
+  echo "running the failed jobs of $RUN_ID again"
+  exit 0
+fi
+# Somebody pressed "Re-run" while this one waited for its turn: what was to be
+# done is done.
+case "$said" in
+  *"already running"*) echo "run $RUN_ID is already running again" ;;
+  *)
+    echo "$said" >&2
+    exit 1
+    ;;
+esac
