@@ -5,6 +5,7 @@
 package changes
 
 import (
+	"os/exec"
 	"strconv"
 	"time"
 
@@ -22,6 +23,7 @@ const countAge = 3 * time.Second
 
 // Plugin is the button of changes, with how many files changed.
 type Plugin struct {
+	noGit bool       // there is no git to run
 	side  ui.Divider // where the user dragged the line between the lists and the diff; kept while ouija runs
 	count struct {
 		dir     string
@@ -43,10 +45,17 @@ type (
 )
 
 // New is the plugin.
-func New() *Plugin { return &Plugin{} }
+func New() *Plugin {
+	_, err := exec.LookPath("git")
+	return &Plugin{noGit: err != nil}
+}
 
 // Info names it.
-func (*Plugin) Info() plugins.Info {
+func (t *Plugin) Info() plugins.Info {
+	needs := "a git repository"
+	if t.noGit {
+		needs = "git installed"
+	}
 	return plugins.Info{
 		Name:   "changes",
 		Icon:   func(i ui.Icons) string { return i.Changes },
@@ -54,7 +63,7 @@ func (*Plugin) Info() plugins.Info {
 		Chord:  "alt+shift+g",
 		Hint:   "Review and commit",
 		Help:   "review and commit changes",
-		Needs:  "a git repository",
+		Needs:  needs,
 	}
 }
 

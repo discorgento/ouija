@@ -112,13 +112,15 @@ func (w *workspace) tabMenuRect() Rect {
 	for _, it := range w.tabMenuItems() {
 		width = max(width, min(ansi.StringWidth(it.off)+4, tabMenuMax))
 	}
+	// A reminder with a note widens it too, up to its widest.
+	width = max(width, min(ansi.StringWidth(w.remindLine())+4, tabMenuMax))
 	a := w.layout()
-	if w.width < width || a.tabs.Y+1+tabMenuRows > a.status.Y {
+	if w.width < width || a.tabs.Y+1+tabMenuRows+len(w.remindRows(width-4))-1 > a.status.Y {
 		return Rect{}
 	}
 	for _, l := range w.tabLabels(p) {
 		if l.tab == i {
-			return Rect{X: max(min(l.x, w.width-width), 0), Y: a.tabs.Y + 1, W: width, H: tabMenuRows}
+			return Rect{X: max(min(l.x, w.width-width), 0), Y: a.tabs.Y + 1, W: width, H: tabMenuRows + len(w.remindRows(width-4)) - 1}
 		}
 	}
 	return Rect{}
@@ -262,6 +264,17 @@ func (w *workspace) overlayTabMenu(rows []string) {
 	if why == "" {
 		why = w.tabMenu.preview
 	}
-	content = append(content, " "+paint(theme.Gray).Render(ansi.Truncate(why, room, "…")))
+	lines := []string{why}
+	if info := w.remindLine(); info != "" && why == info {
+		lines = w.remindRows(room)
+	}
+	// The box keeps its height, whichever text the mouse brings up.
+	for k := range w.remindRows(room) {
+		line := ""
+		if k < len(lines) {
+			line = paint(theme.Gray).Render(ansi.Truncate(lines[k], room, "…"))
+		}
+		content = append(content, " "+line)
+	}
 	w.overlay(rows, r, content)
 }

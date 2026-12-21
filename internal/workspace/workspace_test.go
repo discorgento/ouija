@@ -1255,3 +1255,16 @@ func TestWorkspaceRenameBoxWithAnOddFolder(t *testing.T) {
 		shows(t, w, "Rename project", "> "+strings.Trim(name, "\u0301"))
 	}
 }
+
+func TestCtrlQAsksEvenWithNothingOpen(t *testing.T) {
+	w, _ := testWorkspace()
+	first := press(w, keyCtrlQ)
+	second := press(w, keyCtrlQ) // again, with the box open
+	if first || second {
+		t.Fatal("ctrl+q quit without a yes")
+	}
+	shows(t, w, "Quit ouija?", "Nothing is running.")
+	if !press(w, keyY) {
+		t.Error("yes did not quit")
+	}
+}

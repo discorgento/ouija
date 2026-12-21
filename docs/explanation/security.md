@@ -267,9 +267,10 @@ Two independent mechanisms check bash commands:
 
 You set the allowlist statically in `.ouija/config.json` (applied only when the
 project is trusted; see [Project trust](#project-trust)), or ouija learns it as
-you approve commands. Approving a bash command with **Session** adds one
-pattern per simple command and saves them to disk; a command that is not fully
-static (`echo $(whoami)`) adds nothing. A plain **Yes** runs the command once
+you approve commands. Approving a bash command with **Session** adds one entry,
+`=` and the command line as written, and saves it to disk. It allows that
+command only: no added switch, other quoting, directory or input. A command
+that is not fully static (`echo $(whoami)`) adds nothing. A plain **Yes** runs the command once
 and saves nothing. A `sync.RWMutex` makes the allowlist safe for concurrent
 use.
 
@@ -416,7 +417,10 @@ A boundary scoped to the project does **not** cover the following, by design:
   `info/attributes`, the hooks and config of every submodule under
   `.git/modules/` and of every linked worktree under `.git/worktrees/`, and
   `.git` itself: a git directory swapped for a `gitdir:` pointer or a link
-  loses the pointer.
+  loses the pointer. This restore runs outside the sandbox, so it never looks
+  through a link the command left in place of a folder on the way to those
+  files (`.git/info`, `.husky`): it removes the link first. A link you already
+  had stays.
 
   A `core.hooksPath` the repository already set (husky's `.husky/_`, for
   example) is watched too, for the hook names git runs from it (and, for
@@ -492,8 +496,8 @@ and **Session** on a bash command does not pre-approve a different command. A
 file's target is where it physically lands: once `notes.txt` becomes a link to
 the `Makefile`, writing it asks again, and a call whose link changed while the
 prompt waited is refused. For
-bash, **Session** also adds one allowlist pattern per simple command (none for
-a command with substitutions or variables) and saves them to the config file;
+bash, **Session** also adds the exact command to the allowlist (nothing for
+a command with substitutions or variables) and saves it to the config file;
 **Yes** never saves. Rejecting a tool blocks it for the rest of the generation.
 
 Text from outside ouija (a model's reply, a file, a config, a provider's

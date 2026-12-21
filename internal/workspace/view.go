@@ -195,6 +195,7 @@ func ownBackground() color.Color {
 // dialog is a question over the screen: a yes or no one, or one answered in a
 // field.
 type dialog struct {
+	tab      *tab // the tab the box is about, if the box goes when the tab does
 	title    string
 	input    *textinput.Model // the field, if any
 	body     []string
@@ -1422,7 +1423,7 @@ func (w *workspace) overlayLimboDrop(rows []string) {
 // status is the bottom line: where the keys go and the main ones.
 func (w *workspace) status() string {
 	mode, fill := " BOARD ", color.Color(theme.Lavender)
-	keys := [][2]string{{"enter", "type"}, {"n", "project"}, {"t", "tab"}, {"s", "split"}, {"?", "keys"}}
+	keys := [][2]string{{"enter", "type"}, {"n", "project"}, {"t", "tab"}, {"space", "tab menu"}, {"s", "split"}, {"?", "keys"}}
 	switch {
 	case w.saveErr != nil:
 		mode, fill = " NOT SAVED ", theme.Red
@@ -1602,6 +1603,7 @@ var shortcuts = [][2]string{
 	{"a", "who needs you (also alt+shift+a)"},
 	{"n", "new project"},
 	{"t", "new tab"},
+	{"space", "menu of the tab: then press a letter"},
 	{"T C", "bring back the closed tab (also alt+shift+t), or choose one"},
 	{"o O", "rest the tab in Limbo, or open Limbo (also alt+shift+o)"},
 	{"/", "go to a project or tab by name (also alt+shift+f)"},

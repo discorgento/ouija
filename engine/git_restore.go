@@ -31,6 +31,9 @@ type gitState struct {
 	commonDir string             // a linked worktree's main git directory, "" otherwise
 	dotGit    gitFile            // root/.git itself
 	files     map[string]gitFile // the watched paths that existed, by absolute path
+	// dirs are the folders that led to the watched paths: the target of one
+	// that was a link, "" for a real one.
+	dirs map[string]string
 	// extra are the work-tree paths git runs through a hooks directory the
 	// repository already set (core.hooksPath: husky, …) and the hook
 	// managers' configs, as they were judged before the command: a
@@ -274,12 +277,73 @@ func captureGitState(root string) *gitState {
 	st.extra = hookPathsOf(root, gitDir, st.commonDir)
 	watched := gitWatched(gitDir, st.commonDir)
 	maps.Copy(watched, st.extra)
+	st.dirs = map[string]string{}
 	for p := range watched {
+		for _, dir := range foldersTo(p, root, st.gitDir, st.commonDir) {
+			if fi, err := os.Lstat(dir); err == nil {
+				target := ""
+				if fi.Mode()&os.ModeSymlink != 0 {
+					target, _ = os.Readlink(dir)
+				}
+				st.dirs[dir] = target
+			}
+		}
 		if f, ok := readGitFile(p); ok {
 			st.files[p] = f
 		}
 	}
 	return st
+}
+
+// foldersTo lists the folders between the first of bases that holds p and p
+// itself, outermost first.
+func foldersTo(p string, bases ...string) []string {
+	for _, base := range bases {
+		rel, err := filepath.Rel(base, p)
+		if base == "" || err != nil || !filepath.IsLocal(rel) {
+			continue
+		}
+		var out []string
+		for dir := filepath.Dir(rel); dir != "."; dir = filepath.Dir(dir) {
+			out = append(out, filepath.Join(base, dir))
+		}
+		slices.Reverse(out)
+		return out
+	}
+	return nil
+}
+
+// unlinkFolders removes the links the command put in place of folders on the
+// way to paths, and puts back what was there: reading, writing or removing
+// through such a link would reach wherever it points, outside the sandbox. It
+// returns those folders.
+func unlinkFolders(before *gitState, paths []string, bases ...string) (unlinked []string) {
+	folders := slices.Collect(maps.Keys(before.dirs)) // those gitWatched no longer reaches
+	for _, p := range paths {
+		folders = append(folders, foldersTo(p, bases...)...)
+	}
+	slices.Sort(folders) // a folder comes before what is inside it
+	for _, dir := range slices.Compact(folders) {
+		fi, err := os.Lstat(dir)
+		if err != nil || fi.Mode()&os.ModeSymlink == 0 {
+			continue
+		}
+		was, existed := before.dirs[dir]
+		if target, _ := os.Readlink(dir); existed && was != "" && was == target {
+			continue // a link the user had
+		}
+		if os.Remove(dir) != nil {
+			continue
+		}
+		switch {
+		case existed && was != "":
+			_ = os.Symlink(was, dir)
+		case existed:
+			_ = os.Mkdir(dir, 0o755)
+		}
+		unlinked = append(unlinked, dir)
+	}
+	return unlinked
 }
 
 // Repositories nested in the project (a library cloned into vendor/, a
@@ -445,6 +509,17 @@ func restoreGitState(root string, before *gitState) []string {
 	if before == nil || before.gitDir != gitDir {
 		before = &gitState{gitDir: gitDir, files: map[string]gitFile{}}
 	}
+	// Before anything below looks through them.
+	paths := slices.Collect(maps.Keys(gitWatched(gitDir, before.commonDir)))
+	paths = slices.AppendSeq(paths, maps.Keys(before.files))
+	paths = slices.AppendSeq(paths, maps.Keys(before.extra))
+	// root comes first only where the repository was there before: a new one
+	// has no record of the user's own links in the work tree.
+	base := root
+	if before.dirs == nil {
+		base = ""
+	}
+	unlinked := unlinkFolders(before, paths, base, gitDir, before.commonDir)
 	watched := gitWatched(gitDir, before.commonDir)
 	maps.Copy(watched, before.extra)
 	for p := range before.files {
@@ -453,7 +528,10 @@ func restoreGitState(root string, before *gitState) []string {
 		}
 	}
 	name := func(p string) string { return filepath.ToSlash(relTo(root, p)) }
-	var replaced []string // directories put back: what they held comes back too
+	replaced := unlinked // directories put back: what they held comes back too
+	for _, dir := range unlinked {
+		undone = append(undone, name(dir)+" (was replaced by a link)")
+	}
 	under := func(p string) bool {
 		return slices.ContainsFunc(replaced, func(d string) bool { return strings.HasPrefix(p, d+string(filepath.Separator)) })
 	}
@@ -465,6 +543,7 @@ func restoreGitState(root string, before *gitState) []string {
 			continue
 		case !exists:
 			if under(p) {
+				_ = os.MkdirAll(filepath.Dir(p), 0o755)
 				writeGitFile(p, was)
 			}
 			continue

@@ -882,3 +882,53 @@ func TestSanitizeEnvFindsSecretsInsideValues(t *testing.T) {
 		}
 	}
 }
+
+// What a Session approval learns reaches no further than the command read: no
+// added switch, no other quoting, directory or input.
+func TestExactAllowlistPattern(t *testing.T) {
+	for _, tc := range []struct{ approved, other string }{
+		{"find . -name '*.log'", "find . -name '*.log' -delete"},
+		{"git branch", "git branch -D"},
+		{"rm build.log", "rm build.log -rf"},
+		{`rm "build /home"`, "rm build /home"},
+		{"rm '*.log'", "rm *.log"},
+		{"cd tmp && rm -r build", "rm -r build"},
+		{"python3 <<'E'\nprint(1)\nE", "python3 <<'E'\nprint(2)\nE"},
+		{"git status && npm test", "npm test"},
+	} {
+		pat := ExactAllowlistPattern(tc.approved)
+		w := NewBashAllowlist([]string{pat})
+		if !w.IsAllowed(tc.approved) || !w.IsAllowed(" "+tc.approved+"\n") {
+			t.Errorf("%q: the approved command was refused", tc.approved)
+		}
+		if w.IsAllowed(tc.other) {
+			t.Errorf("approving %q allowed %q", tc.approved, tc.other)
+		}
+	}
+	for _, c := range []string{"", "echo $(whoami)", "FOO=1 git status", "git log > out.txt"} {
+		if got := ExactAllowlistPattern(c); got != "" {
+			t.Errorf("ExactAllowlistPattern(%q) = %q; want nothing", c, got)
+		}
+	}
+}
+
+// git reads a file of a revision by `rev:path`, which names it as plainly as
+// the path alone.
+func TestBashProtectedPathAfterARevision(t *testing.T) {
+	for _, c := range []string{
+		"git show HEAD:.env", "git show 'main~1:.env.local'", "git cat-file -p :0:.env",
+		"git show HEAD:id_rsa", "git diff HEAD:.env HEAD~1:.env",
+	} {
+		if _, found := commandRefsProtectedPath(c); !found {
+			t.Errorf("commandRefsProtectedPath(%q) found nothing", c)
+		}
+	}
+	for _, c := range []string{
+		"git show HEAD:main.go", "npm run lint:env", "git push origin main:release",
+		"curl http://localhost:8080/health", "docker run -p 80:80 nginx",
+	} {
+		if ref, found := commandRefsProtectedPath(c); found {
+			t.Errorf("commandRefsProtectedPath(%q) = %q; want nothing", c, ref)
+		}
+	}
+}

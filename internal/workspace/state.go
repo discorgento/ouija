@@ -72,6 +72,8 @@ type savedTab struct {
 	Note string `json:"note,omitempty"`
 	// Remind is when to tell the user to come back to the tab.
 	Remind *savedRemind `json:"remind,omitempty"`
+	// Unread is a reminder that came and was not read, to be told again.
+	Unread *savedRemind `json:"unread,omitempty"`
 }
 
 // savedRemind is the reminder of a tab, as it is saved.
@@ -161,6 +163,9 @@ func savedTabOf(t *tab) savedTab {
 	if r := t.remind; r != nil {
 		tab.Remind = &savedRemind{Due: r.due, Note: r.text}
 	}
+	if r := t.unread; r != nil {
+		tab.Unread = &savedRemind{Due: r.due, Note: r.text}
+	}
 	var agents []savedAgent
 	var named bool
 	for _, term := range t.terms {
@@ -184,6 +189,9 @@ func restoredTab(st savedTab) (t *tab, first *terminal) {
 	t = &tab{title: cleanTitle(st.Name), pinned: st.Pinned, split: sane(Split{st.Col, st.Row, st.Low}), note: cleanNote(st.Note)}
 	if r := st.Remind; r != nil && !r.Due.IsZero() {
 		t.remind = &reminder{due: r.Due, text: cleanTitle(r.Note)}
+	}
+	if r := st.Unread; r != nil {
+		t.unread = &reminder{due: r.Due, text: cleanTitle(r.Note)}
 	}
 	for i, dir := range st.Folders {
 		if !filepath.IsAbs(dir) || len(t.terms) >= maxPanes {

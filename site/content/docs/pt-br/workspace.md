@@ -1,4 +1,4 @@
-<!-- translated from docs/how-to/workspace.md sha256:a13d5df8f6c2 -->
+<!-- translated from docs/how-to/workspace.md sha256:9b413d62632e -->
 # Usar o workspace
 
 > Rodando seus agentes de código lado a lado com o `ouija`: projetos, abas,
@@ -84,7 +84,8 @@ Digite o nome e aperte `Enter` ou clique em **Save**. `Esc` ou **Cancel** manté
 o antigo. O clique com o botão direito não troca para o que você está
 renomeando. Com a barra lateral escondida, renomeie um projeto com `R`.
 
-Um clique com o botão direito numa aba abre o menu dela embaixo: **Rename** `r`,
+No board, `Espaço` abre o menu da aba atual; com o mouse, clique com o botão
+direito em qualquer aba. O menu abre embaixo dela: **Rename** `r`,
 **Pin** `p` (**Unpin** numa aba fixada), **Rest in Limbo** `o`, **Remind me…** `m`
 e **Close** `x`. Clique num item ou aperte a letra dele, ou escolha um com `↑` `↓` e aperte
 `Enter`. `Esc` ou um clique fora fecha o menu.
@@ -257,8 +258,10 @@ desligar todos quando todos estiverem ligados. Vale na hora.
 Um plugin desligado não tem botão nem tecla, e não faz nada em segundo plano. O
 que você escolheu é mantido entre execuções. O próprio **plugins** está sempre
 lá, para você poder trazer um de volta. Um plugin ligado ainda pode não mostrar
-botão num projeto que não tem nada para ele, como o **changes** fora de um
-repositório git: a janela diz isso.
+botão: num projeto que não tem nada para ele, como o **changes** fora de um
+repositório git, ou sem o programa dele, como o **docker** onde o Docker não está
+instalado. A janela então mostra **unavailable** e diz o que falta. Reinicie o
+ouija depois de instalar o programa.
 
 <p align="center">
   <img src="../../assets/screens/workspace-plugins.png" alt="A janela de plugins: files, changes, docker e liber, cada um com sua tecla e um interruptor" width="800">
@@ -495,6 +498,12 @@ Um lembrete vai aonde a aba vai:
 | Descansa no Limbo | Continua esperando lá, e `◷` o marca na lista. O aviso invoca a aba de volta |
 | É esquecida no Limbo | Some, com o aviso |
 | É fechada | Espera com a aba fechada: `T` a traz de volta, e o lembrete junto |
+
+Um lembrete que você ainda não leu continua no inbox mesmo que você invoque a aba
+pela lista do Limbo, e quando o inbox enche os outros avisos saem antes dele.
+
+Um lembrete que você ainda não leu também volta a avisar quando o ouija reabre.
+Se a aba fechar enquanto você ainda cria um, a janela fecha e nada é criado.
 
 ## Encontrar seus agentes {#find-your-agents}
 

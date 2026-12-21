@@ -85,7 +85,8 @@ Type the name, then press `Enter` or click **Save**. `Esc` or **Cancel** keeps
 the old one. Right click does not switch to what you rename. With the sidebar
 hidden, rename a project with `R`.
 
-A right click on a tab opens its menu under it: **Rename** `r`, **Pin** `p`
+On the board, `Space` opens the menu of the active tab; with the mouse, right
+click any tab. It opens under the tab: **Rename** `r`, **Pin** `p`
 (**Unpin** on a pinned tab), **Rest in Limbo** `o`, **Remind me…** `m` and **Close**
 `x`. Click an item or press its letter, or pick one with `↑` `↓` and press `Enter`. `Esc` or a
 click away closes the menu.
@@ -250,8 +251,10 @@ effect at once.
 A plugin that is off has no button and no key, and does nothing in the
 background. What you chose is kept between runs. **plugins** itself is always
 there, so that you can bring one back. A plugin that is on may still show no
-button in a project that has nothing for it, as **changes** outside a git
-repository: the box says so.
+button: in a project that has nothing for it, as **changes** outside a git
+repository, or without its program, as **docker** where Docker is not installed.
+The box then reads **unavailable** and says what it needs. Restart ouija after
+installing the program.
 
 <p align="center">
   <img src="../../assets/screens/workspace-plugins.png" alt="The box of plugins: files, changes, docker and liber, each with its key and a switch" width="800">
@@ -479,6 +482,12 @@ A reminder goes where the tab goes:
 | Rests in Limbo | Keeps waiting there, and `◷` marks it in the list. Its balloon invokes the tab back |
 | Is forgotten in Limbo | Is gone, with its balloon |
 | Is closed | Waits with the closed tab: `T` brings it back, and the reminder with it |
+
+A reminder you have not read stays in the inbox even if you invoke its tab from
+the list of Limbo, and when the inbox is full other notes leave before it.
+
+A reminder you have not read also comes again when ouija reopens. If the tab
+closes while you are still setting one, the box closes and nothing is set.
 
 ## Find your agents
 

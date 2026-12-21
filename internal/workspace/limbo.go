@@ -145,7 +145,13 @@ func (w *workspace) invoke(i int) {
 	w.limbo = slices.Delete(w.limbo, i, i+1)
 	w.note = restName(r) + " invoked from Limbo."
 	// An agent left asleep, as another resumes its conversation, is said instead.
-	w.bringBack(r.project, r.at, r.tab)
+	t := w.bringBack(r.project, r.at, r.tab)
+	// A reminder not read yet goes back to being about the tab on the bar.
+	for _, n := range w.inbox {
+		if t != nil && n.atRest && n.rested.Equal(r.since) {
+			n.atRest, n.rested, n.remind, n.place = false, time.Time{}, t, r.project
+		}
+	}
 }
 
 // askForget asks before letting the tab at rest i go for good. The tab the keys

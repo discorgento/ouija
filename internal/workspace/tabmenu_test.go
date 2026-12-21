@@ -290,3 +290,15 @@ func TestTabMenuClosesOnEscAClickAwayOrOuijaKeys(t *testing.T) {
 		}
 	})
 }
+
+func TestSpaceOpensTheMenuOfTheTab(t *testing.T) {
+	w, _, p := agentTabs(t, "claude", "codex")
+	press(w, keyCtrlQ, tea.KeyPressMsg{Code: tea.KeySpace, Text: " "})
+	if w.tabMenu == nil || w.tabMenu.tab != p.tabs[p.active] || !w.tabMenu.keyed {
+		t.Fatalf("menu %+v", w.tabMenu)
+	}
+	press(w, keyM)
+	if w.tabMenu != nil || w.dialog == nil {
+		t.Error("its letters do not act")
+	}
+}

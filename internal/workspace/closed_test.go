@@ -78,7 +78,10 @@ func TestClosedTabsAreKeptInNumber(t *testing.T) {
 	}
 	withTabs(w, opened, cmds...)
 	for range maxClosed + 2 {
-		press(w, keyCtrlQ, keyX, keyY)
+		if w.typing { // on the board, ctrl+q asks to quit
+			press(w, keyCtrlQ)
+		}
+		press(w, keyX, keyY)
 	}
 	if len(w.closed) != maxClosed {
 		t.Errorf("%d kept", len(w.closed))

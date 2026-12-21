@@ -1,4 +1,4 @@
-<!-- translated from docs/how-to/workspace.md sha256:a13d5df8f6c2 -->
+<!-- translated from docs/how-to/workspace.md sha256:9b413d62632e -->
 # Usar el workspace
 
 > Ejecutar tus agentes de código lado a lado con `ouija`: proyectos, pestañas,
@@ -84,7 +84,8 @@ Escribe el nombre y pulsa `Enter` o haz clic en **Save**. `Esc` o **Cancel**
 mantiene el anterior. El clic derecho no cambia a lo que renombras. Con la barra
 lateral oculta, renombra un proyecto con `R`.
 
-Un clic derecho en una pestaña abre su menú debajo: **Rename** `r`, **Pin** `p`
+En el board, `Espacio` abre el menú de la pestaña actual; con el ratón, haz clic
+derecho en cualquier pestaña. El menú se abre debajo: **Rename** `r`, **Pin** `p`
 (**Unpin** en una pestaña fijada), **Rest in Limbo** `o`, **Remind me…** `m` y
 **Close** `x`. Haz clic
 en una opción o pulsa su letra, o elige una con `↑` `↓` y pulsa `Enter`. `Esc` o
@@ -260,8 +261,10 @@ momento.
 Un plugin desactivado no tiene botón ni tecla, y no hace nada en segundo plano. Lo
 que elegiste se conserva entre ejecuciones. **plugins** en sí siempre está, para
 que puedas recuperar uno. Un plugin activo puede seguir sin mostrar botón en un
-proyecto que no tiene nada para él, como **changes** fuera de un repositorio git:
-la ventana lo dice.
+proyecto que no tiene nada para él, como **changes** fuera de un repositorio git,
+o sin su programa, como **docker** donde Docker no está instalado. La ventana
+muestra entonces **unavailable** y dice qué falta. Reinicia ouija después de
+instalar el programa.
 
 <p align="center">
   <img src="../../assets/screens/workspace-plugins.png" alt="La ventana de plugins: files, changes, docker y liber, cada uno con su tecla y un interruptor" width="800">
@@ -503,6 +506,13 @@ Un recordatorio va adonde va la pestaña:
 | Descansa en Limbo | Sigue esperando allí, y `◷` lo marca en la lista. El aviso invoca la pestaña de vuelta |
 | Se olvida en Limbo | Desaparece, con su aviso |
 | Se cierra | Espera con la pestaña cerrada: `T` la trae de vuelta, y el recordatorio con ella |
+
+Un recordatorio que aún no has leído sigue en el inbox aunque invoques la pestaña
+desde la lista de Limbo, y cuando el inbox se llena los demás avisos salen antes.
+
+Un recordatorio que aún no has leído también vuelve a avisar cuando ouija se
+abre de nuevo. Si la pestaña se cierra mientras lo creas, la ventana se cierra y
+no se crea nada.
 
 ## Encontrar tus agentes {#find-your-agents}
 

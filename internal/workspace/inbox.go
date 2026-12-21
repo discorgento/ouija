@@ -97,8 +97,11 @@ func (w *workspace) suggest(now time.Time) tea.Cmd {
 // that starts the clock, or nil when it already runs.
 func (w *workspace) post(n *note) tea.Cmd {
 	w.inbox = append(w.inbox, n)
-	if extra := len(w.inbox) - inboxKept; extra > 0 {
-		w.inbox = w.inbox[extra:]
+	// The oldest goes first, but a reminder was asked for: news goes before it.
+	for len(w.inbox) > inboxKept {
+		i := slices.IndexFunc(w.inbox[:len(w.inbox)-1], func(o *note) bool { return !o.isReminder() })
+		i = max(i, 0)
+		w.inbox = slices.Delete(w.inbox, i, i+1)
 	}
 	news := w.banner != nil && w.banner.idle == nil
 	if !w.inboxOpen && (n.idle == nil || !news) {
@@ -187,6 +190,7 @@ func (w *workspace) remove(n *note) {
 // gone, the tab would be asked about on the next read. It is not kept, so a tab
 // the user does not go back to is still asked about later.
 func (w *workspace) dismiss(n *note) {
+	w.readReminder(n)
 	switch {
 	case n.idle != nil:
 		n.idle.kept = true
@@ -213,6 +217,7 @@ func (w *workspace) clearInbox() {
 // openNote goes to the agent of a note, or into the tab of a suggestion, which
 // clears it.
 func (w *workspace) openNote(n *note) {
+	w.readReminder(n)
 	switch {
 	case n.remind != nil:
 		w.goToTab(n.place, n.remind)

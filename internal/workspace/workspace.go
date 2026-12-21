@@ -119,6 +119,7 @@ type tab struct {
 	kept   bool      // the user chose to keep it out of Limbo, until the next visit
 	note   string    // its page of liber: the user's own notes, never the agent's
 	remind *reminder // when to tell the user to come back to it; nil when not asked
+	unread *reminder // one that came and was not read yet, saved so as not to be lost
 }
 
 func (t *tab) current() *terminal { return t.terms[t.focus] }
@@ -420,6 +421,7 @@ type workspace struct {
 	checkAt     time.Time     // when to look again
 	checkSeq    int           // which wait for it is in force
 	remindSeq   int           // which wait for the next reminder is in force
+	rearm       bool          // a tab came back with a reminder: wait for it anew
 	restartable bool          // ouija can start itself again here
 	restarting  bool          // it is quitting to do that
 
@@ -922,6 +924,14 @@ func (w *workspace) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	before := w.focused()
 	model, cmd := w.update(msg)
 	w.keepScroll()
+	if w.rearm {
+		w.rearm = false
+		cmd = tea.Batch(cmd, w.awaitReminder())
+	}
+	// A box about a tab goes with it.
+	if d := w.dialog; d != nil && d.tab != nil && !w.hasTab(d.tab) {
+		w.dialog, w.note = nil, tabClosedNote
+	}
 	// The focus moved within a zoomed tab: the one now in sight takes its size.
 	if p := w.selected(); p != nil && p.current().zoomed() && w.focused() != before {
 		w.resizeTab(p.current())
@@ -1302,6 +1312,12 @@ func (w *workspace) menuKey(key string) tea.Cmd {
 	case "a":
 		w.attend()
 		return nil
+	case "space": // the menu of the tab, for who does not use the mouse
+		if p != nil {
+			if w.openTabMenu(p, p.active); w.tabMenu != nil {
+				w.tabMenu.keyed = true
+			}
+		}
 	case "b":
 		w.toggleSidebar()
 	case "m":
@@ -1316,8 +1332,12 @@ func (w *workspace) menuKey(key string) tea.Cmd {
 		return w.askFeedback()
 	case "u":
 		return w.actOnUpdate()
-	case "q", "ctrl+q", "ctrl+c":
-		return w.askQuit()
+	case "q":
+		return w.askQuit(false)
+	// Ctrl+Q is also the way back from a terminal: pressed once too often, it
+	// must not end ouija.
+	case "ctrl+q", "ctrl+c":
+		return w.askQuit(true)
 	case "enter":
 		if p == nil {
 			w.newProject()

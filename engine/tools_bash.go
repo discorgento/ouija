@@ -919,7 +919,8 @@ func globMatches(root, word string) []string {
 
 // protectedPathCandidates lists the path-like words of cmd: the raw tokens of
 // each command segment, trimmed of shell punctuation, plus every shell word's
-// value after quote removal. A `KEY=value` word also yields its value.
+// value after quote removal. A `KEY=value` word also yields its value, and a
+// `rev:path` word (`git show HEAD:.env`) its path.
 func protectedPathCandidates(cmd string) []string {
 	segs := ExtractCommands(cmd)
 	if len(segs) == 0 {
@@ -936,6 +937,9 @@ func protectedPathCandidates(cmd string) []string {
 		candidates := []string{w}
 		if eq := strings.IndexByte(w, '='); eq > 0 {
 			candidates = append(candidates, w[eq+1:]) // of=/dev/…, KEY=.env value…
+		}
+		if colon := strings.LastIndexByte(w, ':'); colon > 0 {
+			candidates = append(candidates, w[colon+1:]) // HEAD:.env
 		}
 		for _, c := range candidates {
 			c = strings.Trim(c, pathTokenTrim)

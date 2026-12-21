@@ -226,6 +226,11 @@ func (c *managerCard) row(t plugins.Plugin, marked, hovered bool, width int, ful
 	if on {
 		box, state, name, boxColor = look.Icons.Checked, ui.Paint(ui.Green).Bold(true).Render("on"), theme.Bright, ui.Green
 	}
+	// One that is on and cannot show says so where the eye is, in one line too.
+	missing := !t.Available(p)
+	if on && missing {
+		state, boxColor = ui.Paint(theme.Amber).Bold(true).Render("unavailable"), theme.Amber
+	}
 	if hovered && !on {
 		name = theme.Silver
 	}
@@ -242,8 +247,8 @@ func (c *managerCard) row(t plugins.Plugin, marked, hovered bool, width int, ful
 		return []string{first}
 	}
 	note := info.Help
-	if on && !t.Available(p) {
-		note += " · no button here: it needs " + cmp.Or(info.Needs, "something this project lacks")
+	if missing { // the reason first: a narrow box cuts the end
+		note = "no button here: it needs " + cmp.Or(info.Needs, "something this project lacks") + " · " + note
 	}
 	second := ui.Line("      "+ui.Paint(theme.Gray).Render(capital(note)), width, nil)
 	return []string{first, second}

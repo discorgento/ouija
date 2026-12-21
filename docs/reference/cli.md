@@ -103,7 +103,7 @@ followed and no agent is listed.
 | Board | `r` | | Rename the active tab |
 | Board | `R` | | Rename the selected project |
 | Board | `N` | right click its header | Rename the focused terminal of a split tab |
-| Both | | right click a tab | Open that tab's menu, without switching to it: **Rename** `r`, **Pin** or **Unpin** `p`, **Rest in Limbo** `o`, **Remind me…** `m` (**Cancel reminder** while one waits), **Close** `x` |
+| Board | `Space` | right click a tab | Open the menu of the active tab (a right click opens that of any tab, without switching to it): **Rename** `r`, **Pin** or **Unpin** `p`, **Rest in Limbo** `o`, **Remind me…** `m` (**Cancel reminder** while one waits), **Close** `x` |
 | Both | | right click a project | Rename that project, without selecting it |
 | Board | `p` / `P` | click the `⚑` of a tab / a project | Pin the active tab / the selected project: it moves to the front, and closing it asks to unpin it first. Kept between runs |
 | Board | `d` / `Delete` | click a project's `×` | Remove the project from ouija |
@@ -120,7 +120,7 @@ followed and no agent is listed.
 | Board | `u` | click the update card | Restart into a new version, once [installed](../how-to/install.md#updates) (not on Windows), or see why it was not |
 | Both | | drag over a terminal | Copy its text |
 | Board | `?` | | Show the keys |
-| Board | `q`, `Ctrl+Q` or `Ctrl+C` | | Quit |
+| Board | `q`, `Ctrl+Q` or `Ctrl+C` | | Quit. `Ctrl+Q` and `Ctrl+C` always ask first; `q` asks while a terminal runs |
 | Both | `Alt+Shift+←` / `→` | click a tab | Previous or next tab |
 | Both | `Alt+Shift+↑` / `↓` | click a project | Previous or next project |
 | Both | `Alt+Shift+A` | click an agent | Same as `a` |

@@ -256,6 +256,7 @@ func (f *yamlFlow) collection(open byte, depth int) yamlNode {
 		closing, kind = '}', yamlFlowMap
 	}
 	n := yamlNode{kind: kind}
+	seen := map[string]struct{}{} // the keys of a map, as they are read
 	f.pos++
 	for first := true; ; first = false {
 		f.space()
@@ -291,14 +292,14 @@ func (f *yamlFlow) collection(open byte, depth int) yamlNode {
 			n.items = append(n.items, item)
 			continue
 		}
-		if !f.entry(&n, depth) {
+		if !f.entry(&n, depth, seen) {
 			return n
 		}
 	}
 }
 
 // entry reads one key and its value of a flow map; false when reading stops.
-func (f *yamlFlow) entry(n *yamlNode, depth int) bool {
+func (f *yamlFlow) entry(n *yamlNode, depth int, seen map[string]struct{}) bool {
 	f.space()
 	if f.pos >= len(f.s) {
 		f.unclosed = true
@@ -308,10 +309,21 @@ func (f *yamlFlow) entry(n *yamlNode, depth int) bool {
 		f.unsup = "complex key"
 		return false
 	}
+	start := f.pos
 	key := f.node(depth + 1)
 	if !f.ok() {
 		return false
 	}
+	// "a" and a are one key, as in a block map.
+	name := strings.TrimRight(f.s[start:f.pos], " \t")
+	if name[0] == '"' || name[0] == '\'' {
+		name, _, _ = yamlQuoted(name, 0)
+	}
+	if _, dup := seen[name]; dup {
+		f.bad, f.reason = start, "duplicate key"
+		return false
+	}
+	seen[name] = struct{}{}
 	f.space()
 	value := yamlNode{class: yamlNull}
 	if f.separator(f.pos) {

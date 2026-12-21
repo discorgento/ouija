@@ -57,6 +57,12 @@ func TestRenderYAML(t *testing.T) {
 		{"escapes stay visible", `x: "a\tb\n\x41\u00e9\U0001F600\/"`, `x: "a\tb\nAé😀/"`},
 		{"escape controls", `x: "\u001b[2J\u0007"`, `x: "[2J"`},
 		{"plain with controls", "x: a\x1b[2Jb\x07\n", "x: a[2Jb"},
+		{"empty key", "a: 1\n: x\n: y\nb: 2\n", "a: 1\n! empty key not supported (line 2)\n! empty key not supported (line 3)\nb: 2"},
+		{"duplicate key in flow", "a: {k: 1, \"k\": 2}\n", "Invalid YAML at 1:11: duplicate key"},
+		{"same key in two flow maps", "a: [{k: 1}, {k: 2}]\n", "a: [{k: 1}, {k: 2}]"},
+		{"apostrophe in multi-line flow", "a: [don't,\n  stop]\nb: 1\n", "a:\n  ! multi-line flow not supported (line 1)\nb: 1"},
+		{"anchor in multi-line flow", "a: [&x 1,\n  2]\nb: 1\n", "a:\n  ! anchor not supported (line 1)\nb: 1"},
+		{"column after a wide marker", "---   \"abc\n", "Invalid YAML at 1:7: unclosed quote"},
 		{"wide", "k: \"界🙂\"\n", "k: \"界🙂\""},
 		{"size", strings.Repeat(" ", maxRead) + "a: 1", yamlSizeNote},
 	} {

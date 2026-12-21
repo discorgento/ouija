@@ -106,6 +106,19 @@ func reminderTabs(t *testing.T) (*workspace, *project) {
 	return w, p
 }
 
+// restorable gives the terminals of p folders a saved tab comes back to: those
+// of withTabs are not absolute on Windows.
+func restorable(p *project) {
+	for _, t := range p.tabs {
+		for _, term := range t.terms {
+			term.dir = startDir
+			if f, ok := term.pane.(*terminalFake); ok {
+				f.dir = startDir // or the next look at it puts the old one back
+			}
+		}
+	}
+}
+
 // due is a reminder whose time came a second ago.
 func due(text string) *reminder {
 	return &reminder{due: time.Now().Add(-time.Second), text: text}
@@ -572,5 +585,97 @@ func TestLimboListMarksARestedTabWithAReminder(t *testing.T) {
 	got := w.restLine(r, style, 60)
 	if at := strings.Index(got, w.icons.remind); at < 0 || at > strings.Index(got, "codex") {
 		t.Errorf("the line reads %q", got)
+	}
+}
+
+func TestReminderForATabThatClosedIsNotSet(t *testing.T) {
+	w, p := reminderTabs(t)
+	tb := p.tabs[0]
+	w.askRemindNote(tb, time.Hour)
+	p.tabs = p.tabs[1:]
+	w.dialog.act()
+	if tb.remind != nil || strings.Contains(w.note, "Reminder set") {
+		t.Errorf("remind %v, status %q", tb.remind, w.note)
+	}
+}
+
+func TestUnreadReminderStaysWhenItsTabIsInvoked(t *testing.T) {
+	w, p := reminderTabs(t)
+	restorable(p)
+	p.tabs[0].remind = due("deploy")
+	w.fireReminders(time.Now())
+	w.rest(p, 0)
+	w.invoke(0)
+	w.dropStaleNotes()
+	if len(w.inbox) != 1 || w.inbox[0].atRest || !slices.Contains(p.tabs, w.inbox[0].remind) {
+		t.Fatalf("inbox %v", w.inbox)
+	}
+}
+
+func TestFullInboxKeepsReminders(t *testing.T) {
+	w, p := reminderTabs(t)
+	p.tabs[0].remind = due("first")
+	w.fireReminders(time.Now())
+	for range inboxKept {
+		w.post(&note{idle: p.tabs[1], place: p, at: time.Now()})
+	}
+	if len(w.inbox) != inboxKept || w.inbox[0].memo != "first" {
+		t.Errorf("%d notes, the first says %q", len(w.inbox), w.inbox[0].memo)
+	}
+}
+
+func TestUnreadReminderIsToldAgainAfterARestart(t *testing.T) {
+	w, p := reminderTabs(t)
+	restorable(p)
+	p.tabs[0].remind = due("deploy")
+	w.fireReminders(time.Now())
+	back, _ := restoredTab(savedTabOf(p.tabs[0]))
+	p.tabs[0], w.inbox, w.banner = back, nil, nil // as ouija opens: the tab, and an empty inbox
+	if d, ok := w.pendingDue(); !ok || d.After(time.Now()) {
+		t.Fatalf("it is not due at once: %v %v", d, ok)
+	}
+	w.fireReminders(time.Now())
+	w.fireReminders(time.Now())
+	if len(w.inbox) != 1 || w.inbox[0].memo != "deploy" {
+		t.Fatalf("inbox %v", w.inbox)
+	}
+	w.dismiss(w.inbox[0])
+	if back.unread != nil || savedTabOf(back).Unread != nil {
+		t.Error("a reminder let go of is still kept")
+	}
+}
+
+func TestReopenedTabWaitsForItsReminderAnew(t *testing.T) {
+	w, p := reminderTabs(t)
+	restorable(p)
+	p.tabs[0].remind = due("x")
+	w.closeTab(p, 0)
+	seq := w.remindSeq
+	w.reopenClosed()
+	w.Update(statusMsg{})
+	if w.remindSeq == seq {
+		t.Error("the wait in force goes on")
+	}
+}
+
+func TestReminderBoxClosesWithItsTab(t *testing.T) {
+	w, p := reminderTabs(t)
+	w.askRemind(p.tabs[0])
+	w.dropTab(p, 0)
+	w.Update(statusMsg{})
+	if w.dialog != nil || w.note != tabClosedNote {
+		t.Errorf("dialog %v, status %q", w.dialog, w.note)
+	}
+}
+
+func TestMenuShowsALongNoteWhole(t *testing.T) {
+	w, _, p := agentTabs(t, "claude", "codex")
+	note := "check the deploy of the api, then tell"
+	p.tabs[0].remind = &reminder{due: time.Now().Add(90 * time.Minute), text: note}
+	rightClickTab(t, w, 0)
+	rows := menuRows(t, w)
+	got := strings.Join(strings.Fields(rows[5]+" "+rows[6]), " ")
+	if want := "1h30m · " + note; got != want {
+		t.Errorf("says %q, want %q", got, want)
 	}
 }
