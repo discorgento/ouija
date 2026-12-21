@@ -4,7 +4,7 @@ go 1.27.5
 
 require (
 	charm.land/bubbles/v2 v2.2.2
-	charm.land/bubbletea/v2 v2.2.0
+	charm.land/bubbletea/v2 v2.3.0
 	charm.land/cvt v1.0.0
 	charm.land/glamour/v2 v2.1.0
 	charm.land/huh/v2 v2.0.3
@@ -22,7 +22,7 @@ require (
 	github.com/landlock-lsm/go-landlock v0.11.2
 	github.com/sahilm/fuzzy v0.1.3
 	github.com/sigstore/sigstore-go v1.4.1
-	github.com/yuin/goldmark v1.8.6
+	github.com/yuin/goldmark v1.8.7
 	golang.org/x/sync v0.25.0
 	golang.org/x/sys v0.51.0
 	mvdan.cc/sh/v3 v3.15.0

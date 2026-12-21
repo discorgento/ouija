@@ -1,4 +1,4 @@
-<!-- translated from docs/how-to/install.md sha256:eaa8f114cad2 -->
+<!-- translated from docs/how-to/install.md sha256:82c275f6d7f4 -->
 # Instalar
 
 > Cómo instalar ouija. Audience: user
@@ -240,7 +240,8 @@ del build**, firmada (a través de Sigstore) por el workflow de release de este
 repositorio en GitHub Actions: prueba que el archivo se compiló del código de
 este repositorio con `.github/workflows/release.yml` ejecutándose en `main` (las
 releases solo salen de pushes a `main` o, cuando una quedó como borrador,
-ejecutando ese workflow a mano en `main`). Así, un archivo cambiado en la página
+ejecutando ese workflow a mano en `main`, para un commit de release de `main`).
+Así, un archivo cambiado en la página
 de la release, uno compilado por cualquier otro workflow o uno compilado por el
 workflow de release desde otra branch no pasa la verificación. Cuando la
 [GitHub CLI](https://cli.github.com) está instalada y con la sesión iniciada, los

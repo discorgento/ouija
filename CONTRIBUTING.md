@@ -51,6 +51,8 @@ commit pushed after the approval dismisses it. Nobody approves their own PR.
   (`fix(engine): …`), without ticket numbers. The commit types also drive the
   automated release: a `feat` or `fix` commit bumps the version and adds a
   changelog entry.
+- A change that breaks compatibility (`type!:`) also needs the
+  `breaking-change` label.
 - **The PR title is a Conventional Commit too**, and one PR holds one kind of
   change. PRs are squash-merged, so the title becomes the commit on `main`
   that the release reads; the `pr-title` check fails until it fits. Everything

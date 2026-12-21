@@ -111,5 +111,6 @@ jobs:
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
+          TRUST_SYSTEM: "1" # this machine is thrown away after the job
         run: |
           TAG="$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName --jq .tagName)" sh scripts/ci/test-update.sh

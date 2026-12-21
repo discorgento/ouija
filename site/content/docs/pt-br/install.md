@@ -1,4 +1,4 @@
-<!-- translated from docs/how-to/install.md sha256:eaa8f114cad2 -->
+<!-- translated from docs/how-to/install.md sha256:82c275f6d7f4 -->
 # Instalar
 
 > Como instalar o ouija. Audience: user
@@ -237,7 +237,7 @@ assinado (via Sigstore) pelo workflow de release deste repositório no GitHub
 Actions: ele prova que o pacote foi compilado do código deste repositório pelo
 `.github/workflows/release.yml` rodando na `main` (releases só saem de pushes na
 `main` ou, quando uma ficou como rascunho, rodando esse workflow na mão na
-`main`). Assim, um pacote trocado na página da release, um compilado por qualquer
+`main`, para um commit de release da `main`). Assim, um pacote trocado na página da release, um compilado por qualquer
 outro workflow ou um compilado pelo workflow de release rodando em outra branch
 falha na verificação. Quando a [GitHub CLI](https://cli.github.com) está
 instalada e com login feito, os dois instaladores verificam o atestado e se
