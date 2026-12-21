@@ -103,7 +103,7 @@ followed and no agent is listed.
 | Board | `r` | | Rename the active tab |
 | Board | `R` | | Rename the selected project |
 | Board | `N` | right click its header | Rename the focused terminal of a split tab |
-| Both | | right click a tab | Open that tab's menu, without switching to it: **Rename** `r`, **Pin** or **Unpin** `p`, **Rest in Limbo** `o`, **Remind me…** `m` (**Cancel reminder** while one waits), **Close** `x` |
+| Board | `Space` | right click a tab | Open the menu of the active tab (a right click opens that of any tab, without switching to it): **Rename** `r`, **Pin** or **Unpin** `p`, **Rest in Limbo** `o`, **Remind me…** `m` (**Cancel reminder** while one waits), **Close** `x` |
 | Both | | right click a project | Rename that project, without selecting it |
 | Board | `p` / `P` | click the `⚑` of a tab / a project | Pin the active tab / the selected project: it moves to the front, and closing it asks to unpin it first. Kept between runs |
 | Board | `d` / `Delete` | click a project's `×` | Remove the project from ouija |

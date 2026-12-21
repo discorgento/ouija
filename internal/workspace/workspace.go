@@ -1312,6 +1312,12 @@ func (w *workspace) menuKey(key string) tea.Cmd {
 	case "a":
 		w.attend()
 		return nil
+	case "space": // the menu of the tab, for who does not use the mouse
+		if p != nil {
+			if w.openTabMenu(p, p.active); w.tabMenu != nil {
+				w.tabMenu.keyed = true
+			}
+		}
 	case "b":
 		w.toggleSidebar()
 	case "m":

@@ -85,7 +85,8 @@ Type the name, then press `Enter` or click **Save**. `Esc` or **Cancel** keeps
 the old one. Right click does not switch to what you rename. With the sidebar
 hidden, rename a project with `R`.
 
-A right click on a tab opens its menu under it: **Rename** `r`, **Pin** `p`
+On the board, `Space` opens the menu of the active tab; with the mouse, right
+click any tab. It opens under the tab: **Rename** `r`, **Pin** `p`
 (**Unpin** on a pinned tab), **Rest in Limbo** `o`, **Remind me…** `m` and **Close**
 `x`. Click an item or press its letter, or pick one with `↑` `↓` and press `Enter`. `Esc` or a
 click away closes the menu.

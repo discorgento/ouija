@@ -1,4 +1,4 @@
-<!-- translated from docs/how-to/workspace.md sha256:bafb69e780ad -->
+<!-- translated from docs/how-to/workspace.md sha256:9b413d62632e -->
 # Usar o workspace
 
 > Rodando seus agentes de código lado a lado com o `ouija`: projetos, abas,
@@ -84,7 +84,8 @@ Digite o nome e aperte `Enter` ou clique em **Save**. `Esc` ou **Cancel** manté
 o antigo. O clique com o botão direito não troca para o que você está
 renomeando. Com a barra lateral escondida, renomeie um projeto com `R`.
 
-Um clique com o botão direito numa aba abre o menu dela embaixo: **Rename** `r`,
+No board, `Espaço` abre o menu da aba atual; com o mouse, clique com o botão
+direito em qualquer aba. O menu abre embaixo dela: **Rename** `r`,
 **Pin** `p` (**Unpin** numa aba fixada), **Rest in Limbo** `o`, **Remind me…** `m`
 e **Close** `x`. Clique num item ou aperte a letra dele, ou escolha um com `↑` `↓` e aperte
 `Enter`. `Esc` ou um clique fora fecha o menu.

@@ -1,4 +1,4 @@
-<!-- translated from docs/how-to/workspace.md sha256:bafb69e780ad -->
+<!-- translated from docs/how-to/workspace.md sha256:9b413d62632e -->
 # Usar el workspace
 
 > Ejecutar tus agentes de código lado a lado con `ouija`: proyectos, pestañas,
@@ -84,7 +84,8 @@ Escribe el nombre y pulsa `Enter` o haz clic en **Save**. `Esc` o **Cancel**
 mantiene el anterior. El clic derecho no cambia a lo que renombras. Con la barra
 lateral oculta, renombra un proyecto con `R`.
 
-Un clic derecho en una pestaña abre su menú debajo: **Rename** `r`, **Pin** `p`
+En el board, `Espacio` abre el menú de la pestaña actual; con el ratón, haz clic
+derecho en cualquier pestaña. El menú se abre debajo: **Rename** `r`, **Pin** `p`
 (**Unpin** en una pestaña fijada), **Rest in Limbo** `o`, **Remind me…** `m` y
 **Close** `x`. Haz clic
 en una opción o pulsa su letra, o elige una con `↑` `↓` y pulsa `Enter`. `Esc` o
