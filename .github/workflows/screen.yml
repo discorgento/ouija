@@ -189,3 +189,23 @@ jobs:
         with:
           name: icon-shots-windows
           path: ${{ runner.temp }}\icon-shots
+
+  # The one name the ruleset asks for: passes only when every terminal did. It
+  # always runs: a skipped required check would count as passed.
+  screen:
+    name: screen
+    needs: [linux, macos, windows]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: every terminal passed
+        env:
+          LINUX: ${{ needs.linux.result }}
+          MACOS: ${{ needs.macos.result }}
+          WINDOWS: ${{ needs.windows.result }}
+        run: |
+          for r in "$LINUX" "$MACOS" "$WINDOWS"; do
+            [ "$r" = success ] || { echo "::error::linux $LINUX, macos $MACOS, windows $WINDOWS"; exit 1; }
+          done
