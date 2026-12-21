@@ -9,7 +9,7 @@ name: pr-title
 # title when the PR opens and whenever it is edited, and says how to fix it.
 on:
   pull_request:
-    types: [opened, edited, reopened, synchronize]
+    types: [opened, edited, reopened, synchronize, labeled, unlabeled]
 
 concurrency:
   group: pr-title-${{ github.event.pull_request.number }}
@@ -22,6 +22,8 @@ jobs:
     name: PR title (conventional commit)
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    permissions:
+      pull-requests: read # the PR's commit messages
     steps:
       - name: The title is a Conventional Commit
         env:
@@ -38,4 +40,26 @@ jobs:
             echo "> [!WARNING]"
             echo "> \`$TITLE\` is not a Conventional Commit: $msg"
           } >> "$GITHUB_STEP_SUMMARY"
+          exit 1
+
+      # release-please turns a "!" or a BREAKING CHANGE footer into a new major
+      # version once ouija is 1.0, and a Go module needs a new path from 2.0.
+      # So a breaking change is said on purpose, with a label.
+      - name: A breaking change carries the breaking-change label
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TITLE: ${{ github.event.pull_request.title }}
+          BODY: ${{ github.event.pull_request.body }}
+          NUMBER: ${{ github.event.pull_request.number }}
+          LABELLED: ${{ contains(github.event.pull_request.labels.*.name, 'breaking-change') }}
+        run: |
+          commits="$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$NUMBER/commits" --jq '.[].commit.message')"
+          breaking=false
+          if printf '%s\n' "$TITLE" "$commits" | grep -Eq '^[a-z]+(\([^)]*\))?!:'; then breaking=true; fi
+          if printf '%s\n' "$BODY" "$commits" | grep -Eq '^BREAKING[ -]CHANGE:'; then breaking=true; fi
+          if [ "$breaking" = false ] || [ "$LABELLED" = true ]; then
+            echo "ok (breaking: $breaking)"
+            exit 0
+          fi
+          echo "::error title=Breaking change without its label::this PR says it breaks compatibility: add the breaking-change label if that is meant, or drop the '!' and the BREAKING CHANGE footer"
           exit 1

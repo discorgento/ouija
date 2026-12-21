@@ -343,6 +343,11 @@ the `pr-title` check fails until it does. Keep a PR to one kind of change: a
 PR that mixes a feature with a CI change can only reach the changelog as one
 of them.
 
+A change that breaks compatibility (`type!:` or a `BREAKING CHANGE:` footer)
+also needs the `breaking-change` label, or the same check fails: once ouija is
+1.0, such a change makes the next version a new major one, and a Go module needs
+a new import path from 2.0.
+
 A PR also needs one approval from a code owner, listed in
 `.github/CODEOWNERS`, and a commit pushed after the approval dismisses it. The
 rule lives in the repository's `main` ruleset (**Settings › Rules**): require
