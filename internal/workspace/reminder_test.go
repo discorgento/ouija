@@ -106,6 +106,19 @@ func reminderTabs(t *testing.T) (*workspace, *project) {
 	return w, p
 }
 
+// restorable gives the terminals of p folders a saved tab comes back to: those
+// of withTabs are not absolute on Windows.
+func restorable(p *project) {
+	for _, t := range p.tabs {
+		for _, term := range t.terms {
+			term.dir = startDir
+			if f, ok := term.pane.(*terminalFake); ok {
+				f.dir = startDir // or the next look at it puts the old one back
+			}
+		}
+	}
+}
+
 // due is a reminder whose time came a second ago.
 func due(text string) *reminder {
 	return &reminder{due: time.Now().Add(-time.Second), text: text}
@@ -588,6 +601,7 @@ func TestReminderForATabThatClosedIsNotSet(t *testing.T) {
 
 func TestUnreadReminderStaysWhenItsTabIsInvoked(t *testing.T) {
 	w, p := reminderTabs(t)
+	restorable(p)
 	p.tabs[0].remind = due("deploy")
 	w.fireReminders(time.Now())
 	w.rest(p, 0)
@@ -612,6 +626,7 @@ func TestFullInboxKeepsReminders(t *testing.T) {
 
 func TestUnreadReminderIsToldAgainAfterARestart(t *testing.T) {
 	w, p := reminderTabs(t)
+	restorable(p)
 	p.tabs[0].remind = due("deploy")
 	w.fireReminders(time.Now())
 	back, _ := restoredTab(savedTabOf(p.tabs[0]))
@@ -632,6 +647,7 @@ func TestUnreadReminderIsToldAgainAfterARestart(t *testing.T) {
 
 func TestReopenedTabWaitsForItsReminderAnew(t *testing.T) {
 	w, p := reminderTabs(t)
+	restorable(p)
 	p.tabs[0].remind = due("x")
 	w.closeTab(p, 0)
 	seq := w.remindSeq
