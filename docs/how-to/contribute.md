@@ -37,7 +37,8 @@ make tidy-check gen-check license-check cross-vet lint actionlint vuln
 ### CI
 
 The checks a pull request must pass are `check`, `test (macos-latest)`,
-`test (windows-latest)` and `vuln`. The workflow runs in three steps: the
+`test (windows-latest)`, `vuln`, `PR title (conventional commit)` and `screen`
+(every real terminal of `screen.yml`). The workflow of the first four runs in three steps: the
 static checks (`lint + vet + build` and `vuln`), with the Windows test build
 beside them; then the tests on the three systems side by side
 (`test (linux 7.3, race)`, `test (macos-latest)`, `test (windows-latest)`),
@@ -95,11 +96,13 @@ So a test does not call `t.Skip`:
 |---|---|---|
 | `ci.yml` | every push and pull request | the checks above |
 | `site.yml` | pull requests that touch `site/`, `docs/` or `assets/` | the lint, types and build of the landing page and the docs |
-| `installers.yml` | changes to `scripts/install.*`, after each release, weekly | each system's installer end to end (Linux x86-64 and ARM, macOS, Windows), against the latest release: `sh scripts/ci/test-install.sh` (Linux, macOS) and `pwsh -File scripts/ci/test-install.ps1` (Windows), which also run by hand |
-| `pr-title.yml` | pull requests, when opened or edited | the PR title is a Conventional Commit (see [Commit messages](#commit-messages)) |
+| `screen.yml` | pull requests and pushes to `main` | ouija's icons in real terminals on Linux, macOS and Windows; `screen` passes only when all did |
+| `installers.yml` | changes to the install scripts or their tests, after each release, weekly | on Linux (x86-64 and ARM), macOS (Apple silicon and Intel) and Windows, against the latest release: the installer end to end, the archive answering and opening, and the release before it updating to it (`scripts/ci/test-*`) |
+| `pr-title.yml` | pull requests, when opened, edited or labelled | the PR title is a Conventional Commit, and a breaking change carries its label (see [Commit messages](#commit-messages)) |
 | `docs-links.yml` | pull requests that touch Markdown, weekly | the external links in the docs: only those a pull request adds or changes, all of them weekly |
 | `vuln-weekly.yml` | weekly | govulncheck between pushes |
 | `pages.yml` | pushes to `main` that touch `site/`, `docs/` or `assets/` | builds and publishes the landing page and the docs |
+| `rerun.yml` | after `ci`, `screen`, `installers` or `release` fails | runs the failed jobs again when GitHub never gave them a machine, up to twice; a test that failed is left red |
 | `release.yml` | pushes to `main`, and by hand to resume a release left as a draft | see [Releases](#releases) |
 
 Actions are pinned to a commit SHA with the tag in a comment. Dependabot
@@ -113,7 +116,8 @@ packed by `make dist`, and then your code update to a later version: by
 `ouija update` and with the workspace open. A proxy on your machine answers as
 GitHub, so nothing is published. The published ouija installs only what the
 release workflow attested, so it gets as far as that check and must refuse your
-build; your code does the whole install. If it fails, keep the new release readable by
+build; your code does the whole install. The release runs it again on the
+commit that ships. If it fails, keep the new release readable by
 the old updater: the names of the files, the folder inside the archive,
 `SHA256SUMS` and what `ouija version` prints.
 
@@ -432,10 +436,15 @@ The manifest started at `0.0.0`, which release-please treats as *no release
 yet*; a first release would have taken its default, `1.0.0`. A one-off
 `"release-as"` set `v0.1.0` instead, and was removed after that release
 shipped, because every later release PR would otherwise ask for the same
-version again. Now `bump-minor-pre-major` keeps ouija below 1.0 while its API
-settles: a breaking change bumps the minor version (`0.1.0` → `0.2.0`), and a
-fix bumps the patch. Moving to `1.0.0` will be a deliberate decision, made
-with `release-as` the same way.
+version again.
+
+Before 1.0, `bump-minor-pre-major` had a breaking change bump the minor version.
+From 1.0.0 on, it makes a new major one; see the `breaking-change` label under
+[Commit messages](#commit-messages).
+
+To ask for a given version once, put a `Release-As: 1.2.3` line at the end of
+the body of a commit that lands on `main`: the next release PR proposes that
+version, and there is nothing to remove afterwards.
 
 ## Documentation
 

@@ -4,11 +4,13 @@
 
 # Tests the update people will get: the release published before TAG, as
 # downloaded, runs `ouija update`, ends on TAG, and can go back. Run by
-# release.yml on every system once TAG is out, and by hand the same way:
-# TAG=v1.0.0 sh scripts/ci/test-update.sh (needs gh).
+# installers.yml on every system once TAG is out, and by hand the same way:
+# TAG=v1.0.0 sh scripts/ci/test-update.sh (needs gh and go; on macOS and
+# Windows also TRUST_SYSTEM=1, on a throwaway machine only).
 set -eu
 
 repo=discorgento/ouija
+cd "$(dirname "$0")/../.."
 : "${TAG:?TAG must name the release to update to, such as v1.0.0}"
 
 fail() {
@@ -17,9 +19,9 @@ fail() {
 }
 
 case "$(uname -s)" in
-  Darwin) os=darwin ext=tar.gz exe= ;;
-  Linux) os=linux ext=tar.gz exe= ;;
-  MINGW* | MSYS* | CYGWIN*) os=windows ext=zip exe=.exe ;;
+  Darwin) os=darwin ext=tar.gz ;;
+  Linux) os=linux ext=tar.gz ;;
+  MINGW* | MSYS* | CYGWIN*) os=windows ext=zip ;;
   *) fail "no release for $(uname -s)" ;;
 esac
 case "$(uname -m)" in
@@ -42,23 +44,9 @@ if [ "$ext" = zip ]; then
 else
   tar -xzf "$tmp/$name.$ext" -C "$tmp"
 fi
-ouija="$tmp/$name/ouija$exe"
 
-mkdir "$tmp/home"
-export HOME="$tmp/home" XDG_CACHE_HOME="$tmp/home/cache" XDG_CONFIG_HOME="$tmp/home/config" XDG_STATE_HOME="$tmp/home/state"
-version() { "$ouija" version | tr -d '\r'; }
-
-echo "→ $previous updates to $TAG"
-# The updater asks GitHub with no token, and shared runners may be rate-limited.
-tries=0
-until "$ouija" update && [ "$(version)" = "ouija ${TAG#v}" ]; do
-  tries=$((tries + 1))
-  [ "$tries" -lt 5 ] || fail "$previous did not update to $TAG: it says '$(version)'"
-  sleep 60
-done
-
-echo "→ and goes back"
-"$ouija" update --rollback
-[ "$(version)" = "ouija ${previous#v}" ] || fail "after a rollback it says '$(version)', want $previous"
+echo "→ $previous updates to $TAG, and goes back"
+OLD_OUIJA="$tmp/$name" NEW_VERSION="${TAG#v}" \
+  go test -run '^TestThePublishedOuijaUpdatesFromGitHub$' -count=1 -v -timeout 12m -tags shipped ./internal/shipped/upgrade
 
 echo "update from $previous to $TAG: ok"

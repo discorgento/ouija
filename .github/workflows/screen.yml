@@ -74,14 +74,13 @@ jobs:
           name: icon-shots-${{ matrix.name }}
           path: ${{ runner.temp }}/icon-shots
 
+  # Both terminals on one machine, one after the other: GitHub often has no Mac to
+  # give, and each job asks for one. The test of iTerm2 runs whatever the one of
+  # Terminal found, and starts by removing the font that one installed.
   macos:
-    name: screen (mac, ${{ matrix.app }})
+    name: screen (mac, Terminal and iTerm2)
     runs-on: macos-latest
-    timeout-minutes: 20
-    strategy:
-      fail-fast: false
-      matrix:
-        app: [Terminal, iTerm2]
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -132,21 +131,21 @@ jobs:
           sudo sqlite3 "$db" "SELECT service, client, auth_value FROM access WHERE service IN ('kTCCServiceScreenCapture','kTCCServiceAppleEvents');" || true
 
       - name: the screen in Terminal
-        if: matrix.app == 'Terminal'
         env:
           OUIJA: ./ouija
-          SHOTS: ${{ runner.temp }}/icon-shots
+          SHOTS: ${{ runner.temp }}/icon-shots/terminal
         run: bash scripts/ci/test-icons-macos.sh
 
       # An app that was just downloaded asks whether to open it, and nobody is there to
       # answer: the mark that makes it ask is taken away.
       - name: the screen in iTerm2
-        if: matrix.app == 'iTerm2'
+        if: ${{ !cancelled() }}
         timeout-minutes: 10
         env:
           OUIJA: ./ouija
-          SHOTS: ${{ runner.temp }}/icon-shots
+          SHOTS: ${{ runner.temp }}/icon-shots/iterm2
         run: |
+          killall Terminal 2>/dev/null || true # its windows would be in the pictures
           brew install --cask iterm2
           xattr -dr com.apple.quarantine /Applications/iTerm.app || true
           bash scripts/ci/test-icons-iterm.sh
@@ -155,7 +154,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: icon-shots-macos-${{ matrix.app }}
+          name: icon-shots-macos
           path: ${{ runner.temp }}/icon-shots
 
   windows:

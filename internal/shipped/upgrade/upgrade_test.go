@@ -11,6 +11,10 @@
 // machine answers as GitHub and lists it as out. Attestations are asked of the
 // real GitHub, and every other host is passed through untouched.
 //
+// TestThePublishedOuijaUpdatesFromGitHub asks the same of a release that is
+// out, with GitHub's own listing: the proxy only puts a token on what is asked
+// of the API, which without one is rate-limited on shared runners.
+//
 // OLD_OUIJA is the folder of the binaries of the release before, NEW_DIST the
 // folder of the new archives and SHA256SUMS, NEW_VERSION its version. The
 // published binary must trust the proxy's certificate: on Linux it is told to
@@ -37,6 +41,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -82,6 +87,21 @@ func TestThePublishedOuijaInstallsTheNewOne(t *testing.T) {
 		o.openUntil(t, "ouija "+version)
 		t.Log("installed by the open ouija")
 	})
+}
+
+func TestThePublishedOuijaUpdatesFromGitHub(t *testing.T) {
+	old, version := need(t, "OLD_OUIJA"), need(t, "NEW_VERSION")
+	proxy, bundle := serve(t, "", version)
+	o := install(t, old, proxy, bundle)
+	was := o.version(t)
+	o.run(t, "update")
+	if got := o.version(t); got != "ouija "+version {
+		t.Fatalf("after ouija update: %q, want %s", got, version)
+	}
+	o.run(t, "update", "--rollback")
+	if got := o.version(t); got != was {
+		t.Fatalf("after a rollback: %q, want %q", got, was)
+	}
 }
 
 // installed is an ouija in a folder of its own, with a home of its own.
@@ -178,13 +198,17 @@ func (o *installed) openUntil(t *testing.T, want string) {
 	t.Fatalf("the open ouija did not install it: it says %q, want %q", got, want)
 }
 
-// serve answers as GitHub with the release in dist listed as out. It returns
-// the proxy's address and, on Linux, the certificates to trust.
+// serve answers as GitHub with the release in dist listed as out, or, with no
+// dist, as GitHub itself, asked with a token. It returns the proxy's address
+// and, on Linux, the certificates to trust.
 func serve(t *testing.T, dist, version string) (proxy, bundle string) {
 	t.Helper()
-	entries, err := os.ReadDir(dist)
-	if err != nil {
-		t.Fatal(err)
+	var entries []os.DirEntry
+	if dist != "" {
+		var err error
+		if entries, err = os.ReadDir(dist); err != nil {
+			t.Fatal(err)
+		}
 	}
 	download := releases + "/download/v" + version + "/"
 	var assets []map[string]string
@@ -197,13 +221,13 @@ func serve(t *testing.T, dist, version string) (proxy, bundle string) {
 	token := os.Getenv("GH_TOKEN")
 	handler := http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
 		switch {
-		case req.Host == "api.github.com" && req.URL.Path == "/repos"+releases:
+		case dist != "" && req.Host == "api.github.com" && req.URL.Path == "/repos"+releases:
 			_ = json.NewEncoder(w).Encode([]map[string]any{{"tag_name": "v" + version, "assets": assets}})
-		case req.Host == "github.com" && req.URL.Path == releases+"/latest":
+		case dist != "" && req.Host == "github.com" && req.URL.Path == releases+"/latest":
 			http.Redirect(w, req, "https://github.com"+releases+"/tag/v"+version, http.StatusFound)
-		case req.Host == "github.com" && strings.HasPrefix(req.URL.Path, download):
+		case dist != "" && req.Host == "github.com" && strings.HasPrefix(req.URL.Path, download):
 			http.ServeFile(w, req, filepath.Join(dist, filepath.Base(req.URL.Path)))
-		case req.Host == "api.github.com" && strings.HasPrefix(req.URL.Path, "/repos/discorgento/ouija/attestations/"):
+		case req.Host == "api.github.com" && (dist == "" || strings.HasPrefix(req.URL.Path, "/repos/discorgento/ouija/attestations/")):
 			ask, err := http.NewRequestWithContext(req.Context(), http.MethodGet, "https://api.github.com"+req.URL.RequestURI(), nil)
 			if err != nil {
 				http.Error(w, err.Error(), http.StatusBadGateway)
@@ -229,7 +253,10 @@ func serve(t *testing.T, dist, version string) (proxy, bundle string) {
 	})
 
 	cert, ca := certificates(t)
-	tunnels := &listener{conns: make(chan net.Conn), done: make(chan struct{})}
+	tunnels := &listener{conns: make(chan net.Conn), done: make(chan struct{}), ours: []string{"api.github.com:443"}}
+	if dist != "" {
+		tunnels.ours = append(tunnels.ours, "github.com:443")
+	}
 	server := &http.Server{Handler: handler, ReadHeaderTimeout: time.Minute}
 	go func() {
 		_ = server.Serve(tls.NewListener(tunnels, &tls.Config{Certificates: []tls.Certificate{cert}, MinVersion: tls.VersionTLS12}))
@@ -276,7 +303,9 @@ func trust(t *testing.T, ca []byte) (bundle string) {
 	sh := func(args ...string) {
 		ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
 		defer cancel()
-		if out, err := exec.CommandContext(ctx, args[0], args[1:]...).CombinedOutput(); err != nil {
+		cmd := exec.CommandContext(ctx, args[0], args[1:]...)
+		cmd.WaitDelay = 5 * time.Second // a child of sudo may outlive it
+		if out, err := cmd.CombinedOutput(); err != nil {
 			t.Fatalf("%s: %v\n%s", strings.Join(args, " "), err, out)
 		}
 	}
@@ -284,16 +313,9 @@ func trust(t *testing.T, ca []byte) (bundle string) {
 	case "darwin":
 		sh("sudo", "security", "add-trusted-cert", "-d", "-r", "trustRoot", "-k", "/Library/Keychains/System.keychain", file)
 		// The machine is thrown away: a certificate that stays is no failure.
-		// Removing it may wait for someone at the screen: give up after a moment.
-		t.Cleanup(func() {
-			ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
-			defer cancel()
-			remove := exec.CommandContext(ctx, "sudo", "-n", "security", "remove-trusted-cert", "-d", file)
-			remove.WaitDelay = 5 * time.Second
-			if out, err := remove.CombinedOutput(); err != nil {
-				t.Logf("the certificate stays on this machine: %v\n%s", err, out)
-			}
-		})
+		// It is not removed: that waits for a password on the screen, and what
+		// is left waiting holds up the next certificate. The machine is thrown
+		// away.
 	case "windows":
 		sh("certutil", "-addstore", "-f", "Root", file)
 		t.Cleanup(func() { sh("certutil", "-delstore", "Root", caName) })
@@ -322,8 +344,13 @@ func certificates(t *testing.T) (tls.Certificate, []byte) {
 		return k
 	}
 	from, to := time.Now().Add(-time.Hour), time.Now().Add(24*time.Hour)
+	// A number of its own: a machine may still hold an earlier run's.
+	serial, err := rand.Int(rand.Reader, big.NewInt(1<<62))
+	if err != nil {
+		t.Fatal(err)
+	}
 	authority := &x509.Certificate{
-		SerialNumber: big.NewInt(1), Subject: pkix.Name{CommonName: caName}, NotBefore: from, NotAfter: to,
+		SerialNumber: serial, Subject: pkix.Name{CommonName: caName}, NotBefore: from, NotAfter: to,
 		IsCA: true, BasicConstraintsValid: true, KeyUsage: x509.KeyUsageCertSign,
 	}
 	caKey, key := newKey(), newKey()
@@ -342,10 +369,11 @@ type listener struct {
 	conns chan net.Conn
 	done  chan struct{}
 	once  sync.Once
+	ours  []string // the hosts answered here
 }
 
-// take answers a CONNECT: GitHub's two names go to the server here, any other
-// host is reached for real.
+// take answers a CONNECT: the hosts that are ours go to the server here, any
+// other is reached for real.
 func (l *listener) take(conn net.Conn) {
 	// The client sends nothing past the request before it is answered, so the
 	// reader holds nothing of what follows.
@@ -355,7 +383,7 @@ func (l *listener) take(conn net.Conn) {
 		return
 	}
 	var far net.Conn
-	if req.Host != "github.com:443" && req.Host != "api.github.com:443" {
+	if !slices.Contains(l.ours, req.Host) {
 		if far, err = net.DialTimeout("tcp", req.Host, 30*time.Second); err != nil {
 			_ = conn.Close()
 			return

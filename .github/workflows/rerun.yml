@@ -1,0 +1,38 @@
+# Copyright (c) 2026 discorgento (https://discorgento.com/)
+# SPDX-License-Identifier: MIT
+
+name: rerun
+
+# GitHub often has no macOS machine to give, and the job ends without having
+# started. This runs those again, and nothing else. It takes effect once on main:
+# workflow_run reads the workflow of the default branch only.
+on:
+  # It runs main's code and reads names and notes of the run, never its code or
+  # artifacts, so what a pull request holds cannot act through it.
+  workflow_run: # zizmor: ignore[dangerous-triggers]
+    workflows: [ci, screen, installers, release]
+    types: [completed]
+
+permissions: {}
+
+jobs:
+  rerun:
+    name: run again what had no machine
+    if: github.event.workflow_run.conclusion != 'success' && github.event.workflow_run.run_attempt < 3
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write # run the failed jobs again
+      checks: read   # why each one failed
+      contents: read # the script
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: run again the jobs GitHub gave no machine
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+        run: sh scripts/ci/rerun-unacquired.sh
