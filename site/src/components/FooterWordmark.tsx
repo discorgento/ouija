@@ -4,12 +4,16 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
-import { ParticleCloud, wordmarkCells } from '@/lib/dust';
+import { ParticleCloud } from '@/lib/dust';
 import { rafScheduler } from '@/lib/raf-scheduler';
 
 const PAD = 80;
 const ORANGE = '#f0743f'; // discorgento's, as in the footer logo cursor
 const INK = 75; // how much of the text color goes into the name, in percent
+const PHONE_INK = 45;
+// on a phone the dots are laid out at the largest font size of the word and scaled
+// down, the same art as on discorgento.com
+const DESIGN_SIZE = 168;
 
 /** The giant footer wordmark, always made of dust, which scatters under the pointer. */
 export function FooterWordmark() {
@@ -33,21 +37,24 @@ export function FooterWordmark() {
     let cw = 0;
     let ch = 0;
     let dpr = 1;
+    let scale = 1; // screen pixels per design pixel
 
     /** Repaints the word as it is on screen now and samples it into particles. */
     function build(): boolean {
       const box = word!.getBoundingClientRect();
-      const lw = Math.ceil(box.width);
-      const lh = Math.ceil(box.height);
+      const cs = getComputedStyle(word!);
+      const phone = window.matchMedia('(max-width: 639px)').matches;
+      scale = phone ? Math.min(1, parseFloat(cs.fontSize) / DESIGN_SIZE) : 1;
+      const lw = Math.ceil(box.width / scale);
+      const lh = Math.ceil(box.height / scale);
       const src = document.createElement('canvas');
       src.width = lw;
       src.height = lh;
       const s = src.getContext('2d', { willReadFrequently: true });
       if (!s || !lw || !lh) return false;
 
-      const cs = getComputedStyle(word!);
-      s.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
-      s.letterSpacing = cs.letterSpacing;
+      s.font = `${cs.fontWeight} ${parseFloat(cs.fontSize) / scale}px ${cs.fontFamily}`;
+      s.letterSpacing = `${(parseFloat(cs.letterSpacing) || 0) / scale}px`;
       const root = getComputedStyle(document.documentElement);
       const text = word!.textContent ?? '';
       const m = s.measureText(text);
@@ -55,34 +62,32 @@ export function FooterWordmark() {
       // like the small logo: the name in the text color, the cursor in orange
       // (solid mixes with the background, as see-through dots look muddy)
       const name = text.slice(0, -1);
-      s.fillStyle = `color-mix(in srgb, ${root.getPropertyValue('--text')} ${INK}%, ${root.getPropertyValue('--bg')})`;
+      s.fillStyle = `color-mix(in srgb, ${root.getPropertyValue('--text')} ${phone ? PHONE_INK : INK}%, ${root.getPropertyValue('--bg')})`;
       s.fillText(name, 0, baseline);
       s.fillStyle = ORANGE;
       s.fillText(text.slice(-1), s.measureText(name).width, baseline);
 
       cw = lw + PAD * 2;
       ch = lh + PAD * 2;
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      // design pixels to device pixels: a phone gets its 3x back, the canvas is small there
+      dpr = Math.min(window.devicePixelRatio || 1, phone ? 3 : 2) * scale;
       canvas!.width = Math.round(cw * dpr);
       canvas!.height = Math.round(ch * dpr);
-      canvas!.style.left = `${-PAD}px`;
+      canvas!.style.left = `${-PAD * scale}px`;
       // the inline text box starts above its line box (line-height < 1)
-      canvas!.style.top = `${word!.offsetTop - PAD}px`;
-      canvas!.style.width = `${cw}px`;
-      canvas!.style.height = `${ch}px`;
+      canvas!.style.top = `${word!.offsetTop - PAD * scale}px`;
+      canvas!.style.width = `${cw * scale}px`;
+      canvas!.style.height = `${ch * scale}px`;
 
-      // on a phone the hero wordmark shrinks and its dots with it: take its
-      // very grid and dot, so the two match
-      const hero = document.querySelector<HTMLElement>('.hero .wm')?.offsetWidth ?? 0;
-      const phone = lw < 500 && hero > 0;
-      const gap = phone ? Math.max(2, Math.round(hero / wordmarkCells(hero))) : 4;
+      // the reach of the burst follows the line box (line-height 0.85), not the taller inline box
+      const reach = phone ? (parseFloat(cs.fontSize) / scale) * 0.85 : lh;
 
       return cloud.buildFromCanvas(src, lw, lh, dpr, {
-        maxCells: Math.round(lw / gap),
-        dotRadius: phone ? 0.62 : 0.44,
+        maxCells: Math.round(lw / (phone ? 6 : 4)),
+        dotRadius: phone ? 0.45 : 0.44,
         pad: PAD,
-        repelRadius: Math.min(94, Math.max(32, lh * 0.55)),
-        forceScale: 0.55 + 0.45 * Math.min(1, lh / 140),
+        repelRadius: Math.min(94, Math.max(32, reach * 0.55)),
+        forceScale: 0.55 + 0.45 * Math.min(1, reach / 140),
       });
     }
 
@@ -104,8 +109,8 @@ export function FooterWordmark() {
     const point = (e: PointerEvent): void => {
       if (still.matches || !cloud.count) return;
       const r = canvas!.getBoundingClientRect();
-      const x = e.clientX - r.left;
-      const y = e.clientY - r.top;
+      const x = (e.clientX - r.left) / scale;
+      const y = (e.clientY - r.top) / scale;
       mvx = over ? Math.max(-45, Math.min(45, x - mx)) : 0;
       mvy = over ? Math.max(-45, Math.min(45, y - my)) : 0;
       mx = x;

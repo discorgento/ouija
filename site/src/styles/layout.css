@@ -388,6 +388,13 @@ footer .wordmark {
   overflow-x: clip;
 }
 
+/* phones: fill the row, so the dots have room to draw each letter */
+@media (max-width: 639px) {
+  footer .wordmark {
+    font-size: 14.1vw;
+  }
+}
+
 /* the dust of the hero takes the finger the same way */
 .hero .ghost,
 .hero .wm {
