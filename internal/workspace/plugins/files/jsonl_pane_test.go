@@ -6,6 +6,7 @@ package files
 import (
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -69,7 +70,7 @@ func TestJSONLEditSaveKeepsTheRest(t *testing.T) {
 	path := filepath.Join(dir, "a.jsonl")
 	takeIn(t, c, path)
 	c.setMode(modeSplit)
-	if !rendered(c) || c.previewPlain(1) != `#2  {"b": 2}` || c.previewPlain(2) != `#4  {"c": […2 items]}` {
+	if !rendered(c) || c.previewPlain(1) != `#2  {"b": 2}` || c.previewPlain(2) != `#4  {"c": [1, {"d": 3}]}` {
 		t.Fatalf("unexpected preview %q %q", c.previewPlain(1), c.previewPlain(2))
 	}
 	c.doc.move(pos{1, 5}, false)
@@ -115,5 +116,98 @@ func TestJSONLNoteIsAmberWhole(t *testing.T) {
 	}
 	if strings.Contains(rows[0], ui.Paint(theme.Amber).Render("#1")) {
 		t.Fatal("a record is amber")
+	}
+}
+
+func TestJSONLFoldButton(t *testing.T) {
+	const src = "{\"a\":{\"b\":1},\"c\":[1,2]}\n"
+	c, dir, _ := fileCard(t, 160, map[string]string{"a.jsonl": src, "b.jsonl": src, "c.json": "{}"})
+	labels := func() (fold *action) {
+		for _, a := range c.modeButtons() {
+			if a.label == " fold " {
+				return &a
+			}
+		}
+		return nil
+	}
+	takeIn(t, c, filepath.Join(dir, "a.jsonl"))
+	if labels() != nil {
+		t.Fatal("fold button in source mode")
+	}
+	c.setMode(modeSplit)
+	if !rendered(c) || c.previewPlain(0) != `#1  {"a": {"b": 1}, "c": [1, 2]}` {
+		t.Fatalf("not open by default: %q", c.previewPlain(0))
+	}
+	if b := labels(); b == nil || b.main || b.key != "alt+z" {
+		t.Fatalf("fold button %+v", b)
+	}
+	// What the key returns is the render it asked for.
+	done := func(cmd tea.Cmd) bool {
+		if cmd == nil {
+			return false
+		}
+		deliver(c, cmd())
+		return true
+	}
+	if !done(c.Update(alt('z'))) || c.previewPlain(0) != `#1  {"a": {…1 key}, "c": […2 items]}` {
+		t.Fatalf("alt+z did not fold: %q", c.previewPlain(0))
+	}
+	if b := labels(); b == nil || !b.main {
+		t.Fatal("fold button not filled when folded")
+	}
+	// The choice is kept for each file: another one opens unfolded, and the first
+	// is folded again when it comes back.
+	takeIn(t, c, filepath.Join(dir, "b.jsonl"))
+	c.setMode(modeSplit)
+	if !rendered(c) || c.previewPlain(0) != `#1  {"a": {"b": 1}, "c": [1, 2]}` {
+		t.Fatalf("fold leaked to another file: %q", c.previewPlain(0))
+	}
+	takeIn(t, c, filepath.Join(dir, "a.jsonl"))
+	if !rendered(c) || c.previewPlain(0) != `#1  {"a": {…1 key}, "c": […2 items]}` {
+		t.Fatalf("fold not kept for the file: %q", c.previewPlain(0))
+	}
+	// The button does what the key does.
+	if b := labels(); b == nil || !done(b.do()) || c.previewPlain(0) != `#1  {"a": {"b": 1}, "c": [1, 2]}` {
+		t.Fatalf("the button did not open the file again: %q", c.previewPlain(0))
+	}
+	takeIn(t, c, filepath.Join(dir, "c.json"))
+	c.setMode(modeSplit)
+	rendered(c)
+	if labels() != nil {
+		t.Fatal("fold button on a JSON file")
+	}
+	c.Update(alt('z'))
+	if c.plugin.folds[filepath.Join(dir, "c.json")] {
+		t.Fatal("alt+z folded a JSON file")
+	}
+}
+
+// Folding changes how many rows each record takes, so the record at the top
+// of the preview stays there, as when the width changes.
+func TestJSONLFoldKeepsTheRecordInView(t *testing.T) {
+	var src strings.Builder
+	for i := range 200 {
+		src.WriteString(`{"id":` + strconv.Itoa(i) + `,"user":{"name":"ana","roles":["admin","dev"],"team":"core","since":2019},"tags":["a","b"],"ok":true}` + "\n")
+	}
+	c, dir, _ := fileCard(t, 160, map[string]string{"big.jsonl": src.String()})
+	takeIn(t, c, filepath.Join(dir, "big.jsonl"))
+	c.setMode(modePreview)
+	if !rendered(c) {
+		t.Fatal("no render")
+	}
+	c.pv.top = int(c.pv.doc.rowOf(99))
+	if at := int(c.pv.doc.lineOf(float64(c.pv.top))); at != 99 {
+		t.Fatalf("top at line %d, want 99", at)
+	}
+	for _, want := range []string{"folded", "open"} {
+		if cmd := c.toggleFold(); cmd == nil {
+			t.Fatal("no render after folding")
+		} else {
+			deliver(c, cmd())
+		}
+		c.pv.top = c.previewClamped(c.previewArea(c.areas()).H)
+		if at := int(c.pv.doc.lineOf(float64(c.pv.top))); at != 99 {
+			t.Fatalf("%s: top at line %d, want 99", want, at)
+		}
 	}
 }

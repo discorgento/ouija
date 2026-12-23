@@ -141,6 +141,35 @@ func jsonlRecords(n int) string {
 // What a record put in the middle of a JSON Lines file of 30,000 records costs,
 // and taking it out again: four keys, each rendered. The numbers of the records
 // after it change, and those records are not read again.
+// BenchmarkReadingJSONL reads records with nothing in the cache, as when a
+// file is opened, the width changes or it is folded, in both forms.
+func BenchmarkReadingJSONL(b *testing.B) {
+	var wide strings.Builder
+	wide.WriteString("{")
+	for i := 0; wide.Len() < 250<<10; i++ {
+		if i > 0 {
+			wide.WriteString(",")
+		}
+		wide.WriteString(`"k` + strconv.Itoa(i) + `":{"a":[1,2,{"b":"c"}],"d":null}`)
+	}
+	wide.WriteString("}\n")
+	for _, tc := range []struct{ name, src string }{
+		{"30000_lines", jsonlRecords(30000)},
+		{"record_250KiB", wide.String()},
+	} {
+		for _, folded := range []bool{false, true} {
+			b.Run(tc.name+"/folded="+strconv.FormatBool(folded), func(b *testing.B) {
+				b.ReportAllocs()
+				rows := 0
+				for b.Loop() {
+					rows = len(renderJSONL(tc.src, 48, folded, newBlockCache(maxCachedRecords)).lines)
+				}
+				b.ReportMetric(float64(rows), "rows")
+			})
+		}
+	}
+}
+
 func BenchmarkInsertingJSONLLine(b *testing.B) {
 	dir := b.TempDir()
 	path := filepath.Join(dir, "bench.jsonl")

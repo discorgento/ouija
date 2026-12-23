@@ -52,7 +52,7 @@ func TestRenderJSONL(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
-			d := renderJSONL(tc.src, 400, newBlockCache(maxCachedRecords))
+			d := renderJSONL(tc.src, 400, true, newBlockCache(maxCachedRecords))
 			if got := strings.Join(strip(d.lines), "\n"); got != tc.want {
 				t.Errorf("unexpected preview %q", got)
 			}
@@ -78,7 +78,7 @@ func TestJSONLWarnings(t *testing.T) {
 		{"empty", "", true, nil},
 		{"size", strings.Repeat(" ", maxRead) + "1", true, nil},
 	} {
-		d := renderJSONL(tc.src, 80, newBlockCache(maxCachedRecords))
+		d := renderJSONL(tc.src, 80, true, newBlockCache(maxCachedRecords))
 		if d.warn != tc.warn || !slices.Equal(d.notes, tc.notes) {
 			t.Errorf("%s: warn %v notes %v", tc.name, d.warn, d.notes)
 		}
@@ -89,7 +89,7 @@ func TestJSONLWrap(t *testing.T) {
 	t.Parallel()
 	for _, s := range []string{strings.Repeat("x", 100000), strings.Repeat("界🙂", 50)} {
 		const width = 13
-		d := renderJSONL("1\n\""+s+"\"\n3\n", width, newBlockCache(maxCachedRecords))
+		d := renderJSONL("1\n\""+s+"\"\n3\n", width, true, newBlockCache(maxCachedRecords))
 		rows := strip(d.lines)
 		var value strings.Builder
 		for i, row := range rows[1 : len(rows)-1] {
@@ -133,31 +133,95 @@ func TestJSONLWrapsWholeTokens(t *testing.T) {
 	t.Parallel()
 	keys := make([]string, 25)
 	for i := range keys {
-		keys[i] = `"k` + strconv.Itoa(i) + `":{"x":1}`
+		keys[i] = `"k` + strconv.Itoa(i) + `":{"x":[1,{"y":"z"}],"w":[]}`
 	}
-	src := "{" + strings.Join(keys, ",") + "}"
-	for width := 12; width <= 40; width++ {
-		empties := strip(renderJSONL(`[[],1,{},2,[],"x",{}]`, width, newBlockCache(maxCachedRecords)).lines)
-		for i, row := range empties[1:] {
-			if body := strings.TrimLeft(row, " "); strings.HasPrefix(body, ",") || strings.HasPrefix(body, "]") {
-				t.Fatalf("width %d: row %d starts with punctuation: %q", width, i+1, empties)
+	for _, src := range []string{"{" + strings.Join(keys, ",") + "}", `[[],1,{},2,[],"x",{}]`, `{"a":[[1,2],[3,[4,[5]]]],"b":{"c":{"d":{}}}}`} {
+		for _, folded := range []bool{false, true} {
+			for width := 12; width <= 60; width++ {
+				rows := strip(renderJSONL(src, width, folded, newBlockCache(maxCachedRecords)).lines)
+				var flat strings.Builder
+				for i, row := range rows {
+					if jsonlCells(row) > width {
+						t.Fatalf("folded %v, width %d: row %d too wide: %q", folded, width, i, row)
+					}
+					body := strings.TrimLeft(row[len("#1  "):], " ")
+					// Punctuation starts a row only when the row above is full: a
+					// token wider than a row is cut by width, and what follows it too.
+					full := i > 0 && jsonlCells(rows[i-1]) == width
+					if strings.Count(body, `"`)%2 != 0 && !full || !full && (strings.HasPrefix(body, ",") || strings.HasPrefix(body, ":")) {
+						t.Fatalf("folded %v, width %d: row %d cuts a token: %q", folded, width, i, rows)
+					}
+					flat.WriteString(body)
+				}
+				got := strings.ReplaceAll(flat.String(), " ", "")
+				// Open, nothing of the record is left out: the rows are its text.
+				if !folded && got != src {
+					t.Fatalf("width %d: open record lost text %q", width, got)
+				}
+				if folded && strings.HasPrefix(src, `{"k0"`) && (!strings.HasPrefix(got, `{"k0":{…2keys},"k1":{…2keys}`) || !strings.HasSuffix(got, "…5more}")) {
+					t.Fatalf("width %d: folded record %q", width, got)
+				}
 			}
 		}
-		rows := strip(renderJSONL(src, width, newBlockCache(maxCachedRecords)).lines)
-		var flat []string
-		for i, row := range rows {
-			body := row[len("#1  "):]
-			// Punctuation starts a row only when the row above is full.
-			full := i > 0 && jsonlCells(flat[i-1]) == width-len("#1  ")
-			if i > 0 && (strings.HasPrefix(body, " ") || !full && strings.ContainsAny(body[:1], ",:}")) || strings.Count(body, `"`)%2 != 0 || strings.Count(body, "{")-strings.Count(body, "}") > 1 {
-				t.Fatalf("width %d: row %d cuts a token: %q", width, i, row)
+	}
+}
+
+func TestJSONLOpenAndFolded(t *testing.T) {
+	t.Parallel()
+	const record = `{"user":{"id":7,"roles":["admin","dev"]},"tags":[],"n":1}`
+	for _, tc := range []struct {
+		name   string
+		src    string
+		width  int
+		folded bool
+		want   string
+	}{
+		{"fits open", record, 160, false, `#1  {"user": {"id": 7, "roles": ["admin", "dev"]}, "tags": [], "n": 1}`},
+		{"fits folded", record, 160, true, `#1  {"user": {…2 keys}, "tags": [], "n": 1}`},
+		{"opens what does not fit", record, 54, false, "#1  {\n      \"user\": {\"id\": 7, \"roles\": [\"admin\", \"dev\"]},\n      \"tags\": [],\n      \"n\": 1\n    }"},
+		{"opens each level", record, 40, false, "#1  {\n      \"user\": {\n        \"id\": 7,\n        \"roles\": [\"admin\", \"dev\"]\n      },\n      \"tags\": [],\n      \"n\": 1\n    }"},
+		{"folded opens the top only", record, 30, true, "#1  {\n      \"user\": {…2 keys},\n      \"tags\": [],\n      \"n\": 1\n    }"},
+		{"open shows every member", "[" + strings.Repeat("1,", 24) + "1]", 400, false, "#1  [" + strings.Repeat("1, ", 24) + "1]"},
+		{"folded counts past 20", "[" + strings.Repeat("1,", 24) + "1]", 400, true, "#1  [" + strings.Repeat("1, ", 20) + "…5 more]"},
+		{"deeper than JSON draws", strings.Repeat("[", 66) + strings.Repeat("]", 66), 400, false, "#1  " + strings.Repeat("[", 64) + "[…1 item]" + strings.Repeat("]", 64)},
+		{"long scalar wraps", `"` + strings.Repeat("x", 30) + `"`, 20, false, "#1  \"xxxxxxxxxxxxxxx\n    xxxxxxxxxxxxxxx\""},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			d := renderJSONL(tc.src, tc.width, tc.folded, newBlockCache(maxCachedRecords))
+			if got := strings.Join(strip(d.lines), "\n"); got != tc.want {
+				t.Errorf("unexpected preview\n%s", got)
 			}
-			flat = append(flat, body)
-		}
-		got := strings.NewReplacer("  ", " ", " ,", ",", " :", ":").Replace(strings.Join(flat, " "))
-		if !strings.HasPrefix(got, `{"k0": {…1 key}, "k1": {…1 key}`) || !strings.HasSuffix(got, "…5 more}") {
-			t.Fatalf("width %d: lost text %q", width, got)
-		}
+			if len(d.spans) != 1 || d.spans[0].rowTo != len(d.lines) {
+				t.Errorf("one record is not one span: %v", d.spans)
+			}
+		})
+	}
+}
+
+// Folded, a record keeps only the tokens it draws, so a long one costs a count
+// past its first members; open, it keeps them all.
+func TestJSONLFoldedKeepsWhatIsDrawn(t *testing.T) {
+	t.Parallel()
+	members := make([]string, 500)
+	for i := range members {
+		members[i] = `"k` + strconv.Itoa(i) + `":{"a":[1,2,{"b":"c"}]}`
+	}
+	line := "{" + strings.Join(members, ",") + "}"
+	folded, err := jsonlTokens(line, newJSONInks(), nil, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// The record, then a key and a folded value for each member shown.
+	if want := 1 + 2*maxJSONLMembers; len(folded) != want || folded[0].count != 500 || folded[2].count != 1 {
+		t.Fatalf("folded kept %d tokens, want %d; counts %d, %d", len(folded), want, folded[0].count, folded[2].count)
+	}
+	open, err := jsonlTokens(line, newJSONInks(), nil, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := 1 + 500*9; len(open) != want || open[0].end != len(open) {
+		t.Fatalf("open kept %d tokens, want %d", len(open), want)
 	}
 }
 
@@ -171,7 +235,7 @@ func TestJSONLManyLines(t *testing.T) {
 		}
 		src.WriteString(strconv.Itoa(i) + "\n")
 	}
-	d := renderJSONL(src.String(), 80, newBlockCache(maxCachedRecords))
+	d := renderJSONL(src.String(), 80, true, newBlockCache(maxCachedRecords))
 	if len(d.spans) != 100000 || len(d.lines) != 100000 || d.warn || !slices.Equal(d.notes, []int{49999}) {
 		t.Fatalf("%d spans, %d rows, notes %v", len(d.spans), len(d.lines), d.notes)
 	}
@@ -186,7 +250,7 @@ func TestJSONLManyLines(t *testing.T) {
 func TestJSONLLineMap(t *testing.T) {
 	t.Parallel()
 	src := "1\n\"" + strings.Repeat("x", 100) + "\"\n\n{\n3\n"
-	d := renderJSONL(src, 24, newBlockCache(maxCachedRecords))
+	d := renderJSONL(src, 24, true, newBlockCache(maxCachedRecords))
 	if !d.discrete || len(d.spans) != 4 {
 		t.Fatalf("spans %v", d.spans)
 	}
@@ -221,9 +285,9 @@ func TestJSONLLineMap(t *testing.T) {
 
 func TestJSONLCache(t *testing.T) {
 	t.Parallel()
-	const prefix = "76\x00" // 80 columns less "#1  "
+	const prefix = "76f\x00" // 80 columns less "#1  ", folded
 	cache := newBlockCache(maxCachedRecords)
-	renderJSONL("{\"a\":1}\n{\n[2]\n\""+strings.Repeat("x", 300<<10)+"\"\n", 80, cache)
+	renderJSONL("{\"a\":1}\n{\n[2]\n\""+strings.Repeat("x", 300<<10)+"\"\n", 80, true, cache)
 	if len(cache.rows) != 3 {
 		t.Fatalf("%d entries kept, want 2 records and 1 note", len(cache.rows))
 	}
@@ -234,20 +298,20 @@ func TestJSONLCache(t *testing.T) {
 	// first record and of the note show that neither was read a second time.
 	cache.put(prefix+"{\"a\":1}", []string{"from cache"})
 	cache.put("!"+prefix+"{", []string{"note from cache"})
-	d := renderJSONL("{\"a\":1}\n{\n{\"b\":2}\n[2]\n", 80, cache)
+	d := renderJSONL("{\"a\":1}\n{\n{\"b\":2}\n[2]\n", 80, true, cache)
 	if got := strip(d.lines); got[0] != "#1  from cache" || got[1] != "#2  note from cache" || got[2] != `#3  {"b": 2}` || !slices.Equal(d.notes, []int{1}) {
 		t.Fatalf("unexpected preview %q, notes %v", got, d.notes)
 	}
 	// A line put in the middle is the only one read: the record after it keeps
 	// its entry under its new number.
 	cache.put(prefix+"[2]", []string{"kept"})
-	d = renderJSONL("{\"a\":1}\n{\n{\"b\":2}\n\"new\"\n[2]\n", 80, cache)
+	d = renderJSONL("{\"a\":1}\n{\n{\"b\":2}\n\"new\"\n[2]\n", 80, true, cache)
 	if got := strip(d.lines); got[3] != `#4  "new"` || got[4] != "#5  kept" {
 		t.Fatalf("unexpected preview after an insert %q", got)
 	}
 	// More lines than fit the number column make a new width, and the records
 	// are drawn again for it.
-	d = renderJSONL("{\"a\":1}"+strings.Repeat("\n", 9)+"[2]\n", 80, cache)
+	d = renderJSONL("{\"a\":1}"+strings.Repeat("\n", 9)+"[2]\n", 80, true, cache)
 	if got := strip(d.lines); got[0] != ` #1  {"a": 1}` || got[1] != "#10  [2]" {
 		t.Fatalf("unexpected preview with a wider number %q", got)
 	}
@@ -265,9 +329,9 @@ func FuzzRenderJSONL(f *testing.F) {
 			return
 		}
 		cache := newBlockCache(maxCachedRecords)
-		for _, width := range []int{1, 7, 80, 7} {
+		for i, width := range []int{1, 7, 80, 7, 30} {
 			start := time.Now()
-			d := renderJSONL(src, width, cache)
+			d := renderJSONL(src, width, i%2 == 0, cache)
 			if time.Since(start) > 2*time.Second {
 				t.Fatalf("took %v", time.Since(start))
 			}
