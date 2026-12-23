@@ -230,14 +230,27 @@ becomes the column of the note. The note never shows the line. Strings and keys
 pass through `termsafe.Clean` before `strconv.Quote`, and the rows of a record
 through `onlySGR`.
 
-The record is a summary of its line: the top level shows 20 members, and a
-container below it is read only to count its members, keeping a depth instead
-of recursing. A token goes to the next row whole when it fits one, and keeps
-room for the comma or colon after it, so the wrap does not cut `"key"` in two.
-A row never ends with the space that follows a comma or a colon: when the next
-token starts the next row, the space is cut. This only keeps the rows clean: it
-does not show on the screen, and copying cuts the end of each row anyway. A
-space inside a string is part of its text and stays in the row.
+A valid line is read into a flat list of tokens, each container keeping the
+count of its members and where they end, and then drawn. A value that fits on
+the row in course stays there; one that does not opens one member per row,
+indented as in JSON, and the same choice is made again for each member, so a
+short array stays on the row of its key. Trying a value on one row stops as
+soon as the row is full, so a long record costs one row per container tried.
+Past the depth JSON draws, a container is drawn as its count. A token goes to
+the next row whole when it fits one, and keeps room for the comma or colon
+after it, so the wrap does not cut `"key"` in two.
+A row never ends with the space that follows a colon: when the value after it
+starts the next row, the space is cut. This only keeps the rows clean: it does
+not show on the screen, and copying cuts the end of each row anyway. A space
+inside a string is part of its text and stays in the row.
+
+Folded, with the **fold** button or `Alt+Z`, every container below the top is
+drawn as its count and the top shows 20 members, then `…N more`. The list then
+keeps only what is drawn: a record of 250 KiB keeps some 40 tokens, not tens of
+thousands, so folding a long record costs about what counting it does. Strings
+are cleaned and quoted when they are drawn, not when they are read. Whether a
+file is folded is kept per path in the plugin, like the view, and is part of
+the key of the render, so pressing the key asks for a new one.
 
 Each record gets one span of one source line, with `discrete` set, so every row
 of a wrapped record maps back to its line and a blank line maps to the record
@@ -248,7 +261,8 @@ A file of 30,000 lines read whole on every key would cost tens of milliseconds
 in `encoding/json` alone, so records are kept in a cache of their own: an
 instance of `blockCache` beside the Markdown one, which it does not share, so
 that one never empties the other. The key is the width of the record without
-its `#N` and the text of the line; a note is kept under the same key after a
+its `#N`, whether it is folded, and the text of the line; a note is kept under
+the same key after a
 `!`, which no width starts with, so a line that stays invalid is not checked
 again either. The number is added when the rows are put together, so a line
 inserted in the middle reads that line only, and the records after it keep
@@ -262,7 +276,11 @@ read whole each time, off the main loop.
 
 The limit of one line is 256 KiB. It is there to be read, not for speed:
 reading a line of 1 MiB takes a few milliseconds, but 256 KiB already wrap to
-thousands of rows of one record. A line nested deeper than 10,000 levels is
+thousands of rows of one record, and to tens of thousands when its members open
+one per row. Opened, each row also carries its indent and colors, so the rows of
+a deeply nested record can weigh some 50 times its text: four such lines of
+245 KiB outgrow the 32 MiB of the cache, which then empties on every render, and
+each render reads them again, off the main loop. A line nested deeper than 10,000 levels is
 reported as invalid, since `encoding/json` stops there. `FuzzRenderJSONL`
 checks that no input panics, takes more than two seconds, or leaves spans or
 notes out of order.
@@ -273,8 +291,11 @@ of it putting the numbered rows together; the same with an invalid last line
 took 13 ms. A record of one 200 KiB string took 5.5 ms, and a line of 1 MiB,
 shown as a note, 24 ms. Putting a record in the middle of 30,000 and taking it
 out (`BenchmarkInsertingJSONLLine`, four keys) took 50 ms, about 13 ms a key.
-Reading 30,000 different records with nothing in the cache, as when a file is
-opened or the width changes, took about 90 ms. Selecting with the mouse asks for
+`BenchmarkReadingJSONL` reads with nothing in the cache, as when a file is
+opened, the width changes or the file is folded: 30,000 different records took
+about 100 ms in either form, and a record of 250 KiB made of members like
+`"k1":{"a":[1,2,{"b":"c"}],"d":null}` took 36 ms and 26,000 rows open, and 3 ms
+and 23 rows folded. Selecting with the mouse asks for
 no new render: `BenchmarkSelectingJSONL` takes 0.7 ms on 30,000 lines.
 
 ## Keeping it quick

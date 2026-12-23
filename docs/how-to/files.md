@@ -214,11 +214,17 @@ the preview shows one record per line, numbered with its line in the source:
 `#12  {"id": 7, "ok": true}`. A blank line is left out of the preview and kept
 in the source, so the numbers always match the editor's.
 
-Each record is a summary of its line, wrapped when it is long. The preview shows
-the first 20 members or items of the top level, then `…N more`. An object or
-array inside is folded to `{…3 keys}` or `[…2 items]`. Keys stay in order,
-including duplicates, and numbers keep their spelling. The preview cannot
-expand a record: read it whole in the source.
+A record that fits the width stays on its row. One that does not opens as JSON
+does, one member per row, and so does each object or array inside it that does
+not fit its own row; the ones that fit stay on one row, as
+`"roles": ["admin", "dev"]`. Keys stay in order, including duplicates, and
+numbers keep their spelling.
+
+The **fold** button, beside **src**, or `Alt+Z`, folds every object or array
+inside a record to `{…3 keys}` or `[…2 items]`, and the top level shows its
+first 20 members or items, then `…N more`. Press it again to open them. The
+choice is kept for each file while ouija runs, and the button is filled while
+the file is folded.
 
 A line that is not valid JSON, or that holds two values, shows
 `#N  Invalid JSON at column C` in amber, and the other records go on as usual.
@@ -232,7 +238,7 @@ another, so it is not a view of Claude Code sessions: no session ids, tokens or
 tool calls.
 
 <p align="center">
-  <img src="../../assets/screens/workspace-files-jsonl.png" alt="A JSON Lines file in split: the source on the left, and on the right one numbered record per line, nested objects and arrays folded to a count, and an amber note where a line is not valid JSON" width="800">
+  <img src="../../assets/screens/workspace-files-jsonl.png" alt="A JSON Lines file in split: the source on the left, and on the right the numbered records, short ones on one row and long ones opened one member per row, with an amber note where a line is not valid JSON" width="800">
 </p>
 
 ## Search, replace and jump
