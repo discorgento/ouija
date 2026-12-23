@@ -67,8 +67,8 @@ to the next one:
 
 - **split** needs room: about 81 columns for the file, beside the list. In a
   narrower card the button is not shown, and **view** and **src** remain.
-- The choice is kept for each file while ouija runs. Only Markdown, JSON and
-  YAML have these buttons.
+- The choice is kept for each file while ouija runs. Only Markdown, JSON,
+  JSON Lines and YAML have these buttons.
 - In **view**, scroll with the wheel, `↑` `↓`, `j` `k`, `PgUp` `PgDn`, `Space`,
   `Home` and `End`. Select with the mouse and copy with `Ctrl+C`: you get the
   text as it looks, without color. With nothing selected, `Ctrl+C` copies the
@@ -206,6 +206,31 @@ still read the source up to the usual 1 MiB limit.
   <img src="../../assets/screens/workspace-files-yaml.png" alt="A YAML file in split: the source on the left, and on the right its keys, numbers, booleans and a block colored, with an amber note where an anchor is not supported" width="800">
 </p>
 
+## Read and edit JSON Lines
+
+A `.jsonl` or `.ndjson` file opens in **src**, with the same **view**, **split**
+and **src** buttons and keys as JSON. Each line is a JSON value of its own, and
+the preview shows one record per line, numbered with its line in the source:
+`#12  {"id": 7, "ok": true}`. A blank line is left out of the preview and kept
+in the source, so the numbers always match the editor's.
+
+Each record is a summary of its line, wrapped when it is long. The preview shows
+the first 20 members or items of the top level, then `…N more`. An object or
+array inside is folded to `{…3 keys}` or `[…2 items]`. Keys stay in order,
+including duplicates, and numbers keep their spelling. The preview cannot
+expand a record: read it whole in the source.
+
+A line that is not valid JSON, or that holds two values, shows
+`#N  Invalid JSON at column C` in amber, and the other records go on as usual.
+A line over 256 KiB shows `#N  line over 256 KiB not shown`. A byte order mark
+at the start and CRLF line breaks are accepted. An empty file shows “An empty
+file.” until your first edit, and a file with only blank lines shows “No JSON
+Lines content.” The preview accepts up to 1 MiB, like the other formats.
+
+The preview is a generic reader of JSON Lines. It does not relate one record to
+another, so it is not a view of Claude Code sessions: no session ids, tokens or
+tool calls.
+
 ## Search, replace and jump
 
 | To | Do |
@@ -261,7 +286,8 @@ and those over 1 MB. Use **open with…** for them.
 There are no multiple cursors, completion or language server. Outside Markdown,
 long lines scroll sideways while editing and wrap while reading. The rendered
 file cannot be edited or searched: press `Ctrl+E` or `Ctrl+F` to bring the
-text, and only `.md`, `.markdown`, `.json`, `.yaml` and `.yml` files have one.
+text, and only `.md`, `.markdown`, `.json`, `.jsonl`, `.ndjson`, `.yaml` and
+`.yml` files have one.
 
 ---
 
