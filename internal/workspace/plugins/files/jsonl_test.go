@@ -11,11 +11,6 @@ import (
 	"time"
 )
 
-// jsonlRowsOf is the preview of src at width, as it reads.
-func jsonlRowsOf(src string, width int) string {
-	return strings.Join(strip(renderJSONL(src, width, newBlockCache(maxCachedRecords)).lines), "\n")
-}
-
 func TestRenderJSONL(t *testing.T) {
 	t.Parallel()
 	keys := make([]string, 25)
@@ -35,6 +30,7 @@ func TestRenderJSONL(t *testing.T) {
 		{"no final newline", `{"a":1}`, `#1  {"a": 1}`},
 		{"byte order mark", "\ufeff{\"a\":1}\n", `#1  {"a": 1}`},
 		{"error column after the mark", "\ufeff{\"a\" 1}\n", "#1  Invalid JSON at column 6"},
+		{"error column in runes", "{\"界\" x}\n", "#1  Invalid JSON at column 6"},
 		{"crlf", "{}\r\n[]\r\n", "#1  {}\n#2  []"},
 		{"two values", "{} {}\n", "#1  Invalid JSON at column 4"},
 		{"text after the value", "1 x\n", "#1  Invalid JSON at column 3"},
@@ -128,13 +124,19 @@ func TestJSONLWrapsWholeTokens(t *testing.T) {
 	}
 	src := "{" + strings.Join(keys, ",") + "}"
 	for width := 12; width <= 40; width++ {
+		empties := strip(renderJSONL(`[[],1,{},2,[],"x",{}]`, width, newBlockCache(maxCachedRecords)).lines)
+		for i, row := range empties[1:] {
+			if body := strings.TrimLeft(row, " "); strings.HasPrefix(body, ",") || strings.HasPrefix(body, "]") {
+				t.Fatalf("width %d: row %d starts with punctuation: %q", width, i+1, empties)
+			}
+		}
 		rows := strip(renderJSONL(src, width, newBlockCache(maxCachedRecords)).lines)
 		var flat []string
 		for i, row := range rows {
 			body := row[len("#1  "):]
 			// Punctuation starts a row only when the row above is full.
 			full := i > 0 && jsonlCells(flat[i-1]) == width-len("#1  ")
-			if i > 0 && (strings.HasPrefix(body, " ") || !full && (strings.HasPrefix(body, ",") || strings.HasPrefix(body, ":"))) || strings.Count(body, `"`)%2 != 0 || strings.Count(body, "{")-strings.Count(body, "}") > 1 {
+			if i > 0 && (strings.HasPrefix(body, " ") || !full && strings.ContainsAny(body[:1], ",:}")) || strings.Count(body, `"`)%2 != 0 || strings.Count(body, "{")-strings.Count(body, "}") > 1 {
 				t.Fatalf("width %d: row %d cuts a token: %q", width, i, row)
 			}
 			flat = append(flat, body)
@@ -148,13 +150,23 @@ func TestJSONLWrapsWholeTokens(t *testing.T) {
 
 func TestJSONLManyLines(t *testing.T) {
 	t.Parallel()
-	d := renderJSONL(strings.Repeat("1\n", 100000), 80, newBlockCache(maxCachedRecords))
-	if len(d.spans) != 100000 || len(d.lines) != 100000 || d.warn {
-		t.Fatalf("%d spans, %d rows", len(d.spans), len(d.lines))
+	var src strings.Builder
+	for i := range 100000 {
+		if i == 49999 {
+			src.WriteString("{\n")
+			continue
+		}
+		src.WriteString(strconv.Itoa(i) + "\n")
+	}
+	d := renderJSONL(src.String(), 80, newBlockCache(maxCachedRecords))
+	if len(d.spans) != 100000 || len(d.lines) != 100000 || d.warn || !slices.Equal(d.notes, []int{49999}) {
+		t.Fatalf("%d spans, %d rows, notes %v", len(d.spans), len(d.lines), d.notes)
 	}
 	rows := strip(d.lines)
-	if rows[0] != "     #1  1" || rows[99999] != "#100000  1" {
-		t.Fatalf("unexpected rows %q %q", rows[0], rows[99999])
+	for i, want := range map[int]string{0: "     #1  0", 49998: " #49999  49998", 49999: " #50000  Invalid JSON at column 1", 50000: " #50001  50000", 99999: "#100000  99999"} {
+		if rows[i] != want {
+			t.Errorf("row %d = %q, want %q", i, rows[i], want)
+		}
 	}
 }
 
@@ -194,29 +206,37 @@ func TestJSONLLineMap(t *testing.T) {
 	}
 }
 
-func TestJSONLCachesValidRecordsOnly(t *testing.T) {
+func TestJSONLCache(t *testing.T) {
 	t.Parallel()
+	const prefix = "76\x00" // 80 columns less "#1  "
 	cache := newBlockCache(maxCachedRecords)
-	renderJSONL("{\"a\":1}\n{\n[2]\n", 80, cache)
-	if len(cache.rows) != 2 {
-		t.Fatalf("%d records kept, want the 2 valid", len(cache.rows))
-	}
-	// A record read again is taken from the cache: a row put in place of the
-	// first one shows that it was not read a second time.
-	const inner = 80 - len("#1  ")
-	cache.put(strconv.Itoa(inner)+"\x00{\"a\":1}", []string{"from cache"})
-	d := renderJSONL("{\"a\":1}\n{\"b\":2}\n[2]\n", 80, cache)
-	if got := strip(d.lines); got[0] != "#1  from cache" || got[1] != `#2  {"b": 2}` {
-		t.Fatalf("unexpected preview %q", got)
-	}
+	renderJSONL("{\"a\":1}\n{\n[2]\n\""+strings.Repeat("x", 300<<10)+"\"\n", 80, cache)
 	if len(cache.rows) != 3 {
-		t.Fatalf("%d records kept after one edit, want 3", len(cache.rows))
+		t.Fatalf("%d entries kept, want 2 records and 1 note", len(cache.rows))
 	}
-	// A line put in the middle is the only one read; the numbers after it change
-	// and their records do not.
-	renderJSONL("{\"a\":1}\n{\"b\":2}\n\"new\"\n[2]\n", 80, cache)
-	if len(cache.rows) != 4 {
-		t.Fatalf("%d records kept after an insert, want 4", len(cache.rows))
+	if _, ok := cache.get("!" + prefix + "{"); !ok {
+		t.Fatal("the note is not kept under its own key")
+	}
+	// A record read again is taken from the cache: rows put in place of the
+	// first record and of the note show that neither was read a second time.
+	cache.put(prefix+"{\"a\":1}", []string{"from cache"})
+	cache.put("!"+prefix+"{", []string{"note from cache"})
+	d := renderJSONL("{\"a\":1}\n{\n{\"b\":2}\n[2]\n", 80, cache)
+	if got := strip(d.lines); got[0] != "#1  from cache" || got[1] != "#2  note from cache" || got[2] != `#3  {"b": 2}` || !slices.Equal(d.notes, []int{1}) {
+		t.Fatalf("unexpected preview %q, notes %v", got, d.notes)
+	}
+	// A line put in the middle is the only one read: the record after it keeps
+	// its entry under its new number.
+	cache.put(prefix+"[2]", []string{"kept"})
+	d = renderJSONL("{\"a\":1}\n{\n{\"b\":2}\n\"new\"\n[2]\n", 80, cache)
+	if got := strip(d.lines); got[3] != `#4  "new"` || got[4] != "#5  kept" {
+		t.Fatalf("unexpected preview after an insert %q", got)
+	}
+	// More lines than fit the number column make a new width, and the records
+	// are drawn again for it.
+	d = renderJSONL("{\"a\":1}"+strings.Repeat("\n", 9)+"[2]\n", 80, cache)
+	if got := strip(d.lines); got[0] != ` #1  {"a": 1}` || got[1] != "#10  [2]" {
+		t.Fatalf("unexpected preview with a wider number %q", got)
 	}
 }
 

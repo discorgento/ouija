@@ -10,6 +10,9 @@ import (
 	"testing"
 
 	tea "charm.land/bubbletea/v2"
+
+	"github.com/discorgento/ouija/internal/theme"
+	"github.com/discorgento/ouija/internal/workspace/ui"
 )
 
 func TestJSONLOpensInSource(t *testing.T) {
@@ -86,7 +89,9 @@ func TestJSONLSelectionDoesNotRender(t *testing.T) {
 	c, dir, _ := fileCard(t, 160, map[string]string{"a.jsonl": "{\"a\":[1,2]}\n{\n"})
 	takeIn(t, c, filepath.Join(dir, "a.jsonl"))
 	c.setMode(modeSplit)
-	rendered(c)
+	if !rendered(c) {
+		t.Fatal("no preview asked for")
+	}
 	c.Draw()
 	at := c.areas().code
 	x, y := at.X+c.gutter(), at.Y
@@ -94,5 +99,21 @@ func TestJSONLSelectionDoesNotRender(t *testing.T) {
 	c.Update(tea.MouseMotionMsg{X: x + 1, Y: y, Button: tea.MouseLeft})
 	if c.previewAsk() != nil {
 		t.Fatal("selection requested another render")
+	}
+}
+
+func TestJSONLNoteIsAmberWhole(t *testing.T) {
+	c, dir, _ := fileCard(t, 160, map[string]string{"a.jsonl": "1\n{\n3\n"})
+	takeIn(t, c, filepath.Join(dir, "a.jsonl"))
+	c.setMode(modePreview)
+	if !rendered(c) {
+		t.Fatal("no preview asked for")
+	}
+	rows := c.drawPreview(c.areas().code)
+	if !strings.Contains(rows[1], ui.Paint(theme.Amber).Render("#2  Invalid JSON at column 1")) {
+		t.Fatalf("the note is not amber from its number to its end: %q", rows[1])
+	}
+	if strings.Contains(rows[0], ui.Paint(theme.Amber).Render("#1")) {
+		t.Fatal("a record is amber")
 	}
 }
