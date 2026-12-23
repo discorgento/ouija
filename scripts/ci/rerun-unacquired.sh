@@ -3,8 +3,9 @@
 # SPDX-License-Identifier: MIT
 
 # Runs the failed jobs of a workflow run again when GitHub never gave them a
-# machine, which happens with macOS. It does nothing when any job failed for
-# another reason: a test that failed stays red. It tries up to five times, and
+# usable machine, which happens with macOS: no machine at all, a job cancelled
+# before it had one, or a Terminal that never answered before the test began. It
+# does nothing when any job failed for another reason: a test that failed stays red. It tries up to five times, and
 # waits longer before each one (WAIT_STEP seconds more, 10 minutes), as a
 # shortage can last. Run by rerun.yml, and by hand:
 # DRY_RUN=1 RUN_ID=123 ATTEMPT=1 sh scripts/ci/rerun-unacquired.sh (needs gh).
@@ -19,25 +20,84 @@ if [ "$ATTEMPT" -ge 6 ]; then
   exit 0
 fi
 
-jobs=$(gh api --paginate "repos/$repo/actions/runs/$RUN_ID/attempts/$ATTEMPT/jobs?per_page=100" \
-  --jq '.jobs[] | select(.conclusion != "success" and .conclusion != "skipped") | "\(.id) \(.name)"')
+# attempt_jobs N: every job of attempt N of the run as "id conclusion started name",
+# where started is "unstarted" when no runner took the job and no step of it ran.
+attempt_jobs() {
+  gh api --paginate "repos/$repo/actions/runs/$RUN_ID/attempts/$1/jobs?per_page=100" \
+    --jq '.jobs[] | "\(.id) \(.conclusion) \(if (.runner_name // "") == "" and (.steps | length) == 0 then "unstarted" else "started" end) \(.name)"'
+}
 
-unacquired=0
-while read -r id name; do
-  [ -n "$id" ] || continue
-  # These only say that another job did not pass.
-  case "$name" in check | screen | "held back from users") continue ;; esac
-  notes=$(gh api "repos/$repo/check-runs/$id/annotations" --jq '.[].message')
-  case "$notes" in
+# failures ID: the failure annotations of a job, one per line. Notices and warnings
+# are left out: GitHub adds a notice about macOS capacity to jobs that ran fine, and
+# the mac screen test warns when the screen cannot be recorded.
+failures() {
+  gh api "repos/$repo/check-runs/$1/annotations" \
+    --jq '.[] | select(.annotation_level == "failure") | .message'
+}
+
+# starved_before NAME: true when the job NAME had no machine in an earlier attempt
+# of this run.
+starved_before() {
+  try=$((ATTEMPT - 1))
+  while [ "$try" -ge 1 ]; do
+    earlier=$(attempt_jobs "$try")
+    while read -r earlier_id _ _ earlier_name; do
+      [ "$earlier_name" = "$1" ] || continue
+      case "$(failures "$earlier_id")" in *"was not acquired by Runner"*) return 0 ;; esac
+    done <<EARLIER
+$earlier
+EARLIER
+    try=$((try - 1))
+  done
+  return 1
+}
+
+# lost STARTED NAME NOTES: why the job never had a usable machine, or false when it
+# may have failed for itself. Only these three exact signs count, so a failure of
+# the code under test is never run again until it passes.
+lost() {
+  case "$3" in
     *"was not acquired by Runner"*)
-      echo "no machine: $name"
-      unacquired=$((unacquired + 1))
-      ;;
-    *)
-      echo "failed for another reason: $name. Nothing is run again."
-      exit 0
+      echo "no machine"
+      return 0
       ;;
   esac
+  # Run again by hand while macOS was short, the job comes back cancelled at once,
+  # with no runner, no step and no note. A cancel by a newer run of the branch
+  # carries "Canceling since a higher priority waiting request", so it does not
+  # match, and the job must already have been left without a machine in this run.
+  if [ "$1" = unstarted ] && [ -z "$3" ] && starved_before "$2"; then
+    echo "cancelled before it had a machine"
+    return 0
+  fi
+  # The mac screen test waits two minutes for Terminal to answer AppleScript before
+  # each part that drives it, and stops with this message when it never does: the
+  # parts before passed, as a failing one stops the test first. It counts only as
+  # the job's one failure: with the exit of a second step, or any other error,
+  # something else failed too.
+  steps=$(printf '%s\n' "$3" | grep -c '^Process completed with exit code ' || true)
+  rest=$(printf '%s\n' "$3" | grep -v '^Process completed with exit code ' || true)
+  if [ "$steps" -eq 1 ] && [ "$rest" = "Terminal does not answer Apple Events after two minutes" ]; then
+    echo "Terminal never answered"
+    return 0
+  fi
+  return 1
+}
+
+jobs=$(attempt_jobs "$ATTEMPT")
+unacquired=0
+while read -r id conclusion started name; do
+  [ -n "$id" ] || continue
+  case "$conclusion" in success | skipped) continue ;; esac
+  # These only say that another job did not pass.
+  case "$name" in check | screen | "held back from users") continue ;; esac
+  if why=$(lost "$started" "$name" "$(failures "$id")"); then
+    echo "$why: $name"
+    unacquired=$((unacquired + 1))
+  else
+    echo "failed for another reason: $name. Nothing is run again."
+    exit 0
+  fi
 done <<LIST
 $jobs
 LIST
