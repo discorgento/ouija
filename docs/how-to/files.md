@@ -231,6 +231,10 @@ The preview is a generic reader of JSON Lines. It does not relate one record to
 another, so it is not a view of Claude Code sessions: no session ids, tokens or
 tool calls.
 
+<p align="center">
+  <img src="../../assets/screens/workspace-files-jsonl.png" alt="A JSON Lines file in split: the source on the left, and on the right one numbered record per line, nested objects and arrays folded to a count, and an amber note where a line is not valid JSON" width="800">
+</p>
+
 ## Search, replace and jump
 
 | To | Do |
