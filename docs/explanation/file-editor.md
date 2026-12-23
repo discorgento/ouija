@@ -241,29 +241,37 @@ above. Error rows are listed in `previewDoc.notes` and painted amber, and they
 do not move the spans of their neighbors.
 
 A file of 30,000 lines read whole on every key would cost tens of milliseconds
-in `encoding/json` alone, so valid records are kept in a cache of their own: an
+in `encoding/json` alone, so records are kept in a cache of their own: an
 instance of `blockCache` beside the Markdown one, which it does not share, so
 that one never empties the other. The key is the width of the record without
-its `#N` and the text of the line. The number is added when the rows are put
-together, so a line inserted in the middle reads that line only, and the
-records after it keep their entries. Invalid and over-long lines are not kept:
-reading them again costs little, since `json.Valid` stops early, and the cache
-type stays as it was. The cache holds 131,072 records, a file of 100,000 short
-records in about 12 MiB. A file with more records than that empties it on every
-render and is read whole each time, off the main loop.
+its `#N` and the text of the line; a note is kept under the same key after a
+`!`, which no width starts with, so a line that stays invalid is not checked
+again either. The number is added when the rows are put together, so a line
+inserted in the middle reads that line only, and the records after it keep
+their entries. A line over the limit is not kept. The rows drawn in one render
+go through `onlySGR` in a single pass, as in JSON: each pass makes a parser
+with a buffer of its own, which once per record cost gigabytes on a file read
+for the first time. The cache holds 131,072 records, a file of 100,000 short
+records in about 12 MiB, and the 32 MiB bound of `blockCache` counts for each
+instance. A file with more records than that empties it on every render and is
+read whole each time, off the main loop.
 
 The limit of one line is 256 KiB. It is there to be read, not for speed:
 reading a line of 1 MiB takes a few milliseconds, but 256 KiB already wrap to
-thousands of rows of one record. `FuzzRenderJSONL` checks that no input panics,
-takes more than two seconds, or leaves spans or notes out of order.
+thousands of rows of one record. A line nested deeper than 10,000 levels is
+reported as invalid, since `encoding/json` stops there. `FuzzRenderJSONL`
+checks that no input panics, takes more than two seconds, or leaves spans or
+notes out of order.
 
 In `BenchmarkTypingJSONL` on the machine above, changing one digit, rendering and
-drawing took about 10 ms and allocated 14 MB for 30,000 records, most of it
-putting the numbered rows together; the same with an invalid last line took
-10 ms. A file whose second line is a string of 1 MiB, shown as a note, took
-25 ms. Putting a blank line in the middle of 30,000 records and taking it out
-(`BenchmarkInsertingJSONLLine`) took 10 ms per key. Selecting with the mouse asks
-for no new render: `BenchmarkSelectingJSONL` takes 0.7 ms on 30,000 lines.
+drawing took about 13 ms and allocated 19 MB for 30,000 different records, most
+of it putting the numbered rows together; the same with an invalid last line
+took 13 ms. A record of one 200 KiB string took 5.5 ms, and a line of 1 MiB,
+shown as a note, 24 ms. Putting a record in the middle of 30,000 and taking it
+out (`BenchmarkInsertingJSONLLine`, four keys) took 50 ms, about 13 ms a key.
+Reading 30,000 different records with nothing in the cache, as when a file is
+opened or the width changes, took about 90 ms. Selecting with the mouse asks for
+no new render: `BenchmarkSelectingJSONL` takes 0.7 ms on 30,000 lines.
 
 ## Keeping it quick
 
