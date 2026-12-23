@@ -6,6 +6,7 @@ package files
 import (
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -114,6 +115,90 @@ func BenchmarkSelectingJSON(b *testing.B) { benchmarkJSON(b, true) }
 func BenchmarkTypingYAML(b *testing.B) { benchmarkData(b, "bench.yaml", yamlCases, false) }
 
 func BenchmarkSelectingYAML(b *testing.B) { benchmarkData(b, "bench.yaml", yamlCases, true) }
+
+func BenchmarkTypingJSONL(b *testing.B) { benchmarkData(b, "bench.jsonl", jsonlCases, false) }
+
+func BenchmarkSelectingJSONL(b *testing.B) { benchmarkData(b, "bench.jsonl", jsonlCases, true) }
+
+// Each case starts with "[1]", whose digit typing toggles. Every case has
+// records, so each has spans: an invalid line or one past the limit is a note.
+var jsonlCases = []dataCase{
+	{"30000_lines", "[1]\n" + jsonlRecords(29999), true},
+	{"long_line_200KiB", "[1]\n\"" + strings.Repeat("x", 200<<10) + "\"\n", true},
+	{"long_line_1MiB", "[1]\n\"" + strings.Repeat("x", maxRead-8) + "\"\n", true},
+	{"malformed", "[1]\n" + jsonlRecords(29998) + "{\n", true},
+}
+
+// jsonlRecords is n records that differ, as the lines of a real file do.
+func jsonlRecords(n int) string {
+	var b strings.Builder
+	for i := range n {
+		b.WriteString(`{"id":` + strconv.Itoa(i) + `,"ok":true,"n":"abc"}` + "\n")
+	}
+	return b.String()
+}
+
+// What a record put in the middle of a JSON Lines file of 30,000 records costs,
+// and taking it out again: four keys, each rendered. The numbers of the records
+// after it change, and those records are not read again.
+// BenchmarkReadingJSONL reads records with nothing in the cache, as when a
+// file is opened, the width changes or it is folded, in both forms.
+func BenchmarkReadingJSONL(b *testing.B) {
+	var wide strings.Builder
+	wide.WriteString("{")
+	for i := 0; wide.Len() < 250<<10; i++ {
+		if i > 0 {
+			wide.WriteString(",")
+		}
+		wide.WriteString(`"k` + strconv.Itoa(i) + `":{"a":[1,2,{"b":"c"}],"d":null}`)
+	}
+	wide.WriteString("}\n")
+	for _, tc := range []struct{ name, src string }{
+		{"30000_lines", jsonlRecords(30000)},
+		{"record_250KiB", wide.String()},
+	} {
+		for _, folded := range []bool{false, true} {
+			b.Run(tc.name+"/folded="+strconv.FormatBool(folded), func(b *testing.B) {
+				b.ReportAllocs()
+				rows := 0
+				for b.Loop() {
+					rows = len(renderJSONL(tc.src, 48, folded, newBlockCache(maxCachedRecords)).lines)
+				}
+				b.ReportMetric(float64(rows), "rows")
+			})
+		}
+	}
+}
+
+func BenchmarkInsertingJSONLLine(b *testing.B) {
+	dir := b.TempDir()
+	path := filepath.Join(dir, "bench.jsonl")
+	if err := os.WriteFile(path, []byte(jsonlRecords(30000)), 0o600); err != nil {
+		b.Fatal(err)
+	}
+	card, _ := New().Open(sized{room{dir}, 160, nil})
+	c := card.(*Card)
+	c.show(path, 0)
+	c.setMode(modeSplit)
+	if !c.editing || !rendered(c) || len(c.pv.doc.spans) != 30000 {
+		b.Fatal("unexpected initial preview")
+	}
+	end := len([]rune(c.doc.lines[14999]))
+	b.ReportAllocs()
+	for b.Loop() {
+		c.doc.move(pos{14999, end}, false)
+		for _, key := range []tea.KeyPressMsg{{Code: tea.KeyEnter}, letter('7'), {Code: tea.KeyBackspace}, {Code: tea.KeyBackspace}} {
+			c.Update(key)
+			if !rendered(c) {
+				b.Fatal("missing render")
+			}
+		}
+		if len(c.pv.doc.spans) != 30000 {
+			b.Fatal("the record was not taken out")
+		}
+		c.Draw()
+	}
+}
 
 type dataCase struct {
 	name, src string

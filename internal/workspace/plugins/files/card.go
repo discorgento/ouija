@@ -134,6 +134,8 @@ func (p *Card) Update(msg tea.Msg) tea.Cmd {
 		switch {
 		case msg.String() == "alt+m":
 			return p.cycleMode()
+		case msg.String() == "alt+z" && kindOf(p.path) == jsonlFormat && p.showsPreview():
+			return p.toggleFold()
 		case (msg.String() == "alt+n" || msg.String() == "alt+p") && p.showsPreview() && len(p.pv.changes()) > 0:
 			p.goChange(map[string]int{"alt+n": 1, "alt+p": -1}[msg.String()])
 			return nil

@@ -142,5 +142,19 @@ func (p *Card) modeButtons() (all []action) {
 			return p.setMode(b.mode)
 		}})
 	}
+	if kindOf(p.path) == jsonlFormat && p.showsPreview() {
+		all = append(all, action{label: " fold ", key: "alt+z", main: p.plugin.folds[p.path], do: p.toggleFold})
+	}
 	return all
+}
+
+// toggleFold folds the nested values of the JSON Lines file shown, or opens
+// them again. The choice is kept for each file while ouija runs, as the way it
+// is seen is.
+func (p *Card) toggleFold() tea.Cmd {
+	if kindOf(p.path) != jsonlFormat || !p.showsPreview() {
+		return nil
+	}
+	p.plugin.folds[p.path] = !p.plugin.folds[p.path]
+	return p.previewAsk()
 }

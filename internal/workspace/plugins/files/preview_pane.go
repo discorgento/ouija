@@ -19,6 +19,7 @@ import (
 // of the text being edited, or the lines read of one not edited.
 type previewKey struct {
 	kind    previewKind
+	folded  bool // the nested values of JSON Lines are folded
 	note    string
 	path    string
 	doc     *doc
@@ -63,6 +64,7 @@ func previewWidth(at ui.Rect) int { return max(at.W-1, 1) }
 // previewKeyNow is what the file shown is rendered from now.
 func (p *Card) previewKeyNow() previewKey {
 	key := previewKey{path: p.path, kind: kindOf(p.path), note: p.note, width: previewWidth(p.previewArea(p.areas()))}
+	key.folded = key.kind == jsonlFormat && p.plugin.folds[p.path]
 	if p.editing {
 		key.doc, key.version = p.doc, p.doc.version
 		if key.kind.data() {
@@ -100,11 +102,11 @@ func (p *Card) previewAsk() tea.Cmd {
 	if pv.running || pv.doc != nil && pv.key == key {
 		return nil
 	}
-	if pv.doc != nil && pv.anchor == 0 && key.width != pv.key.width { // the rows reflow: keep the text in place
+	if pv.doc != nil && pv.anchor == 0 && (key.width != pv.key.width || key.folded != pv.key.folded) { // the rows reflow: keep the text in place
 		pv.remember()
 	}
 	pv.running = true
-	text, blocks := p.previewText(), p.plugin.blocks
+	text, blocks, records := p.previewText(), p.plugin.blocks, p.plugin.records
 	return plugins.Reply(p, func() tea.Msg {
 		if key.kind.data() && key.note != "" {
 			note := key.note
@@ -113,7 +115,7 @@ func (p *Card) previewAsk() tea.Cmd {
 			}
 			return previewMsg{key, previewDoc{width: key.width, warn: true, lines: []string{note}}}
 		}
-		return previewMsg{key, key.kind.render(text, key.width, blocks)}
+		return previewMsg{key, key.kind.render(text, key.width, key.folded, blocks, records)}
 	})
 }
 

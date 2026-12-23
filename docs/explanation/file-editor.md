@@ -33,13 +33,14 @@ workspace only through `plugins.Host`.
 | `json.go` | Reading JSON tokens and tracking source lines |
 | `yaml.go`, `yaml_value.go` | Reading a subset of YAML: documents, blocks, scalars, flow on one line |
 | `yaml_render.go` | Drawing the YAML nodes as rows, with a span per source line and the warning rows |
-| `rows.go` | What JSON and YAML share: the writer that colors, indents and wraps rows |
+| `jsonl.go` | Reading JSON Lines one line at a time: the compact record, its number and the cache of records |
+| `rows.go` | What JSON, JSON Lines and YAML share: the writer that colors, indents and wraps rows |
 | `markdown.go` | Cutting a `.md` into blocks |
 | `preview.go` | Rendering the blocks with the style of the chat, the cache of what each renders to, and the rows each takes |
 | `diagram.go` | Reading Mermaid fences, calling `internal/mermaid` and retrying wide flowcharts top-down |
 | `linemap.go` | Which row of the rendered file a line of the text is at, and back |
 | `preview_pane.go` | The rendered file as a column: asking for it, drawing, selecting, copying |
-| `modes.go` | The three ways of showing Markdown, JSON or YAML and the buttons for them |
+| `modes.go` | The three ways of showing Markdown, JSON, JSON Lines or YAML and the buttons for them |
 | `softwrap.go`, `softwrap_edit.go` | Wrapping the lines of a `.md` while editing |
 | `sync.go` | Keeping the two columns of the split at the same place |
 
@@ -214,6 +215,89 @@ maps. A 1 MiB single value took 42 ms and 21 MB. A document of 30,000 lines
 with an error on the last took 21 ms and 46 MB. Selecting with the mouse asks
 for no new render: `BenchmarkSelectingYAML` takes 0.65 ms on 30,000 lines.
 
+## JSON Lines
+
+JSON Lines is the second reader of JSON, so only two things moved out of the
+JSON code: the five token colors, now a type that `jsonPreview` embeds, and the
+function that finds the line and column of a syntax error. The JSON tests pass
+as they were.
+
+Unlike JSON, a line cannot change the meaning of the next one, so each line is
+read on its own: `json.Valid` first, then the tokens with `UseNumber`, which keep
+key order, repeated keys and number spellings. A line with two values or text
+after its value fails `json.Valid`, and `encoding/json` gives the offset that
+becomes the column of the note. The note never shows the line. Strings and keys
+pass through `termsafe.Clean` before `strconv.Quote`, and the rows of a record
+through `onlySGR`.
+
+A valid line is read into a flat list of tokens, each container keeping the
+count of its members and where they end, and then drawn. A value that fits on
+the row in course stays there; one that does not opens one member per row,
+indented as in JSON, and the same choice is made again for each member, so a
+short array stays on the row of its key. Trying a value on one row stops as
+soon as the row is full, so a long record costs one row per container tried.
+Past the depth JSON draws, a container is drawn as its count. A token goes to
+the next row whole when it fits one, and keeps room for the comma or colon
+after it, so the wrap does not cut `"key"` in two.
+A row never ends with the space that follows a colon: when the value after it
+starts the next row, the space is cut. This only keeps the rows clean: it does
+not show on the screen, and copying cuts the end of each row anyway. A space
+inside a string is part of its text and stays in the row.
+
+Folded, with the **fold** button or `Alt+Z`, every container below the top is
+drawn as its count and the top shows 20 members, then `…N more`. The list then
+keeps only what is drawn: a record of 250 KiB keeps some 40 tokens, not tens of
+thousands, so folding a long record costs about what counting it does. Strings
+are cleaned and quoted when they are drawn, not when they are read. Whether a
+file is folded is kept per path in the plugin, like the view, and is part of
+the key of the render, so pressing the key asks for a new one.
+
+Each record gets one span of one source line, with `discrete` set, so every row
+of a wrapped record maps back to its line and a blank line maps to the record
+above. Error rows are listed in `previewDoc.notes` and painted amber, and they
+do not move the spans of their neighbors.
+
+A file of 30,000 lines read whole on every key would cost tens of milliseconds
+in `encoding/json` alone, so records are kept in a cache of their own: an
+instance of `blockCache` beside the Markdown one, which it does not share, so
+that one never empties the other. The key is the width of the record without
+its `#N`, whether it is folded, and the text of the line; a note is kept under
+the same key after a
+`!`, which no width starts with, so a line that stays invalid is not checked
+again either. The number is added when the rows are put together, so a line
+inserted in the middle reads that line only, and the records after it keep
+their entries. A line over the limit is not kept. The rows drawn in one render
+go through `onlySGR` in a single pass, as in JSON: each pass makes a parser
+with a buffer of its own, which once per record cost gigabytes on a file read
+for the first time. The cache holds 131,072 records, a file of 100,000 short
+records in about 12 MiB, and the 32 MiB bound of `blockCache` counts for each
+instance. A file with more records than that empties it on every render and is
+read whole each time, off the main loop.
+
+The limit of one line is 256 KiB. It is there to be read, not for speed:
+reading a line of 1 MiB takes a few milliseconds, but 256 KiB already wrap to
+thousands of rows of one record, and to tens of thousands when its members open
+one per row. Opened, each row also carries its indent and colors, so the rows of
+a deeply nested record can weigh some 50 times its text: four such lines of
+245 KiB outgrow the 32 MiB of the cache, which then empties on every render, and
+each render reads them again, off the main loop. A line nested deeper than 10,000 levels is
+reported as invalid, since `encoding/json` stops there. `FuzzRenderJSONL`
+checks that no input panics, takes more than two seconds, or leaves spans or
+notes out of order.
+
+In `BenchmarkTypingJSONL` on the machine above, changing one digit, rendering and
+drawing took about 13 ms and allocated 19 MB for 30,000 different records, most
+of it putting the numbered rows together; the same with an invalid last line
+took 13 ms. A record of one 200 KiB string took 5.5 ms, and a line of 1 MiB,
+shown as a note, 24 ms. Putting a record in the middle of 30,000 and taking it
+out (`BenchmarkInsertingJSONLLine`, four keys) took 50 ms, about 13 ms a key.
+`BenchmarkReadingJSONL` reads with nothing in the cache, as when a file is
+opened, the width changes or the file is folded: 30,000 different records took
+about 100 ms in either form, and a record of 250 KiB made of members like
+`"k1":{"a":[1,2,{"b":"c"}],"d":null}` took 36 ms and 26,000 rows open, and 3 ms
+and 23 rows folded. Selecting with the mouse asks for
+no new render: `BenchmarkSelectingJSONL` takes 0.7 ms on 30,000 lines.
+
 ## Keeping it quick
 
 The screen is redrawn at every mouse move, and `Settle` runs after every
@@ -225,8 +309,9 @@ message, so neither may do work proportional to the file when nothing changed:
 - of a Markdown file, only the block that changed is rendered again.
 
 `bench_test.go` measures typing and selecting in a file of 30,000 lines, typing in
-a Markdown one, typing in the split and editing JSON or YAML (30,000 lines, a
-1 MiB document and a malformed document); `preview_test.go` measures rendering,
+a Markdown one, typing in the split and editing JSON, JSON Lines or YAML (30,000
+lines, a 1 MiB document and a malformed document, and for JSON Lines a line put
+in the middle); `preview_test.go` measures rendering,
 with and without the cache of blocks:
 
 ```sh
