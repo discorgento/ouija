@@ -53,15 +53,16 @@ func (k previewKind) sizeNote() string {
 }
 
 // render draws the selected format, using the block cache only for Markdown and
-// the record cache only for JSON Lines.
-func (k previewKind) render(src string, width int, blocks, records *blockCache) previewDoc {
+// the record cache only for JSON Lines; folded folds the nested values of JSON
+// Lines.
+func (k previewKind) render(src string, width int, folded bool, blocks, records *blockCache) previewDoc {
 	switch k {
 	case jsonFormat:
 		return renderJSON(src, width)
 	case yamlFormat:
 		return renderYAML(src, width)
 	case jsonlFormat:
-		return renderJSONL(src, width, records)
+		return renderJSONL(src, width, folded, records)
 	}
 	return renderPreview(src, width, blocks)
 }

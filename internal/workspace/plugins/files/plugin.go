@@ -29,12 +29,13 @@ type Plugin struct {
 	modes   map[string]viewMode // the way each Markdown file is seen, by path
 	blocks  *blockCache         // the Markdown blocks rendered, for any card
 	records *blockCache         // the JSON Lines records rendered, for any card
+	folds   map[string]bool     // the JSON Lines files whose nested values are folded, by path
 	opened  map[string]bool     // the folders open in the tree, by path
 }
 
 // New is the plugin.
 func New() *Plugin {
-	return &Plugin{editors: map[string]*editing{}, drafts: map[string]*doc{}, pending: map[string]bool{}, trash: map[string]*doc{}, modes: map[string]viewMode{}, opened: map[string]bool{}, blocks: newBlockCache(maxCachedBlocks), records: newBlockCache(maxCachedRecords)}
+	return &Plugin{editors: map[string]*editing{}, drafts: map[string]*doc{}, pending: map[string]bool{}, trash: map[string]*doc{}, modes: map[string]viewMode{}, opened: map[string]bool{}, folds: map[string]bool{}, blocks: newBlockCache(maxCachedBlocks), records: newBlockCache(maxCachedRecords)}
 }
 
 // Info names it.
