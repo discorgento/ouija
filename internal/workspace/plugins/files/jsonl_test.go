@@ -116,6 +116,19 @@ func TestJSONLWrap(t *testing.T) {
 	}
 }
 
+func TestJSONLRowsHaveNoTrailingSpace(t *testing.T) {
+	t.Parallel()
+	src := `{"ts":"2026-12-23T10:00:01Z","level":"info","msg":"deploy started","svc":{"name":"api"}}`
+	for width := 8; width <= 100; width++ {
+		// Raw rows: a space inside a string is kept, and its color reset follows it.
+		for _, row := range renderJSONL(src, width, newBlockCache(maxCachedRecords)).lines {
+			if strings.HasSuffix(row, " ") {
+				t.Fatalf("width %d: row ends with a space: %q", width, row)
+			}
+		}
+	}
+}
+
 func TestJSONLWrapsWholeTokens(t *testing.T) {
 	t.Parallel()
 	keys := make([]string, 25)

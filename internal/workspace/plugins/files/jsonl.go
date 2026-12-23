@@ -202,6 +202,12 @@ func jsonlRows(line string, width int, prefix string, cache *blockCache, inks js
 	if r.cells > 0 || len(r.doc.lines) == 0 {
 		r.flush()
 	}
+	// separator leaves a space after a comma or a colon, and the token after it
+	// may not fit beside it: no row ends with it. Spaces inside a string are
+	// followed by the reset of its color, so only the ones left over are cut.
+	for i, row := range r.doc.lines {
+		r.doc.lines[i] = strings.TrimRight(row, " ")
+	}
 	return jsonlEntry{rows: r.doc.lines, drawn: true, key: key}
 }
 

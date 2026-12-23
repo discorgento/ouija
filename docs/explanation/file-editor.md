@@ -234,6 +234,9 @@ The record is a summary of its line: the top level shows 20 members, and a
 container below it is read only to count its members, keeping a depth instead
 of recursing. A token goes to the next row whole when it fits one, and keeps
 room for the comma or colon after it, so the wrap does not cut `"key"` in two.
+A row never ends with the space that follows a comma or a colon: when the next
+token starts the next row, the space is cut, so copying the preview does not
+carry it. A space inside a string is part of its text and stays.
 
 Each record gets one span of one source line, with `discrete` set, so every row
 of a wrapped record maps back to its line and a blank line maps to the record
