@@ -133,10 +133,12 @@ else
   echo "::warning::screen capture does not work on this machine (no leave to record the screen): only the state of the install is tested, not what Terminal draws"
 fi
 
-# terminal_ready: Terminal started and answering Apple Events. One that was just
-# started, or closed and started again by an AppleScript, does not answer for a while,
-# and the AppleScript of the installer would time out. Waits up to two minutes, then
-# stops the test: it never goes on as if it were ready.
+# terminal_ready [WHEN]: Terminal started and answering Apple Events. One that was
+# just started, or closed and started again by an AppleScript, does not answer for a
+# while, and the AppleScript of the installer would time out. Waits up to two minutes,
+# then stops the test: it never goes on as if it were ready. The first call says
+# "before the test began": ouija has not touched Terminal yet, so that silence is the
+# machine's, and rerun-unacquired.sh runs the job again for it, and only for it.
 terminal_ready() {
   local i said
   open -a Terminal
@@ -152,9 +154,9 @@ terminal_ready() {
   screencapture -x "$out/terminal-stuck.png" 2>/dev/null || true
   pgrep -lf Terminal | head -5 >&2 || true
   log show --last 3m --predicate 'process == "tccd" OR process == "Terminal"' --style compact 2>/dev/null | tail -25 >&2 || true
-  fail "Terminal does not answer Apple Events after two minutes"
+  fail "Terminal does not answer Apple Events after two minutes${1:+, $1}"
 }
-terminal_ready
+terminal_ready "before the test began"
 
 # set_font NAME: the font of Terminal's default profile, asked back of Terminal itself:
 # its preferences file is written late.

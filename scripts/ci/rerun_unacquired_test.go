@@ -26,7 +26,7 @@ cat "$f"
 
 // rerun runs rerun-unacquired.sh in DRY_RUN for attempt of run 1, with jobs[n] as
 // the jobs of attempt n and notes[id] as the failure annotations of job id.
-func rerun(t *testing.T, attempt int, jobs map[int]string, notes map[string]string) string {
+func rerun(t *testing.T, attempt int, jobs map[int]string, notes map[string]string) (string, error) {
 	t.Helper()
 	dir := t.TempDir()
 	answers := filepath.Join(dir, "answers")
@@ -62,16 +62,13 @@ func rerun(t *testing.T, attempt int, jobs map[int]string, notes map[string]stri
 		"DRY_RUN=1",
 	)
 	out, err := cmd.CombinedOutput()
-	if err != nil {
-		t.Fatalf("%v\n%s", err, out)
-	}
-	return string(out)
+	return string(out), err
 }
 
 const (
 	mac        = "screen (mac, Terminal and iTerm2)"
 	unacquired = "The job was not acquired by Runner of type hosted even after multiple attempts\n"
-	terminal   = "Process completed with exit code 1.\nTerminal does not answer Apple Events after two minutes\n"
+	terminal   = "Process completed with exit code 1.\nTerminal does not answer Apple Events after two minutes, before the test began\n"
 	again      = "would run the failed jobs of 1 again"
 	left       = "failed for another reason: " + mac + ". Nothing is run again."
 )
@@ -113,6 +110,20 @@ func TestRerunRunsAgainOnlyWhatHadNoUsableMachine(t *testing.T) {
 			want:    left,
 		},
 		{
+			name:    "Terminal stopped answering after ouija drove it",
+			attempt: 1,
+			jobs:    map[int]string{1: "11 failure started " + mac + "\n"},
+			notes:   map[string]string{"11": "Process completed with exit code 1.\nTerminal does not answer Apple Events after two minutes\n"},
+			want:    left,
+		},
+		{
+			name:    "Terminal never answered, with no exit of a step",
+			attempt: 1,
+			jobs:    map[int]string{1: "11 failure started " + mac + "\n"},
+			notes:   map[string]string{"11": "Terminal does not answer Apple Events after two minutes, before the test began\n"},
+			want:    left,
+		},
+		{
 			name:    "cancelled at once after a shortage",
 			attempt: 5,
 			jobs: map[int]string{
@@ -131,6 +142,16 @@ func TestRerunRunsAgainOnlyWhatHadNoUsableMachine(t *testing.T) {
 				2: "21 cancelled unstarted " + mac + "\n",
 			},
 			notes: map[string]string{"11": "the icons are boxes\n", "21": ""},
+			want:  left,
+		},
+		{
+			name:    "cancelled after another job had no machine",
+			attempt: 2,
+			jobs: map[int]string{
+				1: "11 cancelled unstarted test (macos-latest)\n12 failure started " + mac + "\n",
+				2: "21 cancelled unstarted " + mac + "\n",
+			},
+			notes: map[string]string{"11": unacquired, "12": "the icons are boxes\n", "21": ""},
 			want:  left,
 		},
 		{
@@ -162,7 +183,10 @@ func TestRerunRunsAgainOnlyWhatHadNoUsableMachine(t *testing.T) {
 		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			out := rerun(t, tc.attempt, tc.jobs, tc.notes)
+			out, err := rerun(t, tc.attempt, tc.jobs, tc.notes)
+			if err != nil {
+				t.Fatalf("%v\n%s", err, out)
+			}
 			if !strings.Contains(out, tc.want) {
 				t.Errorf("want %q in:\n%s", tc.want, out)
 			}
@@ -170,5 +194,16 @@ func TestRerunRunsAgainOnlyWhatHadNoUsableMachine(t *testing.T) {
 				t.Errorf("run again: want %v:\n%s", runs, out)
 			}
 		})
+	}
+}
+
+// A note that could not be read is not the same as no note: the script stops,
+// as it did before it read notes apart.
+func TestRerunStopsWhenTheNotesCannotBeRead(t *testing.T) {
+	out, err := rerun(t, 2,
+		map[int]string{1: "11 cancelled unstarted " + mac + "\n", 2: "21 cancelled unstarted " + mac + "\n"},
+		map[string]string{"11": unacquired})
+	if err == nil || strings.Contains(out, again) {
+		t.Errorf("want a failure and nothing run again, got %v:\n%s", err, out)
 	}
 }

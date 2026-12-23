@@ -4,8 +4,9 @@
 
 # Runs the failed jobs of a workflow run again when GitHub never gave them a
 # usable machine, which happens with macOS: no machine at all, a job cancelled
-# before it had one, or a Terminal that never answered before the test began. It
-# does nothing when any job failed for another reason: a test that failed stays red. It tries up to five times, and
+# before it had one, or a Terminal that never answered before the test began.
+# It does nothing when any job failed for another reason: a test that failed
+# stays red. It tries up to five times, and
 # waits longer before each one (WAIT_STEP seconds more, 10 minutes), as a
 # shortage can last. Run by rerun.yml, and by hand:
 # DRY_RUN=1 RUN_ID=123 ATTEMPT=1 sh scripts/ci/rerun-unacquired.sh (needs gh).
@@ -71,13 +72,13 @@ lost() {
     return 0
   fi
   # The mac screen test waits two minutes for Terminal to answer AppleScript before
-  # each part that drives it, and stops with this message when it never does: the
-  # parts before passed, as a failing one stops the test first. It counts only as
-  # the job's one failure: with the exit of a second step, or any other error,
-  # something else failed too.
+  # it starts, and stops with this message when it never does: nothing of ouija ran
+  # yet. The same wait later in the test, after ouija drove Terminal, says something
+  # else and is left red. It counts only as the job's one failure: with the exit of
+  # a second step, or any other error, something else failed too.
   steps=$(printf '%s\n' "$3" | grep -c '^Process completed with exit code ' || true)
   rest=$(printf '%s\n' "$3" | grep -v '^Process completed with exit code ' || true)
-  if [ "$steps" -eq 1 ] && [ "$rest" = "Terminal does not answer Apple Events after two minutes" ]; then
+  if [ "$steps" -eq 1 ] && [ "$rest" = "Terminal does not answer Apple Events after two minutes, before the test began" ]; then
     echo "Terminal never answered"
     return 0
   fi
@@ -91,7 +92,9 @@ while read -r id conclusion started name; do
   case "$conclusion" in success | skipped) continue ;; esac
   # These only say that another job did not pass.
   case "$name" in check | screen | "held back from users") continue ;; esac
-  if why=$(lost "$started" "$name" "$(failures "$id")"); then
+  # Read apart from the test below: there a failed request would read as no note.
+  notes=$(failures "$id")
+  if why=$(lost "$started" "$name" "$notes"); then
     echo "$why: $name"
     unacquired=$((unacquired + 1))
   else
