@@ -20,13 +20,26 @@ const (
 	jsonSizeNote = "JSON preview limited to 1 MiB."
 )
 
+// jsonInks are the colors of the JSON tokens, shared by the JSON and JSON Lines previews.
+type jsonInks struct {
+	key, str, number, boolean, null string
+}
+
+// newJSONInks is the palette of the JSON tokens.
+func newJSONInks() jsonInks {
+	return jsonInks{
+		key: sgrColor(theme.Lavender), str: sgrColor(theme.Green), number: sgrColor(theme.Amber),
+		boolean: sgrColor(theme.Pink), null: sgrColor(theme.Gray),
+	}
+}
+
 // jsonPreview collects rows and source positions during one pass over JSON tokens.
 type jsonPreview struct {
 	rowWriter
-	src                             string
-	dec                             *json.Decoder
-	offset, line                    int
-	key, str, number, boolean, null string
+	jsonInks
+	src          string
+	dec          *json.Decoder
+	offset, line int
 }
 
 // renderJSON draws a single JSON value or returns a one-line warning.
@@ -36,9 +49,8 @@ func renderJSON(src string, width int) previewDoc {
 		return previewDoc{width: width, warn: true, lines: []string{jsonSizeNote}}
 	}
 	p := jsonPreview{
-		rowWriter: rowWriter{doc: previewDoc{width: width, discrete: true}}, src: src, dec: json.NewDecoder(strings.NewReader(src)),
-		key: sgrColor(theme.Lavender), str: sgrColor(theme.Green), number: sgrColor(theme.Amber),
-		boolean: sgrColor(theme.Pink), null: sgrColor(theme.Gray),
+		rowWriter: rowWriter{doc: previewDoc{width: width, discrete: true}}, jsonInks: newJSONInks(),
+		src: src, dec: json.NewDecoder(strings.NewReader(src)),
 	}
 	// Bound the initial allocation even for files made mostly of blank lines.
 	lines := min(strings.Count(src, "\n")+1, 32<<10)
@@ -62,13 +74,21 @@ func renderJSON(src string, width int) previewDoc {
 // Token errors can point before the separator. Validate the original bytes
 // on failure to locate the offending character without showing its value.
 func (p *jsonPreview) invalid() string {
-	offset := int(p.dec.InputOffset())
+	line, column := jsonErrorAt(p.src, int(p.dec.InputOffset()))
+	return fmt.Sprintf("Invalid JSON at %d:%d", line, column)
+}
+
+// jsonErrorAt is where the first syntax error of src is, as a line and a column
+// of runes, both from 1, without reading its value; fallback is the byte offset
+// used when encoding/json reports none.
+func jsonErrorAt(src string, fallback int) (line, column int) {
+	offset := fallback
 	var raw json.RawMessage
-	if err, ok := json.Unmarshal([]byte(p.src), &raw).(*json.SyntaxError); ok {
+	if err, ok := json.Unmarshal([]byte(src), &raw).(*json.SyntaxError); ok {
 		offset = max(int(err.Offset)-1, 0)
 	}
-	prefix := p.src[:offset]
-	return fmt.Sprintf("Invalid JSON at %d:%d", strings.Count(prefix, "\n")+1, utf8.RuneCountInString(prefix[strings.LastIndexByte(prefix, '\n')+1:])+1)
+	prefix := src[:offset]
+	return strings.Count(prefix, "\n") + 1, utf8.RuneCountInString(prefix[strings.LastIndexByte(prefix, '\n')+1:]) + 1
 }
 
 func (p *jsonPreview) value(depth int) string {
