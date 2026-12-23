@@ -104,7 +104,7 @@ func (p *Card) previewAsk() tea.Cmd {
 		pv.remember()
 	}
 	pv.running = true
-	text, blocks := p.previewText(), p.plugin.blocks
+	text, blocks, records := p.previewText(), p.plugin.blocks, p.plugin.records
 	return plugins.Reply(p, func() tea.Msg {
 		if key.kind.data() && key.note != "" {
 			note := key.note
@@ -113,7 +113,7 @@ func (p *Card) previewAsk() tea.Cmd {
 			}
 			return previewMsg{key, previewDoc{width: key.width, warn: true, lines: []string{note}}}
 		}
-		return previewMsg{key, key.kind.render(text, key.width, blocks)}
+		return previewMsg{key, key.kind.render(text, key.width, blocks, records)}
 	})
 }
 

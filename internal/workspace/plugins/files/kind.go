@@ -15,6 +15,7 @@ const (
 	markdownPreview
 	jsonFormat
 	yamlFormat
+	jsonlFormat
 )
 
 // kindOf selects the preview format by file extension.
@@ -26,6 +27,8 @@ func kindOf(path string) previewKind {
 		return jsonFormat
 	case ".yaml", ".yml":
 		return yamlFormat
+	case ".jsonl", ".ndjson":
+		return jsonlFormat
 	}
 	return noPreview
 }
@@ -34,7 +37,7 @@ func kindOf(path string) previewKind {
 func hasPreview(path string) bool { return kindOf(path) != noPreview }
 
 // data reports whether the format is structured data, shown by its own reader.
-func (k previewKind) data() bool { return k == jsonFormat || k == yamlFormat }
+func (k previewKind) data() bool { return k == jsonFormat || k == yamlFormat || k == jsonlFormat }
 
 // sizeNote is what the preview says of a file past the size it reads.
 func (k previewKind) sizeNote() string {
@@ -43,17 +46,22 @@ func (k previewKind) sizeNote() string {
 		return jsonSizeNote
 	case yamlFormat:
 		return yamlSizeNote
+	case jsonlFormat:
+		return jsonlSizeNote
 	}
 	return truncatedNote
 }
 
-// render draws the selected format, using the block cache only for Markdown.
-func (k previewKind) render(src string, width int, blocks *blockCache) previewDoc {
+// render draws the selected format, using the block cache only for Markdown and
+// the record cache only for JSON Lines.
+func (k previewKind) render(src string, width int, blocks, records *blockCache) previewDoc {
 	switch k {
 	case jsonFormat:
 		return renderJSON(src, width)
 	case yamlFormat:
 		return renderYAML(src, width)
+	case jsonlFormat:
+		return renderJSONL(src, width, records)
 	}
 	return renderPreview(src, width, blocks)
 }
