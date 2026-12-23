@@ -49,16 +49,27 @@ type jsonlRecord struct {
 	dec *json.Decoder
 }
 
+// jsonlEntry is one record of a render: its source line, its rows, whether
+// they are a note, and, for those drawn in this render, the key to keep them
+// by, empty when they are not kept.
+type jsonlEntry struct {
+	line  int
+	rows  []string
+	note  bool
+	drawn bool
+	key   string
+}
+
 // renderJSONL draws each line of a JSON Lines file as a record of its own, so a
-// line that is not JSON is a note and the others are drawn as usual. Valid
-// records are kept in cache without their number, so editing a line reads that
-// line only.
+// line that is not JSON is a note and the others are drawn as usual. Records
+// are kept in cache without their number, so editing a line reads that line
+// only.
 func renderJSONL(src string, width int, cache *blockCache) previewDoc {
 	width = max(width, 1)
 	if len(src) > maxRead {
 		return previewDoc{width: width, warn: true, lines: []string{jsonlSizeNote}}
 	}
-	lines := strings.Split(strings.TrimPrefix(src, "\ufeff"), "\n")
+	lines := strings.Split(strings.TrimPrefix(src, bom), "\n")
 	last := -1
 	for i, line := range lines {
 		lines[i] = strings.TrimSuffix(line, "\r")
@@ -74,32 +85,88 @@ func renderJSONL(src string, width int, cache *blockCache) previewDoc {
 	inner := max(width-gutter, 1)
 	prefix := strconv.Itoa(inner) + "\x00"
 	inks := newJSONInks()
-	pad := strings.Repeat(" ", gutter)
 
 	// Bound the initial allocation even for files made mostly of blank lines.
 	capacity := min(last+1, 32<<10)
-	doc := previewDoc{width: width, discrete: true, spans: make([]span, 0, capacity), lines: make([]string, 0, capacity)}
+	entries := make([]jsonlEntry, 0, capacity)
+	drawn := 0
 	for i, line := range lines[:last+1] {
 		if jsonlBlank(line) {
 			continue
 		}
-		rows, note := jsonlRows(line, inner, prefix, cache, inks)
+		entry := jsonlRows(line, inner, prefix, cache, inks)
+		entry.line = i
+		if entry.drawn {
+			drawn++
+		}
+		entries = append(entries, entry)
+	}
+	jsonlClean(entries, drawn, cache)
+	return jsonlDoc(entries, width, digits, inks.null, capacity)
+}
+
+// jsonlDoc puts the records together, each after its number, with the rows
+// that wrap under the value.
+func jsonlDoc(entries []jsonlEntry, width, digits int, ink string, capacity int) previewDoc {
+	pad := strings.Repeat(" ", len("#")+digits+len("  "))
+	doc := previewDoc{width: width, discrete: true, spans: make([]span, 0, capacity), lines: make([]string, 0, capacity)}
+	for _, e := range entries {
 		from := len(doc.lines)
-		number := strconv.Itoa(i + 1)
-		label := strings.Repeat(" ", digits-len(number)) + inks.null + "#" + number + "\x1b[0m  "
-		for j, row := range rows {
+		number := strconv.Itoa(e.line + 1)
+		label := strings.Repeat(" ", digits-len(number)) + "#" + number + "  "
+		// A note row is painted amber whole by drawPreview: a reset after a gray
+		// number would end that amber before the message.
+		if !e.note {
+			label = strings.Repeat(" ", digits-len(number)) + ink + "#" + number + "\x1b[0m  "
+		}
+		for j, row := range e.rows {
 			if j == 0 {
 				doc.lines = append(doc.lines, label+row)
 			} else {
 				doc.lines = append(doc.lines, pad+row)
 			}
-			if note {
+			if e.note {
 				doc.notes = append(doc.notes, len(doc.lines)-1)
 			}
 		}
-		doc.spans = append(doc.spans, span{srcFrom: i, srcTo: i, rowFrom: from, rowTo: len(doc.lines)})
+		doc.spans = append(doc.spans, span{srcFrom: e.line, srcTo: e.line, rowFrom: from, rowTo: len(doc.lines)})
 	}
 	return doc
+}
+
+// jsonlClean passes the rows drawn in this render through onlySGR in one pass,
+// since each pass makes a parser of its own, and keeps them in the cache.
+func jsonlClean(entries []jsonlEntry, drawn int, cache *blockCache) {
+	if drawn == 0 {
+		return
+	}
+	var all []string
+	for _, e := range entries {
+		if e.drawn {
+			all = append(all, e.rows...)
+		}
+	}
+	// strconv.Quote escapes tabs in both keys and string values, and notes are
+	// fixed text, so literal tabs can separate rows for a single pass; when
+	// anything else got in the way, each row goes alone.
+	clean := strings.Split(onlySGR(strings.Join(all, "\t")), "\t")
+	if len(clean) != len(all) {
+		clean = make([]string, len(all))
+		for i, row := range all {
+			clean[i] = onlySGR(row)
+		}
+	}
+	for i := range entries {
+		e := &entries[i]
+		if !e.drawn {
+			continue
+		}
+		n := len(e.rows)
+		e.rows, clean = clean[:n:n], clean[n:]
+		if e.key != "" {
+			cache.put(e.key, e.rows)
+		}
+	}
 }
 
 // jsonlBlank reports whether a line has only JSON whitespace, which the preview
@@ -107,33 +174,35 @@ func renderJSONL(src string, width int, cache *blockCache) previewDoc {
 func jsonlBlank(line string) bool { return strings.Trim(line, " \t\r") == "" }
 
 // jsonlRows is the rows of one record drawn to width, from the cache when it
-// was drawn before, and whether they are a note instead of a value.
-func jsonlRows(line string, width int, prefix string, cache *blockCache, inks jsonInks) ([]string, bool) {
+// was drawn before. A note is kept under its own key, which no record has, so
+// a line that stays invalid is not checked again on every key either.
+func jsonlRows(line string, width int, prefix string, cache *blockCache, inks jsonInks) jsonlEntry {
 	if len(line) > maxJSONLLine {
-		return jsonlNote(fmt.Sprintf("line over %d KiB not shown", maxJSONLLine>>10), width), true
+		return jsonlEntry{rows: jsonlNote(fmt.Sprintf("line over %d KiB not shown", maxJSONLLine>>10), width), note: true, drawn: true}
 	}
 	key := prefix + line
 	if rows, ok := cache.get(key); ok {
-		return rows, false
+		return jsonlEntry{rows: rows}
+	}
+	if rows, ok := cache.get("!" + key); ok {
+		return jsonlEntry{rows: rows, note: true}
+	}
+	invalid := func(fallback int) jsonlEntry {
+		_, column := jsonErrorAt(line, fallback)
+		return jsonlEntry{rows: jsonlNote(fmt.Sprintf("Invalid JSON at column %d", column), width), note: true, drawn: true, key: "!" + key}
 	}
 	if !json.Valid([]byte(line)) {
-		_, column := jsonErrorAt(line, 0)
-		return jsonlNote(fmt.Sprintf("Invalid JSON at column %d", column), width), true
+		return invalid(0)
 	}
 	r := jsonlRecord{rowWriter: rowWriter{doc: previewDoc{width: width}}, jsonInks: inks, dec: json.NewDecoder(strings.NewReader(line))}
 	r.dec.UseNumber()
-	if err := r.value(true); err != nil {
-		_, column := jsonErrorAt(line, int(r.dec.InputOffset()))
-		return jsonlNote(fmt.Sprintf("Invalid JSON at column %d", column), width), true
+	if err := r.value(true, ""); err != nil {
+		return invalid(int(r.dec.InputOffset()))
 	}
 	if r.cells > 0 || len(r.doc.lines) == 0 {
 		r.flush()
 	}
-	// strconv.Quote escapes tabs in both keys and string values, so literal
-	// tabs can separate rows for a single pass through onlySGR.
-	rows := strings.Split(onlySGR(strings.Join(r.doc.lines, "\t")), "\t")
-	cache.put(key, rows)
-	return rows, false
+	return jsonlEntry{rows: r.doc.lines, drawn: true, key: key}
 }
 
 // jsonlNote is a note wrapped to width, with nothing of the file in it.
@@ -146,22 +215,20 @@ func jsonlNote(text string, width int) []string {
 
 // value draws the next value of the record: the top level shows its first
 // members, and a container below it is folded to the count of its members.
-func (r *jsonlRecord) value(top bool) error {
+// closing is the token that closes the container the value is in, if any.
+func (r *jsonlRecord) value(top bool, closing string) error {
 	token, err := r.dec.Token()
 	if err != nil {
 		return err
 	}
-	// A comma after a member stays on its row: room is kept for it.
-	trail := ""
-	if !top && r.dec.More() {
-		trail = ","
-	}
-	switch v := token.(type) {
-	case json.Delim:
-		if !top {
-			return r.folded(v, trail)
+	if delim, ok := token.(json.Delim); ok {
+		if top {
+			return r.members(delim)
 		}
-		return r.members(v)
+		return r.folded(delim, closing)
+	}
+	trail := r.trail(top, closing)
+	switch v := token.(type) {
 	case string:
 		r.token(strconv.Quote(termsafe.Clean(v)), r.str, trail)
 	case json.Number:
@@ -172,6 +239,19 @@ func (r *jsonlRecord) value(top bool) error {
 		r.token("null", r.null, trail)
 	}
 	return nil
+}
+
+// trail is the punctuation that follows the value just read on its row: the
+// comma before the next member or the token that closes the container. Room
+// is kept for it, so no row starts with it.
+func (r *jsonlRecord) trail(top bool, closing string) string {
+	switch {
+	case top:
+		return ""
+	case r.dec.More():
+		return ","
+	}
+	return closing
 }
 
 // token writes s on the row in course, or starts the next row with it when it
@@ -233,14 +313,17 @@ func (r *jsonlRecord) members(open json.Delim) error {
 		}
 		if object {
 			token, err := r.dec.Token()
+			if err != nil {
+				return err
+			}
 			key, ok := token.(string)
-			if err != nil || !ok {
-				return fmt.Errorf("read key: %w", errJSONLKey)
+			if !ok {
+				return errJSONLKey
 			}
 			r.token(strconv.Quote(termsafe.Clean(key)), r.key, ":")
 			r.separator(":")
 		}
-		if err := r.value(false); err != nil {
+		if err := r.value(false, jsonlClose(open)); err != nil {
 			return err
 		}
 		shown++
@@ -256,13 +339,16 @@ func (r *jsonlRecord) members(open json.Delim) error {
 }
 
 // folded draws a container below the top level as the count of its members,
-// after its opening token was read, with room for the punctuation in trail.
-func (r *jsonlRecord) folded(open json.Delim, trail string) error {
+// after its opening token was read; closing is the token of the container it
+// is in.
+func (r *jsonlRecord) folded(open json.Delim, closing string) error {
 	object := open == '{'
 	n, err := r.count(object)
 	if err != nil {
 		return err
 	}
+	// Only once the container is read does More tell what follows it.
+	trail := r.trail(false, closing)
 	if n == 0 {
 		r.token(open.String()+jsonlClose(open), "", trail)
 		return nil
