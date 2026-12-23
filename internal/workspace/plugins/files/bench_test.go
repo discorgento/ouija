@@ -115,6 +115,51 @@ func BenchmarkTypingYAML(b *testing.B) { benchmarkData(b, "bench.yaml", yamlCase
 
 func BenchmarkSelectingYAML(b *testing.B) { benchmarkData(b, "bench.yaml", yamlCases, true) }
 
+func BenchmarkTypingJSONL(b *testing.B) { benchmarkData(b, "bench.jsonl", jsonlCases, false) }
+
+func BenchmarkSelectingJSONL(b *testing.B) { benchmarkData(b, "bench.jsonl", jsonlCases, true) }
+
+// Each case starts with "[1]", whose digit typing toggles. Every case has
+// records, so each has spans: an invalid line or one past the limit is a note.
+var jsonlCases = []dataCase{
+	{"30000_lines", "[1]\n" + strings.Repeat(`{"id":7,"ok":true,"n":"abc"}`+"\n", 29999), true},
+	{"long_line_1MiB", "[1]\n\"" + strings.Repeat("x", maxRead-8) + "\"\n", true},
+	{"malformed", "[1]\n" + strings.Repeat(`{"id":7,"ok":true,"n":"abc"}`+"\n", 29998) + "{\n", true},
+}
+
+// What a line put in the middle of a JSON Lines file of 30,000 records costs,
+// and taking it out again: the numbers of the records after it change, and the
+// records are not read again.
+func BenchmarkInsertingJSONLLine(b *testing.B) {
+	dir := b.TempDir()
+	path := filepath.Join(dir, "bench.jsonl")
+	if err := os.WriteFile(path, []byte(strings.Repeat(`{"id":7,"ok":true,"n":"abc"}`+"\n", 30000)), 0o600); err != nil {
+		b.Fatal(err)
+	}
+	card, _ := New().Open(sized{room{dir}, 160, nil})
+	c := card.(*Card)
+	c.show(path, 0)
+	c.setMode(modeSplit)
+	if !c.editing || !rendered(c) || len(c.pv.doc.spans) != 30000 {
+		b.Fatal("unexpected initial preview")
+	}
+	c.doc.move(pos{15000, 0}, false)
+	b.ReportAllocs()
+	insert := true
+	for b.Loop() {
+		key := tea.KeyPressMsg{Code: tea.KeyEnter}
+		if !insert {
+			key = tea.KeyPressMsg{Code: tea.KeyBackspace}
+		}
+		insert = !insert
+		c.Update(key)
+		if !rendered(c) {
+			b.Fatal("missing render")
+		}
+		c.Draw()
+	}
+}
+
 type dataCase struct {
 	name, src string
 	valid     bool
