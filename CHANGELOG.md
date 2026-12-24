@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.1.0](https://github.com/discorgento/ouija/compare/v1.0.0...v1.1.0) (2026-12-24)
+
+
+### Features
+
+* **files:** preview JSON Lines beside its source ([#215](https://github.com/discorgento/ouija/issues/215)) ([16cccb0](https://github.com/discorgento/ouija/commit/16cccb0eae0c7d6c7543aee37154b55a43cc5155))
+
 ## [1.0.0](https://github.com/discorgento/ouija/compare/v0.34.0...v1.0.0) (2026-12-21)
 
 
