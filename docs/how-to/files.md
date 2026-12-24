@@ -278,8 +278,8 @@ down, so the position may be some lines after the record's own.
 A byte order mark at the start and CRLF line breaks are accepted. An empty file
 shows “An empty file.” until your first edit, and a file with only blank lines
 shows “No CSV content.” The preview accepts up to 1 MiB, like the other formats,
-and draws up to 262,144 rows; past them a note says from which line to read in
-the source. It does not sort, filter or edit, and the header scrolls with the
+and stops drawing at 262,144 rows or 32 MiB of table, colors included; a note
+then says from which line to read in the source. It does not sort, filter or edit, and the header scrolls with the
 table.
 
 ## Search, replace and jump

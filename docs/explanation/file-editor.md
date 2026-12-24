@@ -332,8 +332,8 @@ A column is only straight if every value is measured as the terminal draws it.
 `runeCells`, which the other formats wrap with, counts `✅` as one cell and a flag
 or a family emoji as several, so `csv_cells.go` corrects it with the runes that
 differ and the sequences that join. `runeCells` itself is not changed, since the
-other previews would wrap differently. Scripts that join letters with vowel signs
-can still be off by a cell.
+other previews would wrap differently. Scripts that join letters with vowel signs,
+and a few rare ones, can still be off.
 
 Values pass through `termsafe.Clean` after bytes that are not UTF-8 are replaced,
 and all rows go through `onlySGR` in one pass, parted by tabs, which no row has.
@@ -343,11 +343,17 @@ the meaning of what follows and one value can change the width of every row, so
 there is little to keep. In `BenchmarkTypingCSV` on the machine above, changing
 one digit, rendering and drawing took about 44 ms and allocated 45 MB for 30,000
 different records, 46 ms with a quote left open at the top, and 48 ms for one
-value of 1 MiB. An open quote on every line of 1 MiB took 263 ms. Selecting with
-the mouse asks for no new render. The cost follows the rows drawn, so the limit
-is on them, 262,144, and not on records or columns. `FuzzRenderCSV` checks that
-no input panics, takes more than two seconds, lets a control through, or leaves
-spans or notes out of order.
+value of 1 MiB; 10,000 records of 12 fields, one field per row, took 71 ms. An
+open quote on every line of 1 MiB took 263 ms. Selecting with the mouse asks for
+no new render.
+
+The cost follows the text drawn and not the size of the file: a table pays for
+every separator on every row, and one field per row repeats the names. So the
+limits are 262,144 rows and 32 MiB of rows with their colors, and not a number of
+records or columns. Without the second, a wide first line over a million bytes of
+short records took seconds and gigabytes; with it, 274 ms. `FuzzRenderCSV` checks
+that no input panics, takes more than two seconds, lets a control through, or
+leaves spans or notes out of order.
 
 ## Keeping it quick
 
