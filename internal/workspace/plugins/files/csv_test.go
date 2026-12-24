@@ -10,6 +10,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/discorgento/ouija/internal/theme"
 )
 
 var csvColors = regexp.MustCompile("\x1b\\[[0-9;]*m")
@@ -47,6 +49,12 @@ func TestRenderCSV(t *testing.T) {
 		{"lone carriage return is data", "a\rb,c\nd,e\n", "#1  ab │ c\n    ───┼──\n#2  d  │ e"},
 		{"tab in a cell", "a\nx\ty\n", "#1  a\n    ───\n#2  x⇥y"},
 		{"controls", "a,b\n\x1b[2J,\x1b]0;t\x07\n", "#1  a   │ b\n    ────┼─────\n#2  [2J │ ]0;t"},
+		{"byte order mark before a quote", "\ufeff\"a\",b\nc,d\n", "#1  a │ b\n    ──┼──\n#2  c │ d"},
+		{"one empty name", "\"\"\nx\ny\n", "    1\n    ─\n#1\n#2  x\n#3  y"},
+		{"name of spaces", "a, \nx,y\n", "    1 │ 2\n    ──┼──\n#1  a │\n#2  x │ y"},
+		{"index name of spaces", " ,n\n0,Ana\n", "#1  1 │ n\n    ──┼────\n#2  0 │ Ana"},
+		{"number with spaces", "a, 1 \nx,y\n", "    1 │ 2\n    ──┼────\n#1  a │  1\n#2  x │ y"},
+		{"name of hidden characters", "a,\u200b\nx,y\n", "    1 │ 2\n    ──┼──\n#1  a │\n#2  x │ y"},
 		{"not UTF-8", "a\nx\x9b2J\n", "#1  a\n    ────\n#2  x\ufffd2J"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -85,6 +93,7 @@ func TestCSVGoesOnAfterAnError(t *testing.T) {
 	for _, tc := range []struct{ name, src, want string }{
 		{"left open to the end", "a,b\nc,\"d\ne,f\ng,h\n", "#1  a │ b\n    ──┼──\n#2  Invalid CSV at 4:4: quote not closed\n#3  e │ f\n#4  g │ h"},
 		{"closed by a later quote", "a,b\nc,\"d\ne,\"f\"\ng,h\n", "#1  a │ b\n    ──┼──\n#2  Invalid CSV at 3:3: text after a closing quote\n#3  e │ f\n#4  g │ h"},
+		{"after a lone carriage return", "a,b\nx\r\"y\n", "    1 │ 2\n    ──┼──\n#1  a │ b\n#2  Invalid CSV at 2:3: quote in an unquoted field"},
 		{"on one line", "a,b\n\"c\"x,d\ne,f\n", "#1  a │ b\n    ──┼──\n#2  Invalid CSV at 2:3: text after a closing quote\n#3  e │ f"},
 		{"bare quote", "a,b\nc\"d,e\nf,g\n", "#1  a │ b\n    ──┼──\n#2  Invalid CSV at 2:2: quote in an unquoted field\n#3  f │ g"},
 		{"column in runes", "a,b\n漢字\"d,e\nf,g\n", "#1  a │ b\n    ──┼──\n#2  Invalid CSV at 2:3: quote in an unquoted field\n#3  f │ g"},
@@ -198,6 +207,11 @@ func TestCSVLineMap(t *testing.T) {
 	if from, to := d.linesOf(2, 2); from != 2 || to != 4 {
 		t.Errorf("row 2 is of lines %d-%d, want 2-4", from, to)
 	}
+	// The numbers of the columns, when no record names them, belong to the first.
+	d = renderCSV("\n1,2\n3,4\n", 80, csvFormat)
+	if want := []span{{1, 1, 0, 3}, {2, 2, 3, 4}}; !slices.Equal(d.spans, want) || d.rowOf(1) != 0 {
+		t.Errorf("spans %v, want %v", d.spans, want)
+	}
 	// A record as one field per row keeps all its rows on its lines.
 	d = renderCSV("a,b,c,d\n1,\"l1\nl2\",3,4\n5,6,7,8\n", 14, csvFormat)
 	if want := []span{{0, 0, 0, 1}, {1, 2, 1, 5}, {3, 3, 5, 9}}; !slices.Equal(d.spans, want) {
@@ -237,9 +251,99 @@ func TestCSVRowLimit(t *testing.T) {
 	} {
 		d := renderCSV(tc.src, 200, csvFormat)
 		last := d.lines[len(d.lines)-1]
-		want := "CSV preview limited to 262144 rows: read from line " + strconv.Itoa(tc.line) + " on in the source."
+		want := csvLimitNote("CSV", tc.line)
 		if !strings.HasSuffix(last, want) || !d.isNote(len(d.lines)-1) || len(d.lines) != maxCSVRows+1 {
 			t.Errorf("%s: %d rows, last %q, want %q", tc.name, len(d.lines), last, want)
+		}
+	}
+}
+
+// The size drawn is limited too: every row pays for every column, and a name is
+// drawn again for each record.
+func TestCSVSizeLimit(t *testing.T) {
+	t.Parallel()
+	wide := strings.Repeat("x,", 59) + "x\n"
+	marks := "a" + strings.Repeat("\u0301", 20000)
+	for _, tc := range []struct {
+		name, src string
+		width     int
+	}{
+		{"many columns and short records", wide + strings.Repeat("a\n", 500000), 187},
+		{"one tall record", wide + "\"" + strings.Repeat("\n", 1<<20-500) + "\"\n", 187},
+		{"one tall name", "\"" + strings.Repeat("\n", 1<<20-500) + "z\"," + strings.Repeat("x,", 58) + "x\n" + wide, 187},
+		{"long name for each record", marks + strings.Repeat(",abcdefghijkl", 9) + "\n" + strings.Repeat("1,,,,,,,,,\n", 5000), 52},
+	} {
+		start := time.Now()
+		d := renderCSV(tc.src, tc.width, csvFormat)
+		if took := time.Since(start); took > 20*time.Second {
+			t.Errorf("%s: took %v", tc.name, took)
+		}
+		size := 0
+		for _, row := range d.lines {
+			size += len(row)
+		}
+		last := csvColors.ReplaceAllString(d.lines[len(d.lines)-1], "")
+		if size > maxCSVBytes+1<<20 || !d.isNote(len(d.lines)-1) || !strings.HasSuffix(last, "in the source.") {
+			t.Errorf("%s: %d bytes in %d rows, last %q", tc.name, size, len(d.lines), last)
+		}
+	}
+}
+
+func TestCSVSizeRead(t *testing.T) {
+	t.Parallel()
+	if d := renderCSV("a,"+strings.Repeat("x", maxRead-2), 80, csvFormat); d.warn || len(d.spans) != 1 {
+		t.Fatal("a file of the most bytes read was refused")
+	}
+}
+
+func TestCSVLongValue(t *testing.T) {
+	t.Parallel()
+	for _, value := range []string{strings.Repeat("x", 100000), strings.Repeat("界🙂", 25000)} {
+		d := renderCSV("a,b\n1,"+value+"\n", 52, csvFormat)
+		got := ""
+		for _, row := range strings.Split(csvPlain(d), "\n")[2:] {
+			_, cell, _ := strings.Cut(row, "│ ")
+			got += cell
+		}
+		if got != value {
+			t.Errorf("a value of %d bytes came back with %d", len(value), len(got))
+		}
+	}
+}
+
+// The narrowest a wide column gets before the next shape is tried, and a name
+// takes a third of the width when each field has its row.
+func TestCSVLeastWidths(t *testing.T) {
+	t.Parallel()
+	value := strings.Repeat("x", 20)
+	src := "a,b,c\n" + value + "," + value + "," + value + "\n"
+	for width, want := range map[int]string{34: "#1  a        │ b        │ c", 33: "#1  a        │b        │c", 24: "#1  a     │b     │c", 23: "#1  3 columns"} {
+		if got, _, _ := strings.Cut(csvPlain(renderCSV(src, width, csvFormat)), "\n"); got != want {
+			t.Errorf("width %d: %q, want %q", width, got, want)
+		}
+	}
+	d := renderCSV(strings.Repeat("n", 20)+",b,c,d\n"+value+","+value+","+value+",x\n", 25, csvFormat)
+	if got := csvPlain(d); !strings.HasPrefix(got, "#1  4 columns\n#2  nnnnnnn │ xxxxxxxxxxx\n    nnnnnnn │ xxxxxxxxx\n    nnnnnn  │\n    b       │ ") {
+		t.Errorf("names:\n%s", got)
+	}
+}
+
+func TestCSVNoteWraps(t *testing.T) {
+	t.Parallel()
+	d := renderCSV("a,\"b\"c\nd\n", 30, csvFormat)
+	if want := []int{2, 3}; !slices.Equal(d.notes, want) || !strings.Contains(csvPlain(d), "#1  Invalid CSV at 1:5: text\n    after a closing quote") {
+		t.Fatalf("notes %v, want %v:\n%s", d.notes, want, csvPlain(d))
+	}
+}
+
+func TestCSVNameColors(t *testing.T) {
+	t.Parallel()
+	named, number := "\x1b[1m", sgrColor(theme.Gray)
+	for _, width := range []int{80, 9} {
+		d := renderCSV(",n\nx,y,z\nx,y\nx,y\n", width, csvFormat)
+		all := strings.Join(d.lines, "\n")
+		if !strings.Contains(all, named+sgrColor(theme.Lavender)+"n\x1b[0m") || !strings.Contains(all, number+"1\x1b[0m") || !strings.Contains(all, number+"3\x1b[0m") {
+			t.Errorf("width %d: names are not told from numbers: %q", width, all)
 		}
 	}
 }
@@ -259,7 +363,7 @@ func TestCSVCells(t *testing.T) {
 	t.Parallel()
 	for s, want := range map[string]int{
 		"": 0, "abc": 3, "é": 1, "e\u0301": 1, "漢字": 4, "한글": 4, "😀": 2, "✅": 2, "❌": 2, "⭐": 2, "❤": 1, "❤️": 2,
-		"👍🏽": 2, "👨‍👩‍👧": 2, "🇧🇷": 2, "🇧🇷🇵🇹": 4, "🌡": 1, "🌡️": 2, "a👍🏽b": 4, "\n\t": 2, "│": 1, "…": 1, "\ufffd": 1,
+		"👍🏽": 2, "✌🏽": 1, "❤️‍🔥": 2, "👨‍👩‍👧": 2, "🇧🇷": 2, "🇧🇷🇵🇹": 4, "🌡": 1, "🌡️": 2, "a👍🏽b": 4, "\n\t": 2, "│": 1, "…": 1, "\ufffd": 1,
 	} {
 		if got := csvCells(s); got != want {
 			t.Errorf("%q takes %d cells, want %d", s, got, want)
@@ -281,6 +385,8 @@ func TestCSVWrap(t *testing.T) {
 		{"abcde fg", 5, []string{"abcde", "fg"}},
 		{"abcde ", 5, []string{"abcde"}},
 		{"ab\ncdef", 5, []string{"ab\n", "cdef"}},
+		{" abcdefgh", 5, []string{" abcd", "efgh"}},
+		{"\nabcdefgh", 5, []string{"\n", "abcde", "fgh"}},
 		{"漢字漢", 5, []string{"漢字", "漢"}},
 		{"漢字", 1, []string{"漢", "字"}},
 		{"👍🏽👍🏽", 3, []string{"👍🏽", "👍🏽"}},

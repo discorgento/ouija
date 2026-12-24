@@ -132,6 +132,32 @@ func TestCSVFollowsTheRoom(t *testing.T) {
 	}
 }
 
+// The numbers of the columns stay in sight when the file is edited and when it
+// is rendered again from the same place.
+func TestCSVColumnNumbersStay(t *testing.T) {
+	c, dir, _ := fileCard(t, 160, map[string]string{"a.csv": strings.Repeat("1,2\n", 300)})
+	takeIn(t, c, filepath.Join(dir, "a.csv"))
+	c.setMode(modeSplit)
+	rendered(c)
+	c.Draw()
+	c.Update(letter('7'))
+	if !rendered(c) {
+		t.Fatal("no render")
+	}
+	c.Draw()
+	if c.pv.top != 0 || c.previewPlain(2) != "  #1  71 │ 2" {
+		t.Errorf("after an edit the top is row %d: %q", c.pv.top, c.previewPlain(c.pv.top))
+	}
+	c.setMode(modePreview)
+	rendered(c)
+	c.pv.top = 0
+	c.pv.remember()
+	c.pv.key = previewKey{}
+	if !rendered(c) || c.pv.top != 0 {
+		t.Errorf("rendered again the top is row %d", c.pv.top)
+	}
+}
+
 func TestCSVColorsOfNotes(t *testing.T) {
 	c, dir, _ := fileCard(t, 160, map[string]string{"a.csv": "a,b\nc\nd\"e,f\n"})
 	takeIn(t, c, filepath.Join(dir, "a.csv"))
@@ -155,7 +181,7 @@ func TestCSVColorsOfNotes(t *testing.T) {
 func TestCSVColumnsAreInLineOnTheScreen(t *testing.T) {
 	var src strings.Builder
 	src.WriteString("value,end\n")
-	for _, s := range []string{"abc", "é", "漢字", "한글", "😀", "✅", "❌", "⭐ x", "❤️", "👍🏽", "👨‍👩‍👧", "🇧🇷🇵🇹", "🌡", "🌡️", "🛠️", "☑️", "ー", "ｱ"} {
+	for _, s := range []string{"abc", "é", "漢字", "한글", "😀", "✅", "❌", "⭐ x", "❤️", "👍🏽", "👨‍👩‍👧", "🇧🇷🇵🇹", "🌡", "🌡️", "🛠️", "☑️", "ー", "ｱ", "✌🏽", "⛹🏽‍♀️", "❤️‍🔥"} {
 		src.WriteString(s + ",x\n")
 	}
 	d := renderCSV(src.String(), 80, csvFormat)
