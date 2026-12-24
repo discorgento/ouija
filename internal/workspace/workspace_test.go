@@ -790,6 +790,11 @@ func TestNerdIconsKeepTheLayout(t *testing.T) {
 
 // Round ends take the place of the spaces: nothing moves.
 func TestWorkspaceRoundPills(t *testing.T) {
+	// The credit's scramble and underscore move by the clock, so two Views a moment apart can
+	// differ on a slow machine. This test compares them, and wants only the ends to change.
+	old := theme.NoMotion
+	t.Cleanup(func() { theme.NoMotion = old })
+	theme.NoMotion = true
 	w, _ := testWorkspace()
 	press(w, keyEnter, keyCtrlQ, keyT, keyCtrlQ)
 	square := text(w)
