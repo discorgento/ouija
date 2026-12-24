@@ -34,13 +34,16 @@ workspace only through `plugins.Host`.
 | `yaml.go`, `yaml_value.go` | Reading a subset of YAML: documents, blocks, scalars, flow on one line |
 | `yaml_render.go` | Drawing the YAML nodes as rows, with a span per source line and the warning rows |
 | `jsonl.go` | Reading JSON Lines one line at a time: the compact record, its number and the cache of records |
+| `csv.go` | Reading CSV and TSV: the records, the header rule, the errors and the width of each column |
+| `csv_table.go` | Drawing the records as a table fitted to the width, or as one field per row |
+| `csv_cells.go` | How many cells a value takes on the screen, and wrapping it |
 | `rows.go` | What JSON, JSON Lines and YAML share: the writer that colors, indents and wraps rows |
 | `markdown.go` | Cutting a `.md` into blocks |
 | `preview.go` | Rendering the blocks with the style of the chat, the cache of what each renders to, and the rows each takes |
 | `diagram.go` | Reading Mermaid fences, calling `internal/mermaid` and retrying wide flowcharts top-down |
 | `linemap.go` | Which row of the rendered file a line of the text is at, and back |
 | `preview_pane.go` | The rendered file as a column: asking for it, drawing, selecting, copying |
-| `modes.go` | The three ways of showing Markdown, JSON, JSON Lines or YAML and the buttons for them |
+| `modes.go` | The three ways of showing Markdown, JSON, JSON Lines, YAML, CSV or TSV and the buttons for them |
 | `softwrap.go`, `softwrap_edit.go` | Wrapping the lines of a `.md` while editing |
 | `sync.go` | Keeping the two columns of the split at the same place |
 
@@ -298,6 +301,54 @@ about 100 ms in either form, and a record of 250 KiB made of members like
 and 23 rows folded. Selecting with the mouse asks for
 no new render: `BenchmarkSelectingJSONL` takes 0.7 ms on 30,000 lines.
 
+## CSV and TSV
+
+`encoding/csv` reads the file, with the delimiter of the extension, any number
+of fields per record and no lazy quotes. `FieldPos` gives the line a record
+starts on and `InputOffset` where it ends, so a record with line breaks inside a
+cell gets one span over all its lines. The map is `discrete`, as in JSON Lines.
+
+After an error the reader goes on at the line after the **error**. For a quote
+left open that is the end of the file, so typing one quote would empty the table.
+When the error is past the line the record starts on, a new reader starts at the
+line after that one. All of them share one buffer: a file of 1 MiB with an open
+quote on every line needs some 209,000 readers. The lines inside a cell that was
+really meant to take several are then shown as records. The notes have the
+position, counted in runes, and a reason written here, never the text of the file.
+
+The number of fields expected is the most common one, not that of the first
+record: a title on the first line would otherwise mark every other record.
+
+`drawPreview` cuts what is past the column and does not scroll sideways, so a
+table wider than the preview would lose whole columns without a word. The split
+of a screen of 160 columns leaves 52 cells. `csvLayouts` are tried in order, with
+the narrow columns kept and the wide ones sharing the rest, down to 8 cells with
+spaces around the separator and 6 without; below that each field gets a row of
+its own. The limits come from counting the rows drawn for a dozen real files:
+narrower columns broke almost every value and took more rows than one field per
+row in some, and wider limits gave up tables that read well.
+
+A column is only straight if every value is measured as the terminal draws it.
+`runeCells`, which the other formats wrap with, counts `✅` as one cell and a flag
+or a family emoji as several, so `csv_cells.go` corrects it with the runes that
+differ and the sequences that join. `runeCells` itself is not changed, since the
+other previews would wrap differently. Scripts that join letters with vowel signs
+can still be off by a cell.
+
+Values pass through `termsafe.Clean` after bytes that are not UTF-8 are replaced,
+and all rows go through `onlySGR` in one pass, parted by tabs, which no row has.
+
+The whole file is read again on each change, off the main loop: a quote changes
+the meaning of what follows and one value can change the width of every row, so
+there is little to keep. In `BenchmarkTypingCSV` on the machine above, changing
+one digit, rendering and drawing took about 44 ms and allocated 45 MB for 30,000
+different records, 46 ms with a quote left open at the top, and 48 ms for one
+value of 1 MiB. An open quote on every line of 1 MiB took 263 ms. Selecting with
+the mouse asks for no new render. The cost follows the rows drawn, so the limit
+is on them, 262,144, and not on records or columns. `FuzzRenderCSV` checks that
+no input panics, takes more than two seconds, lets a control through, or leaves
+spans or notes out of order.
+
 ## Keeping it quick
 
 The screen is redrawn at every mouse move, and `Settle` runs after every
@@ -309,9 +360,9 @@ message, so neither may do work proportional to the file when nothing changed:
 - of a Markdown file, only the block that changed is rendered again.
 
 `bench_test.go` measures typing and selecting in a file of 30,000 lines, typing in
-a Markdown one, typing in the split and editing JSON, JSON Lines or YAML (30,000
-lines, a 1 MiB document and a malformed document, and for JSON Lines a line put
-in the middle); `preview_test.go` measures rendering,
+a Markdown one, typing in the split and editing JSON, JSON Lines, YAML or CSV
+(30,000 lines, a 1 MiB document and a malformed document, and for JSON Lines a
+line put in the middle); `preview_test.go` measures rendering,
 with and without the cache of blocks:
 
 ```sh

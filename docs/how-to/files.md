@@ -68,7 +68,7 @@ to the next one:
 - **split** needs room: about 81 columns for the file, beside the list. In a
   narrower card the button is not shown, and **view** and **src** remain.
 - The choice is kept for each file while ouija runs. Only Markdown, JSON,
-  JSON Lines and YAML have these buttons.
+  JSON Lines, YAML, CSV and TSV have these buttons.
 - In **view**, scroll with the wheel, `↑` `↓`, `j` `k`, `PgUp` `PgDn`, `Space`,
   `Home` and `End`. Select with the mouse and copy with `Ctrl+C`: you get the
   text as it looks, without color. With nothing selected, `Ctrl+C` copies the
@@ -241,6 +241,47 @@ tool calls.
   <img src="../../assets/screens/workspace-files-jsonl.png" alt="A JSON Lines file in split: the source on the left, and on the right the numbered records, short ones on one row and long ones opened one member per row, with an amber note where a line is not valid JSON" width="800">
 </p>
 
+## Read and edit CSV and TSV
+
+A `.csv` or `.tsv` file opens in **src**, with the same **view**, **split** and
+**src** buttons and keys as JSON. The preview is a read-only table beside the
+text: edit a cell in the source and the diff is that cell. A `.csv` is parted by
+commas and a `.tsv` by tabs; the delimiter is never guessed from the content.
+
+The table follows the room it has, and no value is cut:
+
+1. Each column takes the width of its longest value.
+2. When they do not fit, the wide columns shrink and their values wrap inside
+   the cell.
+3. When that is still too narrow, the space around the separators goes too.
+4. When a wide column would have fewer than 6 cells, each record is shown as one
+   field per row, `name │ value`. Try **view** for a table with more room.
+
+`#12` at the left is the line of the source where the record starts. A line
+break inside a cell shows as a gray `⏎` and a tab as a gray `⇥`. Blank lines
+are left out of the preview and kept in the source.
+
+The first line names the columns when the file has at least two records and that
+line has the usual number of fields, none of them a number and none empty. The
+first field alone may be empty, as in files with an index column. Otherwise the
+columns are numbered `1`, `2`, `3` in gray and the first line is data. So a
+header with years, `city,2019,2020`, is read as data, and the first line of a
+file with only text and no header is read as a header.
+
+A record with more or fewer fields than most is still shown whole, with `≠12` in
+amber and a note such as `3 fields, expected 4`. A record with a quoting error
+becomes a note with its position and reason, for example
+`#8  Invalid CSV at 10:15: text after a closing quote`, and the preview goes on at the
+line after the one it starts on. A quote left open can end at a quote further
+down, so the position may be some lines after the record's own.
+
+A byte order mark at the start and CRLF line breaks are accepted. An empty file
+shows “An empty file.” until your first edit, and a file with only blank lines
+shows “No CSV content.” The preview accepts up to 1 MiB, like the other formats,
+and draws up to 262,144 rows; past them a note says from which line to read in
+the source. It does not sort, filter or edit, and the header scrolls with the
+table.
+
 ## Search, replace and jump
 
 | To | Do |
@@ -296,8 +337,8 @@ and those over 1 MB. Use **open with…** for them.
 There are no multiple cursors, completion or language server. Outside Markdown,
 long lines scroll sideways while editing and wrap while reading. The rendered
 file cannot be edited or searched: press `Ctrl+E` or `Ctrl+F` to bring the
-text, and only `.md`, `.markdown`, `.json`, `.jsonl`, `.ndjson`, `.yaml` and
-`.yml` files have one.
+text, and only `.md`, `.markdown`, `.json`, `.jsonl`, `.ndjson`, `.yaml`,
+`.yml`, `.csv` and `.tsv` files have one.
 
 ---
 
