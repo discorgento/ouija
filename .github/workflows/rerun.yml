@@ -4,7 +4,8 @@
 name: rerun
 
 # GitHub often has no macOS machine to give, and the job ends without having
-# started. This runs those again, and nothing else. It takes effect once on main:
+# started, or starts on a Mac whose Terminal never answers. This runs those again,
+# and nothing else. It takes effect once on main:
 # workflow_run reads the workflow of the default branch only.
 on:
   # It runs main's code and reads names and notes of the run, never its code or
