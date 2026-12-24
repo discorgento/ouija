@@ -148,6 +148,7 @@ type csvTable struct {
 	name    string
 	records []csvRecord
 	width   int
+	most    int      // bytes drawn before the preview stops
 	digits  int      // of the largest line number
 	want    int      // fields a record is expected to have
 	header  bool     // the first record names the columns
@@ -158,7 +159,7 @@ type csvTable struct {
 
 // newCSVTable cleans the fields and measures the columns.
 func newCSVTable(records []csvRecord, name string, width int) *csvTable {
-	t := &csvTable{name: name, records: records, width: width}
+	t := &csvTable{name: name, records: records, width: width, most: maxCSVBytes}
 	t.digits = len(strconv.Itoa(records[len(records)-1].from + 1))
 	columns, read := 0, 0
 	counts := map[int]int{}

@@ -376,7 +376,7 @@ func (d *csvDrawing) text(label, text, ink string) {
 // full reports whether the preview has all the rows it draws, and says so once,
 // with the source line to read from.
 func (d *csvDrawing) full() bool {
-	if d.rows < maxCSVRows && len(d.out) < maxCSVBytes {
+	if d.rows < maxCSVRows && len(d.out) < d.most {
 		return false
 	}
 	if !d.stopped {

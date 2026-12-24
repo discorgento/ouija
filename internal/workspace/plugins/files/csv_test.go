@@ -259,31 +259,34 @@ func TestCSVRowLimit(t *testing.T) {
 }
 
 // The size drawn is limited too: every row pays for every column, and a name is
-// drawn again for each record.
+// drawn again for each record. The limit is lowered so that small files reach it.
 func TestCSVSizeLimit(t *testing.T) {
 	t.Parallel()
+	const most = 1 << 20
 	wide := strings.Repeat("x,", 59) + "x\n"
-	marks := "a" + strings.Repeat("\u0301", 20000)
+	tall := "\"" + strings.Repeat("\n", 40000) + "z\""
+	marks := "a" + strings.Repeat("\u0301", 5000)
 	for _, tc := range []struct {
 		name, src string
 		width     int
 	}{
-		{"many columns and short records", wide + strings.Repeat("a\n", 500000), 187},
-		{"one tall record", wide + "\"" + strings.Repeat("\n", 1<<20-500) + "\"\n", 187},
-		{"one tall name", "\"" + strings.Repeat("\n", 1<<20-500) + "z\"," + strings.Repeat("x,", 58) + "x\n" + wide, 187},
-		{"long name for each record", marks + strings.Repeat(",abcdefghijkl", 9) + "\n" + strings.Repeat("1,,,,,,,,,\n", 5000), 52},
+		{"many columns and short records", wide + strings.Repeat("a\n", 2000), 187},
+		{"one tall record", wide + tall + "\n", 187},
+		{"one tall name", tall + "," + strings.Repeat("x,", 58) + "x\n" + wide, 187},
+		{"long name for each record", marks + strings.Repeat(",abcdefghijkl", 9) + "\n" + strings.Repeat("1,,,,,,,,,\n", 500), 52},
 	} {
-		start := time.Now()
-		d := renderCSV(tc.src, tc.width, csvFormat)
-		if took := time.Since(start); took > 20*time.Second {
-			t.Errorf("%s: took %v", tc.name, took)
+		table := newCSVTable(readCSV(tc.src, "CSV", ','), "CSV", tc.width)
+		if table.most != maxCSVBytes {
+			t.Fatalf("a table draws %d bytes, want %d", table.most, maxCSVBytes)
 		}
+		table.most = most
+		d := table.draw()
 		size := 0
 		for _, row := range d.lines {
 			size += len(row)
 		}
 		last := csvColors.ReplaceAllString(d.lines[len(d.lines)-1], "")
-		if size > maxCSVBytes+1<<20 || !d.isNote(len(d.lines)-1) || !strings.HasSuffix(last, "in the source.") {
+		if size < most/2 || size > most+64<<10 || !d.isNote(len(d.lines)-1) || !strings.HasSuffix(last, "in the source.") {
 			t.Errorf("%s: %d bytes in %d rows, last %q", tc.name, size, len(d.lines), last)
 		}
 	}
