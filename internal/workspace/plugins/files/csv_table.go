@@ -12,11 +12,17 @@ import (
 	"github.com/discorgento/ouija/internal/theme"
 )
 
-// maxCSVRows is the most rows a preview draws. The cost follows the rows drawn,
-// not the records nor the columns: this many take about as long as the densest
-// JSON of 1 MiB, and a file of 1 MiB of empty cells would take four times as
-// many. Past it a note says from which line to read in the source.
+// maxCSVRows is the most rows a preview draws: this many of a narrow table take
+// about as long as the densest JSON of 1 MiB, and a file of 1 MiB of empty cells
+// would take four times as many. Past it a note says from which line to read in
+// the source.
 const maxCSVRows = 1 << 18
+
+// maxCSVBytes is the most text a preview draws, colors included. Every row pays
+// for the separators of every column and each record drawn as one field per row
+// repeats the names, so a file under both 1 MiB and maxCSVRows could still take
+// hundreds of megabytes. Tables of 1 MiB with all their cells stay under it.
+const maxCSVBytes = 32 << 20
 
 // csvLayout is a way of parting the columns of a table.
 type csvLayout struct {
@@ -46,7 +52,8 @@ type csvDrawing struct {
 	limit  int // cells of the widest column
 	widest int // cells of the longest name, for one field per row
 	wraps  [][]string
-	// stopped is set once the note of maxCSVRows is drawn.
+	line   int // of the source, from 0, of the record in course
+	// stopped is set once the note of maxCSVRows or maxCSVBytes is drawn.
 	stopped bool
 
 	gray, amber, title string // colors
@@ -65,6 +72,7 @@ func (t *csvTable) draw() previewDoc {
 		gray:     sgrColor(theme.Gray), amber: sgrColor(theme.Amber), title: "\x1b[1m" + sgrColor(theme.Lavender),
 	}
 	d.doc = previewDoc{width: t.width, discrete: true, spans: make([]span, 0, len(t.records))}
+	d.line = t.records[0].from
 	table := d.fit()
 	d.parted(d.layout.separator)
 	// Room for a row per record, so that a long file is not copied as it grows.
@@ -86,7 +94,11 @@ func (t *csvTable) draw() previewDoc {
 	}
 	for i, r := range t.records {
 		from := d.rows
-		if d.full(r.from) {
+		if i == 0 {
+			from = 0 // the numbers of the columns go with the first record
+		}
+		d.line = r.from
+		if d.full() {
 			break
 		}
 		switch {
@@ -109,7 +121,7 @@ func (t *csvTable) draw() previewDoc {
 // nameInk is the color of the name of a column: gray for the number of one that
 // has no name in the file, so that it is not read as if it were there.
 func (d *csvDrawing) nameInk(i int) string {
-	if d.header && i < d.want && strings.TrimSpace(d.records[0].fields[i]) != "" {
+	if d.named[i] {
 		return d.title
 	}
 	return d.gray
@@ -221,7 +233,10 @@ func (d *csvDrawing) tableRow(label string, fields []string, names bool) {
 		height = max(height, len(d.wraps[i]))
 	}
 	for row := range height {
-		if row == 1 {
+		if row > 0 {
+			if d.full() {
+				return
+			}
 			label = d.pad()
 		}
 		d.out = append(d.out, label...)
@@ -260,6 +275,9 @@ func (d *csvDrawing) parted(separator string) {
 
 // rule draws the line under the names of the columns.
 func (d *csvDrawing) rule() {
+	if d.stopped {
+		return
+	}
 	d.out = append(d.out, d.pad()...)
 	d.out = append(d.out, d.gray...)
 	for i, n := range d.cells {
@@ -313,7 +331,7 @@ func (d *csvDrawing) card(label string, r csvRecord) {
 	values := max(room-names-csvCells(csvCardSeparator), 1)
 	for i, field := range r.fields {
 		// A record of a million fields is over the limit on its own.
-		if d.full(r.from) {
+		if d.full() {
 			return
 		}
 		name := csvWrap(d.wraps[0][:0], d.names[i], names)
@@ -357,15 +375,21 @@ func (d *csvDrawing) text(label, text, ink string) {
 
 // full reports whether the preview has all the rows it draws, and says so once,
 // with the source line to read from.
-func (d *csvDrawing) full(line int) bool {
-	if d.rows < maxCSVRows {
+func (d *csvDrawing) full() bool {
+	if d.rows < maxCSVRows && len(d.out) < maxCSVBytes {
 		return false
 	}
 	if !d.stopped {
 		d.stopped = true
-		d.note(d.pad(), fmt.Sprintf("%s preview limited to %d rows: read from line %d on in the source.", d.name, maxCSVRows, line+1))
+		d.note(d.pad(), csvLimitNote(d.name, d.line+1))
 	}
 	return true
+}
+
+// csvLimitNote says that the preview ends before the file, and the line, from 1,
+// to go on from.
+func csvLimitNote(name string, line int) string {
+	return fmt.Sprintf("%s preview stops at its limit: read from line %d on in the source.", name, line)
 }
 
 // end ends the row in course, with no space after its last text.

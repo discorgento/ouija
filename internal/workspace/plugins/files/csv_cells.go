@@ -45,8 +45,12 @@ func csvGlyph(s string) (size, cells int) {
 		switch {
 		case flag && csvFlag(next):
 			flag = false
-		case next == 0xfe0f, csvEmoji(first) && next >= 0x1f3fb && next <= 0x1f3ff:
-			cells = 2
+		case next == 0xfe0f:
+			// Only the selector of the first character makes it an emoji.
+			if size == utf8.RuneLen(first) {
+				cells = 2
+			}
+		case csvEmoji(first) && next >= 0x1f3fb && next <= 0x1f3ff:
 		case next == 0x200d:
 			after, more := utf8.DecodeRuneInString(s[size+n:])
 			if csvEmoji(first) && csvEmoji(after) {
@@ -85,6 +89,7 @@ func csvWrap(rows []string, s string, width int) []string {
 		return append(rows, s)
 	}
 	start, cells, cut := 0, 0, 0
+	text := false // the row has more than spaces, so that a cut leaves something on it
 	for i := 0; i < len(s); {
 		size, n := 1, 1
 		if s[i] >= utf8.RuneSelf || i+1 < len(s) && s[i+1] >= utf8.RuneSelf {
@@ -102,10 +107,11 @@ func csvWrap(rows []string, s string, width int) []string {
 				}
 			}
 			rows = append(rows, s[start:end])
-			start, cells = i, 0
+			start, cells, text = i, 0, false
 			continue
 		}
-		if s[i] == ' ' || s[i] == '\n' {
+		text = text || s[i] != ' '
+		if s[i] == '\n' || s[i] == ' ' && text {
 			cut = i + 1
 		}
 		cells += n

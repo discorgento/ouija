@@ -129,7 +129,7 @@ func readCSV(src, name string, comma rune) []csvRecord {
 func csvError(src, name string, at csvPlace, start int, failed *csv.ParseError) string {
 	at.forward(src, start+failed.Line-1)
 	end := min(at.offset+failed.Column-1, len(src))
-	before := strings.TrimRight(src[at.offset:end], "\r\n")
+	before := src[at.offset:end]
 	reason := "quote in an unquoted field"
 	if errors.Is(failed.Err, csv.ErrQuote) {
 		reason = "text after a closing quote"
@@ -137,6 +137,7 @@ func csvError(src, name string, at csvPlace, start int, failed *csv.ParseError) 
 		// no quote at the column, since none closed the field.
 		if end == len(src) || src[end] != '"' {
 			reason = "quote not closed"
+			before = strings.TrimRight(before, "\r\n")
 		}
 	}
 	return fmt.Sprintf("Invalid %s at %d:%d: %s", name, start+failed.Line, utf8.RuneCountInString(before)+1, reason)
@@ -151,6 +152,7 @@ type csvTable struct {
 	want    int      // fields a record is expected to have
 	header  bool     // the first record names the columns
 	names   []string // of the columns
+	named   []bool   // whether the name of each is in the file, and not its number
 	cells   []int    // the widest value of each column, with its name
 }
 
@@ -163,6 +165,9 @@ func newCSVTable(records []csvRecord, name string, width int) *csvTable {
 	for _, r := range records {
 		if r.note != "" {
 			continue
+		}
+		for i, field := range r.fields {
+			r.fields[i] = termsafe.Clean(field)
 		}
 		read++
 		counts[len(r.fields)]++
@@ -178,6 +183,7 @@ func newCSVTable(records []csvRecord, name string, width int) *csvTable {
 	}
 	t.header = read > 1 && t.isHeader(records[0])
 	t.names = make([]string, columns)
+	t.named = make([]bool, columns)
 	t.cells = make([]int, columns)
 	for i := range t.names {
 		t.names[i] = strconv.Itoa(i + 1)
@@ -185,12 +191,10 @@ func newCSVTable(records []csvRecord, name string, width int) *csvTable {
 	}
 	for n, r := range records {
 		for i, field := range r.fields {
-			field = termsafe.Clean(field)
-			r.fields[i] = field
 			if n == 0 && t.header {
 				t.cells[i] = 1
 				if strings.TrimSpace(field) != "" {
-					t.names[i] = field
+					t.names[i], t.named[i] = field, true
 				}
 			}
 			// A value never takes more cells than it has bytes, so most are not measured.
