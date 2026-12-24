@@ -257,6 +257,10 @@ The table follows the room it has, and no value is cut:
 4. When a wide column would have fewer than 6 cells, each record is shown as one
    field per row, `name │ value`. Try **view** for a table with more room.
 
+<p align="center">
+  <img src="../../assets/screens/workspace-files-csv-fields.png" alt="A CSV file of nine columns in split: too wide for a table, so on the right each record shows one field per row, after the name of its column" width="800">
+</p>
+
 `#12` at the left is the line of the source where the record starts. A line
 break inside a cell shows as a gray `⏎` and a tab as a gray `⇥`. Blank lines
 are left out of the preview and kept in the source.
@@ -281,6 +285,10 @@ shows “No CSV content.” The preview accepts up to 1 MiB, like the other form
 and stops drawing at 262,144 rows or 32 MiB of table, colors included; a note
 then says from which line to read in the source. It does not sort, filter or edit, and the header scrolls with the
 table.
+
+<p align="center">
+  <img src="../../assets/screens/workspace-files-csv.png" alt="A CSV file in split: the source on the left, and on the right a table with the names of the columns, a long value wrapped in its cell, a line break shown as a symbol, and amber notes where a record has a field missing and where a quote is left open" width="800">
+</p>
 
 ## Search, replace and jump
 
