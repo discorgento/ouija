@@ -108,6 +108,11 @@ func (p *Card) previewAsk() tea.Cmd {
 	pv.running = true
 	text, blocks, records := p.previewText(), p.plugin.blocks, p.plugin.records
 	return plugins.Reply(p, func() tea.Msg {
+		// Half a document of the other formats is not valid, but the start of a
+		// log reads as well as the whole.
+		if key.kind == logFormat && key.note == truncatedNote {
+			return previewMsg{key, renderLog(text, key.width, true)}
+		}
 		if key.kind.data() && key.note != "" {
 			note := key.note
 			if note == truncatedNote {

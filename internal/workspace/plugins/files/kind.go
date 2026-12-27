@@ -18,6 +18,7 @@ const (
 	jsonlFormat
 	csvFormat
 	tsvFormat
+	logFormat
 )
 
 // kindOf selects the preview format by file extension.
@@ -35,6 +36,8 @@ func kindOf(path string) previewKind {
 		return csvFormat
 	case ".tsv":
 		return tsvFormat
+	case ".log":
+		return logFormat
 	}
 	return noPreview
 }
@@ -45,7 +48,7 @@ func hasPreview(path string) bool { return kindOf(path) != noPreview }
 // data reports whether the format is structured data, shown by its own reader.
 func (k previewKind) data() bool {
 	switch k {
-	case jsonFormat, yamlFormat, jsonlFormat, csvFormat, tsvFormat:
+	case jsonFormat, yamlFormat, jsonlFormat, csvFormat, tsvFormat, logFormat:
 		return true
 	}
 	return false
@@ -64,6 +67,8 @@ func (k previewKind) sizeNote() string {
 		return csvSizeNote
 	case tsvFormat:
 		return tsvSizeNote
+	case logFormat:
+		return logSizeNote
 	}
 	return truncatedNote
 }
@@ -81,6 +86,8 @@ func (k previewKind) render(src string, width int, folded bool, blocks, records 
 		return renderJSONL(src, width, folded, records)
 	case csvFormat, tsvFormat:
 		return renderCSV(src, width, k)
+	case logFormat:
+		return renderLog(src, width, false)
 	}
 	return renderPreview(src, width, blocks)
 }
