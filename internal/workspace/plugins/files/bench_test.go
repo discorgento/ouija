@@ -4,6 +4,7 @@
 package files
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -123,6 +124,40 @@ func BenchmarkSelectingJSONL(b *testing.B) { benchmarkData(b, "bench.jsonl", jso
 func BenchmarkTypingCSV(b *testing.B) { benchmarkData(b, "bench.csv", csvCases, false) }
 
 func BenchmarkSelectingCSV(b *testing.B) { benchmarkData(b, "bench.csv", csvCases, true) }
+
+func BenchmarkTypingLog(b *testing.B) { benchmarkData(b, "bench.log", logCases, false) }
+
+func BenchmarkSelectingLog(b *testing.B) { benchmarkData(b, "bench.log", logCases, true) }
+
+// Each case starts with "n1", whose digit typing toggles. The lines of one
+// letter are more than the rows a log may take.
+var logCases = []dataCase{
+	{"30000_lines", "n1\n" + logRecords(29999), true},
+	{"stack_traces", "n1\n" + logTraces(500, 40), true},
+	{"long_line_1MiB", "n1\nERROR " + strings.Repeat("x", maxRead-10) + "\n", true},
+	{"short_lines_1MiB", "n1\n" + strings.Repeat("a\n", maxRead/2-2), true},
+}
+
+// logRecords is n lines that differ, each with a time and a level.
+func logRecords(n int) string {
+	var b strings.Builder
+	for i := range n {
+		fmt.Fprintf(&b, "2026-12-27T10:%02d:%02dZ INFO m%d\n", i/60%60, i%60, i)
+	}
+	return b.String()
+}
+
+// logTraces is n errors, each with a stack of that depth under it.
+func logTraces(n, depth int) string {
+	var b strings.Builder
+	for i := range n {
+		fmt.Fprintf(&b, "2026-12-27 10:00:00,123 ERROR request %d failed\n", i)
+		for j := range depth {
+			fmt.Fprintf(&b, "\tat com.shop.pay.Gateway.charge(Gateway.java:%d)\n", j)
+		}
+	}
+	return b.String()
+}
 
 // Each case starts with "n1", whose digit typing toggles. An open quote reads
 // to the end of the file before its record is given up, and one per line makes
