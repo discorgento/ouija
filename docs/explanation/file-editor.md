@@ -37,13 +37,15 @@ workspace only through `plugins.Host`.
 | `csv.go` | Reading CSV and TSV: the records, the header rule, the errors and the width of each column |
 | `csv_table.go` | Drawing the records as a table fitted to the width, or as one field per row |
 | `csv_cells.go` | How many cells a value takes on the screen, and wrapping it |
+| `log.go` | Drawing a log: the groups, the colors, wrapping, the limits and a span per line |
+| `log_line.go` | Recognizing the time, the level and the mark of a line that goes on from another |
 | `rows.go` | What JSON, JSON Lines and YAML share: the writer that colors, indents and wraps rows |
 | `markdown.go` | Cutting a `.md` into blocks |
 | `preview.go` | Rendering the blocks with the style of the chat, the cache of what each renders to, and the rows each takes |
 | `diagram.go` | Reading Mermaid fences, calling `internal/mermaid` and retrying wide flowcharts top-down |
 | `linemap.go` | Which row of the rendered file a line of the text is at, and back |
 | `preview_pane.go` | The rendered file as a column: asking for it, drawing, selecting, copying |
-| `modes.go` | The three ways of showing Markdown, JSON, JSON Lines, YAML, CSV or TSV and the buttons for them |
+| `modes.go` | The three ways of showing Markdown, JSON, JSON Lines, YAML, CSV, TSV or a log and the buttons for them |
 | `softwrap.go`, `softwrap_edit.go` | Wrapping the lines of a `.md` while editing |
 | `sync.go` | Keeping the two columns of the split at the same place |
 
@@ -366,6 +368,68 @@ short records took seconds and gigabytes; with it, 274 ms. `FuzzRenderCSV` check
 that no input panics, takes more than two seconds, lets a control through, or
 leaves spans or notes out of order.
 
+## Logs
+
+A log has no grammar, so nothing in it is an error: `log_line.go` recognizes what
+it can in each line and the rest is plain text. Every line of the source is
+drawn, with a span of its own, and the map is `discrete`, as in JSON Lines. Only
+`.log` is taken, since `.out`, `.err` and `.txt` hold anything.
+
+The time is only painted, never read as a date, so whether `03/04` is a day or a
+month does not matter. A level in capitals counts as a word of its own in the
+first 80 characters. In any other case it has to be marked, `[info]`,
+`level=error` or `warning:`. In 259 log files of one desktop machine, accepting
+any case changed 1,387 of 276,695 lines, and the 25 most common shapes among them
+were prose or fields such as `err=-9`. Only 6 lines had a level in capitals past
+the 80 characters. Those files came from editors, package managers and
+installers, not from servers in production.
+
+A head is a line with a time or a level, and the lines under it are grouped in
+two ways. One with a mark, an indentation or a prefix such as `Caused by:`,
+belongs to the head and is drawn in gray; no level is looked for in it. One with
+no mark belongs to it only until the first blank line, and keeps the normal
+color, because it may be plain output and not part of the message. Dimming
+everything up to the next time grayed out up to 217 lines of common output in a
+row. What is accepted:
+
+- a line that has nothing to do with an error, right under it with no blank line
+  between, is in its group: telling them apart would be guessing;
+- `panic: ` opens a group, or a panic of Go would hang from the last `INFO`;
+- a `Traceback` continues the group of a warning or worse, which is most often
+  the message that logged it, and opens a group in red under anything else.
+
+The bar of a group takes the first two cells of the indentation, and the rest is
+kept up to a third of the width, so a deep trace still has room for its text.
+
+The reader of the files card loads the first 1 MiB of a file, and the source
+shows that. Half a JSON is not valid, so the other formats show a note in its
+place; half a log reads well, so the preview draws the same part under a note.
+Showing the end instead would put lines beside the source that it does not have,
+and needs the reader itself to change. The note is in the span of the first line,
+so that an edit or a reload at the top does not scroll it out of sight.
+
+Text goes through `termsafe.Clean`, which takes the escape character out of a
+color and leaves `[31m`. That would glue itself to the level after it, so
+`logText` removes it too, and a `[0m` written on purpose goes with it. A number
+before a `]` stays, as in `rate(x[5m])`, unless it is a code that ends a color.
+The rows go through `onlySGR`.
+
+There is no regular expression where lines are read: the shapes of a time are
+compared byte by byte. In a prototype, 30,000 lines took 31 ms that way and 225
+ms with `regexp`. There is no cache either: how a line is drawn depends on the
+group above it, and reading everything again is quick enough. In
+`BenchmarkTypingLog` on the machine above, changing one digit, rendering and
+drawing took about 34 ms and allocated 29 MB for 30,000 different lines, 40 ms
+for 500 stack traces of 40 lines and 42 ms for one line of 1 MiB. Selecting with
+the mouse asks for no new render: `BenchmarkSelectingLog` takes 0.7 ms on 30,000
+lines.
+
+No line is cut short, so the limit is on the rows drawn, 262,144 as in CSV, and
+it is checked inside a long line too. It is there for files of very short lines,
+where the number and the colors of a row outweigh its text: 1 MiB of lines of
+one letter takes 100 ms and stops at the limit, with a note of the line to go on
+from.
+
 ## Keeping it quick
 
 The screen is redrawn at every mouse move, and `Settle` runs after every
@@ -377,9 +441,10 @@ message, so neither may do work proportional to the file when nothing changed:
 - of a Markdown file, only the block that changed is rendered again.
 
 `bench_test.go` measures typing and selecting in a file of 30,000 lines, typing in
-a Markdown one, typing in the split and editing JSON, JSON Lines, YAML or CSV
-(30,000 lines, a 1 MiB document and a malformed document, and for JSON Lines a
-line put in the middle); `preview_test.go` measures rendering,
+a Markdown one, typing in the split and editing JSON, JSON Lines, YAML, CSV
+or a log (30,000 lines, a 1 MiB document and a malformed document, for JSON Lines
+a line put in the middle, and for a log stack traces and lines of one letter
+instead of a malformed document); `preview_test.go` measures rendering,
 with and without the cache of blocks:
 
 ```sh
