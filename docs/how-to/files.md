@@ -68,7 +68,7 @@ to the next one:
 - **split** needs room: about 81 columns for the file, beside the list. In a
   narrower card the button is not shown, and **view** and **src** remain.
 - The choice is kept for each file while ouija runs. Only Markdown, JSON,
-  JSON Lines, YAML, CSV, TSV and log files have these buttons.
+  JSON Lines, YAML, CSV, TSV, log and TOML files have these buttons.
 - In **view**, scroll with the wheel, `↑` `↓`, `j` `k`, `PgUp` `PgDn`, `Space`,
   `Home` and `End`. Select with the mouse and copy with `Ctrl+C`: you get the
   text as it looks, without color. With nothing selected, `Ctrl+C` copies the
@@ -353,6 +353,64 @@ end of the file, filter by level, change time zones or format JSON inside a line
   <img src="../../assets/screens/workspace-files-log.png" alt="A log file in split: the source on the left, and on the right each line with its number, the time in gray and the level in color, a stack trace grouped under its error with a red bar, and a panic in a group of its own" width="800">
 </p>
 
+## Read TOML files
+
+A `.toml` file opens in **src**, with the same **view**, **split** and **src**
+buttons and keys as JSON. So do `Cargo.lock`, `poetry.lock` and `uv.lock`, by
+their whole name. Other `.lock` files have no preview, since many are not TOML.
+The preview is read-only: saving writes only the source, with your edits.
+
+Everything is shown in the order of the file:
+
+- a table, `[server]`, and an entry of an array of tables, `[[worker]]`, are
+  headers with their keys indented under them. Entries are numbered, `#2`;
+- numbers keep their spelling, `8_080` or `0xFF`. Dates and times are checked,
+  down to leap years, but not converted to another format or time zone;
+- a list or an inline table that fits the width stays on its row. One that does
+  not opens one item per row, and so does each one inside it;
+- a text of several lines is shown whole under a gray `"""`, one row per line,
+  and long lines wrap. The gray quotes are the same for `'''`. Inside a list that
+  fits on its row it stays there, in quotes, with its line breaks as `\n`;
+- strings in double quotes show escapes such as `\n` as escapes. Control and
+  invisible characters, such as a `\u001b`, are left out;
+- comments are only in the source.
+
+| Color | Values |
+|---|---|
+| Lavender | Headers, in bold, and keys |
+| Green | Text |
+| Amber | Numbers, `inf` and `nan` |
+| Pink | `true` and `false` |
+| Orange | Dates and times |
+
+The preview accepts TOML 1.0 and 1.1 and does not say which one a file needs. A
+tool that reads only 1.0 may refuse a file that looks fine here, for example one
+with an inline table over several lines or a time without seconds.
+
+An error does not hide the rest of the file. It is a note in amber with its line
+and column, in the place where it is, and reading goes on at the next line:
+
+- What cannot be read is replaced by the note, such as
+  `Invalid TOML at 8:8: number with a leading zero`. Lines in a row that cannot
+  be read share one note, the first.
+- What can be read but clashes with something above it, such as
+  `duplicate key` or `the table is already defined`, is shown as written with
+  the note under it. A key repeated inside an inline table counts too.
+- After a `"""` or `'''` that is never closed, lines of the text may be read as
+  keys. Close it and they go back to being text.
+
+A byte order mark at the start and CRLF line breaks are accepted. An empty file
+shows “An empty file.” until your first edit, and a file with only comments shows
+“No TOML content.” The preview accepts up to 1 MiB, like the other formats, and
+32 lists or inline tables one inside another; a value nested deeper becomes a
+note. It stops drawing at 262,144 rows, even inside a list or a text, and a note
+then says from which line to read in the source. It does not know what the keys of
+a `Cargo.toml` or a `pyproject.toml` mean, and checks them against no schema.
+
+<p align="center">
+  <img src="../../assets/screens/workspace-files-toml.png" alt="A TOML file in split: the source on the left, and on the right its tables as headers with the keys indented under them, a long list opened one item per row, a date in orange, and amber notes where a number is not valid and where a key is repeated" width="800">
+</p>
+
 ## Search, replace and jump
 
 | To | Do |
@@ -409,7 +467,8 @@ There are no multiple cursors, completion or language server. Outside Markdown,
 long lines scroll sideways while editing and wrap while reading. The rendered
 file cannot be edited or searched: press `Ctrl+E` or `Ctrl+F` to bring the
 text, and only `.md`, `.markdown`, `.json`, `.jsonl`, `.ndjson`, `.yaml`,
-`.yml`, `.csv`, `.tsv` and `.log` files have one.
+`.yml`, `.csv`, `.tsv`, `.log` and `.toml` files, and `Cargo.lock`, `poetry.lock`
+and `uv.lock`, have one.
 
 ---
 

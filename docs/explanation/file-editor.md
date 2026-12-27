@@ -29,7 +29,7 @@ workspace only through `plugins.Host`.
 | `lines.go` | Comment, move, duplicate and replace |
 | `persist.go` | Drafts written to disk |
 | `reload.go` | Reading again what changed on disk |
-| `kind.go` | Choosing a preview by file extension |
+| `kind.go` | Choosing a preview by file extension, or by name for some lock files |
 | `json.go` | Reading JSON tokens and tracking source lines |
 | `yaml.go`, `yaml_value.go` | Reading a subset of YAML: documents, blocks, scalars, flow on one line |
 | `yaml_render.go` | Drawing the YAML nodes as rows, with a span per source line and the warning rows |
@@ -39,13 +39,16 @@ workspace only through `plugins.Host`.
 | `csv_cells.go` | How many cells a value takes on the screen, and wrapping it |
 | `log.go` | Drawing a log: the groups, the colors, wrapping, the limits and a span per line |
 | `log_line.go` | Recognizing the time, the level and the mark of a line that goes on from another |
+| `toml.go` | Reading TOML one statement at a time: headers and pairs, what each table has defined, and going on after an error |
+| `toml_value.go` | Reading the keys and values of TOML |
+| `toml_render.go` | Drawing the statements of TOML as rows, the limit and a span per statement |
 | `rows.go` | What JSON, JSON Lines and YAML share: the writer that colors, indents and wraps rows |
 | `markdown.go` | Cutting a `.md` into blocks |
 | `preview.go` | Rendering the blocks with the style of the chat, the cache of what each renders to, and the rows each takes |
 | `diagram.go` | Reading Mermaid fences, calling `internal/mermaid` and retrying wide flowcharts top-down |
 | `linemap.go` | Which row of the rendered file a line of the text is at, and back |
 | `preview_pane.go` | The rendered file as a column: asking for it, drawing, selecting, copying |
-| `modes.go` | The three ways of showing Markdown, JSON, JSON Lines, YAML, CSV, TSV or a log and the buttons for them |
+| `modes.go` | The three ways of showing Markdown, JSON, JSON Lines, YAML, CSV, TSV, a log or TOML and the buttons for them |
 | `softwrap.go`, `softwrap_edit.go` | Wrapping the lines of a `.md` while editing |
 | `sync.go` | Keeping the two columns of the split at the same place |
 
@@ -430,6 +433,63 @@ where the number and the colors of a row outweigh its text: 1 MiB of lines of
 one letter takes 100 ms and stops at the limit, with a note of the line to go on
 from.
 
+## TOML
+
+The standard library has no TOML, so `toml.go` and `toml_value.go` read it by
+hand, the whole of 1.0 and 1.1. A file that uses something of 1.1 gets no note:
+the preview is there to read the file, and which version a tool takes is not in
+it. The cost is that a file refused by a tool of 1.0 looks right here.
+
+A file is read one statement at a time, a header or a key with its value, and
+each is drawn before the next is read. Each has one span, from the line it starts
+on to the one its value ends on, and the map is `discrete`, as in CSV: a line
+inside a long list goes to the statement it is in, and not to its item.
+
+While a file is being typed it is invalid most of the time, so an error cannot
+take the preview away, as it does in JSON. There are two kinds:
+
+- a statement that cannot be read becomes a note, and reading goes on at the line
+  after the one it *started* on. Going on where it failed would lose the rest of
+  the file to one quote left open. The lines of a broken list would then give an
+  error each, so those in a row share the first;
+- a statement that reads well but clashes, a key or a table defined twice, is
+  drawn with its note under it, also when the key is inside an inline table.
+
+The keys under a header that clashes, or that cannot be read, go to a table of
+their own. Typing `[client` over keys that are there would otherwise report them
+as repeated in the table above.
+
+What is accepted: the lines of a text whose `"""` is never closed may themselves
+look like `key = value`, and are then drawn as keys. Telling them apart would be
+guessing where the text was meant to end.
+
+Reading from the second line again after each error could read the file once for
+every line of it. What is read again is bounded to the size of the file, or 64 KiB for
+a smaller one, and past that reading goes on after the place of the error.
+
+A list or an inline table stays on its row when it fits, the rule of JSON Lines.
+Measuring one stops at the end of the row, so a long list costs no more to
+measure than a short one. Nothing is cut short, and the limit is on the rows
+drawn, 262,144 as in CSV. It is checked at each row, since one list or one text
+can be the whole file. Lists and inline tables are read up to 32 levels deep,
+which also bounds the recursion.
+
+`Cargo.lock`, `poetry.lock` and `uv.lock` are taken by name because `.lock` says
+nothing: other tools write JSON, YAML or a format of their own in it.
+
+Dates are checked and never turned into a time, so what is on the screen is what
+is in the file. Strings in double quotes are drawn with `strconv.Quote` over
+`termsafe.Clean`, as in YAML, the rest goes through `termsafe.Clean`, and the rows,
+kept in one buffer, go through `onlySGR` in a single pass.
+
+In `BenchmarkTypingTOML` on the machine above, changing one digit, rendering and
+drawing took about 44 ms and allocated 38 MB for 30,000 lines, with or without an
+error on the first. A list of 1 MiB takes 114 ms. The slowest found is 1 MiB of
+lines that fail one by one with a good one between them, each with a note of its
+own: 150 ms. `BenchmarkSelectingTOML` takes 0.7 ms on 30,000 lines, since
+selecting asks for no new render; on a single line of 1 MiB the source itself
+takes 70 ms, whatever the format.
+
 ## Keeping it quick
 
 The screen is redrawn at every mouse move, and `Settle` runs after every
@@ -441,8 +501,8 @@ message, so neither may do work proportional to the file when nothing changed:
 - of a Markdown file, only the block that changed is rendered again.
 
 `bench_test.go` measures typing and selecting in a file of 30,000 lines, typing in
-a Markdown one, typing in the split and editing JSON, JSON Lines, YAML, CSV
-or a log (30,000 lines, a 1 MiB document and a malformed document, for JSON Lines
+a Markdown one, typing in the split and editing JSON, JSON Lines, YAML, CSV,
+TOML or a log (30,000 lines, a 1 MiB document and a malformed document, for JSON Lines
 a line put in the middle, and for a log stack traces and lines of one letter
 instead of a malformed document); `preview_test.go` measures rendering,
 with and without the cache of blocks:
