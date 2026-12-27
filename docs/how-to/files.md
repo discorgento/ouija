@@ -172,7 +172,10 @@ What it reads:
 - block sequences with `- `, including sequences of maps and of sequences, and
   a `- ` in the same column as its key;
 - plain, single-quoted and double-quoted scalars. Double-quoted escapes are
-  shown as escapes, so a `\u001b` in a string cannot reach your terminal;
+  shown as escapes, so a `\u001b` in a string cannot reach your terminal. Quoted
+  text may go on for several lines, and is shown joined as YAML reads it: a line
+  break is a space, and a blank line is a `\n`. Its lines have to be indented past
+  the key they belong to, as the standard asks;
 - `|` and `>` blocks, with `-`, `+` and an indentation digit. Each line of the
   block is shown as written, not folded;
 - flow collections on one line, `[a, b]` and `{a: 1, b: 2}`, nested up to two
@@ -194,8 +197,7 @@ Each syntax error gives its line, column and a short reason, for example
 `missing ":"`. In a file of one document the
 preview is only that message. With several, only the document with the error
 becomes the message and the next `---` at the start of a line picks up the
-reading. A quoted scalar that goes over several lines is reported this way too,
-although YAML allows it.
+reading.
 
 An empty file shows “An empty file.” until your first edit, and a file with
 only comments shows “No YAML content.” The preview accepts up to 1 MiB and 64

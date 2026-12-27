@@ -4,6 +4,7 @@
 package files
 
 import (
+	"bytes"
 	"fmt"
 	"strings"
 	"unicode/utf8"
@@ -452,18 +453,56 @@ func (p *yamlParser) trailing(l *yamlLine, from, parent int) {
 	}
 }
 
-// quoted reads a quoted value and checks the text that follows it.
+// quoted reads a quoted value, which may go on for several lines, and checks the
+// text that follows it. The lines are folded as YAML does: a break is a space,
+// and each blank line is a line break.
 func (p *yamlParser) quoted(l *yamlLine, off, parent int) yamlNode {
-	text, end, bad := yamlQuoted(l.raw, off)
-	switch {
-	case bad >= 0:
-		p.failAt(l, bad, "invalid escape")
-	case end < 0:
-		p.failAt(l, off, "unclosed quote")
-	default:
-		p.trailing(l, end, parent)
+	quote := l.raw[off]
+	last := l // the line in course
+	part := yamlQuotedLine(nil, l.raw, off+1, quote)
+	for blanks := 0; part.end < 0 && part.bad < 0; {
+		p.i++
+		// A line that is not deeper than the owner is not part of the value: the
+		// quote was left open, and the rest of the file is not text.
+		if p.i == len(p.lines) || p.lines[p.i].indent <= parent && !p.lines[p.i].blank && !yamlCloses(p.lines[p.i].text, quote) {
+			p.failAt(l, off, "unclosed quote")
+			return yamlNode{}
+		}
+		last = &p.lines[p.i]
+		if last.blank {
+			blanks++
+			continue
+		}
+		text := part.text[:part.keep]
+		if blanks == 0 && !part.joined {
+			text = append(text, ' ')
+		}
+		for ; blanks > 0; blanks-- {
+			text = append(text, '\n')
+		}
+		from := len(last.raw) - len(strings.TrimLeft(last.raw, " \t"))
+		part = yamlQuotedLine(text, last.raw, from, quote)
 	}
-	return yamlNode{line: l.n, text: quotedText(text, l.raw[off])}
+	if part.bad >= 0 {
+		p.failAt(last, part.bad, "invalid escape")
+		return yamlNode{}
+	}
+	p.trailing(last, part.end, parent)
+	if bytes.IndexByte(part.text, '\n') >= 0 {
+		quote = '"' // the only quotes in which a line break can be seen on a row
+	}
+	return yamlNode{line: l.n, text: quotedText(string(part.text), quote)}
+}
+
+// yamlCloses reports whether a line has only the closing quote of a scalar. YAML
+// wants that one indented too, but many people leave it at the margin.
+func yamlCloses(text string, quote byte) bool {
+	rest := strings.TrimLeft(text, " \t")
+	if rest == "" || rest[0] != quote {
+		return false
+	}
+	after := strings.TrimLeft(rest[1:], " \t")
+	return after == "" || after[0] == '#'
 }
 
 // flow reads an inline collection or locates the end of an unsupported multiline collection.
