@@ -16,6 +16,8 @@ const (
 	jsonFormat
 	yamlFormat
 	jsonlFormat
+	csvFormat
+	tsvFormat
 )
 
 // kindOf selects the preview format by file extension.
@@ -29,6 +31,10 @@ func kindOf(path string) previewKind {
 		return yamlFormat
 	case ".jsonl", ".ndjson":
 		return jsonlFormat
+	case ".csv":
+		return csvFormat
+	case ".tsv":
+		return tsvFormat
 	}
 	return noPreview
 }
@@ -37,7 +43,13 @@ func kindOf(path string) previewKind {
 func hasPreview(path string) bool { return kindOf(path) != noPreview }
 
 // data reports whether the format is structured data, shown by its own reader.
-func (k previewKind) data() bool { return k == jsonFormat || k == yamlFormat || k == jsonlFormat }
+func (k previewKind) data() bool {
+	switch k {
+	case jsonFormat, yamlFormat, jsonlFormat, csvFormat, tsvFormat:
+		return true
+	}
+	return false
+}
 
 // sizeNote is what the preview says of a file past the size it reads.
 func (k previewKind) sizeNote() string {
@@ -48,6 +60,10 @@ func (k previewKind) sizeNote() string {
 		return yamlSizeNote
 	case jsonlFormat:
 		return jsonlSizeNote
+	case csvFormat:
+		return csvSizeNote
+	case tsvFormat:
+		return tsvSizeNote
 	}
 	return truncatedNote
 }
@@ -63,6 +79,8 @@ func (k previewKind) render(src string, width int, folded bool, blocks, records 
 		return renderYAML(src, width)
 	case jsonlFormat:
 		return renderJSONL(src, width, folded, records)
+	case csvFormat, tsvFormat:
+		return renderCSV(src, width, k)
 	}
 	return renderPreview(src, width, blocks)
 }

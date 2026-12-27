@@ -120,6 +120,32 @@ func BenchmarkTypingJSONL(b *testing.B) { benchmarkData(b, "bench.jsonl", jsonlC
 
 func BenchmarkSelectingJSONL(b *testing.B) { benchmarkData(b, "bench.jsonl", jsonlCases, true) }
 
+func BenchmarkTypingCSV(b *testing.B) { benchmarkData(b, "bench.csv", csvCases, false) }
+
+func BenchmarkSelectingCSV(b *testing.B) { benchmarkData(b, "bench.csv", csvCases, true) }
+
+// Each case starts with "n1", whose digit typing toggles. An open quote reads
+// to the end of the file before its record is given up, and one per line makes
+// a new reader for each.
+var csvCases = []dataCase{
+	{"30000_lines", "n1,name,ok,note\n" + csvRecords(29999), true},
+	{"long_line_1MiB", "n1,b\n1," + strings.Repeat("x", maxRead-8) + "\n", true},
+	{"malformed", "n1,name,ok,note\n\"" + csvRecords(29999), true},
+	{"one_field_per_row", "n1,b,c,d,e,f,g,h,i,j,k,l\n" + strings.Repeat("value,value,value,value,value,value,value,value,value,value,value,value\n", 10000), true},
+	{"many_columns_short_records", "n1" + strings.Repeat(",x", 16) + "\n" + strings.Repeat("a\n", 500000), true},
+	{"open_quote_per_line", "n1,b\n" + strings.Repeat("a,\"b\n", (maxRead-6)/5), true},
+}
+
+// csvRecords is n records that differ.
+func csvRecords(n int) string {
+	var b strings.Builder
+	for i := range n {
+		id := strconv.Itoa(i)
+		b.WriteString(id + ",name " + id + ",true,abc" + strconv.Itoa(i*7) + "\n")
+	}
+	return b.String()
+}
+
 // Each case starts with "[1]", whose digit typing toggles. Every case has
 // records, so each has spans: an invalid line or one past the limit is a note.
 var jsonlCases = []dataCase{
