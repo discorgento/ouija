@@ -292,12 +292,10 @@ the same key after a
 again either. The number is added when the rows are put together, so a line
 inserted in the middle reads that line only, and the records after it keep
 their entries. A line over the limit is not kept. The rows drawn in one render
-go through `onlySGR` in a single pass, as in JSON: each pass makes a parser
-with a buffer of its own, which once per record cost gigabytes on a file read
-for the first time. The cache holds 131,072 records, a file of 100,000 short
-records in about 12 MiB, and the 32 MiB bound of `blockCache` counts for each
-instance. A file with more records than that empties it on every render and is
-read whole each time, off the main loop.
+go through `onlySGR` in a single pass, as in JSON. The cache holds 131,072
+records, a file of 100,000 short records in about 12 MiB, and the 32 MiB bound
+of `blockCache` counts for each instance. A file with more records than that
+empties it on every render and is read whole each time, off the main loop.
 
 The limit of one line is 256 KiB. It is there to be read, not for speed:
 reading a line of 1 MiB takes a few milliseconds, but 256 KiB already wrap to

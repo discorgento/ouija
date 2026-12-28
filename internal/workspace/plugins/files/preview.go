@@ -199,15 +199,10 @@ func trimBlank(rows []string) []string {
 //
 // The rows of nearly every preview go through here, and nearly all of them stays,
 // so what stays is copied in runs, and s itself is the answer when nothing goes.
-// The decoder, which takes one character at a time, reads only what may go and
-// what is not valid text.
 func onlySGR(s string) string {
 	var (
 		out  strings.Builder
 		from int // where the run that stays began
-		// In valid text no letter past ASCII starts a sequence. In other text a byte
-		// may, as 0x9d does, and only the decoder says where that sequence ends.
-		valid = utf8.ValidString(s)
 	)
 	for i := 0; i < len(s); {
 		for i < len(s) && s[i] >= 0x20 && s[i] < 0x7f {
@@ -220,16 +215,16 @@ func onlySGR(s string) string {
 		switch c := s[i]; {
 		case c == 0x1b:
 			if n = sgrLen(s[i:]); n == 0 {
-				_, _, n, _ = ansi.DecodeSequence(s[i:], ansi.NormalState, nil)
-				stays = false
-				// A title ends at 0x9c, also inside a letter, as in 朝: what is left
-				// of the letter is not valid text.
-				valid = valid && (i+n == len(s) || utf8.RuneStart(s[i+n]))
+				n, stays = escapeLen(s[i:]), false
 			}
 		case c < 0x20 && c != '\t', c == 0x7f:
 			stays = false
-		case c >= utf8.RuneSelf && !valid:
-			_, _, n, _ = ansi.DecodeSequence(s[i:], ansi.NormalState, nil)
+		case c >= utf8.RuneSelf:
+			var r rune
+			r, n = utf8.DecodeRuneInString(s[i:])
+			// U+0080 to U+009F are controls too, and some terminals also take their
+			// bytes alone, which are not valid text, as controls.
+			stays = r > 0x9f && (r != utf8.RuneError || n > 1)
 		}
 		if !stays {
 			if out.Cap() == 0 {
@@ -245,6 +240,62 @@ func onlySGR(s string) string {
 	}
 	out.WriteString(s[from:])
 	return out.String()
+}
+
+// escapeLen is the length of the sequence that s, which starts with ESC, starts
+// with, also when it is cut short.
+//
+// It is not the decoder of the ansi package because that one ends a title or a
+// link at the byte 0x9c, which is also a part of letters such as Ü and 本: the
+// rest of an address with one of them would show as text.
+func escapeLen(s string) int {
+	i := 1
+	skip := func(from, to byte) {
+		for i < len(s) && s[i] >= from && s[i] <= to {
+			i++
+		}
+	}
+	first := byte('@')
+	switch {
+	case len(s) > 1 && strings.IndexByte("]PX^_", s[1]) >= 0:
+		return stringLen(s)
+	case len(s) > 1 && s[1] == '[':
+		i++
+		skip('0', '?')
+	default:
+		first = '0'
+	}
+	skip(' ', '/')
+	if i < len(s) && s[i] >= first && s[i] <= '~' {
+		i++
+	}
+	return i
+}
+
+// stringLen is escapeLen for a title, a link and the others that carry text up
+// to a terminator. One that never ends takes all of s.
+func stringLen(s string) int {
+	for i, r := range s {
+		switch r {
+		case 0x07: // ends only the kind that titles and links are
+			if s[1] == ']' {
+				return i + 1
+			}
+		case 0x18, 0x1a: // cancel the sequence
+			return i
+		case 0x1b:
+			if i == 0 {
+				continue
+			}
+			if strings.HasPrefix(s[i:], "\x1b\\") {
+				return i + 2
+			}
+			return i
+		case 0x9c:
+			return i + utf8.RuneLen(r)
+		}
+	}
+	return len(s)
 }
 
 // sgrLen is the length of the color or style sequence that s starts with, or 0.
