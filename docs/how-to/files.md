@@ -68,7 +68,7 @@ to the next one:
 - **split** needs room: about 81 columns for the file, beside the list. In a
   narrower card the button is not shown, and **view** and **src** remain.
 - The choice is kept for each file while ouija runs. Only Markdown, JSON,
-  JSON Lines, YAML, CSV and TSV have these buttons.
+  JSON Lines, YAML, CSV, TSV and log files have these buttons.
 - In **view**, scroll with the wheel, `↑` `↓`, `j` `k`, `PgUp` `PgDn`, `Space`,
   `Home` and `End`. Select with the mouse and copy with `Ctrl+C`: you get the
   text as it looks, without color. With nothing selected, `Ctrl+C` copies the
@@ -292,6 +292,67 @@ table.
   <img src="../../assets/screens/workspace-files-csv.png" alt="A CSV file in split: the source on the left, and on the right a table with the names of the columns, a long value wrapped in its cell, a line break shown as a symbol, and amber notes where a record has a field missing and where a quote is left open" width="800">
 </p>
 
+## Read log files
+
+A `.log` file opens in **src**, with the same **view**, **split** and **src**
+buttons and keys as JSON. The preview is read-only and shows every line of the
+source, in order, blank ones too, with its number at the left. No line is
+hidden, joined or cut short: a long one wraps at its spaces, and a word longer
+than a row goes on in the next. Only spaces at the end of a line are left out.
+Times are shown as written.
+Only the extension `.log` has a preview, not `.out`, `.err`, `.txt` or `.log.1`.
+
+What it recognizes in a line:
+
+| Part | Recognized | Color |
+|---|---|---|
+| Time, at the start of the line | `2026-12-27T10:00:00Z`, `2026/12/27 10:00:00`, `27/12/2026 10:00:00`, `27-Dec-2026 10:00:00`, `Dec 27 10:00:00`, `Dec 27, 2026 10:00:00 AM`, `10:00:00`, `time=…`, seconds since 1970, with or without `[ ]` around | Gray |
+| Low level | `TRACE`, `DEBUG`, `VERBOSE` | Gray |
+| Information | `INFO`, `NOTICE` | Lavender |
+| Warning | `WARN`, `WARNING` | Amber |
+| Error | `ERROR`, `ERR`, `SEVERE` | Red |
+| Worst | `FATAL`, `CRITICAL`, `PANIC`, `ALERT`, `EMERGENCY` | Bold red |
+
+A level counts when it is a word of its own in the first 80 characters. In
+lowercase or mixed case it also has to be marked as a level, as in `[info]`,
+`level=error` or `warning:`, so that “an error occurred” stays plain text. The
+first one in the line wins: `INFO: the last error 500` is information.
+
+Lines that go on from the one above, such as a stack trace, are grouped under it
+with a bar in the color of its level:
+
+```
+#4  2026-12-27T10:02:30Z ERROR payment refused
+#5  │ java.lang.IllegalStateException: no gateway
+#6  │   at com.shop.pay.Gateway.charge(Gateway.java:88)
+#7  │ Caused by: java.net.ConnectException: refused
+#8  │   ... 12 more
+```
+
+- Lines that start with a space or a tab, `at `, `Caused by:`, `... 12 more` or
+  `goroutine ` belong to the line with a time or a level above them, in gray.
+- Other lines right under it, with no time or level of their own, belong to it
+  too, in the normal color, up to the first blank line. So a line that has
+  nothing to do with an error, but comes right after it, is shown in its group.
+- `panic: ` starts a group of its own. So does a Python `Traceback`, unless the
+  line above it is a warning or worse.
+
+Of a file over 1 MiB, the source and the preview both show the first part, and
+the first row of the preview says `Only the first 1 MiB is shown.` The end of
+the file is not shown: use **open with…** to read it. The preview stops drawing
+at 262,144 rows, and a note then says from which line to read in the source.
+
+A file with the colors of a program in it, such as `\x1b[31m`, can be read but not
+edited here. The preview leaves out what remains of those codes, `[31m`, and the
+source keeps it. A number between brackets, `[5m]`, is taken for text and stays. A byte order mark at the start and CRLF line breaks are
+accepted. An empty file shows “An empty file.” until your first edit, and a file
+with only blank lines shows “No log content.” The preview does not follow the
+end of the file, filter by level, change time zones or format JSON inside a line.
+
+<p align="center">
+  <img src="../../assets/screens/workspace-files-log.png" alt="A log file in split: the source on the left, and on the right each line with its number, the time in gray and the level in color, a stack trace grouped under its error with a red bar, and a panic in a group of its own" width="800">
+</p>
+
 ## Search, replace and jump
 
 | To | Do |
@@ -348,7 +409,7 @@ There are no multiple cursors, completion or language server. Outside Markdown,
 long lines scroll sideways while editing and wrap while reading. The rendered
 file cannot be edited or searched: press `Ctrl+E` or `Ctrl+F` to bring the
 text, and only `.md`, `.markdown`, `.json`, `.jsonl`, `.ndjson`, `.yaml`,
-`.yml`, `.csv` and `.tsv` files have one.
+`.yml`, `.csv`, `.tsv` and `.log` files have one.
 
 ---
 
