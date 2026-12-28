@@ -29,6 +29,7 @@ type span struct {
 // previewDoc is a file rendered to a width.
 type previewDoc struct {
 	discrete bool     // map token starts instead of interpolating between blocks
+	api      bool     // of a file that describes an API, as a summary or as a tree
 	warn     bool     // show a diagnostic in the same color as a reader note
 	lines    []string // rows with only colors in them
 	spans    []span   // where each block is, in order

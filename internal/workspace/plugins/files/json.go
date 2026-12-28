@@ -42,6 +42,26 @@ type jsonPreview struct {
 	offset, line int
 }
 
+// renderJSONFile draws a JSON file: the summary of one that describes an API,
+// unless its tree is asked for, and the tree of any other. An invalid file goes
+// to renderJSON too, which says where the error is.
+func renderJSONFile(src string, width int, tree bool) previewDoc {
+	if len(src) > maxRead || !apiMentioned(src) {
+		return renderJSON(src, width)
+	}
+	root, ok := apiTree(src)
+	if !ok {
+		return renderJSON(src, width)
+	}
+	dialect, version := apiJSONVersion(root)
+	if dialect != apiNone && !tree {
+		return drawAPI(readAPI(root, dialect, version), "", width, maxLogRows)
+	}
+	doc := renderJSON(src, width)
+	doc.api = dialect != apiNone
+	return doc
+}
+
 // renderJSON draws a single JSON value or returns a one-line warning.
 func renderJSON(src string, width int) previewDoc {
 	width = max(width, 1)

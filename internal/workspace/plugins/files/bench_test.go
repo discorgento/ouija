@@ -133,6 +133,130 @@ func BenchmarkTypingTOML(b *testing.B) { benchmarkData(b, "bench.toml", tomlCase
 
 func BenchmarkSelectingTOML(b *testing.B) { benchmarkData(b, "bench.toml", tomlCases, true) }
 
+func BenchmarkTypingOpenAPIInYAML(b *testing.B) { benchmarkData(b, "bench.yaml", apiYAMLCases, false) }
+
+func BenchmarkSelectingOpenAPIInYAML(b *testing.B) {
+	benchmarkData(b, "bench.yaml", apiYAMLCases, true)
+}
+
+func BenchmarkTypingOpenAPIInJSON(b *testing.B) { benchmarkData(b, "bench.json", apiJSONCases, false) }
+
+func BenchmarkSelectingOpenAPIInJSON(b *testing.B) {
+	benchmarkData(b, "bench.json", apiJSONCases, true)
+}
+
+// apiHead starts the YAML cases of an API: its first line is "n1", whose digit
+// typing toggles.
+const apiHead = "n1: 1\nopenapi: 3.0.0\n"
+
+// The hostile cases give one part of the summary as many entries as fit in 1 MiB,
+// where a search through the entries before each would cost the square of them.
+var apiYAMLCases = []dataCase{
+	{"30000_lines", apiHead + "paths:\n" + apiOperations(29997), true},
+	{"paths_1MiB", apiRepeat(apiHead+"paths:\n", "  /a%d:\n    get:\n"), true},
+	{"one_path_with_everything", apiOnePath(), true},
+	{"shared_parameters_in_8_methods", apiEveryMethod(), true},
+	{"parameters_of_one_method_1MiB", apiRepeat(apiHead+"paths:\n  /a:\n    get:\n      parameters:\n", "        - {name: p%d, in: query}\n"), true},
+	{"responses_1MiB", apiRepeat(apiHead+"paths:\n  /a:\n    get:\n      responses:\n", "        c%d: {description: x}\n"), true},
+	{"content_types_1MiB", apiRepeat(apiHead+"paths:\n  /a:\n    post:\n      requestBody:\n        content:\n", "          a/b%d: {}\n"), true},
+	{"servers_1MiB", apiRepeat(apiHead+"servers:\n", "  - url: a%d\n"), true},
+	{"schemas_1MiB", apiRepeat(apiHead+"components:\n  schemas:\n", "    s%d: {}\n"), true},
+	{"kinds_of_components_1MiB", apiRepeat(apiHead+"components:\n", "  k%d: {}\n"), true},
+	{"unexpected_shapes_1MiB", apiRepeat(apiHead+"paths:\n", "  /a%d: 1\n"), true},
+	{"long_summary_1MiB", apiHead + "paths:\n  /a:\n    get:\n      summary: " + strings.Repeat("word ", maxRead/5-20) + "\n", true},
+	{"long_name_1MiB", apiHead + "paths:\n  /" + strings.Repeat("a", maxRead-200) + ":\n    get:\n", true},
+	{"long_name_of_notes", apiRepeat(apiHead+"paths:\n  /"+strings.Repeat("a", maxRead/2)+":\n    get:\n      parameters:\n", "        - 1\n"), true},
+	{"consumes_in_every_method", apiConsumes(), true},
+}
+
+// Each of these has the digit that typing toggles in its first key.
+var apiJSONCases = []dataCase{
+	{"30000_lines", apiInJSON(`"paths":{`+"\n", 29999, func(i int) string {
+		if i%6 != 0 {
+			return fmt.Sprintf(`"x-%d":%d`, i, i)
+		}
+		return fmt.Sprintf(`"/a%d":{"get":{"summary":"Read %d","responses":{"200":{"description":"OK"}}}}`, i, i)
+	}, "}"), true},
+	{"paths_1MiB", apiInJSON(`"paths":{`, 0, func(i int) string { return fmt.Sprintf(`"/a%d":{"get":{}}`, i) }, "}"), true},
+	{"parameters_1MiB", apiInJSON(`"paths":{"/a":{"get":{"parameters":[`, 0, func(i int) string { return fmt.Sprintf(`{"name":"p%d","in":"query"}`, i) }, "]}}}"), true},
+	{"responses_1MiB", apiInJSON(`"paths":{"/a":{"get":{"responses":{`, 0, func(i int) string { return fmt.Sprintf(`"c%d":{}`, i) }, "}}}}"), true},
+	{"unexpected_shapes_1MiB", apiInJSON(`"paths":{`, 0, func(i int) string { return fmt.Sprintf(`"/a%d":1`, i) }, "}"), true},
+	{"numbers_1MiB", apiInJSON(`"x":[`, 0, func(int) string { return "1" }, "]"), true},
+	{"nested_1MiB", apiInJSON(`"x":[`, 0, func(int) string { return strings.Repeat("[", 50) + strings.Repeat("]", 50) }, "]"), true},
+	{"no_API_1MiB", "[1,\"openapi\"" + strings.Repeat(",1", maxRead/2-10) + "]", true},
+}
+
+// apiInJSON is an API in JSON with n items inside open and end, or as many as fit
+// in what is read of a file. Its first key has the digit that typing toggles.
+func apiInJSON(open string, n int, item func(int) string, end string) string {
+	var b strings.Builder
+	b.WriteString("\"1\":0,\"openapi\":\"3.0.0\"," + open)
+	for i := 0; n == 0 && b.Len() < maxRead-256 || i < n; i++ {
+		if i > 0 {
+			b.WriteString(",")
+			if n > 0 {
+				b.WriteString("\n")
+			}
+		}
+		b.WriteString(item(i))
+	}
+	return "{" + b.String() + end + "}"
+}
+
+// apiOperations is about n lines of paths that differ, twelve lines each.
+func apiOperations(n int) string {
+	var b strings.Builder
+	for i := range n / 12 {
+		fmt.Fprintf(&b, "  /items%d/{id}:\n    get:\n      summary: Read item %d\n      parameters:\n        - name: id\n          in: path\n          required: true\n      responses:\n        \"200\":\n          description: OK\n        \"404\":\n          $ref: '#/components/responses/Missing'\n", i, i)
+	}
+	return b.String()
+}
+
+// apiRepeat is head and then unit, with a number for its %d, as many times as fit
+// in what is read of a file.
+func apiRepeat(head, unit string) string {
+	var b strings.Builder
+	b.WriteString(head)
+	for i := 0; b.Len() < maxRead-len(unit)-16; i++ {
+		b.WriteString(strings.Replace(unit, "%d", strconv.Itoa(i), 1))
+	}
+	return b.String()
+}
+
+// apiOnePath is a path with every method, each with parameters of its own that
+// replace some of those of the path, a body and responses.
+func apiOnePath() string {
+	var b strings.Builder
+	b.WriteString(apiHead + "paths:\n  /a:\n    parameters:\n")
+	for i := range 2500 {
+		fmt.Fprintf(&b, "      - {name: p%d, in: query}\n", i)
+	}
+	for _, method := range []string{"get", "put", "post", "delete", "options", "head", "patch", "trace"} {
+		fmt.Fprintf(&b, "    %s:\n      requestBody:\n        content: {a/b: x}\n      parameters:\n", method)
+		for i := range 1250 {
+			fmt.Fprintf(&b, "        - {name: p%d, in: query}\n", 2*i)
+		}
+		b.WriteString("      responses:\n")
+		for i := range 1900 {
+			fmt.Fprintf(&b, "        c%d: {description: text}\n", i)
+		}
+	}
+	return b.String()
+}
+
+// apiEveryMethod is a path whose parameters take most of 1 MiB, with every method.
+func apiEveryMethod() string {
+	const methods = "    get: {}\n    put: {}\n    post: {}\n    delete: {}\n    options: {}\n    head: {}\n    patch: {}\n    trace: {}\n"
+	return apiRepeat(apiHead+"paths:\n  /a:\n"+methods+"    parameters:\n", "      - {name: p%d, in: query}\n")
+}
+
+// apiConsumes is a Swagger 2.0 file whose root has long consumes, which every
+// method with a body takes.
+func apiConsumes() string {
+	types := strings.Repeat("a/b, ", 50_000)
+	return apiRepeat("n1: 1\nswagger: '2.0'\nconsumes: ["+types+"c/d]\npaths:\n", "  /a%d:\n    post:\n      parameters: [{in: body}]\n")
+}
+
 // Each case starts with "n1", whose digit typing toggles. What is opened on
 // every line and never closed would be read to the end of the file each time.
 var tomlCases = []dataCase{
@@ -318,8 +442,7 @@ type dataCase struct {
 	valid     bool
 }
 
-// Each case starts with a digit at the second column of its first line, which
-// typing toggles.
+// Each case has a 1 in its first line, which typing toggles.
 var yamlCases = []dataCase{
 	{"open_flow_per_line", "n1: 1\nlist:\n" + strings.Repeat("- [*x\n", (maxRead-14)/6), true},
 	{"30000_lines", "n1: 1\nlist:\n" + strings.Repeat("  - key: true\n", 29998), true},
@@ -370,10 +493,10 @@ func benchmarkData(b *testing.B, name string, cases []dataCase, selecting bool) 
 				return
 			}
 			b.SetBytes(int64(len(tc.src)))
-			digit := '2'
+			digit, at := '2', strings.IndexByte(tc.src, '1')
 			for b.Loop() {
-				c.doc.move(pos{0, 1}, false)
-				c.doc.move(pos{0, 2}, true)
+				c.doc.move(pos{0, at}, false)
+				c.doc.move(pos{0, at + 1}, true)
 				c.Update(tea.KeyPressMsg{Code: digit, Text: string(digit)})
 				digit = '1' + '2' - digit
 				if !rendered(c) {

@@ -68,7 +68,10 @@ to the next one:
 - **split** needs room: about 81 columns for the file, beside the list. In a
   narrower card the button is not shown, and **view** and **src** remain.
 - The choice is kept for each file while ouija runs. Only Markdown, JSON,
-  JSON Lines, YAML, CSV, TSV, log and TOML files have these buttons.
+  JSON Lines, YAML, CSV, TSV, log and TOML files have these buttons. JSON Lines
+  has one more, [**fold**](#read-and-edit-json-lines), and so do JSON and YAML
+  files that describe an API, [**tree**](#read-openapi-files). `Alt+Z` presses
+  either.
 - In **view**, scroll with the wheel, `↑` `↓`, `j` `k`, `PgUp` `PgDn`, `Space`,
   `Home` and `End`. Select with the mouse and copy with `Ctrl+C`: you get the
   text as it looks, without color. With nothing selected, `Ctrl+C` copies the
@@ -143,6 +146,9 @@ until you fix it or undo the change. The preview accepts up to 1 MiB and 64
 nested objects or arrays. Beyond either limit it shows a notice. You can
 still read the source up to the usual 1 MiB limit.
 
+A file that describes an API shows [a summary of it](#read-openapi-files)
+instead of the tree.
+
 <p align="center">
   <img src="../../assets/screens/workspace-files-json.png" alt="A JSON file of one line in split: the source on the left, and on the right its objects and arrays indented, with keys, strings and numbers in their own colors" width="800">
 </p>
@@ -203,6 +209,9 @@ An empty file shows “An empty file.” until your first edit, and a file with
 only comments shows “No YAML content.” The preview accepts up to 1 MiB and 64
 levels of maps and sequences. Beyond either limit it shows a notice. You can
 still read the source up to the usual 1 MiB limit.
+
+A file that describes an API shows [a summary of it](#read-openapi-files)
+instead of the tree.
 
 <p align="center">
   <img src="../../assets/screens/workspace-files-yaml.png" alt="A YAML file in split: the source on the left, and on the right its keys, numbers, booleans and a block colored, with an amber note where an anchor is not supported" width="800">
@@ -409,6 +418,87 @@ a `Cargo.toml` or a `pyproject.toml` mean, and checks them against no schema.
 
 <p align="center">
   <img src="../../assets/screens/workspace-files-toml.png" alt="A TOML file in split: the source on the left, and on the right its tables as headers with the keys indented under them, a long list opened one item per row, a date in orange, and amber notes where a number is not valid and where a key is repeated" width="800">
+</p>
+
+## Read OpenAPI files
+
+A `.json`, `.yaml` or `.yml` file that describes an API opens in **src**, with
+the same buttons and keys as the others, and its preview is a summary of the API
+instead of the tree. What counts is the first level of the file, not its name:
+`openapi` with a version 3, such as `3.0.4` or `3.1.0`, or `swagger` with `2.0`.
+Any other JSON or YAML shows as before.
+
+```
+Pet store  1.0.30  OpenAPI 3.0.4
+https://pets.example/v3  Production
+
+/pets/{petId}
+  GET     Find a pet by its id
+          petId*  path
+          200  The pet
+          404  → #/components/responses/NotFound
+  PUT     deprecated  Change a pet
+          body  application/json, application/xml
+          200  The pet as it is now
+
+components
+  schemas  6
+  Open tree to see them.
+```
+
+- The title, the version of the API and the version of the format are on the
+  first row, and the servers under it. For Swagger 2.0 the address is put
+  together from `schemes`, `host` and `basePath`.
+- Each path has its methods under it. The text beside a method is its `summary`
+  or, without one, the first line of its `description`, or else its
+  `operationId`.
+- Under a method are its parameters, with a red `*` when they are required and
+  the place they go in; the content types of its body; and its responses, each
+  with the first line of its description. The parameters of a path are shown in
+  each of its methods. In OpenAPI 3.2 the method `query` is one more; those under
+  `additionalOperations` are not drawn, and a note says so.
+- `webhooks` show as paths do. Of `components`, or `definitions` and the like in
+  Swagger 2.0, there is only how many of each kind.
+- Paths, methods and components keep the order of the file. They are not grouped
+  by tag.
+
+| Color | Methods and responses |
+|---|---|
+| Green | `GET`, and responses `2xx` |
+| Amber | `POST`, and responses `4xx` |
+| Orange | `PUT` and `PATCH` |
+| Red | `DELETE`, and responses `5xx` |
+| Gray | Other methods and responses |
+
+The **tree** button, beside **src**, or `Alt+Z`, shows the whole file as the
+other JSON and YAML files, and pressing it again brings the summary back. The
+choice is kept for each file while ouija runs, and the button is filled while the
+tree is shown.
+
+What the summary does not do:
+
+- It does not follow references. A `$ref` shows where it points to,
+  `→ #/components/responses/NotFound`, and no other file or address is opened.
+- It does not show schemas, so neither the type of a parameter nor the fields of
+  a body: they are only in the tree. Examples, security, tags, links to other
+  documentation and keys that start with `x-` are only there too.
+- It does not validate the API. It only says so when it cannot show something
+  because it has another shape than expected, in amber where it would be, and goes
+  on: `Unexpected shape in paths./pets.get.parameters (line 12).` A file with no
+  such note can still be invalid.
+- It does not send requests.
+
+The limits are those of JSON and YAML. A file over 1 MiB shows only a notice, with
+neither summary nor tree; the descriptions of the GitHub and Stripe APIs are
+larger than that. A syntax error shows its message in place of the summary, and
+what the YAML preview [does not read](#read-and-edit-yaml), such as an alias, is
+flagged where the summary would show it. Of a YAML file with several documents, only
+the first is looked at, under the note `Only the first document is shown.` The
+summary stops at 262,144 rows, and a note then says from which line to read in
+the source.
+
+<p align="center">
+  <img src="../../assets/screens/workspace-files-openapi.png" alt="An OpenAPI file in split: the YAML source on the left, and on the right its title, its server and each path in bold with the methods in their own colors, their parameters, content types and responses under them" width="800">
 </p>
 
 ## Search, replace and jump

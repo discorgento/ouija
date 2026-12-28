@@ -4,7 +4,6 @@
 package files
 
 import (
-	"math"
 	"strconv"
 	"strings"
 
@@ -23,10 +22,6 @@ const (
 	// tomlIndent is the cells that the keys of a table, the items of a list and
 	// the lines of a text go in from what they belong to.
 	tomlIndent = 2
-
-	// tomlIndentShare is the part of the width, half, that indentation may take,
-	// so that a deep list leaves room for its items.
-	tomlIndentShare = 2
 
 	// maxTOMLCellBytes is the most bytes a cell is expected to take when a value
 	// is measured: a character has up to four, and an emoji made of several,
@@ -57,33 +52,22 @@ func drawTOML(src string, width, limit int) previewDoc {
 	}
 }
 
-// tomlDrawing draws the statements of a file. The rows go to one buffer, parted
-// by tabs, which no row has: cleanText and quotedText leave none.
+// tomlDrawing draws the statements of a file.
 type tomlDrawing struct {
+	rowSheet
 	jsonInks
 	date, title string // the other colors
-
-	doc     previewDoc
-	out     strings.Builder
-	rows    int
-	limit   int    // rows to draw before the note that ends the preview
-	stopped bool   // a row was refused: there is more than the limit
-	spaces  string // the most a row is indented
-	indent  int    // of the rows to come
-	base    int    // of the pairs, which a header sets
-	open    bool   // a row is in course
-	cells   int    // taken on it, indentation included
-	wrap    []string
+	base        int    // indentation of the pairs, which a header sets
 }
 
 // newTOMLDrawing is a drawing with room for a file of that many bytes and lines.
 func newTOMLDrawing(width, limit, size, lines int) *tomlDrawing {
 	d := &tomlDrawing{
+		rowSheet: newRowSheet(width, limit),
 		jsonInks: newJSONInks(), date: sgrColor(theme.Orange), title: "\x1b[1m" + sgrColor(theme.Lavender),
-		limit: limit, spaces: strings.Repeat(" ", width/tomlIndentShare),
 	}
 	// Bound the initial allocation even for files made mostly of blank lines.
-	d.doc = previewDoc{width: width, discrete: true, spans: make([]span, 0, min(lines, 32<<10))}
+	d.doc.spans = make([]span, 0, min(lines, 32<<10))
 	// Room for the two colors of a pair, so that a long file is not copied as it
 	// grows, and no more than 8 MiB for one of blank lines.
 	d.out.Grow(min(size+lines*2*len(d.key+csvReset), 8<<20))
@@ -95,8 +79,8 @@ func newTOMLDrawing(width, limit, size, lines int) *tomlDrawing {
 // statement above, so that going to the header brings the header.
 func (d *tomlDrawing) statement(item tomlItem) bool {
 	header := item.kind == tomlHeader || item.kind == tomlEntry
-	if header && d.rows > 0 && d.rows < d.limit {
-		d.end()
+	if header {
+		d.gap()
 	}
 	d.close()
 	d.doc.spans = append(d.doc.spans, span{srcFrom: item.line, srcTo: item.last, rowFrom: d.rows})
@@ -107,22 +91,13 @@ func (d *tomlDrawing) statement(item tomlItem) bool {
 		d.pair(item)
 	}
 	if item.err != "" {
-		d.note(item.err)
+		d.note(item.err, 0)
 	}
 	if !d.stopped {
 		return true
 	}
-	// The note that says so goes past the limit.
-	d.stopped, d.limit = false, math.MaxInt
-	d.note(csvLimitNote("TOML", item.line+1))
+	d.stop("TOML", item.line)
 	return false
-}
-
-// close ends the span in course at the last row drawn.
-func (d *tomlDrawing) close() {
-	if n := len(d.doc.spans); n > 0 {
-		d.doc.spans[n-1].rowTo = d.rows
-	}
 }
 
 // finish is the preview of what was drawn.
@@ -130,80 +105,7 @@ func (d *tomlDrawing) finish() previewDoc {
 	if len(d.doc.spans) == 0 {
 		return previewDoc{width: d.doc.width, warn: true, lines: csvWrap(nil, tomlEmptyNote, d.doc.width)}
 	}
-	d.close()
-	d.doc.lines = strings.Split(onlySGR(d.out.String()), "\t")
-	return d.doc
-}
-
-// begin starts a row indented by indent cells, unless the preview has all the
-// rows it draws.
-func (d *tomlDrawing) begin(indent int) bool {
-	if d.rows >= d.limit {
-		d.stopped = true
-	}
-	if d.stopped {
-		return false
-	}
-	if d.rows > 0 {
-		d.out.WriteByte('\t')
-	}
-	d.rows++
-	d.out.WriteString(d.spaces[:indent])
-	d.open, d.cells = true, indent
-	return true
-}
-
-// end ends the row in course, or draws a blank one when there is none.
-func (d *tomlDrawing) end() {
-	if !d.open {
-		d.begin(0)
-	}
-	d.open = false
-}
-
-// put writes s in one color, on as many rows as it takes, up to the limit.
-func (d *tomlDrawing) put(s, ink string) {
-	for len(s) > 0 && (d.open || d.begin(d.indent)) {
-		end := d.cut(s)
-		if end > 0 {
-			d.out.WriteString(ink)
-			d.out.WriteString(s[:end])
-			if ink != "" {
-				d.out.WriteString(csvReset)
-			}
-		}
-		if s = s[end:]; s != "" {
-			d.end()
-		}
-	}
-}
-
-// cut takes the cells that the row in course has for s, and returns the bytes
-// that go on it: at least one character when the row has only its indentation.
-func (d *tomlDrawing) cut(s string) int {
-	end := 0
-	for end < len(s) {
-		size, cells := logGlyph(s[end:])
-		if d.cells+cells > d.doc.width && d.cells > d.indent {
-			break
-		}
-		d.cells += cells
-		end += size
-	}
-	return end
-}
-
-// note puts a warning on rows of its own, which are drawn in amber.
-func (d *tomlDrawing) note(text string) {
-	d.wrap = csvWrap(d.wrap[:0], text, d.doc.width)
-	for _, row := range d.wrap {
-		if !d.begin(0) {
-			return
-		}
-		d.doc.notes = append(d.doc.notes, d.rows-1)
-		d.out.WriteString(row)
-		d.end()
-	}
+	return d.preview()
 }
 
 // header draws the name of a table, or of an entry of an array of tables with
@@ -235,9 +137,6 @@ func (d *tomlDrawing) member(key string) {
 	d.put(cleanText(key), d.key)
 	d.put(" = ", "")
 }
-
-// in sets the indentation of the rows to come.
-func (d *tomlDrawing) in(indent int) { d.indent = min(indent, len(d.spaces)) }
 
 // value draws a value after its key, or as an item of a list, and ends its last
 // row. indent is where the row in course starts and trail the comma of an item.

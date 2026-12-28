@@ -42,7 +42,10 @@ workspace only through `plugins.Host`.
 | `toml.go` | Reading TOML one statement at a time: headers and pairs, what each table has defined, and going on after an error |
 | `toml_value.go` | Reading the keys and values of TOML |
 | `toml_render.go` | Drawing the statements of TOML as rows, the limit and a span per statement |
-| `rows.go` | What JSON, JSON Lines and YAML share: the writer that colors, indents and wraps rows |
+| `openapi_tree.go` | Telling whether a file describes an API, and reading JSON into the nodes of YAML |
+| `openapi.go` | Reading from those nodes what the summary of an API shows, for OpenAPI 3 and Swagger 2.0 |
+| `openapi_render.go` | Drawing the summary: the sections, the columns, the colors and a span per part |
+| `rows.go` | The writers that color, indent and wrap rows: one for JSON, JSON Lines and YAML, and one with a limit of rows for TOML and OpenAPI |
 | `markdown.go` | Cutting a `.md` into blocks |
 | `preview.go` | Rendering the blocks with the style of the chat, the cache of what each renders to, and the rows each takes |
 | `diagram.go` | Reading Mermaid fences, calling `internal/mermaid` and retrying wide flowcharts top-down |
@@ -490,6 +493,60 @@ own: 150 ms. `BenchmarkSelectingTOML` takes 0.7 ms on 30,000 lines, since
 selecting asks for no new render; on a single line of 1 MiB the source itself
 takes 70 ms, whatever the format.
 
+## OpenAPI
+
+OpenAPI is not one more format but another way to draw two that were there, so it
+has no entry of its own in `kind.go`: the root of a JSON or YAML file decides. A
+YAML file is read into nodes anyway, and looking at them takes no second read. JSON is
+drawn token by token with no nodes, so they are built only when the text has
+`"openapi"` or `"swagger"` in it, and every other JSON file is read once, as
+before. They are the nodes of YAML, so one reader takes both formats.
+
+Swagger 2.0 is taken too, since it is still common: of 555 descriptions found on one
+development machine, most of them inside dependencies, 548 were Swagger 2.0. Paths
+and responses are written the same way in both; the servers and the body are not,
+and `openapi.go` turns the two into the same `apiSpec`. The drawing knows nothing
+of the file.
+
+The summary hides most of the file, the schemas first of all. So the tree is one
+key away, on the button and the map of choices that fold JSON Lines.
+
+A reference is text. Following one inside the file could make a small file draw
+without end, and following one outside would open files and addresses because a
+document says so. The cost is that a parameter written as a reference shows no
+name and no place.
+
+Nothing is validated. A part with an unexpected shape becomes a note in its place
+and the rest goes on, because a file being typed has the wrong shape most of the
+time. A syntax error still takes the whole preview, as in JSON and YAML, since
+without the tree there is nothing to summarize.
+
+The map is `discrete`, with a span for each path, method, parameter, body and
+response. The parts of a method are always drawn in the same order, whatever theirs
+is in the file, and the parameters of a path are drawn again in each of its
+methods. The map needs its lines in order, so a part from a line above the last
+one stays in the span in course. What is accepted: going to such a line in the
+source brings a row nearby in the preview, not its own.
+
+The text beside a code or a name lines up under its own start. Past half of the
+width that would leave it a narrow column, so there a text that does not fit whole
+goes on a row under. A reference is cut at the end of the row, because its only
+space is after the arrow.
+
+Texts are cleaned when they are read, and the rows go through `onlySGR` in one pass.
+There is no limit of paths or of parameters: the size of the file bounds them. What
+it does not bound are the parameters of a path, repeated for each of its eight
+methods, so the rows drawn are limited to 262,144, as in CSV. The `consumes` at the
+root of a Swagger file is repeated in the same way, and is cut at 512 bytes with a
+`…`: the longest one in the files above has 298.
+
+In `BenchmarkTypingOpenAPIInYAML` and `BenchmarkTypingOpenAPIInJSON`, on the machine
+above, one changed digit takes about 25 ms for 30,000 lines in either format. The
+time grows with the rows drawn. Files of 1 MiB made up to draw the most take longer:
+191 ms with a `consumes` repeated in every method, and 146 ms with thousands of
+parameters shared by eight methods. A JSON file of 1 MiB that has the word
+`"openapi"` and is no API pays for the nodes and for its tree, 218 ms.
+
 ## Keeping it quick
 
 The screen is redrawn at every mouse move, and `Settle` runs after every
@@ -502,7 +559,7 @@ message, so neither may do work proportional to the file when nothing changed:
 
 `bench_test.go` measures typing and selecting in a file of 30,000 lines, typing in
 a Markdown one, typing in the split and editing JSON, JSON Lines, YAML, CSV,
-TOML or a log (30,000 lines, a 1 MiB document and a malformed document, for JSON Lines
+TOML, OpenAPI or a log (30,000 lines, a 1 MiB document and a malformed document, for JSON Lines
 a line put in the middle, and for a log stack traces and lines of one letter
 instead of a malformed document); `preview_test.go` measures rendering,
 with and without the cache of blocks:

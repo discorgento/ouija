@@ -51,6 +51,10 @@ func kindOf(path string) previewKind {
 	return noPreview
 }
 
+// mayBeAPI reports whether a file of the format can describe an API. Only its
+// root says whether it does, which previewDoc.api tells once it is read.
+func (k previewKind) mayBeAPI() bool { return k == jsonFormat || k == yamlFormat }
+
 // hasPreview reports whether the file offers preview modes.
 func hasPreview(path string) bool { return kindOf(path) != noPreview }
 
@@ -86,13 +90,14 @@ func (k previewKind) sizeNote() string {
 
 // render draws the selected format, using the block cache only for Markdown and
 // the record cache only for JSON Lines; folded folds the nested values of JSON
-// Lines.
+// Lines, and shows a JSON or YAML file that describes an API as a tree instead of
+// a summary.
 func (k previewKind) render(src string, width int, folded bool, blocks, records *blockCache) previewDoc {
 	switch k {
 	case jsonFormat:
-		return renderJSON(src, width)
+		return renderJSONFile(src, width, folded)
 	case yamlFormat:
-		return renderYAML(src, width)
+		return renderYAMLFile(src, width, folded)
 	case jsonlFormat:
 		return renderJSONL(src, width, folded, records)
 	case csvFormat, tsvFormat:

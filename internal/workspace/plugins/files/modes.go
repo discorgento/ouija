@@ -142,17 +142,31 @@ func (p *Card) modeButtons() (all []action) {
 			return p.setMode(b.mode)
 		}})
 	}
-	if kindOf(p.path) == jsonlFormat && p.showsPreview() {
-		all = append(all, action{label: " fold ", key: "alt+z", main: p.plugin.folds[p.path], do: p.toggleFold})
+	if label := p.foldLabel(); label != "" {
+		all = append(all, action{label: label, key: "alt+z", main: p.plugin.folds[p.path], do: p.toggleFold})
 	}
 	return all
 }
 
-// toggleFold folds the nested values of the JSON Lines file shown, or opens
-// them again. The choice is kept for each file while ouija runs, as the way it
-// is seen is.
+// foldLabel is the button of the other way to draw the preview shown, or empty
+// when it has none: JSON Lines folds its nested values, and a file that describes
+// an API shows its tree instead of the summary.
+func (p *Card) foldLabel() string {
+	switch {
+	case !p.showsPreview():
+		return ""
+	case kindOf(p.path) == jsonlFormat:
+		return " fold "
+	case p.pv.path == p.path && p.pv.doc != nil && p.pv.doc.api:
+		return " tree "
+	}
+	return ""
+}
+
+// toggleFold changes the preview shown to its other way, or back. The choice is
+// kept for each file while ouija runs, as the way it is seen is.
 func (p *Card) toggleFold() tea.Cmd {
-	if kindOf(p.path) != jsonlFormat || !p.showsPreview() {
+	if p.foldLabel() == "" {
 		return nil
 	}
 	p.plugin.folds[p.path] = !p.plugin.folds[p.path]
