@@ -19,7 +19,7 @@ import (
 // of the text being edited, or the lines read of one not edited.
 type previewKey struct {
 	kind    previewKind
-	folded  bool // the nested values of JSON Lines are folded, or an API is shown as a tree
+	folded  bool // JSON Lines or a patch is folded, or an API is shown as a tree
 	note    string
 	path    string
 	doc     *doc
@@ -64,7 +64,7 @@ func previewWidth(at ui.Rect) int { return max(at.W-1, 1) }
 // previewKeyNow is what the file shown is rendered from now.
 func (p *Card) previewKeyNow() previewKey {
 	key := previewKey{path: p.path, kind: kindOf(p.path), note: p.note, width: previewWidth(p.previewArea(p.areas()))}
-	key.folded = (key.kind == jsonlFormat || key.kind.mayBeAPI()) && p.plugin.folds[p.path]
+	key.folded = (key.kind.folds() || key.kind.mayBeAPI()) && p.plugin.folds[p.path]
 	if p.editing {
 		key.doc, key.version = p.doc, p.doc.version
 		if key.kind.data() {

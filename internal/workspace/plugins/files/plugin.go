@@ -29,7 +29,7 @@ type Plugin struct {
 	modes   map[string]viewMode // the way each Markdown file is seen, by path
 	blocks  *blockCache         // the Markdown blocks rendered, for any card
 	records *blockCache         // the JSON Lines records rendered, for any card
-	folds   map[string]bool     // the JSON Lines files whose nested values are folded and the APIs shown as a tree, by path
+	folds   map[string]bool     // the JSON Lines files and patches folded and the APIs shown as a tree, by path
 	opened  map[string]bool     // the folders open in the tree, by path
 }
 
