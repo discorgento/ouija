@@ -29,6 +29,11 @@ func TestOnlySGR(t *testing.T) {
 		{"controls go", "a\x07b\x00c\rd", "abcd"},
 		{"tab stays", "\tx", "\tx"},
 		{"wide letters stay", "漢字 ok", "漢字 ok"},
+		{"what goes at both ends", "\x1b[2Ja\x1b[2J", "a"},
+		{"nothing stays", "\x1b[2J\r", ""},
+		{"color never ended goes", "a\x1b[31", "a"},
+		{"color with a space inside goes", "a\x1b[1 mb", "ab"},
+		{"title never ended goes to the end", "a\x1b]0;b\x1b[2", "a"},
 		{"empty", "", ""},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -36,6 +41,80 @@ func TestOnlySGR(t *testing.T) {
 				t.Fatalf("got %q, want %q", got, tc.want)
 			}
 		})
+	}
+}
+
+// sgrByDecoder is onlySGR with every byte read by the decoder, to compare with.
+func sgrByDecoder(s string, parser *ansi.Parser) string {
+	var (
+		out   strings.Builder
+		state byte
+	)
+	for len(s) > 0 {
+		seq, _, n, next := ansi.DecodeSequence(s, state, parser)
+		state, s = next, s[n:]
+		switch {
+		case seq == "":
+		case seq[0] == 0x1b:
+			cmd := ansi.Cmd(parser.Command())
+			if ansi.HasCsiPrefix(seq) && cmd.Final() == 'm' && cmd.Prefix() == 0 && cmd.Intermediate() == 0 {
+				out.WriteString(seq)
+			}
+		case seq[0] < 0x20 && seq[0] != '\t', seq[0] == 0x7f:
+		default:
+			out.WriteString(seq)
+		}
+	}
+	return out.String()
+}
+
+// sgrPieces are parts that mean something to a terminal or to the decoder, also
+// cut short, and letters that join the one after them.
+var sgrPieces = []string{
+	"a", " ", "m", "0", ";", ":", "?", "[", "]", "\\", "\t", "\n", "\r", "\x00", "\x07", "\x18", "\x1f", "\x7f",
+	"\x1b", "\x1b[", "\x1b[1m", "\x1b[38;2;1;2;3m", "\x1b[4:3m", "\x1b[m", "\x1b[?25l", "\x1b[>4;1m", "\x1b[1 m",
+	"\x1b[2J", "\x1b]0;t", "\x1b]8;;x\x1b\\", "\x1bP1m", "\x1b_x", "\x1b(B", "\x1b\\", "é", "漢", "朝", "👩\u200d💻", "e\u0301",
+	"\u0600", "\u200d", "\u0301", "\u0085", "\u009b", "\u2028", "\ufeff",
+	"\x80", "\x90", "\x9b", "\x9b1m", "\x9b2J", "\x9c", "\x9d", "\x9f", "\xc3", "\xe6\xbc", "\xf0\x9f", "\xff",
+}
+
+// Copying in runs answers the same as reading every byte with the decoder, for
+// any one, two or three of the pieces in a row.
+func TestOnlySGRAnswersAsTheDecoder(t *testing.T) {
+	t.Parallel()
+	parser := ansi.NewParser()
+	check := func(s string) {
+		if got, want := onlySGR(s), sgrByDecoder(s, parser); got != want {
+			t.Fatalf("%q: got %q, want %q", s, got, want)
+		}
+	}
+	for _, a := range sgrPieces {
+		check(a)
+		for _, b := range sgrPieces {
+			check(a + b)
+			for _, c := range sgrPieces {
+				check(a + b + c)
+			}
+		}
+	}
+}
+
+func FuzzOnlySGR(f *testing.F) {
+	for _, piece := range sgrPieces {
+		f.Add("x" + piece + "\x1b[0my")
+	}
+	f.Fuzz(func(t *testing.T, s string) {
+		if got, want := onlySGR(s), sgrByDecoder(s, ansi.NewParser()); got != want {
+			t.Fatalf("%q: got %q, want %q", s, got, want)
+		}
+	})
+}
+
+// Text with only colors, which nearly every row is, is not copied.
+func TestOnlySGRDoesNotCopyWhatStays(t *testing.T) {
+	row := strings.Repeat("\x1b[1mword\x1b[0m 漢\t", 100)
+	if n := testing.AllocsPerRun(10, func() { onlySGR(row) }); n != 0 {
+		t.Fatalf("%v allocations", n)
 	}
 }
 
