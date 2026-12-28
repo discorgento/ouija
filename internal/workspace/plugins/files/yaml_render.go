@@ -18,7 +18,11 @@ type yamlRender struct {
 }
 
 // renderYAML draws the documents of a YAML file, or returns a one-line warning.
-func renderYAML(src string, width int) previewDoc {
+func renderYAML(src string, width int) previewDoc { return renderYAMLFile(src, width, true) }
+
+// renderYAMLFile draws a YAML file: the summary of one whose first document
+// describes an API, unless its tree is asked for, and the tree of any other.
+func renderYAMLFile(src string, width int, tree bool) previewDoc {
 	width = max(width, 1)
 	if len(src) > maxRead {
 		return previewDoc{width: width, warn: true, lines: []string{yamlSizeNote}}
@@ -40,7 +44,19 @@ func renderYAML(src string, width int) previewDoc {
 		parser := yamlParser{lines: docs[i].lines}
 		root := parser.document()
 		if parser.err != nil && (parser.err.limit || len(docs) == 1) {
-			return previewDoc{width: width, warn: true, lines: []string{parser.err.message()}}
+			// An API whose later documents stop its tree keeps the way back to the summary.
+			return previewDoc{width: width, warn: true, api: r.doc.api, lines: []string{parser.err.message()}}
+		}
+		if i == 0 && parser.err == nil {
+			dialect, version := apiVersion(root)
+			if dialect != apiNone && !tree {
+				note := ""
+				if len(docs) > 1 {
+					note = apiManyNote
+				}
+				return drawAPI(readAPI(root, dialect, version), note, width, maxLogRows)
+			}
+			r.doc.api = dialect != apiNone
 		}
 		if len(docs) > 1 {
 			r.row(0)
