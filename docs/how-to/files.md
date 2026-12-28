@@ -68,10 +68,10 @@ to the next one:
 - **split** needs room: about 81 columns for the file, beside the list. In a
   narrower card the button is not shown, and **view** and **src** remain.
 - The choice is kept for each file while ouija runs. Only Markdown, JSON,
-  JSON Lines, YAML, CSV, TSV, log and TOML files have these buttons. JSON Lines
-  has one more, [**fold**](#read-and-edit-json-lines), and so do JSON and YAML
-  files that describe an API, [**tree**](#read-openapi-files). `Alt+Z` presses
-  either.
+  JSON Lines, YAML, CSV, TSV, log, TOML and diff files have these buttons. Some
+  have one more: **fold** for [JSON Lines](#read-and-edit-json-lines) and
+  [diffs](#read-diffs-and-patches), and **tree** for JSON and YAML files that
+  [describe an API](#read-openapi-files). `Alt+Z` presses either.
 - In **view**, scroll with the wheel, `↑` `↓`, `j` `k`, `PgUp` `PgDn`, `Space`,
   `Home` and `End`. Select with the mouse and copy with `Ctrl+C`: you get the
   text as it looks, without color. With nothing selected, `Ctrl+C` copies the
@@ -501,6 +501,85 @@ the source.
   <img src="../../assets/screens/workspace-files-openapi.png" alt="An OpenAPI file in split: the YAML source on the left, and on the right its title, its server and each path in bold with the methods in their own colors, their parameters, content types and responses under them" width="800">
 </p>
 
+## Read diffs and patches
+
+A `.diff` or `.patch` file opens in **src**, with the same **view**, **split** and
+**src** buttons and keys as JSON. It can come from `git diff`, `git format-patch`,
+`git log -p` or `diff -u`. The preview is read-only and only shows the patch: it
+does not apply it or open the files it names. For the changes of your own project,
+use the [**changes** card](./workspace.md#review-and-commit-changes).
+
+```
+2 files changed  +3 −1
+
+src/cart.go  +1  −1
+  ⋯   func Total(items []Item) int {
+ 14       for _, item := range items {
+ 15 −         total += item.Price
+ 15 +         total += item.Price * item.Quantity
+ 16       }
+
+docs/cart.md  new  +2
+  ⋯
+  1 + # Cart
+  2 + How the total is counted.
+```
+
+- The first row counts the files and the lines added and removed, and each file
+  has its own count beside its path.
+- `new`, `deleted`, `renamed`, `copied`, `mode changed` and `binary`, in orange,
+  say what else happened to a file. A renamed or copied one shows its old path
+  first, `docs/guide.md → docs/cart-guide.md`. The content of a binary file is not
+  shown.
+- `⋯` starts each block of lines, with the title that the patch gives it, often
+  the function it is in.
+- Added lines have a green background and removed ones a red one. The number is
+  that of the line in the new file or, for a removed line, in the old one.
+- A long line wraps under its own start, and nothing is cut.
+- Of a patch made by `git format-patch`, the sender, the date, the subject in bold
+  and the message are shown, with what was written under its `---`. The table of
+  files and the signature with the version of git are only in the source. Other text
+  around the files, as in `git log -p`, is shown in gray.
+
+The **fold** button, beside **src**, or `Alt+Z`, leaves only the first row and one
+row for each file, with the notes about it. Press it again to see the lines. The
+choice is kept for each file while ouija runs, and the button is filled while the
+patch is folded.
+
+The header of a block, `@@ -12,5 +12,6 @@`, says how many lines the block has. After
+an edit by hand it may no longer match, and `git apply` then refuses the patch. The
+preview shows all the lines and a note in amber under the title of the block:
+`! block of 5 old and 7 new lines, not the 5 and 6 of its header (line 5)`. The line
+is that of the header in the source. Nothing is corrected: change the numbers there.
+A header that cannot be read gets the note `! block header not valid (line 5)`, and
+the lines under it show as plain text up to the next header. A patch with no notes
+may still not apply to your files.
+
+What it does not show:
+
+- Combined diffs, which git makes for a merge, and the older format of `diff -c`. A
+  note says so in their place, `! combined diff not supported (line 9)`, and reading
+  goes on at the next line that starts with `diff`, or at the next mail.
+- Colors for the language of the code, the words that changed inside a line, and
+  the old and new text side by side.
+- Characters that cannot be seen. When only the line break of a line changed, from
+  LF to CRLF, its old and new text look the same.
+
+Selecting copies the text as it looks, with the numbers. To copy lines as they are
+in the patch, use **src**.
+
+A byte order mark at the start and CRLF line breaks are accepted. A patch with mixed
+line breaks, as one for a file with CRLF often is, can be read but not
+[edited here](#not-losing-work). An empty file shows “An empty file.” until your first
+edit, a file with only blank lines shows “No diff content.”, and text with no diff in
+it is shown under the note `! no diff found`. The preview accepts up to 1 MiB, like
+the other formats, and stops drawing at 262,144 rows; a note then says from which
+line to read in the source.
+
+<p align="center">
+  <img src="../../assets/screens/workspace-files-diff.png" alt="A patch in split: the source on the left, and on the right the count of files and lines, the path of each file in bold, and its lines numbered, with the added ones on green and the removed ones on red" width="800">
+</p>
+
 ## Search, replace and jump
 
 | To | Do |
@@ -557,8 +636,8 @@ There are no multiple cursors, completion or language server. Outside Markdown,
 long lines scroll sideways while editing and wrap while reading. The rendered
 file cannot be edited or searched: press `Ctrl+E` or `Ctrl+F` to bring the
 text, and only `.md`, `.markdown`, `.json`, `.jsonl`, `.ndjson`, `.yaml`,
-`.yml`, `.csv`, `.tsv`, `.log` and `.toml` files, and `Cargo.lock`, `poetry.lock`
-and `uv.lock`, have one.
+`.yml`, `.csv`, `.tsv`, `.log`, `.toml`, `.diff` and `.patch` files, and
+`Cargo.lock`, `poetry.lock` and `uv.lock`, have one.
 
 ---
 
