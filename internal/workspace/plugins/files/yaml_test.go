@@ -81,6 +81,51 @@ func TestRenderYAML(t *testing.T) {
 	}
 }
 
+// Quoted text goes on for as many lines as it takes to close, folded as YAML does.
+func TestYAMLQuotedOverLines(t *testing.T) {
+	t.Parallel()
+	for _, tc := range []struct{ name, src, want string }{
+		{"a break is a space", "a: \"one\n  two\"\nb: 1\n", `a: "one two"` + "\nb: 1"},
+		{"single quotes", "a: 'it''s\n  two'\nb: 1\n", "a: 'it''s two'\nb: 1"},
+		{"blank lines are breaks", "a: \"one\n\n  \n  two\"\n", `a: "one\n\ntwo"`},
+		{"breaks show in single quotes too", "a: 'say \"it''s\"\n\n  two'\n", `a: "say \"it's\"\ntwo"`},
+		{"spaces at the ends are left out", "a: \"one \t\n     two\"\n", `a: "one two"`},
+		{"escaped spaces stay", "a: \"one\\t \n  \\ two\"\n", `a: "one\t  two"`},
+		{"a backslash joins", "a: \"one \\\n  two\\\n  three\"\n", `a: "one twothree"`},
+		{"a backslash before blank lines", "a: \"one\\\n\n  two\"\n", `a: "one\ntwo"`},
+		{"opens and closes alone", "a: \"\n  one\n  \"\nb: 1\n", `a: " one "` + "\nb: 1"},
+		{"closes at the margin", "a:\n  b: \"\n    one\n  \" # note\n  c: 1\n", "a:\n  b: \" one \"\n  c: 1"},
+		{"closes at the margin before a comment", "a: \"x\n\"#c\nb: 1\n", "a: \"x \"\nb: 1"},
+		{"a quoted key does not close it", "a: \"one\n\"b\": 1\n", "Invalid YAML at 1:4: unclosed quote"},
+		{"what looks like YAML is text", "a: \"one\n  # two\n  b: 3\n  - x\" # note\nc: 1\n", `a: "one # two b: 3 - x"` + "\nc: 1"},
+		{"items", "- \"one\n  two\"\n- 'three\n  four'\n", `- "one two"` + "\n- 'three four'"},
+		{"alone in the file", "\"one\ntwo\"\n", `"one two"`},
+		{"windows breaks", "a: \"one\r\n\r\n  two\"\r\nb: 1\r\n", `a: "one\ntwo"` + "\nb: 1"},
+		{"tab after the indentation", "a: \"one\n \ttwo\"\n", `a: "one two"`},
+		{"controls", "a: \"\\u001b[2J\n  \\u0007x\"\n", `a: "[2J x"`},
+		{"never closed", "a: 1\nb: \"one\n  two\n", "Invalid YAML at 2:4: unclosed quote"},
+		{"ends with its owner", "a: \"one\n  two\nb: 1\nc: \"x\"\n", "Invalid YAML at 1:4: unclosed quote"},
+		{"escape further down", "a: \"one\n  tw\\q\"\n", "Invalid YAML at 2:5: invalid escape"},
+		{"text after it", "a: \"one\n  two\" x\n", "Invalid YAML at 2:8: unexpected trailing text"},
+		{"a key takes one line", "a: 1\n\"b\n  c\": 2\n", "Invalid YAML at 2:1: unclosed quote"},
+		{"the next document", "a: \"one\n---\nb: 2\n", "── document 1 ──\nInvalid YAML at 1:4: unclosed quote\n── document 2 ──\nb: 2"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			if got := yamlRows(tc.src, 80); got != tc.want {
+				t.Errorf("unexpected preview %q, want %q", got, tc.want)
+			}
+		})
+	}
+	// Its lines go to the row it is on, and the lines after it to theirs.
+	d := renderYAML("a: \"one\n  two\n  three\"\nb: 1\n", 80)
+	for line, row := range []int{0, 0, 0, 1} {
+		if got := int(d.rowOf(float64(line))); got != row {
+			t.Errorf("line %d is at row %d, want %d", line+1, got, row)
+		}
+	}
+}
+
 func TestYAMLUnsupportedNotes(t *testing.T) {
 	t.Parallel()
 	for _, tc := range []struct {
@@ -337,6 +382,7 @@ func FuzzParseYAML(f *testing.F) {
 	for _, seed := range []string{
 		"a: 1\nb:\n  - x\n  - y: 2\n", "---\na: 1\n---\nb: 2\n", "base: &b {x: 1}\nuse: *b\n", "a: [\n---\nb: 2\n", "a:\n\tb: 1\n",
 		"x: \"\\u001b[2J\"", "a: |+\n  t\n\n", "- - - x", "? a\n: b\n", "a: [[[1]]]", "k: 'it''s'", "%YAML 1.2\n---\n!\n!\n", "a: >2\n    x\n", "--- |\n  x\n...\n", "\xdf", "&0\n0", "!\n!\n!",
+		"a: \"b\n\n  c\\\n  d\"\ne: 'f\n  g'\n", "a: \"b\n\" # c\n",
 	} {
 		f.Add(seed)
 	}

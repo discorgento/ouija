@@ -238,6 +238,8 @@ var yamlCases = []dataCase{
 	{"30000_lines", "n1: 1\nlist:\n" + strings.Repeat("  - key: true\n", 29998), true},
 	{"long_value_1MiB", "n1: " + strings.Repeat("x", maxRead-8) + "\n", true},
 	{"malformed", "n1: 1\nlist:\n" + strings.Repeat("  - key: true\n", 29997) + "bad\n", false},
+	{"quoted_over_30000_lines", "n1: 1\ntext: \"" + strings.Repeat("some words of a text\n  ", 29998) + "\"\n", true},
+	{"quote_never_closed", "n1: 1\ntext: \"" + strings.Repeat("some words of a text\n  ", 29998), false},
 }
 
 func benchmarkJSON(b *testing.B, selecting bool) {

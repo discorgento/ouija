@@ -194,6 +194,13 @@ first error stops that document and carries its line and column. Nothing is
 converted: a scalar is shown as written and only its color depends on the
 YAML 1.2 core schema.
 
+Quoted text may take several lines and is folded as YAML folds it, which is what
+the program that reads the file gets. A line no deeper than the key it belongs to
+ends the search for the closing quote, so a quote left open is reported where it
+opens and not at the next quote of the file. The exception is a line with only the
+closing quote, which many people leave at the margin. Common readers take text at
+the margin too, against the standard; here it is an error, for the reason above.
+
 What is outside the subset is never read by half. An anchor, alias, merge key,
 tag, complex key, empty key, directive, flow over several lines or plain scalar
 over several lines becomes a note: a row of `! <feature> not supported (line N)` placed

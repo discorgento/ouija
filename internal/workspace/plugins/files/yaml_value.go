@@ -106,35 +106,53 @@ func quotedText(decoded string, quote byte) string {
 // the closing quote, or -1 when the line has none; bad is the offset of an
 // invalid escape, or -1.
 func yamlQuoted(s string, start int) (text string, end, bad int) {
-	var out strings.Builder
-	quote := s[start]
-	for i := start + 1; i < len(s); i++ {
+	part := yamlQuotedLine(nil, s, start+1, s[start])
+	if part.end < 0 {
+		return "", -1, part.bad
+	}
+	return string(part.text), part.end, -1
+}
+
+// yamlQuotedPart is a quoted scalar decoded up to the end of a line.
+type yamlQuotedPart struct {
+	text     []byte
+	end, bad int  // as in yamlQuoted
+	keep     int  // how much of text is left without the spaces that end the line
+	joined   bool // a backslash ends the line: nothing stands for its break
+}
+
+// yamlQuotedLine decodes s from the offset i on, inside a scalar that quote
+// opened, and appends it to text.
+func yamlQuotedLine(text []byte, s string, i int, quote byte) yamlQuotedPart {
+	keep := len(text)
+	for ; i < len(s); i++ {
 		c := s[i]
 		switch {
-		case quote == '\'' && c == '\'':
-			if i+1 < len(s) && s[i+1] == '\'' {
-				out.WriteByte('\'')
-				i++
-				continue
+		case c == quote:
+			if quote == '"' || i+1 == len(s) || s[i+1] != quote {
+				return yamlQuotedPart{text: text, end: i + 1, bad: -1}
 			}
-			return out.String(), i + 1, -1
-		case quote == '"' && c == '"':
-			return out.String(), i + 1, -1
+			text = append(text, quote)
+			i++
 		case quote == '"' && c == '\\':
-			if i+1 >= len(s) {
-				return "", -1, -1
+			if i+1 == len(s) {
+				return yamlQuotedPart{text: text, end: -1, bad: -1, keep: len(text), joined: true}
 			}
 			r, size, ok := yamlEscape(s[i+1:])
 			if !ok {
-				return "", -1, i
+				return yamlQuotedPart{end: -1, bad: i}
 			}
-			out.WriteString(r)
+			text = append(text, r...)
 			i += size
 		default:
-			out.WriteByte(c)
+			text = append(text, c)
+			if c == ' ' || c == '\t' {
+				continue
+			}
 		}
+		keep = len(text)
 	}
-	return "", -1, -1
+	return yamlQuotedPart{text: text, end: -1, bad: -1, keep: keep}
 }
 
 var (
