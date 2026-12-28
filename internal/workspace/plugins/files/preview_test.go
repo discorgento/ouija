@@ -10,6 +10,8 @@ import (
 	"strings"
 	"sync/atomic"
 	"testing"
+	"unicode"
+	"unicode/utf8"
 
 	"charm.land/glamour/v2"
 	"github.com/charmbracelet/x/ansi"
@@ -34,6 +36,14 @@ func TestOnlySGR(t *testing.T) {
 		{"color never ended goes", "a\x1b[31", "a"},
 		{"color with a space inside goes", "a\x1b[1 mb", "ab"},
 		{"title never ended goes to the end", "a\x1b]0;b\x1b[2", "a"},
+		{"title with 0x9c inside a letter goes whole", "a\x1b]0;Ü 日本 朝\x07b", "ab"},
+		{"link with 0x9c inside a letter goes whole", "\x1b]8;;http://x/Ü/本\x1b\\link\x1b]8;;\x1b\\", "link"},
+		{"title ends at the C1 terminator", "a\x1b]0;t\u009cb", "ab"},
+		{"bell does not end a device string", "a\x1bPq\x07b\x1b\\c", "ac"},
+		{"title canceled goes to where it was", "a\x1b]0;t\x18b\x1b]0;t\x1b[1mc", "ab\x1b[1mc"},
+		{"C1 controls go", "a\u009b2Jb\u009d0;t\u0085", "a2Jb0;t"},
+		{"bytes that are not text go", "a\x9b2Jb\x9d\xff\xe6\x9cc", "a2Jbc"},
+		{"the replacement character stays", "a\ufffdb", "a\ufffdb"},
 		{"empty", "", ""},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -44,56 +54,60 @@ func TestOnlySGR(t *testing.T) {
 	}
 }
 
-// sgrByDecoder is onlySGR with every byte read by the decoder, to compare with.
-func sgrByDecoder(s string, parser *ansi.Parser) string {
-	var (
-		out   strings.Builder
-		state byte
-	)
+// sgrParts is what onlySGR reads, one part at a time: the first group is a color
+// and the second a letter, the two that stay.
+var sgrParts = regexp.MustCompile(`(?s)^(?:(\x1b\[[0-9:;]*m)` +
+	`|\x1b\][^\x07\x18\x1a\x1b\x{9c}]*(?:\x07|\x1b\\|\x{9c})?` +
+	`|\x1b[PX^_][^\x18\x1a\x1b\x{9c}]*(?:\x1b\\|\x{9c})?` +
+	`|\x1b\[[0-?]*[ -/]*[@-~]?` +
+	`|\x1b[ -/]*[0-~]?` +
+	`|[\x00-\x08\x0a-\x1f\x7f-\x{9f}]` +
+	`|(.))`)
+
+// sgrByParts is onlySGR written as an expression, to compare with.
+func sgrByParts(s string) string {
+	var out strings.Builder
 	for len(s) > 0 {
-		seq, _, n, next := ansi.DecodeSequence(s, state, parser)
-		state, s = next, s[n:]
-		switch {
-		case seq == "":
-		case seq[0] == 0x1b:
-			cmd := ansi.Cmd(parser.Command())
-			if ansi.HasCsiPrefix(seq) && cmd.Final() == 'm' && cmd.Prefix() == 0 && cmd.Intermediate() == 0 {
-				out.WriteString(seq)
-			}
-		case seq[0] < 0x20 && seq[0] != '\t', seq[0] == 0x7f:
-		default:
-			out.WriteString(seq)
+		m := sgrParts.FindStringSubmatch(s)
+		if s = s[len(m[0]):]; utf8.ValidString(m[2]) {
+			out.WriteString(m[1] + m[2])
 		}
 	}
 	return out.String()
 }
 
-// sgrPieces are parts that mean something to a terminal or to the decoder, also
-// cut short, and letters that join the one after them.
+// checkSGR fails when onlySGR answers other than the expression, or lets through
+// anything but text, tabs and colors.
+func checkSGR(t *testing.T, s string) {
+	t.Helper()
+	got := onlySGR(s)
+	if want := sgrByParts(s); got != want {
+		t.Fatalf("%q: got %q, want %q", s, got, want)
+	}
+	control := func(r rune) bool { return r != '\t' && unicode.IsControl(r) }
+	if text := sgrOnly.ReplaceAllString(got, ""); !utf8.ValidString(text) || strings.ContainsFunc(text, control) {
+		t.Fatalf("%q: not only text and colors: %q", s, got)
+	}
+}
+
+// sgrPieces are parts that mean something to a terminal, also cut short, and letters that join the one after them.
 var sgrPieces = []string{
-	"a", " ", "m", "0", ";", ":", "?", "[", "]", "\\", "\t", "\n", "\r", "\x00", "\x07", "\x18", "\x1f", "\x7f",
+	"a", " ", "m", "0", ";", ":", "?", "[", "]", "\\", "\t", "\n", "\r", "\x00", "\x07", "\x18", "\x1a", "\x1f", "\x7f",
 	"\x1b", "\x1b[", "\x1b[1m", "\x1b[38;2;1;2;3m", "\x1b[4:3m", "\x1b[m", "\x1b[?25l", "\x1b[>4;1m", "\x1b[1 m",
-	"\x1b[2J", "\x1b]0;t", "\x1b]8;;x\x1b\\", "\x1bP1m", "\x1b_x", "\x1b(B", "\x1b\\", "é", "漢", "朝", "👩\u200d💻", "e\u0301",
-	"\u0600", "\u200d", "\u0301", "\u0085", "\u009b", "\u2028", "\ufeff",
+	"\x1b[2J", "\x1b]0;t", "\x1b]8;;x\x1b\\", "\x1bP1m", "\x1b_x", "\x1b^x", "\x1bXx", "\x1b(B", "\x1b(", "\x1b\\", "é", "Ü", "漢", "朝", "👩\u200d💻", "e\u0301",
+	"\u0600", "\u200d", "\u0301", "\u0080", "\u0085", "\u009b", "\u009c", "\u009d", "\u009f", "\u00a0", "\ufffd", "\u2028", "\ufeff",
 	"\x80", "\x90", "\x9b", "\x9b1m", "\x9b2J", "\x9c", "\x9d", "\x9f", "\xc3", "\xe6\xbc", "\xf0\x9f", "\xff",
 }
 
-// Copying in runs answers the same as reading every byte with the decoder, for
-// any one, two or three of the pieces in a row.
-func TestOnlySGRAnswersAsTheDecoder(t *testing.T) {
+// Any one, two or three of the pieces in a row leave only text and colors.
+func TestOnlySGRLeavesTextAndColors(t *testing.T) {
 	t.Parallel()
-	parser := ansi.NewParser()
-	check := func(s string) {
-		if got, want := onlySGR(s), sgrByDecoder(s, parser); got != want {
-			t.Fatalf("%q: got %q, want %q", s, got, want)
-		}
-	}
 	for _, a := range sgrPieces {
-		check(a)
+		checkSGR(t, a)
 		for _, b := range sgrPieces {
-			check(a + b)
+			checkSGR(t, a+b)
 			for _, c := range sgrPieces {
-				check(a + b + c)
+				checkSGR(t, a+b+c)
 			}
 		}
 	}
@@ -103,11 +117,7 @@ func FuzzOnlySGR(f *testing.F) {
 	for _, piece := range sgrPieces {
 		f.Add("x" + piece + "\x1b[0my")
 	}
-	f.Fuzz(func(t *testing.T, s string) {
-		if got, want := onlySGR(s), sgrByDecoder(s, ansi.NewParser()); got != want {
-			t.Fatalf("%q: got %q, want %q", s, got, want)
-		}
-	})
+	f.Fuzz(func(t *testing.T, s string) { checkSGR(t, s) })
 }
 
 // Text with only colors, which nearly every row is, is not copied.
@@ -141,6 +151,33 @@ func TestPreviewHasOnlySGR(t *testing.T) {
 		if strings.Contains(sgrOnly.ReplaceAllString(line, ""), "\x1b") {
 			t.Fatalf("not only colors: %q", line)
 		}
+	}
+}
+
+// The renderer writes the address of a link in a sequence, and none of it is left
+// beside the name of the link, also when a letter of it has the byte 0x9c. The
+// addresses here have no hyphen: the renderer cuts a row at one that comes after
+// such a letter, in the middle of the sequence, and that is not seen here.
+func TestPreviewLinkAddressLeavesNothing(t *testing.T) {
+	for _, address := range []string{"https://x.org/Übung/a", "https://x.org/日本語", "https://x.org/Москва", "https://x.org/月/a"} {
+		d := renderPreview("See [docs]("+address+") now\n", 60, newBlockCache(10))
+		want := "See docs " + address + " now"
+		if got := strings.TrimSpace(ansi.Strip(strings.Join(d.lines, "\n"))); got != want {
+			t.Errorf("got %q, want %q", got, want)
+		}
+	}
+}
+
+// The renderer turns an entity into its character, so the document can hold a
+// control character that its source does not.
+func TestPreviewDropsControlsFromEntities(t *testing.T) {
+	d := renderPreview("&#27;]0;朝&#8;&#14;&#7;a &#x9d;b&#x90; `&#x1b;[2J` c\n", 60, newBlockCache(10))
+	text := sgrOnly.ReplaceAllString(strings.Join(d.lines, ""), "")
+	if strings.ContainsFunc(text, unicode.IsControl) || !utf8.ValidString(text) {
+		t.Fatalf("not only text: %q", text)
+	}
+	if !strings.HasPrefix(text, "a b ") {
+		t.Fatalf("%q", text)
 	}
 }
 
