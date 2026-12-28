@@ -133,6 +133,10 @@ func BenchmarkTypingTOML(b *testing.B) { benchmarkData(b, "bench.toml", tomlCase
 
 func BenchmarkSelectingTOML(b *testing.B) { benchmarkData(b, "bench.toml", tomlCases, true) }
 
+func BenchmarkTypingDiff(b *testing.B) { benchmarkData(b, "bench.diff", diffCases, false) }
+
+func BenchmarkSelectingDiff(b *testing.B) { benchmarkData(b, "bench.diff", diffCases, true) }
+
 func BenchmarkTypingOpenAPIInYAML(b *testing.B) { benchmarkData(b, "bench.yaml", apiYAMLCases, false) }
 
 func BenchmarkSelectingOpenAPIInYAML(b *testing.B) {
@@ -353,6 +357,37 @@ func csvRecords(n int) string {
 	for i := range n {
 		id := strconv.Itoa(i)
 		b.WriteString(id + ",name " + id + ",true,abc" + strconv.Itoa(i*7) + "\n")
+	}
+	return b.String()
+}
+
+// diffHead starts the diff cases: its first line has a 1, which typing toggles.
+const diffHead = "--- a/f1\n+++ b/f\n"
+
+var diffCases = []dataCase{
+	{"30000_lines", diffHead + diffBlocks(29998), true},
+	// A row for each two bytes, with a background to pad: it ends at the row limit.
+	{"short_lines_1MiB", diffHead + "@@ -0,0 +1,524200 @@\n" + strings.Repeat("+\n", 524_200), true},
+	{"long_line_1MiB", diffHead + "@@ -0,0 +1 @@\n+" + strings.Repeat("x", maxRead-60) + "\n", true},
+	{"tiny_blocks_1MiB", diffHead + strings.Repeat("@@ -1 +1 @@\n-\n+\n", (maxRead-60)/16), true},
+	// Each header says more lines than there are, which is a note for each block.
+	{"malformed", diffHead + strings.Repeat("@@ -1,9 +1,9 @@\n a\n+b\n", 9999), true},
+}
+
+// diffBlocks is n lines of blocks as those of a real patch, ten lines each.
+func diffBlocks(n int) string {
+	var b strings.Builder
+	for i := range n {
+		switch i % 10 {
+		case 0:
+			b.WriteString("@@ -" + strconv.Itoa(i+1) + ",7 +" + strconv.Itoa(i+1) + ",8 @@ func f()\n")
+		case 4:
+			b.WriteString("-\ttotal += x\n")
+		case 5, 6:
+			b.WriteString("+\ttotal += x * y\n")
+		default:
+			b.WriteString(" \tif x > 0 {\n")
+		}
 	}
 	return b.String()
 }
