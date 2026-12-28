@@ -234,6 +234,7 @@ type dataCase struct {
 // Each case starts with a digit at the second column of its first line, which
 // typing toggles.
 var yamlCases = []dataCase{
+	{"open_flow_per_line", "n1: 1\nlist:\n" + strings.Repeat("- [*x\n", (maxRead-14)/6), true},
 	{"30000_lines", "n1: 1\nlist:\n" + strings.Repeat("  - key: true\n", 29998), true},
 	{"long_value_1MiB", "n1: " + strings.Repeat("x", maxRead-8) + "\n", true},
 	{"malformed", "n1: 1\nlist:\n" + strings.Repeat("  - key: true\n", 29997) + "bad\n", false},
