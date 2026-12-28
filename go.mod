@@ -4,8 +4,8 @@ go 1.27.5
 
 require (
 	charm.land/bubbles/v2 v2.2.2
-	charm.land/bubbletea/v2 v2.3.0
-	charm.land/cvt v1.0.0
+	charm.land/bubbletea/v2 v2.4.1
+	charm.land/cvt v1.0.1
 	charm.land/glamour/v2 v2.1.0
 	charm.land/huh/v2 v2.0.3
 	charm.land/lipgloss/v2 v2.1.1
@@ -13,7 +13,7 @@ require (
 	github.com/atotto/clipboard v0.1.4
 	github.com/charmbracelet/colorprofile v0.4.3
 	github.com/charmbracelet/ultraviolet v0.0.0-20261204153200-39a299002c94
-	github.com/charmbracelet/x/ansi v0.12.0
+	github.com/charmbracelet/x/ansi v0.12.1
 	github.com/charmbracelet/x/term v0.2.2
 	github.com/charmbracelet/x/xpty v0.1.4
 	github.com/ebitengine/oto/v3 v3.5.1
@@ -22,7 +22,7 @@ require (
 	github.com/landlock-lsm/go-landlock v0.11.2
 	github.com/sahilm/fuzzy v0.1.3
 	github.com/sigstore/sigstore-go v1.4.1
-	github.com/yuin/goldmark v1.8.7
+	github.com/yuin/goldmark v1.8.8
 	golang.org/x/sync v0.25.0
 	golang.org/x/sys v0.51.0
 	mvdan.cc/sh/v3 v3.15.0
