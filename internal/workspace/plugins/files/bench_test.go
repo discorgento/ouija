@@ -129,6 +129,58 @@ func BenchmarkTypingLog(b *testing.B) { benchmarkData(b, "bench.log", logCases, 
 
 func BenchmarkSelectingLog(b *testing.B) { benchmarkData(b, "bench.log", logCases, true) }
 
+func BenchmarkTypingTOML(b *testing.B) { benchmarkData(b, "bench.toml", tomlCases, false) }
+
+func BenchmarkSelectingTOML(b *testing.B) { benchmarkData(b, "bench.toml", tomlCases, true) }
+
+// Each case starts with "n1", whose digit typing toggles. What is opened on
+// every line and never closed would be read to the end of the file each time.
+var tomlCases = []dataCase{
+	{"30000_lines", "n1 = 1\n" + tomlTables(29999), true},
+	{"error_on_line_1", "n1 = 010\n" + tomlTables(29999), true},
+	{"short_pairs_1MiB", "n1 = 1\n" + tomlPairs(), true},
+	{"one_list_1MiB", "n1 = [" + strings.Repeat("1,", maxRead/2-8) + "]\n", true},
+	{"list_not_closed_1MiB", "n1 = [" + strings.Repeat("1,", maxRead/2-8) + "\n", true},
+	{"long_string_1MiB", "n1 = \"" + strings.Repeat("x", maxRead-16) + "\"\n", true},
+	{"open_inline_tables", tomlRepeat("n1 = 1\n", "a={b={\n"), true},
+	{"open_inline_tables_one_line", tomlRepeat("n1 = 1\na=", "{b="), true},
+	{"open_lists", tomlRepeat("n1 = 1\n", "a=[\n"), true},
+	{"open_lists_with_items", tomlRepeat("n1 = 1\n", "a=[[1],\n"), true},
+	{"open_basic_texts", tomlRepeat("n1 = 1\n", "a=\"\"\"\n"), true},
+	{"open_literal_texts", tomlRepeat("n1 = 1\n", "a='''\n"), true},
+	{"open_texts_in_lists", tomlRepeat("n1 = 1\n", "a=[\"\"\"\"\"\",'''\n"), true},
+	{"errors", tomlRepeat("n1 = 1\n", "=\n"), true},
+	{"errors_apart", tomlRepeat("n1 = 1\n", "=\na=1\n"), true},
+	{"nested_lists", tomlRepeat("n1 = 1\n", "a="+strings.Repeat("[", 32)+"1"+strings.Repeat("]", 32)+"\n"), true},
+}
+
+// tomlTables is n lines of tables that differ, ten lines each.
+func tomlTables(n int) string {
+	var b strings.Builder
+	for i := range n {
+		if i%10 == 0 {
+			fmt.Fprintf(&b, "[table.t%d]\n", i)
+			continue
+		}
+		fmt.Fprintf(&b, "key%d = [%d, \"abc\"] # x\n", i%10, i)
+	}
+	return b.String()
+}
+
+// tomlPairs is short pairs that differ, up to almost what is read of a file.
+func tomlPairs() string {
+	var b strings.Builder
+	for i := 0; b.Len() < maxRead-64; i++ {
+		fmt.Fprintf(&b, "k%d=1\n", i)
+	}
+	return b.String()
+}
+
+// tomlRepeat is head and then unit as many times as fit in what is read of a file.
+func tomlRepeat(head, unit string) string {
+	return head + strings.Repeat(unit, (maxRead-len(head))/len(unit))
+}
+
 // Each case starts with "n1", whose digit typing toggles. The lines of one
 // letter are more than the rows a log may take.
 var logCases = []dataCase{

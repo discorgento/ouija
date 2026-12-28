@@ -19,10 +19,17 @@ const (
 	csvFormat
 	tsvFormat
 	logFormat
+	tomlFormat
 )
 
-// kindOf selects the preview format by file extension.
+// kindOf selects the preview format by file extension, and by the whole name for
+// the lock files known to be TOML: the extension .lock says nothing, since those
+// of other tools are JSON, YAML or a format of their own.
 func kindOf(path string) previewKind {
+	switch strings.ToLower(filepath.Base(path)) {
+	case "cargo.lock", "poetry.lock", "uv.lock":
+		return tomlFormat
+	}
 	switch strings.ToLower(filepath.Ext(path)) {
 	case ".md", ".markdown":
 		return markdownPreview
@@ -38,6 +45,8 @@ func kindOf(path string) previewKind {
 		return tsvFormat
 	case ".log":
 		return logFormat
+	case ".toml":
+		return tomlFormat
 	}
 	return noPreview
 }
@@ -48,7 +57,7 @@ func hasPreview(path string) bool { return kindOf(path) != noPreview }
 // data reports whether the format is structured data, shown by its own reader.
 func (k previewKind) data() bool {
 	switch k {
-	case jsonFormat, yamlFormat, jsonlFormat, csvFormat, tsvFormat, logFormat:
+	case jsonFormat, yamlFormat, jsonlFormat, csvFormat, tsvFormat, logFormat, tomlFormat:
 		return true
 	}
 	return false
@@ -69,6 +78,8 @@ func (k previewKind) sizeNote() string {
 		return tsvSizeNote
 	case logFormat:
 		return logSizeNote
+	case tomlFormat:
+		return tomlSizeNote
 	}
 	return truncatedNote
 }
@@ -88,6 +99,8 @@ func (k previewKind) render(src string, width int, folded bool, blocks, records 
 		return renderCSV(src, width, k)
 	case logFormat:
 		return renderLog(src, width, false)
+	case tomlFormat:
+		return renderTOML(src, width)
 	}
 	return renderPreview(src, width, blocks)
 }
