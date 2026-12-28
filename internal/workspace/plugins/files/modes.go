@@ -149,13 +149,14 @@ func (p *Card) modeButtons() (all []action) {
 }
 
 // foldLabel is the button of the other way to draw the preview shown, or empty
-// when it has none: JSON Lines folds its nested values, and a file that describes
-// an API shows its tree instead of the summary.
+// when it has none: JSON Lines folds its nested values, a patch folds to the list
+// of its files, and a file that describes an API shows its tree instead of the
+// summary.
 func (p *Card) foldLabel() string {
 	switch {
 	case !p.showsPreview():
 		return ""
-	case kindOf(p.path) == jsonlFormat:
+	case kindOf(p.path).folds():
 		return " fold "
 	case p.pv.path == p.path && p.pv.doc != nil && p.pv.doc.api:
 		return " tree "

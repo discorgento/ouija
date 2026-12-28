@@ -118,9 +118,13 @@ func (d *rowSheet) close() {
 }
 
 // preview is what was drawn.
-func (d *rowSheet) preview() previewDoc {
+func (d *rowSheet) preview() previewDoc { return d.parted(onlySGR(d.out.String())) }
+
+// parted is the preview of out, the rows drawn. A caller that gives them without
+// onlySGR answers for each text it wrote having nothing a terminal would act on.
+func (d *rowSheet) parted(out string) previewDoc {
 	d.close()
-	d.doc.lines = strings.Split(onlySGR(d.out.String()), "\t")
+	d.doc.lines = strings.Split(out, "\t")
 	return d.doc
 }
 

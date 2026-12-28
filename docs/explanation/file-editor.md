@@ -45,13 +45,16 @@ workspace only through `plugins.Host`.
 | `openapi_tree.go` | Telling whether a file describes an API, and reading JSON into the nodes of YAML |
 | `openapi.go` | Reading from those nodes what the summary of an API shows, for OpenAPI 3 and Swagger 2.0 |
 | `openapi_render.go` | Drawing the summary: the sections, the columns, the colors and a span per part |
-| `rows.go` | The writers that color, indent and wrap rows: one for JSON, JSON Lines and YAML, and one with a limit of rows for TOML and OpenAPI |
+| `diff.go` | Reading a patch: its files, their blocks and lines, the mail around them, and the counts that do not match |
+| `diff_path.go` | The names of a file of a patch, decoded from quotes, and what happened to it |
+| `diff_render.go` | Drawing a patch, whole or as the list of its files, with a span per line |
+| `rows.go` | The writers that color, indent and wrap rows: one for JSON, JSON Lines and YAML, and one with a limit of rows for TOML, OpenAPI and diffs |
 | `markdown.go` | Cutting a `.md` into blocks |
 | `preview.go` | Rendering the blocks with the style of the chat, the cache of what each renders to, and the rows each takes |
 | `diagram.go` | Reading Mermaid fences, calling `internal/mermaid` and retrying wide flowcharts top-down |
 | `linemap.go` | Which row of the rendered file a line of the text is at, and back |
 | `preview_pane.go` | The rendered file as a column: asking for it, drawing, selecting, copying |
-| `modes.go` | The three ways of showing Markdown, JSON, JSON Lines, YAML, CSV, TSV, a log or TOML and the buttons for them |
+| `modes.go` | The three ways of showing Markdown, JSON, JSON Lines, YAML, CSV, TSV, a log, TOML or a diff and the buttons for them |
 | `softwrap.go`, `softwrap_edit.go` | Wrapping the lines of a `.md` while editing |
 | `sync.go` | Keeping the two columns of the split at the same place |
 
@@ -547,6 +550,75 @@ time grows with the rows drawn. Files of 1 MiB made up to draw the most take lon
 parameters shared by eight methods. A JSON file of 1 MiB that has the word
 `"openapi"` and is no API pays for the nodes and for its tree, 218 ms.
 
+## Diff
+
+The changes card already reads and draws diffs, but its reader takes only what
+`git diff` writes for it and keeps what staging needs. A patch in a file can come
+from a mail, from `diff -u` or from a hand, so `diff.go` is a reader of its own and
+the two plugins share nothing but the colors of the theme.
+
+The header of a block says how many lines it has, and one line typed makes it
+wrong. `git apply` stops there and says that the patch is corrupt. The preview reads
+the lines that look like the block's instead, whatever the header says, and when the
+two differ a note gives both counts. It corrects nothing: the file is the user's, and
+which of the two is wrong is not known here.
+
+Reading by the look of the lines has one doubt. A removed line that starts with
+`-- `, a comment in SQL or Lua, is written `--- `, as the start of another file is.
+Inside a block that still lacks lines it is taken as removed, and another file starts
+only when `--- `, `+++ ` and `@@ -` come in three lines in a row. Even then the first
+two are content if they are exactly the lines that the block lacks. Once the counts of
+the block are complete, `--- ` and `+++ ` are enough. An empty line is context while
+the block lacks lines, because some mail programs drop the space it had, and ends the
+block after that.
+
+The numbers of the lines come only from the header of their block. There is one
+column of them, not one for each side: in a split of 160 columns the preview has 52,
+and with two columns 35% of the lines of the patches looked at would wrap, instead
+of 29%. A removed line has its old number and the others the new one, as in the
+changes card.
+
+In a patch made by `git format-patch` the mail comes first and would fill the first
+screen of a split. The line with the commit, the table of files, which repeats the
+first row, and the signature are left out. The signature starts with `-- `, which is
+also how a removed line with only `- ` is written. The version of git on the line
+after it tells them apart; any other text there makes a signature only in a mail,
+after a complete block, and when it does not look like more of the patch.
+
+Folding, on the button and the map of choices that fold JSON Lines, draws one row for
+each file. One patch in ten of those looked at has 13 files or more. Notes stay when
+folded, so that a problem is not hidden.
+
+The code has no colors for its language. In a prototype they took 30,000 lines from
+33 ms to 689 ms for each key.
+
+The map is `discrete`, with a span for each line of the patch that has rows. The lines
+of git left out, such as `index`, belong to the span above.
+
+Each text of the patch goes through `termsafe.Clean` before it is drawn, so that a
+patch cannot send a sequence to the terminal. The rows do not go through `onlySGR`
+after that, as those of the other formats do: every text in them is already clean, and
+the second pass is slow on a long patch. A path in quotes and the headers of a mail
+are cleaned after they are decoded.
+
+The text of added and removed lines has a light color of its own instead of the
+terminal's. The two backgrounds are dark in every theme, and on a light terminal its
+dark text could not be read on them.
+
+There is no limit of files or of lines, since the size of the file bounds them; the
+rows drawn are limited to 262,144, as in a log.
+
+The reader was compared with `git apply --numstat` on 252 patches, most of them from
+pull requests of public repositories. The files and the counts are the same in 249. Of
+the other three, one was edited by hand and git refuses it, and two have a line of
+`diff -r` about a binary file, which git does not list. They were also the same in 700
+patches that git made of random files full of lines that look like headers. Patches
+written or edited by hand are hardly among them.
+
+In `BenchmarkTypingDiff` on the machine above, changing one digit, rendering and
+drawing took about 10 ms and allocated 9.6 MB for 30,000 lines. The slowest file of
+1 MiB found, with only headers of blocks, took about 85 ms to read and draw.
+
 ## Keeping it quick
 
 The screen is redrawn at every mouse move, and `Settle` runs after every
@@ -559,7 +631,7 @@ message, so neither may do work proportional to the file when nothing changed:
 
 `bench_test.go` measures typing and selecting in a file of 30,000 lines, typing in
 a Markdown one, typing in the split and editing JSON, JSON Lines, YAML, CSV,
-TOML, OpenAPI or a log (30,000 lines, a 1 MiB document and a malformed document, for JSON Lines
+TOML, OpenAPI, a diff or a log (30,000 lines, a 1 MiB document and a malformed document, for JSON Lines
 a line put in the middle, and for a log stack traces and lines of one letter
 instead of a malformed document); `preview_test.go` measures rendering,
 with and without the cache of blocks:

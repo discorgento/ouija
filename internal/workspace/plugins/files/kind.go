@@ -20,6 +20,7 @@ const (
 	tsvFormat
 	logFormat
 	tomlFormat
+	diffFormat
 )
 
 // kindOf selects the preview format by file extension, and by the whole name for
@@ -47,6 +48,8 @@ func kindOf(path string) previewKind {
 		return logFormat
 	case ".toml":
 		return tomlFormat
+	case ".diff", ".patch":
+		return diffFormat
 	}
 	return noPreview
 }
@@ -55,13 +58,17 @@ func kindOf(path string) previewKind {
 // root says whether it does, which previewDoc.api tells once it is read.
 func (k previewKind) mayBeAPI() bool { return k == jsonFormat || k == yamlFormat }
 
+// folds reports whether the format always has a shorter way to be drawn: the
+// nested values of JSON Lines folded, or only the list of the files of a patch.
+func (k previewKind) folds() bool { return k == jsonlFormat || k == diffFormat }
+
 // hasPreview reports whether the file offers preview modes.
 func hasPreview(path string) bool { return kindOf(path) != noPreview }
 
 // data reports whether the format is structured data, shown by its own reader.
 func (k previewKind) data() bool {
 	switch k {
-	case jsonFormat, yamlFormat, jsonlFormat, csvFormat, tsvFormat, logFormat, tomlFormat:
+	case jsonFormat, yamlFormat, jsonlFormat, csvFormat, tsvFormat, logFormat, tomlFormat, diffFormat:
 		return true
 	}
 	return false
@@ -84,14 +91,16 @@ func (k previewKind) sizeNote() string {
 		return logSizeNote
 	case tomlFormat:
 		return tomlSizeNote
+	case diffFormat:
+		return diffSizeNote
 	}
 	return truncatedNote
 }
 
 // render draws the selected format, using the block cache only for Markdown and
 // the record cache only for JSON Lines; folded folds the nested values of JSON
-// Lines, and shows a JSON or YAML file that describes an API as a tree instead of
-// a summary.
+// Lines, shows a JSON or YAML file that describes an API as a tree instead of a
+// summary, and draws only the list of the files of a patch.
 func (k previewKind) render(src string, width int, folded bool, blocks, records *blockCache) previewDoc {
 	switch k {
 	case jsonFormat:
@@ -106,6 +115,8 @@ func (k previewKind) render(src string, width int, folded bool, blocks, records 
 		return renderLog(src, width, false)
 	case tomlFormat:
 		return renderTOML(src, width)
+	case diffFormat:
+		return renderDiff(src, width, folded)
 	}
 	return renderPreview(src, width, blocks)
 }
