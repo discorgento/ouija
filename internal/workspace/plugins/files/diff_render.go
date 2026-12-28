@@ -82,8 +82,8 @@ func drawPatch(patch diffPatch, width int, folded bool, limit int) previewDoc {
 	if d.stopped {
 		d.stop("Diff", d.line)
 	}
-	// Every text of the patch went through clean, so onlySGR, which takes most of
-	// the time of a long patch, has nothing to take out.
+	// Every text of the patch went through clean, so onlySGR has nothing to take
+	// out, and a long patch is drawn sooner without it.
 	return d.parted(d.out.String())
 }
 

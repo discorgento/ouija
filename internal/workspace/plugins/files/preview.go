@@ -8,6 +8,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"unicode/utf8"
 
 	"charm.land/glamour/v2"
 	"github.com/charmbracelet/x/ansi"
@@ -158,7 +159,7 @@ func renderMissing(blocks []mdBlock, rendered [][]string, missing []int, width i
 func renderedRows(r *glamour.TermRenderer, err error, text string) (rows []string) {
 	defer func() {
 		if recover() != nil { // a block the renderer cannot take shows as written, and the rest goes on
-			rows = cleanRows(text)
+			rows = cleanRows(strings.Clone(text))
 		}
 	}()
 	if err == nil {
@@ -167,7 +168,8 @@ func renderedRows(r *glamour.TermRenderer, err error, text string) (rows []strin
 			return trimBlank(cleanRows(out))
 		}
 	}
-	return cleanRows(text)
+	// The rows are kept in the cache, and the text may be a part of the whole file.
+	return cleanRows(strings.Clone(text))
 }
 
 // cleanRows is text cut in rows, each with only text and colors.
@@ -194,26 +196,69 @@ func trimBlank(rows []string) []string {
 // onlySGR leaves in s the text, the tab and the sequences that set colors and
 // style. A file is outside text: what the renderer lets through of it must not
 // move the cursor, set the title or open a link on the terminal.
+//
+// The rows of nearly every preview go through here, and nearly all of them stays,
+// so what stays is copied in runs, and s itself is the answer when nothing goes.
+// The decoder, which takes one character at a time, reads only what may go and
+// what is not valid text.
 func onlySGR(s string) string {
 	var (
-		out    strings.Builder
-		state  byte
-		parser = ansi.NewParser()
+		out  strings.Builder
+		from int // where the run that stays began
+		// In valid text no letter past ASCII starts a sequence. In other text a byte
+		// may, as 0x9d does, and only the decoder says where that sequence ends.
+		valid = utf8.ValidString(s)
 	)
-	for len(s) > 0 {
-		seq, _, n, next := ansi.DecodeSequence(s, state, parser)
-		state, s = next, s[n:]
-		switch {
-		case seq == "":
-		case seq[0] == 0x1b:
-			cmd := ansi.Cmd(parser.Command())
-			if ansi.HasCsiPrefix(seq) && cmd.Final() == 'm' && cmd.Prefix() == 0 && cmd.Intermediate() == 0 {
-				out.WriteString(seq)
+	for i := 0; i < len(s); {
+		for i < len(s) && s[i] >= 0x20 && s[i] < 0x7f {
+			i++
+		}
+		if i == len(s) {
+			break
+		}
+		n, stays := 1, true
+		switch c := s[i]; {
+		case c == 0x1b:
+			if n = sgrLen(s[i:]); n == 0 {
+				_, _, n, _ = ansi.DecodeSequence(s[i:], ansi.NormalState, nil)
+				stays = false
+				// A title ends at 0x9c, also inside a letter, as in 朝: what is left
+				// of the letter is not valid text.
+				valid = valid && (i+n == len(s) || utf8.RuneStart(s[i+n]))
 			}
-		case seq[0] < 0x20 && seq[0] != '\t', seq[0] == 0x7f:
-		default:
-			out.WriteString(seq)
+		case c < 0x20 && c != '\t', c == 0x7f:
+			stays = false
+		case c >= utf8.RuneSelf && !valid:
+			_, _, n, _ = ansi.DecodeSequence(s[i:], ansi.NormalState, nil)
+		}
+		if !stays {
+			if out.Cap() == 0 {
+				out.Grow(len(s))
+			}
+			out.WriteString(s[from:i])
+			from = i + n
+		}
+		i += n
+	}
+	if from == 0 {
+		return s
+	}
+	out.WriteString(s[from:])
+	return out.String()
+}
+
+// sgrLen is the length of the color or style sequence that s starts with, or 0.
+func sgrLen(s string) int {
+	if !strings.HasPrefix(s, "\x1b[") {
+		return 0
+	}
+	for i := len("\x1b["); i < len(s); i++ {
+		switch c := s[i]; {
+		case c == 'm':
+			return i + 1
+		case c < '0' || c > ';': // the digits, ':' and ';' are in a row
+			return 0
 		}
 	}
-	return out.String()
+	return 0
 }

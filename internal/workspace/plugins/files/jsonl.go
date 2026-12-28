@@ -128,8 +128,9 @@ func jsonlDoc(entries []jsonlEntry, width, digits int, ink string, capacity int)
 	return doc
 }
 
-// jsonlClean passes the rows drawn in this render through onlySGR in one pass,
-// since each pass makes a parser of its own, and keeps them in the cache.
+// jsonlClean passes the rows drawn in this render through onlySGR and keeps them
+// in the cache. They go joined, so the rows kept share one text: with a text for
+// each, the cache of 1 MiB of short records took 3 MiB more.
 func jsonlClean(entries []jsonlEntry, drawn int, cache *blockCache) {
 	if drawn == 0 {
 		return
