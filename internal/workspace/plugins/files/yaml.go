@@ -121,7 +121,14 @@ type yamlParser struct {
 	i     int
 	depth int
 	err   *yamlError
+	// falls is how far the level of a flow collection falls from the start of each
+	// line to the end, for each of yamlFlowQuotes. Only flowEnd uses it.
+	falls [][len(yamlFlowQuotes)]int
 }
+
+// yamlFlowQuotes is what a line in a flow collection can start inside of: no
+// quote, which is 0, or one of the two.
+const yamlFlowQuotes = "\x00\"'"
 
 // failAt records the first error and converts its byte offset to a rune column.
 func (p *yamlParser) failAt(l *yamlLine, off int, reason string) {
@@ -502,35 +509,63 @@ func (p *yamlParser) flow(l *yamlLine, off, parent int) yamlNode {
 
 // flowEnd is the line where the flow collection that starts at off in the
 // current line closes, or -1 when the document ends first.
+//
+// A file can open a collection on every line and close none. So that each one
+// does not read the rest of the document to find that out, the first that goes
+// over its line fills falls for all the lines below, which are read from then on
+// only up to where a collection does close.
 func (p *yamlParser) flowEnd(off int) int {
-	level, quote := 0, byte(0)
-	for i := p.i; i < len(p.lines); i++ {
-		s := p.lines[i].raw
-		if i == p.i {
-			s = s[off:]
-		}
-		for j := 0; j < len(s); j++ {
-			switch c := s[j]; {
-			case quote == '"' && c == '\\':
-				j++
-			case quote != 0 && c == quote:
-				quote = 0
-			case quote != 0:
-			// Inside a word, as in don't, a quote opens nothing.
-			case (c == '"' || c == '\'') && (j == 0 || strings.IndexByte(" \t[{,:", s[j-1]) >= 0):
-				quote = c
-			case c == '#' && (j == 0 || s[j-1] == ' ' || s[j-1] == '\t'):
-				j = len(s)
-			case c == '[' || c == '{':
-				level++
-			case c == ']' || c == '}':
-				if level--; level == 0 {
-					return i
-				}
+	level, fall, quote := yamlFlowLevel(p.lines[p.i].raw[off:], 1, 0)
+	if level++; fall < 0 {
+		return p.i
+	}
+	if p.falls == nil {
+		p.falls = make([][len(yamlFlowQuotes)]int, len(p.lines)+1)
+		for i := len(p.lines) - 1; i > p.i; i-- {
+			for q := range yamlFlowQuotes {
+				change, fall, next := yamlFlowLevel(p.lines[i].raw, 0, yamlFlowQuotes[q])
+				p.falls[i][q] = min(fall, change+p.falls[i+1][strings.IndexByte(yamlFlowQuotes, next)])
 			}
 		}
 	}
-	return -1
+	if level+p.falls[p.i+1][strings.IndexByte(yamlFlowQuotes, quote)] > 0 {
+		return -1
+	}
+	for i := p.i + 1; ; i++ {
+		var change int
+		change, fall, quote = yamlFlowLevel(p.lines[i].raw, 0, quote)
+		if level+fall <= 0 {
+			return i
+		}
+		level += change
+	}
+}
+
+// yamlFlowLevel reads s from the offset j on, inside a flow collection and, when
+// quote is not 0, inside a quoted text. change is how many levels it opens less
+// those it closes, and fall the lowest that count gets, never over 0; next is the
+// quote that is still open at the end.
+func yamlFlowLevel(s string, j int, quote byte) (change, fall int, next byte) {
+	for ; j < len(s); j++ {
+		switch c := s[j]; {
+		case quote == '"' && c == '\\':
+			j++
+		case quote != 0 && c == quote:
+			quote = 0
+		case quote != 0:
+		// Inside a word, as in don't, a quote opens nothing.
+		case (c == '"' || c == '\'') && (j == 0 || strings.IndexByte(" \t[{,:", s[j-1]) >= 0):
+			quote = c
+		case c == '#' && (j == 0 || s[j-1] == ' ' || s[j-1] == '\t'):
+			return change, fall, 0
+		case c == '[' || c == '{':
+			change++
+		case c == ']' || c == '}':
+			change--
+			fall = min(fall, change)
+		}
+	}
+	return change, fall, quote
 }
 
 // plain reads a plain scalar. Lines more indented than its owner that go on

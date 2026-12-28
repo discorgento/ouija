@@ -5,6 +5,7 @@ package files
 
 import (
 	"fmt"
+	"math/rand/v2"
 	"strings"
 	"testing"
 	"time"
@@ -228,6 +229,60 @@ func TestYAMLAtLimits(t *testing.T) {
 	}
 	if d := renderYAML(strings.Repeat("!\n", 100000), 80); !d.warn {
 		t.Fatal("properties on lines of their own are not bounded")
+	}
+}
+
+// Each collection that never closes used to read the rest of the file again,
+// which at this size took minutes.
+func TestYAMLUnclosedFlowOnEveryLine(t *testing.T) {
+	t.Parallel()
+	for _, line := range []string{"- [*x\n", "- [[[\n", "- [*x, \"b\n- [*x, 'b\n"} {
+		src := strings.Repeat(line, maxRead/len(line))
+		start := time.Now()
+		d := renderYAML(src, 80)
+		if d.warn || len(d.spans) != strings.Count(src, "\n") || time.Since(start) > 30*time.Second {
+			t.Errorf("%q: warn %v, %d spans, took %v", line, d.warn, len(d.spans), time.Since(start))
+		}
+	}
+}
+
+// What a scan leaves for the next ones must not change what they find.
+func TestYAMLFlowEndRemembers(t *testing.T) {
+	t.Parallel()
+	for _, tc := range []struct{ name, src, want string }{
+		{"closes on its line", "a: [*x\nb: [*x]\nc: 1\n", "b:\n  ! alias not supported (line 2)\nc: 1"},
+		{"closes below", "a: [*x, [[\nb: [*x\n  ]\nc: 1\n", "b:\n  ! alias not supported (line 2)\nc: 1"},
+		{"bracket in a comment", "a: [*x\n  y # ]\n  ]\nb: 1\n", "b: 1"},
+		{"escaped quote", "a: [*x\n  \"\\\"]\"\n  ]\nb: 1\n", "b: 1"},
+		{"the first was in a quote", "a: [*x, \"\nb: [*x\n  ]\nc: \"1\"\n", "b:\n  ! alias not supported (line 2)\nc: \"1\""},
+	} {
+		if got, want := yamlRows(tc.src, 80), "a:\n  ! alias not supported (line 1)\n"+tc.want; got != want {
+			t.Errorf("%s: %q, want %q", tc.name, got, want)
+		}
+	}
+	random := rand.New(rand.NewPCG(1, 2))
+	parts := []string{"[", "{", "]", "}", "'", `"`, `\`, "#", " ", ",", "a", "\n", "\n", "- [", "]\n"}
+	for range 5000 {
+		var src strings.Builder
+		for range 5 + random.IntN(80) {
+			src.WriteString(parts[random.IntN(len(parts))])
+		}
+		var lines []yamlLine
+		for n, raw := range strings.Split(src.String(), "\n") {
+			lines = append(lines, newYAMLLine(raw, n))
+		}
+		used := yamlParser{lines: lines}
+		for i, l := range lines {
+			off := strings.IndexAny(l.raw, "[{")
+			if off < 0 {
+				continue
+			}
+			used.i = i
+			fresh := yamlParser{lines: lines, i: i}
+			if got, want := used.flowEnd(off), fresh.flowEnd(off); got != want {
+				t.Fatalf("%q from line %d: %d, want %d", src.String(), i, got, want)
+			}
+		}
 	}
 }
 

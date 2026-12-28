@@ -208,9 +208,13 @@ with `strconv.Quote` over `termsafe.Clean`, so an escape stays visible and
 cannot reach the terminal, and the finished rows go through `onlySGR`. The
 limits are the ones of JSON, 1 MiB and 64 levels, counted over maps and
 sequences. A line that holds only properties recurses without gaining indent,
-so it is counted too. `FuzzParseYAML` checks that no input panics, takes more
-than two seconds, or leaves spans out of order. It found an invalid byte that
-the row writer measured as three, and a note whose line came before its value.
+so it is counted too. A flow collection with something outside the subset is
+skipped to where it closes, or only its line when it never does. A file can open
+one on every line and close none, so `flowEnd` works out once, from the last
+line up, which ones close. `FuzzParseYAML` checks that no input panics, takes
+more than two seconds, or leaves spans out of order. It found an invalid byte
+that the row writer measured as three, and a note whose line came before its
+value.
 
 In `BenchmarkTypingYAML` on the machine above, changing one digit, rendering and
 drawing took about 36 ms and allocated 64 MB for 30,000 lines of a sequence of
