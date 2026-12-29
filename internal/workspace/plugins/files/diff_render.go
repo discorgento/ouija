@@ -318,6 +318,9 @@ func (d *diffDrawing) block(line diffLine, text string) {
 		end := d.fit(text)
 		d.out.WriteString(look.ink)
 		d.out.WriteString(text[:end])
+		if d.cells == 0 { // only marks that take no cell: edge would not close the color
+			d.out.WriteString(csvReset)
+		}
 		if text = text[end:]; text == "" {
 			break
 		}
