@@ -1,5 +1,33 @@
 # Changelog
 
+## [1.1.0](https://github.com/discorgento/ouija/compare/v1.0.0...v1.1.0) (2026-12-29)
+
+
+### Features
+
+* **files:** preview CSV and TSV beside their source ([#222](https://github.com/discorgento/ouija/issues/222)) ([484bd9b](https://github.com/discorgento/ouija/commit/484bd9be4b7ed006312e0029bb681cba700c2a9c))
+* **files:** preview diff and patch files beside their source ([#235](https://github.com/discorgento/ouija/issues/235)) ([f1dbda0](https://github.com/discorgento/ouija/commit/f1dbda02c18e7da9f0a678453cc0e136bfa74b39))
+* **files:** preview JSON Lines beside its source ([#215](https://github.com/discorgento/ouija/issues/215)) ([16cccb0](https://github.com/discorgento/ouija/commit/16cccb0eae0c7d6c7543aee37154b55a43cc5155))
+* **files:** preview log files beside their source ([#224](https://github.com/discorgento/ouija/issues/224)) ([44b28ab](https://github.com/discorgento/ouija/commit/44b28ab0a3a93f008555beb2de5665f3b7781e4a))
+* **files:** preview TOML files beside their source ([#226](https://github.com/discorgento/ouija/issues/226)) ([d7f3403](https://github.com/discorgento/ouija/commit/d7f3403e72b9b40e088192b999bb25d3d4b9a4f9))
+* **files:** search the text of every file, and fix problems found reviewing 1.1 ([#244](https://github.com/discorgento/ouija/issues/244)) ([be2516f](https://github.com/discorgento/ouija/commit/be2516f526335fb21b2210740b173309983f9c71))
+* **files:** summarize OpenAPI and Swagger files ([#230](https://github.com/discorgento/ouija/issues/230)) ([a83f44d](https://github.com/discorgento/ouija/commit/a83f44d2975b92b4cb1079df9c634d592f87485c))
+
+
+### Bug Fixes
+
+* **deps:** bump github.com/sigstore/sigstore-go ([#238](https://github.com/discorgento/ouija/issues/238)) ([41e0b0a](https://github.com/discorgento/ouija/commit/41e0b0a53ce3e13a8022b5aa4ce5cd5bead48bc2))
+* **deps:** bump the go-deps group with 4 updates ([#239](https://github.com/discorgento/ouija/issues/239)) ([f7a3a14](https://github.com/discorgento/ouija/commit/f7a3a14e07e2bca265e2f3de572c96be1a5a3c6e))
+* **files:** do not reread a YAML file for each unclosed bracket ([#232](https://github.com/discorgento/ouija/issues/232)) ([da9946c](https://github.com/discorgento/ouija/commit/da9946cb975b3ef9ab3a09d8add08a25a67bca83))
+* **files:** leave hidden characters out of the Markdown preview ([#246](https://github.com/discorgento/ouija/issues/246)) ([b0669f3](https://github.com/discorgento/ouija/commit/b0669f33eef118913569bbb5c50b7d5e7bedbd5c))
+* **files:** leave nothing of a link's address beside its name ([#243](https://github.com/discorgento/ouija/issues/243)) ([5297a54](https://github.com/discorgento/ouija/commit/5297a54ce7a0df84be4b98eed3cb5f7f3f7a91c5))
+* **files:** read YAML quoted text over several lines ([#228](https://github.com/discorgento/ouija/issues/228)) ([ba95618](https://github.com/discorgento/ouija/commit/ba95618d85b7cb21a6521aac0a1135873bef3c31))
+
+
+### Performance
+
+* **files:** filter the rows of a preview faster ([#237](https://github.com/discorgento/ouija/issues/237)) ([f1105b5](https://github.com/discorgento/ouija/commit/f1105b5f1a6e2f6d02727b6080c7f46ca24722d5))
+
 ## [1.0.0](https://github.com/discorgento/ouija/compare/v0.34.0...v1.0.0) (2026-12-21)
 
 
