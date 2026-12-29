@@ -339,10 +339,4 @@ func (r *jsonlRecord) room(s, trail string) {
 }
 
 // jsonlCells is the terminal cells s takes.
-func jsonlCells(s string) int {
-	cells := 0
-	for _, c := range s {
-		cells += runeCells(c)
-	}
-	return cells
-}
+func jsonlCells(s string) int { return csvCells(s) }

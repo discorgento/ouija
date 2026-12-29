@@ -9,7 +9,6 @@ import (
 	"math"
 	"strings"
 	"unicode"
-	"unicode/utf8"
 )
 
 // rowWriter builds the rows of a data preview: colors, indentation and the
@@ -45,8 +44,8 @@ func (w *rowWriter) write(s, ink string) {
 		end := 0
 		for end < len(s) {
 			// An invalid byte is one rune of one byte, which RuneLen does not say.
-			r, size := utf8.DecodeRuneInString(s[end:])
-			cells := runeCells(r)
+			// By glyph, as an emoji sequence takes its cells as one and is not cut.
+			size, cells := logGlyph(s[end:])
 			if w.cells+cells > w.doc.width && w.cells > w.indent {
 				break
 			}
