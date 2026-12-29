@@ -127,5 +127,8 @@ func (p *Card) later() tea.Cmd {
 	return tea.Tick(writeAfter, func(time.Time) tea.Msg { return plugins.Msg{To: p, Body: flushMsg{}} })
 }
 
-// Closed writes what was still to be.
-func (p *Card) Closed() { p.flush() }
+// Closed writes what was still to be, and ends the search running.
+func (p *Card) Closed() {
+	p.stopContent()
+	p.flush()
+}

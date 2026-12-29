@@ -52,7 +52,7 @@ func (p *Card) splitFits() bool {
 // for them, is text too, which does not change what was asked for.
 func (p *Card) view() viewMode {
 	switch {
-	case !hasPreview(p.path):
+	case !hasPreview(p.path), p.content != nil: // a line found is shown in the text
 		return modeSource
 	case p.stored() == modeSplit && !p.splitFits():
 		return modeSource
@@ -70,7 +70,7 @@ func (p *Card) previewing() bool { return p.view() == modePreview }
 // preview, so entering them starts the editor; going back to only the preview
 // leaves it, and the changes not saved are kept as they are when it is left.
 func (p *Card) setMode(mode viewMode) (cmd tea.Cmd) {
-	if !hasPreview(p.path) || p.path == "" {
+	if !hasPreview(p.path) || p.path == "" || p.content != nil {
 		return nil
 	}
 	p.plugin.modes[p.path] = mode
@@ -119,7 +119,7 @@ func (p *Card) leavePreview() {
 // modeButtons are the buttons of the title that choose the way: the one in use
 // is filled.
 func (p *Card) modeButtons() (all []action) {
-	if !hasPreview(p.path) {
+	if !hasPreview(p.path) || p.content != nil {
 		return nil
 	}
 	nerd, now := p.host.Look().Icons.Nerd, p.view()

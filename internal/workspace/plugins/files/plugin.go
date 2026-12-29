@@ -33,6 +33,8 @@ type Plugin struct {
 	opened  map[string]bool     // the folders open in the tree, by path
 }
 
+const namePlaceholder = "file name, or folder/ to browse"
+
 // New is the plugin.
 func New() *Plugin {
 	return &Plugin{editors: map[string]*editing{}, drafts: map[string]*doc{}, pending: map[string]bool{}, trash: map[string]*doc{}, modes: map[string]viewMode{}, opened: map[string]bool{}, folds: map[string]bool{}, blocks: newBlockCache(maxCachedBlocks), records: newBlockCache(maxCachedRecords)}
@@ -46,7 +48,7 @@ func (*Plugin) Info() plugins.Info {
 		Letter: "e",
 		Chord:  "alt+shift+e",
 		Hint:   "Peek at a file",
-		Help:   "peek at a file",
+		Help:   "peek at a file; ctrl+t inside searches their text",
 	}
 }
 
@@ -59,7 +61,7 @@ func (t *Plugin) Open(host plugins.Host) (plugins.Card, tea.Cmd) {
 	dir, output := host.Terminal(scanLines)
 	input := textinput.New()
 	input.Prompt = host.Look().Icons.Find + " "
-	input.Placeholder = "file name, or folder/ to browse"
+	input.Placeholder = namePlaceholder
 	styles := input.Styles()
 	styles.Focused.Prompt = ui.Paint(theme.Lavender)
 	styles.Focused.Text = ui.Paint(theme.Bright)

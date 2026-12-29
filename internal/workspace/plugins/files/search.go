@@ -26,6 +26,10 @@ func asked(query string) (string, int) {
 
 // list makes the list for what was typed and shows the first of it.
 func (p *Card) list() {
+	if p.content != nil {
+		p.contentList()
+		return
+	}
 	// The list is made of slashes: the ones of Windows count too.
 	query, number := asked(filepath.ToSlash(strings.TrimSpace(p.input.Value())))
 	p.items, p.sel, p.top, p.said = p.items[:0], 0, 0, ""
@@ -228,6 +232,11 @@ func (p *Card) markRow(i, by int) {
 	r, ok := p.current()
 	if !ok || r.dir {
 		p.show("", 0)
+		return
+	}
+	// Another line found in the file shown: it is not read again.
+	if r.hit != nil && r.path == p.path && !p.editing {
+		p.mark, p.place, p.pick = r.line, true, selection{}
 		return
 	}
 	p.show(r.path, r.line)

@@ -253,6 +253,20 @@ func TestSandboxedGitKeepsTheAuthor(t *testing.T) {
 	}
 }
 
+// A file moves and is linked between directories of the project, as git does
+// with its objects, but none is linked in from outside of it.
+func TestSandboxLinksOnlyInsideTheProject(t *testing.T) {
+	_, secretDir, run := sandboxFixture(t, DefaultSandbox())
+	res := run("mkdir a b && echo linked > a/f && ln a/f b/f && cat b/f")
+	if res.Error != nil || !strings.Contains(fmtData(res), "linked") {
+		t.Fatalf("link between directories of the project: %s", fmtData(res))
+	}
+	res = run("ln " + filepath.Join(secretDir, "key") + " stolen || echo refused")
+	if !strings.Contains(fmtData(res), "refused") || strings.Contains(fmtData(res), "TOPSECRET") {
+		t.Fatalf("a file of outside was linked in: %s", fmtData(res))
+	}
+}
+
 // "unsandboxed": true runs the command outside the sandbox only after the
 // user approves that exact command — whatever the permission level or the
 // allowlist — and never where the config forbids it or nobody can approve.

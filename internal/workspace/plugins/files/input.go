@@ -33,13 +33,15 @@ func (p *Card) enter() {
 	r, ok := p.current()
 	switch {
 	case !ok:
+	case r.head != nil:
+		p.fold()
 	case r.up:
 		p.up()
 	case r.dir && r.tree: // a folder of the tree opens in place
 		p.toggle()
 	case r.dir:
 		p.listFolder(r.path)
-	case p.areas().code.W == 0, hasPreview(r.path):
+	case p.areas().code.W == 0, hasPreview(r.path) && p.content == nil:
 		p.read = true // a file with a preview takes the card, in the way it was last seen
 	}
 }
@@ -56,6 +58,8 @@ func (p *Card) key(msg tea.KeyPressMsg) tea.Cmd {
 		p.previewSelectAll()
 	case key == "esc" && p.read:
 		p.read = false
+	case key == "esc" && p.content != nil:
+		return p.closeContent()
 	case key == "esc", key == "ctrl+q":
 		p.host.Close()
 	case key == "ctrl+c":
@@ -102,6 +106,7 @@ func (p *Card) key(msg tea.KeyPressMsg) tea.Cmd {
 	case key == "down", key == "ctrl+n":
 		p.markRow(p.sel+1, 1)
 	case (key == "left" || key == "right") && p.treeKey(key):
+	case (key == "left" || key == "right") && p.content != nil && p.foldKey(key):
 	case key == "tab":
 		if r, ok := p.current(); ok && r.dir && r.tree { // into the folder, as a path typed: the tree opens by click and →
 			p.listFolder(r.path)
@@ -122,7 +127,7 @@ func (p *Card) key(msg tea.KeyPressMsg) tea.Cmd {
 // that they would move over.
 func (p *Card) atFolder() bool {
 	value := filepath.ToSlash(p.input.Value())
-	return p.input.Position() == len([]rune(value)) && (value == "" || strings.HasSuffix(value, "/"))
+	return p.content == nil && p.input.Position() == len([]rune(value)) && (value == "" || strings.HasSuffix(value, "/"))
 }
 
 // edit hands a message to the field, and lists again for what it changed.
@@ -131,6 +136,9 @@ func (p *Card) edit(msg tea.Msg) (cmd tea.Cmd) {
 	p.input, cmd = p.input.Update(msg)
 	if p.input.Value() != before {
 		p.read = false
+		if p.content != nil {
+			return tea.Batch(cmd, p.typedContent(false))
+		}
 		p.list()
 	}
 	return cmd

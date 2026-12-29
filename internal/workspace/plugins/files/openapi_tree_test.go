@@ -298,8 +298,17 @@ func TestNoAPIDrawsAsBefore(t *testing.T) {
 // JSON that does not name an API costs one search more, with no allocation.
 func TestNoAPICostsNoTree(t *testing.T) {
 	src := `{"a": [` + strings.Repeat(`{"b": 1}, `, 2000) + `0]}`
-	plain := testing.AllocsPerRun(10, func() { renderJSON(src, 80) })
-	if got := testing.AllocsPerRun(10, func() { renderJSONFile(src, 80, false) }); got > plain+1 {
+	// The race detector empties sync.Pool at random, and encoding/json uses one:
+	// the count only goes up with that, so the lowest of several runs is compared.
+	lowest := func(draw func()) float64 {
+		low := testing.AllocsPerRun(1, draw)
+		for range 50 {
+			low = min(low, testing.AllocsPerRun(1, draw))
+		}
+		return low
+	}
+	plain := lowest(func() { renderJSON(src, 80) })
+	if got := lowest(func() { renderJSONFile(src, 80, false) }); got > plain+1 {
 		t.Errorf("%v allocations, the plain preview makes %v", got, plain)
 	}
 }
