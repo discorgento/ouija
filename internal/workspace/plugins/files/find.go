@@ -471,9 +471,13 @@ func (p *Card) light(text string, line []rune, n, from, to int) string {
 		if i == p.find.at || a >= b {
 			continue // the one selected shows as the selection
 		}
-		x, y := cells(line[from:a]), cells(line[from:b])
-		text = ansi.Truncate(text, x, "") + ansi.ResetStyle +
-			ui.Ink(theme.Bright, lit).Render(ansi.Strip(ansi.Cut(text, x, y))) + ansi.TruncateLeft(text, y, "")
+		text = lightCells(text, cells(line[from:a]), cells(line[from:b]))
 	}
 	return text
+}
+
+// lightCells lights the cells from x up to y of a row.
+func lightCells(text string, x, y int) string {
+	return ansi.Truncate(text, x, "") + ansi.ResetStyle +
+		ui.Ink(theme.Bright, lit).Render(ansi.Strip(ansi.Cut(text, x, y))) + ansi.TruncateLeft(text, y, "")
 }

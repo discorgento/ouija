@@ -21,10 +21,46 @@ the one your agent just mentioned is at the top.
 | To | Do |
 |---|---|
 | Find a file | Type part of its name or path. Add `:42` to go to line 42 |
+| Find text in the files | `Ctrl+T`, or click **in files**. See [Search in every file](#search-in-every-file) |
 | Browse folders | With nothing typed the project is a tree: click a folder, or press `→`, to open it in place, and again, or `←`, to close it. `Tab` lists that folder alone, and `←` goes back. Typing `src/` lists that folder |
 | Choose another | `↑` and `↓`, or click it |
 | Scroll | The wheel, `PgUp` and `PgDn`, or drag the scrollbar |
 | Resize the list | Drag the line between the list and the file |
+
+## Search in every file
+
+Press `Ctrl+T`, or click **in files** beside the close button, and type. What you
+have selected is searched for at once. Press `Ctrl+T`, the button or `Esc` to
+go back to the search by name, as you left it.
+
+The lines found come under the name of their file, with how many times the file
+has the text, and the total is written over the list. Click a file, or mark it
+and press `←` or `→`, to fold its lines away or show them again.
+
+| To | Do |
+|---|---|
+| Choose a line | `↑` and `↓`, or click it. The file shows as text at that line |
+| Send it to your agent | `Enter`, which types `src/cart.go:14` |
+| Read the file whole | `Tab`, and `Esc` to come back to the list |
+| Edit it | `Ctrl+E` |
+
+The text is searched as written, whatever the case, from 2 characters on. There
+are no patterns, and nothing is replaced across files.
+
+Left out:
+
+- what `.gitignore` names, in the project, above it in the repository and in
+  `.git/info/exclude`. Your global ignore file is not read, and a file that git
+  tracks although it is ignored is left out too;
+- `.git`, `node_modules` and `vendor`, ignored or not. The search by name still
+  finds what is in `vendor`;
+- binary files, symbolic links, pipes, and protected files such as `.env` and
+  private keys;
+- changes not saved: the files are searched as they are on disk.
+
+It stops at 500 lines, at 50 lines of one file, shown as `50+`, at 20,000 files
+and after 30 seconds, and skips files over 1 MiB. The list says when one of these
+cut something.
 
 ## Read and copy
 
@@ -590,7 +626,8 @@ line to read in the source.
 | Go to a line | `Ctrl+G`, or add `:42` to the file name |
 | Close | `Esc` or `×` |
 
-The search ignores case. What you have selected is searched for at once.
+The search ignores case. What you have selected is searched for at once. To
+search all the files, see [Search in every file](#search-in-every-file).
 
 ## Edit
 

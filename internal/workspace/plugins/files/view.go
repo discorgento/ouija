@@ -10,6 +10,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"unicode/utf8"
 
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
@@ -40,7 +41,11 @@ type action struct {
 
 // listWidth is the columns of the list, in a card that has inner of them.
 func (p *Card) listWidth(inner int) int {
-	return p.plugin.side.Width(min(max(inner*34/100, 30), 48), inner)
+	auto := min(max(inner*34/100, 30), 48)
+	if p.content != nil { // its rows are lines of code, which want the room
+		auto = min(max(inner*45/100, 30), 72)
+	}
+	return p.plugin.side.Width(auto, inner)
 }
 
 func (p *Card) areas() (a peekAreas) {
@@ -52,6 +57,7 @@ func (p *Card) areas() (a peekAreas) {
 	x, inner := a.card.X+1, cw-2
 	p.placeActions(&a)
 	a.close = ui.Rect{X: x + inner - ui.CloseWidth, Y: a.card.Y + 1, W: ui.CloseWidth, H: 1}
+	p.contentButton(&a)
 	// Under the field and its rule, over the rule and the line of keys.
 	y, h := a.card.Y+3, ch-6
 	list := 0
@@ -260,9 +266,23 @@ func (p *Card) draw() []string {
 	if a.code.W > 0 {
 		code = append([]string{p.title(a), p.status(a)}, p.drawBody(a)...)
 	}
+	top, taken := "", 0
+	for _, b := range a.actions {
+		if b.at.Y == a.close.Y {
+			fg, fill := theme.Lavender, ui.Selected
+			if b.main || p.host.Look().Hovered(b.at) {
+				fg, fill = theme.Bright, theme.Purple
+			}
+			top, taken = p.host.Look().Pill(b.label, fg, fill)+" ", b.at.W+1
+		}
+	}
+	over := edge.Render(rule("┬"))
+	if p.content != nil { // the count stays in sight, on the rule over the list
+		over = p.countRule(a, inner, rule("┬"))
+	}
 	lines := []string{
-		ui.Line(" "+p.input.View(), inner-ui.CloseWidth, nil) + p.host.Look().Cross(a.close, nil),
-		edge.Render(rule("┬")),
+		ui.Line(" "+p.input.View(), inner-ui.CloseWidth-taken, nil) + top + p.host.Look().Cross(a.close, nil),
+		over,
 	}
 	for i := range a.card.H - 6 {
 		s := ""
@@ -280,6 +300,22 @@ func (p *Card) draw() []string {
 	lines = append(lines, edge.Render(rule("┴")), p.actionLine(a, inner))
 	// The rules reach the frame.
 	return ui.Frame(lines, a.card.W, 1, a.card.H-4)
+}
+
+// countRule is the rule under the field with what was found written on it, over
+// the list.
+func (p *Card) countRule(a peekAreas, inner int, bar string) string {
+	room := inner
+	if a.list.W > 0 && a.code.W > 0 {
+		room = a.list.W
+	}
+	said := ansi.Truncate(p.content.said(), max(room-4, 0), "…")
+	used := ansi.StringWidth(said) + 3
+	if said == "" || used > room {
+		return ui.Paint(ui.Border).Render(bar)
+	}
+	return ui.Paint(ui.Border).Render("─ ") + ui.Paint(theme.Lavender).Render(said) +
+		ui.Paint(ui.Border).Render(" "+string([]rune(bar)[used:]))
 }
 
 // drawBody draws what is under the title: the file as text, rendered, or both
@@ -379,12 +415,20 @@ func (p *Card) drawList(at ui.Rect) (lines []string) {
 		if n >= len(p.items) {
 			s := ""
 			if len(p.items) == 0 && i == 0 {
-				s = ui.Paint(theme.Muted).Render("  " + map[bool]string{true: "No file by that name.", false: "Reading the project…"}[p.ready])
+				s = ui.Paint(theme.Muted).Render("  " + p.empty())
 			}
 			lines = append(lines, ui.Line(s, at.W, nil))
 			continue
 		}
 		r := p.items[n]
+		if r.gap {
+			lines = append(lines, ui.Line("", at.W, nil))
+			continue
+		}
+		if r.note {
+			lines = append(lines, ui.Line(ui.Paint(theme.Amber).Render(" "+r.heading), at.W, nil))
+			continue
+		}
 		if r.heading != "" {
 			// The heading of a section, and a rule to the end of the list.
 			head := " " + ui.Tail(ui.OneLine(r.heading), at.W-2) + " "
@@ -403,9 +447,35 @@ func (p *Card) drawList(at ui.Rect) (lines []string) {
 				mark = ui.Ink(theme.Text, bg).Render(" ")
 			}
 		}
-		lines = append(lines, ui.Line(mark+p.listRow(r, at.W-2, browsing, bg), at.W, bg))
+		row := ""
+		switch {
+		case r.head != nil:
+			row = p.headRow(*r.head, at.W-1, bg)
+		case r.hit != nil:
+			row = hitRow(r, at.W-1, bg)
+		default:
+			row = p.listRow(r, at.W-2, browsing, bg)
+		}
+		lines = append(lines, ui.Line(mark+row, at.W, bg))
 	}
 	return lines
+}
+
+// empty is what the list says with nothing in it.
+func (p *Card) empty() string {
+	switch s := p.content; {
+	case s == nil && p.ready:
+		return "No file by that name."
+	case s == nil:
+		return "Reading the project…"
+	case utf8.RuneCountInString(s.term) < minTerm:
+		return fmt.Sprintf("Type %d characters or more.", minTerm)
+	case !s.done:
+		return "Searching…"
+	case s.failed:
+		return "The search failed."
+	}
+	return "No match in any file."
 }
 
 // listRow is a file or folder in the list: its name, the letters found lit, and
@@ -505,7 +575,7 @@ func (p *Card) drawCode(at ui.Rect) (lines []string) {
 	}
 	p.at = max(min(p.at, total-at.H), 0)
 	var starts []int
-	if p.pick.moved || p.find.open {
+	if p.pick.moved || p.find.open || p.content != nil {
 		starts = p.starts()
 	}
 	for i := range at.H {
@@ -528,9 +598,13 @@ func (p *Card) drawCode(at ui.Rect) (lines []string) {
 				start = starts[n]
 			}
 			text := p.highlight(n, r.line-1, start)
-			if p.find.open {
+			switch {
+			case p.find.open:
 				whole := []rune(p.raw[r.line-1])
 				text = p.light(text, whole, r.line-1, runeAt(whole, start), len(whole))
+			case p.content != nil && r.line == p.mark:
+				whole := []rune(p.raw[r.line-1])
+				text = p.contentLit(text, whole, runeAt(whole, start))
 			}
 			s = bar + ink.Render(number) + ui.Paint(ui.Border).Render(" │ ") + text + ansi.ResetStyle
 		case n == len(p.wrapped) && p.note != "":

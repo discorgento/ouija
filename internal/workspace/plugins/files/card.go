@@ -65,6 +65,10 @@ type Card struct {
 
 	drawn drawing
 
+	content    *contentSearch // the search of the text of the files, or nil
+	contentGen int            // of the last one asked
+	lastTerm   string         // it searched for
+
 	viewer       // the file marked
 	editing bool // the keys go to it
 	editor
@@ -80,11 +84,15 @@ type peekRow struct {
 	path    string
 	line    int // the line the terminal named, or the one asked for
 	dir     bool
-	up      bool  // the way back to the folder above
-	marks   []int // the letters of the path that were found, by byte
-	tree    bool  // a row of the tree of the project (tree.go)
-	depth   int   // of the tree: 0 for the root's
-	open    bool  // a folder of the tree with its rows under it
+	up      bool      // the way back to the folder above
+	marks   []int     // the letters of the path that were found, by byte
+	hit     *textHit  // a line found by the search of the text
+	head    *textHead // the file over its lines
+	note    bool      // a heading that says what a search left out
+	gap     bool      // a blank row between two files
+	tree    bool      // a row of the tree of the project (tree.go)
+	depth   int       // of the tree: 0 for the root's
+	open    bool      // a folder of the tree with its rows under it
 }
 
 // peekIndexMsg brings the files of a project.
@@ -112,6 +120,9 @@ func (p *Card) fit() {
 func (p *Card) indexed(msg peekIndexMsg) {
 	if p.root == msg.root {
 		p.index, p.ready = msg.files, true
+		if p.content != nil { // the list is of what was found in them
+			return
+		}
 		if p.editing { // the list must not move from under the user
 			p.unlisted = true
 			return
@@ -139,6 +150,8 @@ func (p *Card) Update(msg tea.Msg) tea.Cmd {
 		case (msg.String() == "alt+n" || msg.String() == "alt+p") && p.showsPreview() && len(p.pv.changes()) > 0:
 			p.goChange(map[string]int{"alt+n": 1, "alt+p": -1}[msg.String()])
 			return nil
+		case msg.String() == "ctrl+t":
+			return p.openContent()
 		case msg.String() == "ctrl+f":
 			return p.openFind()
 		case p.find.open:
@@ -171,6 +184,12 @@ func (p *Card) Update(msg tea.Msg) tea.Cmd {
 		if e := p.plugin.showing; e != nil {
 			e.Fit()
 		}
+	case contentDueMsg:
+		if p.content != nil && msg.gen == p.content.gen {
+			return p.searchContent()
+		}
+	case contentFoundMsg:
+		return p.foundContent(msg)
 	case peekIndexMsg:
 		p.indexed(msg)
 	case flushMsg:
