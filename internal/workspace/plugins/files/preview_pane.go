@@ -113,7 +113,7 @@ func (p *Card) previewAsk() tea.Cmd {
 	}
 	pv := &p.pv
 	if pv.path != p.path {
-		*pv = previewPane{path: p.path, running: pv.running}
+		*pv = previewPane{path: p.path} // a render of the file left holds nothing back
 	}
 	key := p.previewKeyNow()
 	if pv.running || pv.doc != nil && pv.key == key {
@@ -146,6 +146,9 @@ func (p *Card) previewAsk() tea.Cmd {
 // previewed takes a file rendered, if it is still the one wanted.
 func (p *Card) previewed(msg previewMsg) tea.Cmd {
 	pv := &p.pv
+	if msg.key.path != pv.path { // of a file left: the render in course is another
+		return nil
+	}
 	pv.running = false
 	if !p.showsPreview() || msg.key != p.previewKeyNow() {
 		return nil
