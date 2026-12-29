@@ -57,7 +57,10 @@ func applySandbox(p sandboxPolicy) error {
 	rules := []landlock.Rule{
 		landlock.RODirs(p.ReadDirs...).IgnoreIfMissing(),
 		landlock.ROFiles(p.ReadFiles...).IgnoreIfMissing(),
-		landlock.RWDirs(p.WriteDirs...).IgnoreIfMissing(),
+		// WithRefer: moving and hard linking between the writable directories,
+		// which git does to store objects; without it they fail with EXDEV.
+		// The kernel still refuses a move that would give a file more access.
+		landlock.RWDirs(p.WriteDirs...).WithRefer().IgnoreIfMissing(),
 		landlock.RWFiles(p.WriteFiles...).IgnoreIfMissing(),
 	}
 	if !p.NetAll {
