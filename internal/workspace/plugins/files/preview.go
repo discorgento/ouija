@@ -13,6 +13,7 @@ import (
 	"charm.land/glamour/v2"
 	"github.com/charmbracelet/x/ansi"
 
+	"github.com/discorgento/ouija/internal/termsafe"
 	"github.com/discorgento/ouija/internal/theme"
 )
 
@@ -172,13 +173,49 @@ func renderedRows(r *glamour.TermRenderer, err error, text string) (rows []strin
 	return cleanRows(strings.Clone(text))
 }
 
-// cleanRows is text cut in rows, each with only text and colors.
+// cleanRows is text cut in rows, each with only text and colors, and without
+// the hidden characters.
 func cleanRows(text string) []string {
 	rows := strings.Split(text, "\n")
 	for i, row := range rows {
-		rows[i] = onlySGR(row)
+		rows[i] = dropHidden(onlySGR(row))
 	}
 	return rows
+}
+
+// dropHidden takes out of a row what termsafe.Clean takes out of a file, and
+// makes a tab a space. The renderer turns an entity such as &#x202e; into its
+// character, after the file was cleaned. The row holds no sequence but colors,
+// which stay where they are.
+func dropHidden(row string) string {
+	if strings.IndexFunc(row, func(r rune) bool { return r == '\t' || r >= utf8.RuneSelf }) < 0 {
+		return row
+	}
+	row = strings.ReplaceAll(row, "\t", " ")
+	// Whether a joiner stays is told by the characters beside it, and a color may
+	// part it from them, so the text is cleaned whole, without the colors.
+	text := ansi.Strip(row)
+	clean := termsafe.Clean(text)
+	if clean == text {
+		return row
+	}
+	var out strings.Builder
+	for i := 0; i < len(row); {
+		if row[i] == 0x1b {
+			n := sgrLen(row[i:])
+			out.WriteString(row[i : i+n])
+			i += n
+			continue
+		}
+		_, n := utf8.DecodeRuneInString(row[i:])
+		// What Clean keeps comes in the same order: the rest was dropped.
+		if strings.HasPrefix(clean, row[i:i+n]) {
+			out.WriteString(row[i : i+n])
+			clean = clean[n:]
+		}
+		i += n
+	}
+	return out.String()
 }
 
 // trimBlank leaves out the rows with nothing in them at both ends.

@@ -92,6 +92,9 @@ not drawn. Choose the file in the list and it shows rendered beside it; the list
 stays, to go on through the folders. Press `→` or `Tab` on the file, or click
 it, for the arrows to scroll it instead of moving through the list.
 
+Control and invisible characters that the file writes as entities, such as
+`&#x202e;`, are left out of the rendered file, as they are of the text.
+
 Three buttons at the top right choose how the file is shown, and `Alt+M` goes
 to the next one:
 
