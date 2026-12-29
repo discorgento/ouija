@@ -87,6 +87,23 @@ func (p *Card) previewText() string {
 	return strings.Join(p.raw, "\n")
 }
 
+// renderKind draws a format; a variable so a test can make it fail.
+var renderKind = previewKind.render
+
+// previewFailedNote is what shows in the place of a preview that could not be made.
+const previewFailedNote = "The preview failed: read the file in the source."
+
+// orFailed is the document that draw makes, or a warning when it panics. A
+// command that panics ends the program, with every terminal of the workspace.
+func orFailed(width int, draw func() previewDoc) (doc previewDoc) {
+	defer func() {
+		if recover() != nil {
+			doc = previewDoc{width: width, warn: true, lines: csvWrap(nil, previewFailedNote, width)}
+		}
+	}()
+	return draw()
+}
+
 // previewAsk asks for the file rendered when what is shown is not that of the
 // one on the screen. One is made at a time; what arrives for a text that is not
 // the one of now is dropped, and the next call asks for the one of now.
@@ -111,7 +128,7 @@ func (p *Card) previewAsk() tea.Cmd {
 		// Half a document of the other formats is not valid, but the start of a
 		// log reads as well as the whole.
 		if key.kind == logFormat && key.note == truncatedNote {
-			return previewMsg{key, renderLog(text, key.width, true)}
+			return previewMsg{key, orFailed(key.width, func() previewDoc { return renderLog(text, key.width, true) })}
 		}
 		if key.kind.data() && key.note != "" {
 			note := key.note
@@ -120,7 +137,9 @@ func (p *Card) previewAsk() tea.Cmd {
 			}
 			return previewMsg{key, previewDoc{width: key.width, warn: true, lines: []string{note}}}
 		}
-		return previewMsg{key, key.kind.render(text, key.width, key.folded, blocks, records)}
+		return previewMsg{key, orFailed(key.width, func() previewDoc {
+			return renderKind(key.kind, text, key.width, key.folded, blocks, records)
+		})}
 	})
 }
 
