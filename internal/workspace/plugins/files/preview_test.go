@@ -181,6 +181,46 @@ func TestPreviewDropsControlsFromEntities(t *testing.T) {
 	}
 }
 
+// An entity also brings back the invisible characters that the reader takes out
+// of a file, which reorder or hide the text around them.
+func TestPreviewDropsHiddenCharactersFromEntities(t *testing.T) {
+	for _, tc := range []struct{ name, in, want string }{
+		{"direction", "a &#x202e;abc&#x202c; b", "a abc b"},
+		{"zero width", "r&#x200b;m &shy;x", "rm x"},
+		{"separators", "a&#x2028;b&#x2029;c", "abc"},
+		{"in code color", "`k` &#x202e;abc", "\u00a0k\u00a0 abc"},
+		{"joined emoji stays", "\U0001F469&#x200d;\U0001F4BB ok", "\U0001F469\u200d\U0001F4BB ok"},
+		{"tab is one space", "a&#9;b", "a b"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			d := renderPreview(tc.in+"\n", 60, newBlockCache(10))
+			if got := strings.TrimRight(ansi.Strip(strings.Join(d.lines, "\n")), " "); got != tc.want {
+				t.Fatalf("got %q, want %q", got, tc.want)
+			}
+		})
+	}
+}
+
+// The colors of a code block and of bold text part an emoji from its joiner, and
+// the joiner stays: what is dropped is told from the text without the colors.
+func TestPreviewKeepsJoinersPartedByColors(t *testing.T) {
+	for _, tc := range []struct{ name, in, want string }{
+		{"code block", "```go\nx := \U0001F469\u200d\U0001F4BB \u2764\ufe0f\n```\n", "\U0001F469\u200d\U0001F4BB \u2764\ufe0f"},
+		{"script in code", "```js\nconst \u0915\u094d\u200d\u0937 = 1\n```\n", "\u0915\u094d\u200d\u0937"},
+		{"bold", "**\U0001F469&#x200d;**\U0001F4BB\n", "\U0001F469\u200d\U0001F4BB"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			rows := strings.Join(renderPreview(tc.in, 60, newBlockCache(10)).lines, "\n")
+			if !strings.Contains(rows, "\x1b[") {
+				t.Fatalf("no colors: %q", rows)
+			}
+			if got := ansi.Strip(rows); !strings.Contains(got, tc.want) {
+				t.Fatalf("got %q, want %q in it", got, tc.want)
+			}
+		})
+	}
+}
+
 // A list item rendered alone keeps its number.
 func TestPreviewKeepsOrderedNumbers(t *testing.T) {
 	d := renderPreview("3. a\n4. b\n", 40, newBlockCache(10))
