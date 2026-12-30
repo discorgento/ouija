@@ -70,7 +70,7 @@ You stay in the tab you are in, even if it scrolls out of sight; going to
 another tab brings the bar back to it.
 
 <p align="center">
-  <img src="../../assets/screens/workspace-split.png" alt="Two projects in the sidebar, claude and codex side by side in the first, and the three running agents listed by project, with what each is doing" width="800">
+  <img src="../../assets/screens/workspace-split.png" alt="Two projects in the sidebar, claude and agy side by side in the first, and the three agents listed by project, one of them working" width="800">
 </p>
 
 ## Rename tabs and projects
