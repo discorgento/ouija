@@ -69,7 +69,7 @@ a la siguiente pestaña de ese lado. Te quedas en la pestaña en la que estás,
 aunque salga de la vista; ir a otra pestaña devuelve la barra a ella.
 
 <p align="center">
-  <img src="../../assets/screens/workspace-split.png" alt="Un proyecto en la barra lateral, claude y agy lado a lado en su pestaña, y los dos agentes listados debajo, con lo que hace cada uno" width="800">
+  <img src="../../assets/screens/workspace-split.png" alt="Dos proyectos en la barra lateral, claude y agy lado a lado en el primero, y los tres agentes listados por proyecto, uno de ellos trabajando" width="800">
 </p>
 
 ## Renombrar pestañas y proyectos {#rename-tabs-and-projects}

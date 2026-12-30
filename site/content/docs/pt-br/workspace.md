@@ -69,7 +69,7 @@ Você continua na aba em que está, mesmo que ela saia de vista; ir para outra a
 traz a barra de volta para ela.
 
 <p align="center">
-  <img src="../../assets/screens/workspace-split.png" alt="Um projeto na barra lateral, claude e agy lado a lado na aba dele, e os dois agentes listados embaixo, com o que cada um está fazendo" width="800">
+  <img src="../../assets/screens/workspace-split.png" alt="Dois projetos na barra lateral, claude e agy lado a lado no primeiro, e os três agentes listados por projeto, um deles trabalhando" width="800">
 </p>
 
 ## Renomear abas e projetos {#rename-tabs-and-projects}

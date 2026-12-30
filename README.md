@@ -123,7 +123,7 @@ page. Details, and what is verified: [Updates](docs/how-to/install.md#updates).
 ## Side by side
 
 <p align="center">
-  <img src="assets/screens/workspace-split.png" alt="A project in the sidebar, claude and agy side by side in its tab, and both agents listed under it, with what each is doing" width="800">
+  <img src="assets/screens/workspace-split.png" alt="Two projects in the sidebar, claude and agy side by side in the first, and the three agents listed by project, one of them working" width="800">
 </p>
 
 Closing a terminal, a tab or a project that still runs asks first. Removing a
