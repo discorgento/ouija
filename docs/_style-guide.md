@@ -74,7 +74,7 @@ with an `alt` text that says what the image shows:
 
 ```html
 <p align="center">
-  <img src="../../assets/screens/chat-welcome.png" alt="What it shows" width="800">
+  <img src="../../assets/screens/chat-conversation.png" alt="What it shows" width="800">
 </p>
 ```
 
