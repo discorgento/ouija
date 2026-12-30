@@ -78,12 +78,9 @@ with an `alt` text that says what the image shows:
 </p>
 ```
 
-Screenshots of the workspace are captures of the real app in a real terminal,
-all at 1920×1080. When a screen changes, capture it again.
-
-Screenshots of the chat come from `make screens`. Their
-content is staged by the tests that write the scenes. The banner keeps its own
-width.
+Screenshots are captures of the real app in a real terminal, all at 1920×1080.
+`make screens` takes the welcome screen; the others are captured by hand when
+their screen changes. The banner keeps its own width.
 
 ## Links
 

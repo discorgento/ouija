@@ -191,11 +191,8 @@ cover: ## Generate a coverage report (coverage.html)
 	$(GO) tool cover -html=coverage.out -o coverage.html
 	@echo "ok → coverage.html"
 
-screens: ## Regenerate the drawn visuals (chat and demo.gif; needs Chrome/Chromium, and a Nerd Font for the icons)
-# The workspace images are captures of the real app: never draw over them.
-	@d=$$(mktemp -d); trap 'rm -rf "$$d"' EXIT; \
-	$(GO) test ./internal/chat -run '^Test(Screenshots|Demo|InstallChat)$$' -count=1 -screens="$$d" && \
-	$(GO) run ./internal/tools/screenshots -in "$$d" -out assets/screens -gif-out assets -gif demo
+screens: ## Take the screenshots from the real app (Linux, Ghostty, a 1920x1080 monitor)
+	@./scripts/screens.sh
 
 clean: ## Remove binaries and release artifacts
 	rm -f $(BIN) $(BIN_MCP) coverage.out coverage.html
