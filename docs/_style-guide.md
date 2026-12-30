@@ -78,10 +78,12 @@ with an `alt` text that says what the image shows:
 </p>
 ```
 
-Screenshots of the workspace and of the chat come from `make screens`, never
-from a hand-made capture, so they share one size, font and frame and show the
-current version. Their content is staged by the tests that write the scenes.
-The banner keeps its own width.
+Screenshots of the workspace are captures of the real app in a real terminal,
+all at 1920×1080. When a screen changes, capture it again.
+
+Screenshots of the chat and of the docker panel come from `make screens`. Their
+content is staged by the tests that write the scenes. The banner keeps its own
+width.
 
 ## Links
 

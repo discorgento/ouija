@@ -191,14 +191,14 @@ cover: ## Generate a coverage report (coverage.html)
 	$(GO) tool cover -html=coverage.out -o coverage.html
 	@echo "ok → coverage.html"
 
-screens: ## Regenerate the README visuals (assets/screens/*.png and assets/*.gif; needs Chrome/Chromium, and a Nerd Font for the icons)
+screens: ## Regenerate the drawn visuals (chat, the docker panel, demo.gif; needs Chrome/Chromium, and a Nerd Font for the icons)
+# The other workspace images are captures of the real app: never draw over them.
 	@d=$$(mktemp -d); trap 'rm -rf "$$d"' EXIT; \
 	$(GO) test ./internal/chat -run '^Test(Screenshots|Demo|InstallChat)$$' -count=1 -screens="$$d" && \
 	$(GO) run ./internal/tools/screenshots -in "$$d" -out assets/screens -gif-out assets -gif demo && \
-	$(GO) test ./internal/workspace -run '^Test(Screenshots|PluginScreens|Demo)$$' -count=1 -screens="$$d/ws" && \
-	$(GO) run ./internal/tools/screenshots -in "$$d/ws" -out assets/screens -gif-out assets -gif workspace -title ouija && \
-	$(GO) test ./internal/workspace -run '^TestIconScreens$$' -count=1 -screens="$$d/icons" && \
-	$(GO) run ./internal/tools/screenshots -in "$$d/icons" -out assets/screens -gif-out assets -rows 16 -title ouija
+	$(GO) test ./internal/workspace -run '^TestPluginScreens$$' -count=1 -screens="$$d/ws" && \
+	find "$$d/ws" -mindepth 1 ! -name workspace-docker.ans -delete && \
+	$(GO) run ./internal/tools/screenshots -in "$$d/ws" -out assets/screens -gif-out assets -title ouija
 
 clean: ## Remove binaries and release artifacts
 	rm -f $(BIN) $(BIN_MCP) coverage.out coverage.html
