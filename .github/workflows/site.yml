@@ -13,6 +13,7 @@ on:
       - "docs/**"
       - "assets/**"
       - ".github/workflows/site.yml"
+      - ".github/workflows/pages.yml"
   workflow_dispatch:
 
 concurrency:
@@ -61,6 +62,11 @@ jobs:
 
       - name: e2e
         run: npm run test:e2e
+
+      # What pages.yml does after the merge, without publishing.
+      - name: assemble
+        working-directory: .
+        run: bash site/scripts/assemble.sh
 
       - name: e2e report
         if: failure()
