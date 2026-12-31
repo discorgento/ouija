@@ -74,7 +74,7 @@ jobs:
           # the chunks of this build, dated today, join the archive
           cp -r site/dist/_next/static/. .static-archive/
           cp assets/logo.svg assets/workspace.gif assets/social.png _site/assets/
-          cp assets/screens/*.png assets/screens/*.avif _site/assets/screens/
+          cp assets/screens/*.png _site/assets/screens/
           # the 404 page lives at any depth, so it names the fonts by their absolute path
           mkdir -p _site/assets/fonts
           cp assets/fonts/*.woff2 _site/assets/fonts/
