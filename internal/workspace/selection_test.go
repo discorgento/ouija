@@ -92,6 +92,7 @@ func TestDragTakesWideCharactersWhole(t *testing.T) {
 
 func TestDragMarksAndHoldsTheScreen(t *testing.T) {
 	w, p, screen := selecting(t, "opencode", "an answer", true)
+	skipCreditIntro(w) // two screens are compared, and the credit moves by the clock
 	click(w, screen.X, screen.Y)
 	plain := w.View().Content
 	w.Update(tea.MouseMotionMsg{X: screen.X + 1, Y: screen.Y, Button: tea.MouseLeft})
