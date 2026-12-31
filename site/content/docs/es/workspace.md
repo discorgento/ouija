@@ -1,4 +1,4 @@
-<!-- translated from docs/how-to/workspace.md sha256:9b413d62632e -->
+<!-- translated from docs/how-to/workspace.md sha256:3d19a062be95 -->
 # Usar el workspace
 
 > Ejecutar tus agentes de código lado a lado con `ouija`: proyectos, pestañas,
