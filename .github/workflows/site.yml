@@ -116,5 +116,7 @@ jobs:
           SITE: ${{ needs.changes.outputs.site }}
           CHECK: ${{ needs.check.result }}
         run: |
-          [ "$CHANGES" = success ] && { [ "$CHECK" = success ] || [ "$SITE/$CHECK" = false/skipped ]; } ||
-            { echo "::error::changes $CHANGES, site $SITE, check $CHECK"; exit 1; }
+          if [ "$CHANGES" != success ] || { [ "$CHECK" != success ] && [ "$SITE/$CHECK" != false/skipped ]; }; then
+            echo "::error::changes $CHANGES, site $SITE, check $CHECK"
+            exit 1
+          fi
