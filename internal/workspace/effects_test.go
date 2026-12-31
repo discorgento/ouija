@@ -173,7 +173,8 @@ func TestTheMouseStirsTheFire(t *testing.T) {
 
 func TestAWaitingAgentBreathes(t *testing.T) {
 	w, _, p := agentTabs(t, "claude", "codex") // codex in sight, typed into
-	skipCreditIntro(w) // two screens are compared, and the credit moves by the clock
+	// two screens are compared, and the credit moves by the clock
+	skipCreditIntro(w)
 	waiting := p.tabs[0].current()
 	waiting.state = stateWaiting
 	if !w.waitsIn(p.tabs[0].terms) || !w.waitsIn(p.terms()) {
@@ -199,7 +200,8 @@ func TestAWaitingAgentBreathes(t *testing.T) {
 func TestANewTabGlowsOnTheBar(t *testing.T) {
 	summoning(t)
 	w, _ := testWorkspace()
-	skipCreditIntro(w) // two screens are compared, and the credit moves by the clock
+	// two screens are compared, and the credit moves by the clock
+	skipCreditIntro(w)
 	press(w, keyEnter)
 	plain := ansi.Strip(w.View().Content)
 	if summoningIn(w.projects[0].current().terms) == 0 {
