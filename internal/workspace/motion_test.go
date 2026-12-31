@@ -12,6 +12,7 @@ import (
 
 func TestMovesOfTheMouseShareAFrame(t *testing.T) {
 	w, _ := testWorkspace()
+	skipCreditIntro(w) // two screens are compared, and the credit moves by the clock
 	w.Update(tea.WindowSizeMsg{Width: 150, Height: 31})
 	press(w, keyN)
 	w.moves.every = time.Hour

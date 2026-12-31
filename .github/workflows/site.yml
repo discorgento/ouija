@@ -6,13 +6,10 @@ name: site
 # The landing page and the docs are deployed by pages.yml once they are on main.
 # This checks a PR that changes them first — lint, types, the translations, the static export
 # and the browser tests against it — so a broken page is found in review, not on the live site.
+# It runs on every PR, so that `site` can be a required check, and does the work
+# only when the PR changes what the site is made of.
 on:
   pull_request:
-    paths:
-      - "site/**"
-      - "docs/**"
-      - "assets/**"
-      - ".github/workflows/site.yml"
   workflow_dispatch:
 
 concurrency:
@@ -23,8 +20,35 @@ permissions:
   contents: read
 
 jobs:
+  changes:
+    name: site changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      site: ${{ steps.diff.outputs.site }}
+    steps:
+      # A PR is checked out as its merge into main: the first parent is main, so
+      # the difference from it is what the PR changes.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+
+      - id: diff
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          site=true
+          if [ "$EVENT" = pull_request ]; then
+            files=$(git diff --no-renames --name-only HEAD^1 HEAD)
+            grep -qE '^(site/|docs/|assets/|\.github/workflows/(site|pages)\.yml$)' <<<"$files" || site=false
+          fi
+          echo "site=$site" >> "$GITHUB_OUTPUT"
+
   check:
     name: lint, types, build, e2e
+    needs: changes
+    if: needs.changes.outputs.site == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     defaults:
@@ -62,6 +86,11 @@ jobs:
       - name: e2e
         run: npm run test:e2e
 
+      # What pages.yml does after the merge, without publishing.
+      - name: assemble
+        working-directory: .
+        run: bash site/scripts/assemble.sh
+
       - name: e2e report
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -70,3 +99,24 @@ jobs:
           path: site/test-results/
           if-no-files-found: ignore
           retention-days: 7
+
+  # The one name the ruleset asks for. It always runs: a skipped required check
+  # would count as passed.
+  site:
+    name: site
+    needs: [changes, check]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: the site passed, or did not change
+        env:
+          CHANGES: ${{ needs.changes.result }}
+          SITE: ${{ needs.changes.outputs.site }}
+          CHECK: ${{ needs.check.result }}
+        run: |
+          if [ "$CHANGES" != success ] || { [ "$CHECK" != success ] && [ "$SITE/$CHECK" != false/skipped ]; }; then
+            echo "::error::changes $CHANGES, site $SITE, check $CHECK"
+            exit 1
+          fi

@@ -95,7 +95,7 @@ So a test does not call `t.Skip`:
 | Workflow | Runs | What it does |
 |---|---|---|
 | `ci.yml` | every push and pull request | the checks above |
-| `site.yml` | pull requests that touch `site/`, `docs/` or `assets/` | the lint, types and build of the landing page and the docs |
+| `site.yml` | every pull request; the work only when it touches `site/`, `docs/`, `assets/` or the site's workflows | the lint, types, translations, build, browser tests and assembly of the landing page and the docs; `site` passes when they did, or nothing of theirs changed |
 | `screen.yml` | pull requests and pushes to `main` | ouija's icons in real terminals on Linux, macOS and Windows; `screen` passes only when all did |
 | `installers.yml` | changes to the install scripts or their tests, after each release, weekly | on Linux (x86-64 and ARM), macOS (Apple silicon and Intel) and Windows, against the latest release: the installer end to end, the archive answering and opening, and the release before it updating to it (`scripts/ci/test-*`) |
 | `pr-title.yml` | pull requests, when opened, edited or labelled | the PR title is a Conventional Commit, and a breaking change carries its label (see [Commit messages](#commit-messages)) |
